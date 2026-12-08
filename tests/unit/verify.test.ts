@@ -55,7 +55,7 @@ describe("verify", () => {
     // Swap the real checklist for one failing step so the test does not recurse.
     const stubbed = source.replace(
       /export const STEPS = \[[\s\S]*?\n\];/,
-      'export const STEPS = [{ name: "boom", command: "node -e process.exit(7)" }];',
+      'export const STEPS = [{ name: "boom", command: "exit 7" }];', // valid in both cmd.exe and sh
     );
     expect(stubbed).not.toBe(source);
     writeFileSync(join(real, "verify.mjs"), stubbed);
