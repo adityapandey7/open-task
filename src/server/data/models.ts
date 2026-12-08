@@ -18,6 +18,8 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   Workspace: { kind: "tenant", key: "id" },
   Membership: tenant,
   User: { kind: "global" },
+  Session: { kind: "system" },
+  VerificationToken: { kind: "system" },
   OutboundEmail: { kind: "system" },
   AppMeta: { kind: "system" },
 };

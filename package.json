@@ -18,12 +18,17 @@
     "verify": "node scripts/verify.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:migrate": "prisma migrate deploy"
+    "db:migrate": "prisma migrate deploy",
+    "dev:user": "node scripts/dev-auth.mjs user",
+    "dev:link": "node scripts/dev-auth.mjs link"
   },
   "dependencies": {
+    "@auth/core": "0.41.3",
+    "@auth/prisma-adapter": "2.11.3",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "next": "16.5.1",
+    "next-auth": "5.0.0-beta.32",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

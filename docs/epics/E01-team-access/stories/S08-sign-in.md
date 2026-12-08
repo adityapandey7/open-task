@@ -2,7 +2,7 @@
 id: S08
 epic: E01
 title: Sign in and sign out
-status: mockup-approved
+status: done
 ui: true
 size: M
 depends_on: [S02, S05, S07]
@@ -27,3 +27,8 @@ Auth.js (user decision). Email sign-in link is an assumption shown to the user.
 ## User decisions (2026-12-08)
 - Mockup approved.
 - Only known (existing or invited) users get a sign-in link. The on-screen response is the same for any address.
+
+## Verification (2026-12-08)
+`npm run verify` passed; independent test on Windows and Linux; visual check against the mockup found no blockers.
+Added beyond the mockup, not yet approved: a sign-out failure alert ("We could not sign you out. You are still signed in. Please try again.").
+Known gaps: no rate limit (S101); no security headers; links stored in plain text in the outbox (S96); old tokens and sessions are not cleaned up.

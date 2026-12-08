@@ -47,7 +47,9 @@ describe("migrations", () => {
       "app_meta",
       "memberships",
       "outbound_emails",
+      "sessions",
       "users",
+      "verification_tokens",
       "workspaces",
     ]);
   });

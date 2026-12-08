@@ -2,7 +2,7 @@
 id: E00
 slug: foundation
 title: Foundation
-status: in-progress   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome
@@ -25,6 +25,6 @@ The app can be built and verified: every later story has a working scaffold, tes
 - S04 — CI verify scripts (no UI, S)
 
 ## Open questions
-- CI is GitHub Actions (chosen by Claude). The workflow has not run because nothing is pushed (S04 stays open).
+- CI is GitHub Actions (chosen by Claude). It has run on GitHub: one failing run was marked failed and later runs passed.
 - Hosting provider and data region are not chosen.
 - Update the Commands section of CLAUDE.md once this epic is done (CLAUDE.md marks the commands as placeholders).

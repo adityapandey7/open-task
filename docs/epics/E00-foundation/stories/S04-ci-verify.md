@@ -2,7 +2,7 @@
 id: S04
 epic: E00
 title: CI verify scripts
-status: in-progress
+status: done
 ui: false
 size: S
 depends_on: [S02, S03]
@@ -25,3 +25,5 @@ CI platform is not chosen and the folder is not yet a git repository. Follow `.c
 
 ## Verification status (2026-12-08)
 Criterion 1 passed. Criterion 2 is only partly verified: each step's failure gives a non-zero local exit and the workflow passes actionlint, but it has never run on GitHub. Stays in-progress until a pushed run is seen to pass, and a failing run to be marked failed.
+
+Update: done. GitHub Actions run 1 was marked failed on a failing test; runs 2 (9801a62) and 3 (f51c553) passed.

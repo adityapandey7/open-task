@@ -1,6 +1,7 @@
 // Playwright starts the web server before global setup, so the E2E database
 // has to be created here.
 import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { createMigratedDatabase } from "../tests/support/test-database.ts";
 
@@ -12,7 +13,15 @@ if (!url || !configured || !port) {
 }
 
 const nextCli = createRequire(import.meta.url).resolve("next/dist/bin/next");
-const env = { ...process.env, DATABASE_URL: url };
+// Set here, over anything from .env, so that a clean checkout and CI need no
+// configuration: links must point at this server, and the secret is throwaway.
+const env = {
+  ...process.env,
+  DATABASE_URL: url,
+  EMAIL_PROVIDER: "fake",
+  AUTH_URL: `http://127.0.0.1:${port}`,
+  AUTH_SECRET: randomBytes(32).toString("hex"),
+};
 
 // Build first so that a failed build leaves no database behind.
 execFileSync(process.execPath, [nextCli, "build"], { env, stdio: "inherit" });

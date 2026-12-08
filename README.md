@@ -13,6 +13,23 @@ npx playwright install chromium
 npm run dev
 ```
 
+Before signing in, set `AUTH_SECRET` in `.env` (the command to generate one is in
+`.env.example`). Keep `AUTH_URL` equal to the address you open the app on.
+
+## Signing in locally
+
+Only existing users get a sign-in link, and no email is really sent.
+
+```bash
+npm run dev:user -- you@example.test "Your Name"   # once
+# open http://localhost:3000/sign-in and request a link, then:
+npm run dev:link -- you@example.test               # prints the link
+```
+
+Auth.js (`next-auth` 5 beta) is used from the server only; its `/api/auth`
+routes are deliberately not mounted. Protected pages, server functions and route
+handlers call `requireActor()` from `src/server/auth/session.ts`.
+
 ## Checks
 
 `npm run verify` runs typecheck, lint, Vitest and Playwright, and stops at the

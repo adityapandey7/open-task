@@ -32,15 +32,47 @@ model Workspace {
 
 /// A person. Global: not owned by any workspace.
 model User {
-  id         String      @id @default(uuid())
+  id            String      @id @default(uuid())
   /// Lowercase; the database rejects anything else (see the migration).
-  email      String      @unique
-  name       String?
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  membership Membership?
+  email         String      @unique
+  name          String?
+  /// Set by Auth.js each time an email sign-in link is used.
+  emailVerified DateTime?   @map("email_verified") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  membership    Membership?
+  sessions      Session[]
 
   @@map("users")
+}
+
+/// A signed-in browser (Auth.js database session). Reached only through
+/// src/server/identity.
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// An email sign-in link (Auth.js verification token). Used rows are kept and
+/// marked, so a second visit can say the link was already used.
+model VerificationToken {
+  /// The email address the link was sent to.
+  identifier String
+  /// SHA-256 of the link token and AUTH_SECRET; the token itself is not stored here.
+  token      String    @unique
+  expires    DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
 }
 
 model Membership {

@@ -10,7 +10,8 @@ Date: 2026-12-08
 ## What didn't (friction, rework, failed loops, mockup revisions, flaky tests)
 - `verify.mjs` exited 0 without running any step when invoked through a junction (fixed, with a test).
 - The first repair of that test broke the file through string escaping and had to be redone.
-- S04 cannot be finished without a push to GitHub.
+- S04 could not be finished until the push.
+- The first CI run failed: a test added during the junction fix used a command that only worked on Windows.
 - Port 3100 was held by another project's server on the first Playwright run (`E2E_PORT` override added).
 - Newest TypeScript, ESLint and Prisma releases were unusable (peer ranges, release candidate).
 - The user did not review the approach or plan.
@@ -28,4 +29,4 @@ Each item is concrete and actionable. Target = where the change goes.
 | 6 | Edit source files with the Edit tool, not inline scripts; an escaped newline broke a test file once. | CLAUDE.md | open |
 
 ## Metrics
-- Stories: 3/4 done · Fix loops used: 1 · Mockup revisions: 0 (no UI) · Deviations from plan: one implementer and one tester run for all four stories
+- Stories: 4/4 done · Fix loops used: 2 · Mockup revisions: 0 (no UI) · Deviations from plan: one implementer and one tester run for all four stories

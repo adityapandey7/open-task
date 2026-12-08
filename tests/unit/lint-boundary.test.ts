@@ -34,6 +34,7 @@ describe("database import boundary", { timeout: 60_000 }, () => {
     ["src/app/team/page.tsx", "../../server/db"],
     ["src/server/thing.ts", "./db"],
     ["src/server/policy/thing.ts", "../db"],
+    ["src/server/auth/thing.ts", "../db"],
     ["src/app/page.tsx", "@/generated/prisma/client"],
     ["src/app/page.tsx", "../generated/prisma/client"],
     ["src/server/policy/thing.ts", "../../generated/prisma/enums"],
