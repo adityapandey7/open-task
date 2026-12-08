@@ -42,7 +42,14 @@ describe("migrations", () => {
 
     migrate(url);
 
-    expect(await tables(url)).toEqual(["_prisma_migrations", "app_meta"]);
+    expect(await tables(url)).toEqual([
+      "_prisma_migrations",
+      "app_meta",
+      "memberships",
+      "outbound_emails",
+      "users",
+      "workspaces",
+    ]);
   });
 
   it("leave the run's database ready for the Prisma client", async () => {

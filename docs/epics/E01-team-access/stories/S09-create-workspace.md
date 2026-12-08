@@ -22,3 +22,6 @@ Self-serve creation is an assumption.
 ## Test plan
 - Unit: validation and Admin assignment.
 - E2E (Playwright): one test per acceptance criterion.
+
+## User decision (2026-12-08)
+Sign-in links go to known users only, so a new person needs a separate sign-up route: it takes business name and their details, verifies the email, then creates the workspace. Its screens, and the link to it from the sign-in page, belong in this story's mockup.

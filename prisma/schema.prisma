@@ -7,6 +7,82 @@ datasource db {
   provider = "postgresql"
 }
 
+// Every model must be classified in src/server/data/models.ts. Tenant models
+// carry workspaceId, @@unique([workspaceId, id]), and relate to each other
+// through composite keys with onDelete: Restrict.
+
+enum Role {
+  ADMIN
+  MANAGER
+  MEMBER
+  CLIENT
+  GUEST
+}
+
+/// One agency or business. The tenant boundary.
+model Workspace {
+  id          String       @id @default(uuid())
+  name        String
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships Membership[]
+
+  @@map("workspaces")
+}
+
+/// A person. Global: not owned by any workspace.
+model User {
+  id         String      @id @default(uuid())
+  /// Lowercase; the database rejects anything else (see the migration).
+  email      String      @unique
+  name       String?
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  membership Membership?
+
+  @@map("users")
+}
+
+model Membership {
+  id            String    @id @default(uuid())
+  workspaceId   String    @map("workspace_id")
+  /// Unique: one workspace per user.
+  userId        String    @unique @map("user_id")
+  role          Role
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@map("memberships")
+}
+
+enum EmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// Email outbox. System table, written only by src/server/email.
+model OutboundEmail {
+  id          String      @id @default(uuid())
+  /// Optional (sign-in email has no workspace), and deliberately not a relation.
+  workspaceId String?     @map("workspace_id")
+  to          String
+  subject     String
+  body        String
+  status      EmailStatus @default(PENDING)
+  attempts    Int         @default(0)
+  lastError   String?     @map("last_error")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("outbound_emails")
+}
+
 /// Infrastructure key/value table. Holds no product data.
 model AppMeta {
   key       String   @id

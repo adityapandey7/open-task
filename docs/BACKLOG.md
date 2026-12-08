@@ -6,10 +6,10 @@
 | E00 | S02 | Vitest and Playwright harness with screenshots | false | S | done |
 | E00 | S03 | Postgres, Prisma and resettable test database | false | S | done |
 | E00 | S04 | CI verify scripts | false | S | in-progress |
-| E01 | S05 | Workspace-scoped data access and isolation tests | false | M | ready |
-| E01 | S06 | Role permission policy | false | M | ready |
-| E01 | S07 | Email adapter with fake provider | false | S | ready |
-| E01 | S08 | Sign in and sign out | true | M | ready |
+| E01 | S05 | Workspace-scoped data access and isolation tests | false | M | done |
+| E01 | S06 | Role permission policy | false | M | done |
+| E01 | S07 | Email adapter with fake provider | false | S | done |
+| E01 | S08 | Sign in and sign out | true | M | mockup-approved |
 | E01 | S09 | Create a workspace | true | S | ready |
 | E01 | S10 | Responsive app shell with role-aware navigation | true | S | ready |
 | E01 | S11 | Invite and manage team members and guests | true | M | ready |

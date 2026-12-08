@@ -2,7 +2,7 @@
 id: S05
 epic: E01
 title: Workspace-scoped data access and isolation tests
-status: ready
+status: done
 ui: false
 size: M
 depends_on: [S03]

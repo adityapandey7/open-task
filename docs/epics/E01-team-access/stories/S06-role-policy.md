@@ -2,7 +2,7 @@
 id: S06
 epic: E01
 title: Role permission policy
-status: ready
+status: done
 ui: false
 size: M
 depends_on: [S05]

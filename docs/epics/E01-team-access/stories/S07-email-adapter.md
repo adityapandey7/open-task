@@ -2,7 +2,7 @@
 id: S07
 epic: E01
 title: Email adapter with fake provider
-status: ready
+status: done
 ui: false
 size: S
 depends_on: [S03]

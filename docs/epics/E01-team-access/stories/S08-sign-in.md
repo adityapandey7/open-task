@@ -2,11 +2,11 @@
 id: S08
 epic: E01
 title: Sign in and sign out
-status: ready
+status: mockup-approved
 ui: true
 size: M
 depends_on: [S02, S05, S07]
-mockup: ""
+mockup: "docs/epics/E01-team-access/mockups/S08-sign-in.html"
 ---
 
 ## User story
@@ -23,3 +23,7 @@ Auth.js (user decision). Email sign-in link is an assumption shown to the user.
 ## Test plan
 - Unit: token expiry and single use.
 - E2E (Playwright): one test per acceptance criterion, reading the link from the fake email provider.
+
+## User decisions (2026-12-08)
+- Mockup approved.
+- Only known (existing or invited) users get a sign-in link. The on-screen response is the same for any address.

@@ -13,3 +13,14 @@ export function createDbClient(
   }
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
+
+// Kept on globalThis so that dev-server reloads do not open a pool each time.
+const shared = globalThis as { openTaskDb?: PrismaClient };
+
+/**
+ * The app's shared client, created on first use so that builds need no database.
+ * It is NOT tenant-scoped: tenant data goes through `forWorkspace`.
+ */
+export function defaultDbClient(): PrismaClient {
+  return (shared.openTaskDb ??= createDbClient());
+}

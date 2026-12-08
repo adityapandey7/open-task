@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S08 Sign in and sign out - mockup</title>
+<style>
+/* Design tokens: the visual language for later mockups */
+:root{
+  --color-bg:#f6f7f5; --color-surface:#ffffff; --color-text:#1c2826; --color-text-muted:#52605c;
+  --color-border:#dde2de; --color-border-input:#76837e;
+  --color-accent:#1f6b58; --color-accent-hover:#175344; --color-accent-soft:#e6f1ed; --color-on-accent:#ffffff;
+  --color-danger:#a52a1e; --color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01; --color-warning-soft:#fdf3dc;
+  --color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem; --text-base:1rem; --text-lg:1.125rem; --text-xl:1.5rem;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
+  --radius-sm:6px; --radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px; --card-width:400px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ece9;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{font-size:var(--text-xl);margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-6);color:var(--color-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h2{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden}
+.auth{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--space-6) var(--space-4)}
+.brand{display:flex;align-items:center;gap:var(--space-2);font-weight:650;font-size:var(--text-lg);margin:0 0 var(--space-5)}
+.brand svg{width:24px;height:24px;color:var(--color-accent)}
+.card{width:100%;max-width:var(--card-width);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-6)}
+.card h3,.main h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.card p{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.card p strong{color:var(--color-text);overflow-wrap:anywhere}
+.card>:last-child{margin-bottom:0}
+label{display:block;font-weight:600;font-size:var(--text-sm);margin:var(--space-5) 0 var(--space-2)}
+input{width:100%;height:var(--control-height);padding:0 var(--space-3);font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm)}
+input::placeholder{color:#66736f}
+input[aria-invalid=true]{border:2px solid var(--color-danger)}
+input[readonly]{background:var(--color-bg);color:var(--color-text-muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);font:inherit;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-primary:hover{background:var(--color-accent-hover)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-block{width:100%;margin-top:var(--space-4)}
+.btn:disabled{opacity:1;background:var(--color-accent-hover);cursor:progress}
+:focus-visible,.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+a{color:var(--color-accent);font-weight:600}
+.error-text{display:flex;gap:var(--space-2);color:var(--color-danger)!important;font-size:var(--text-sm);margin:var(--space-2) 0 0!important;font-weight:600}
+.alert{border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:var(--space-4) 0 0;font-size:var(--text-sm);border:1px solid}
+.alert-danger{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-warning{background:var(--color-warning-soft);border-color:var(--color-warning);color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.card>.alert:first-child{margin:0 0 var(--space-5)}
+.icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-bottom:var(--space-4);background:var(--color-accent-soft);color:var(--color-accent)}
+.icon.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.icon svg{width:22px;height:22px}
+.small{font-size:var(--text-sm)}
+.center{text-align:center;margin-top:var(--space-4)!important}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.appbar .brand{margin:0;white-space:nowrap}
+.account{display:flex;align-items:center;gap:var(--space-3);min-width:0}
+.who{text-align:right;font-size:var(--text-sm);line-height:1.3;min-width:0}
+.who span{display:block;color:var(--color-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account .btn{white-space:nowrap}
+.main{padding:var(--space-6) var(--space-5) var(--space-7)}
+.main p{margin:0;color:var(--color-text-muted)}
+@media (max-width:760px){
+  .page{padding:var(--space-5) var(--space-3) var(--space-6)}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .auth{padding:var(--space-5) var(--space-3)}
+  .card{padding:var(--space-5)}
+  .appbar{padding:var(--space-3)}
+  .appbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .account{flex:1;justify-content:flex-end}
+  .main{padding:var(--space-5) var(--space-4) var(--space-6)}
+}
+</style>
+</head>
+<body>
+<!-- Mockup sheet. In the app, each screen is its own page and its h3 title is that page's h1. -->
+<div class="page">
+<header><h1>S08 Sign in and sign out</h1><p>Mockup, not yet approved. Each framed panel is a separate screen or state.</p></header>
+<main class="grid">
+<section class="state" id="default" aria-labelledby="default-label">
+<h2 id="default-label">1. Default (empty form)</h2>
+<p class="note">Route: sign-in page. The only field is email.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="default-email">Email address</label>
+<input id="default-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+<section class="state" id="focus" aria-labelledby="focus-label">
+<h2 id="focus-label">2. Keyboard focus</h2>
+<p class="note">The same 3px focus ring applies to inputs, buttons and links.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="focus-email">Email address</label>
+<input id="focus-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" class="is-focus">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+<section class="state" id="invalid" aria-labelledby="invalid-label">
+<h2 id="invalid-label">3. Error: invalid email</h2>
+<p class="note">Shown on submit. The typed value is kept and focus returns to the field.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="invalid-email">Email address</label>
+<input id="invalid-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="priya@brightlane" aria-invalid="true" aria-describedby="invalid-error">
+<p class="error-text" id="invalid-error" role="alert">Enter a full email address, like you@company.com.</p><button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+<section class="state" id="missing" aria-labelledby="missing-label">
+<h2 id="missing-label">4. Error: nothing entered</h2>
+<p class="note">Submit with an empty field.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="missing-email">Email address</label>
+<input id="missing-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" aria-invalid="true" aria-describedby="missing-error">
+<p class="error-text" id="missing-error" role="alert">Enter your email address.</p><button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+<section class="state" id="sending" aria-labelledby="sending-label">
+<h2 id="sending-label">5. Loading: sending</h2>
+<p class="note">Button is disabled to prevent a second send.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate aria-busy="true" onsubmit="return false">
+<label for="sending-email">Email address</label>
+<input id="sending-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="priya@brightlane.in" readonly>
+<button class="btn btn-primary btn-block" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Sending link...</button>
+</form></div></div></div>
+</section>
+<section class="state" id="send-failed" aria-labelledby="send-failed-label">
+<h2 id="send-failed-label">6. Error: send failure</h2>
+<p class="note">The request could not be processed. The wording must not depend on whether the address is registered.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="alert alert-danger" role="alert"><strong>We could not send the link.</strong> Something went wrong on our side. Please try again in a minute.</div><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="send-failed-email">Email address</label>
+<input id="send-failed-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="priya@brightlane.in">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+<section class="state" id="check-email" aria-labelledby="check-email-label">
+<h2 id="check-email-label">7. Success: check your email</h2>
+<p class="note">Identical for registered and unregistered addresses.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Check your email</h3>
+<p>If <strong>priya@brightlane.in</strong> can sign in to Open Task, a sign-in link is on its way.</p>
+<p>The link works once and expires in 15 minutes.</p>
+<p class="small">Nothing yet? Check your spam folder, or send the link again.</p>
+<button class="btn btn-secondary btn-block" type="button">Send the link again</button>
+<p class="small center"><a href="#default">Use a different email</a></p></div></div></div>
+</section>
+<section class="state" id="confirm" aria-labelledby="confirm-label">
+<h2 id="confirm-label">8. Confirm sign-in (after opening the link)</h2>
+<p class="note">Opening the link does not sign in. Only the button uses the single-use link.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Finish signing in</h3>
+<p>You are signing in as <strong>priya@brightlane.in</strong>.</p>
+<button class="btn btn-primary btn-block" type="button">Sign in</button>
+<p class="small center">Did not ask for this? Close this page and you will not be signed in.</p></div></div></div>
+</section>
+<section class="state" id="confirming" aria-labelledby="confirming-label">
+<h2 id="confirming-label">9. Loading: signing in</h2>
+<p class="note">After pressing the button on the confirm page.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Finish signing in</h3>
+<p>You are signing in as <strong>priya@brightlane.in</strong>.</p>
+<button class="btn btn-primary btn-block" type="button" disabled><span class="spinner" aria-hidden="true"></span>Signing in...</button></div></div></div>
+</section>
+<section class="state" id="confirm-failed" aria-labelledby="confirm-failed-label">
+<h2 id="confirm-failed-label">10. Error: sign-in did not complete</h2>
+<p class="note">A temporary failure, different from an expired or used link.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="alert alert-danger" role="alert"><strong>We could not sign you in.</strong> Please try again.</div><div class="icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Finish signing in</h3>
+<p>You are signing in as <strong>priya@brightlane.in</strong>.</p>
+<button class="btn btn-primary btn-block" type="button">Try again</button>
+<p class="small center"><a href="#default">Request a new link</a></p></div></div></div>
+</section>
+<section class="state" id="expired" aria-labelledby="expired-label">
+<h2 id="expired-label">11. Refused: expired link</h2>
+<p class="note">No session is created. The button goes to the sign-in form.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>This link has expired</h3><p>Sign-in links work for 15 minutes. Request a new one to continue.</p>
+<button class="btn btn-primary btn-block" type="button">Request a new link</button></div></div></div>
+</section>
+<section class="state" id="used" aria-labelledby="used-label">
+<h2 id="used-label">12. Refused: link already used</h2>
+<p class="note">No session is created. The button goes to the sign-in form.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.600-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.600 5.700l1.500-1.500"/></svg></div><h3>This link was already used</h3><p>Each sign-in link works only once. Request a new one to continue.</p>
+<button class="btn btn-primary btn-block" type="button">Request a new link</button></div></div></div>
+</section>
+<section class="state wide" id="signed-in" aria-labelledby="signed-in-label">
+<h2 id="signed-in-label">13. Success: signed in, header with sign out</h2>
+<p class="note">Page body is a placeholder. Navigation belongs to S10. On narrow screens the product name is hidden visually and the logo stays.</p>
+<div class="screen"><header class="appbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div>
+<button class="btn btn-secondary" type="button">Sign out</button></div></header><div class="main"><h3>You are signed in</h3><p>Your work will appear here.</p></div></div>
+</section>
+<section class="state wide" id="signing-out" aria-labelledby="signing-out-label">
+<h2 id="signing-out-label">14. Loading: signing out</h2>
+<p class="note">Sign out acts at once, with no confirmation dialog.</p>
+<div class="screen"><header class="appbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div>
+<button class="btn btn-secondary" type="button" aria-busy="true" aria-disabled="true">Signing out...</button></div></header><div class="main"><h3>You are signed in</h3><p>Your work will appear here.</p></div></div>
+</section>
+<section class="state" id="signed-out" aria-labelledby="signed-out-label">
+<h2 id="signed-out-label">15. Signed out</h2>
+<p class="note">Where the user lands after pressing Sign out.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="alert alert-info" role="status"><strong>You have signed out.</strong></div><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="signed-out-email">Email address</label>
+<input id="signed-out-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+<section class="state" id="protected" aria-labelledby="protected-label">
+<h2 id="protected-label">16. Protected page while signed out</h2>
+<p class="note">Redirect to sign-in. The message does not name the page or say whether it exists.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="alert alert-warning" role="status"><strong>Sign in to continue.</strong> You need to be signed in to see that page.</div><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="protected-email">Email address</label>
+<input id="protected-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form></div></div></div>
+</section>
+</main>
+</div>
+</body>
+</html>
