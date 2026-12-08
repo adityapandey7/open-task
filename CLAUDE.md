@@ -1,0 +1,36 @@
+# Project workflow guide
+
+Web app built end to end with these skills: `/capture-requirements` → `/my-ship` (one story) or `/my-ship-epic` (a whole epic). `/my-ship-epic` automatically runs the retro at its end; it can also be run on demand with `/my-ship retro <EPIC_ID>` (or `/my-ship-retro <EPIC_ID>`). To change an epic's plan mid-flight, use `/my-ship-replan <EPIC_ID> <change>`; it analyzes impact, asks for approval, then updates epic/stories/plan (done stories are never rewritten — rework becomes new stories; changed UI resets to `mockup-pending`).
+
+## Stack
+Next.js (App Router) + TypeScript, Vitest (unit/integration), Playwright (e2e + visual checks).
+Scaffolded by epic `E00-foundation`.
+
+## Commands
+- Setup: `npm ci`, copy `.env.example` to `.env`, `npm run db:up`, `npm run db:migrate`, `npx playwright install chromium`
+- Database: `npm run db:up` / `npm run db:down` (Docker Postgres on `127.0.0.1:5434`)
+- Dev: `npm run dev`
+- Typecheck: `npx tsc --noEmit`
+- Lint: `npm run lint`
+- Unit + integration: `npx vitest run` (one project: `--project unit` or `--project integration`; integration needs the database)
+- E2E: `npx playwright test` (needs the database; serves a production build on port 3100, override with `E2E_PORT`)
+- Verify all (typecheck, lint, Vitest, Playwright; stops at first failure): `npm run verify`
+- New migration: `npx prisma migrate dev --name <name>`, then `npx prisma generate`
+- Screenshots: `e2e/__screenshots__/` and `test-results/`
+
+## Artifacts (markdown in repo)
+- `docs/BACKLOG.md` — index of epics/stories and status
+- `docs/epics/E##-slug/epic.md`, `plan.md`, `stories/S##-slug.md`, `mockups/S##-slug.html`
+- `docs/epics/E##-slug/retro.md` — per-epic retro; `docs/RETRO.md` — running improvement log (reviewed at the start of each epic)
+- Templates: `.claude/skills/_shared/`
+
+Story status: `draft → ready → mockup-pending → mockup-approved → in-progress → done` (or `dropped`)
+Story frontmatter: `id, epic, title, status, ui (true|false), size (S|M|L), depends_on, mockup`
+
+## Rules
+- Never implement a `ui: true` story before its mockup is approved by the user (status `mockup-approved`).
+- Never mark a story `done` with failing typecheck, lint, or tests. For UI stories, Playwright e2e + screenshot review must also pass.
+- Fix loops: max 3 iterations, then stop and report to the user.
+- Report outcomes faithfully: failures, skipped steps, deviations.
+- Do not commit or push unless the user asks; `/my-ship*` may propose a commit message and ask.
+- Keep stories small (S/M). Split anything larger during capture.
