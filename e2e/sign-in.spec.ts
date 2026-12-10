@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   createUser,
   emailCount,
@@ -8,18 +8,18 @@ import {
   sessionCount,
   type TestUser,
 } from "./auth-db";
+import {
+  breakServerCalls,
+  button,
+  expectNoSidewaysScroll,
+  hasSessionCookie,
+  heading,
+  holdServerCalls,
+  openAccount,
+} from "./helpers";
 import { saveScreenshot } from "./screenshot";
 
-const heading = (page: Page, name: string) =>
-  page.getByRole("heading", { level: 1, name });
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
 const emailField = (page: Page) => page.getByLabel("Email address");
-
-const hasSessionCookie = async (page: Page) =>
-  (await page.context().cookies()).some(
-    (cookie) => cookie.name === "authjs.session-token",
-  );
 
 async function requestLink(page: Page, email: string) {
   await page.goto("/sign-in");
@@ -32,35 +32,7 @@ async function signIn(page: Page, user: TestUser) {
   await requestLink(page, user.email);
   await page.goto(await readLink(user.email));
   await button(page, "Sign in").click();
-  await expect(heading(page, "You are signed in")).toBeVisible();
-}
-
-/** Holds the next server function call until `release` is called. */
-async function holdServerCalls(page: Page) {
-  let release!: () => void;
-  const released = new Promise<void>((resolve) => (release = resolve));
-  const handler = async (route: Route) => {
-    if (route.request().method() === "POST") await released;
-    await route.continue();
-  };
-  await page.route("**/*", handler);
-  return release;
-}
-
-/** Makes server function calls fail, as a broken connection would. */
-async function breakServerCalls(page: Page) {
-  const handler = (route: Route) =>
-    route.request().method() === "POST" ? route.abort() : route.continue();
-  await page.route("**/*", handler);
-  return () => page.unroute("**/*", handler);
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
+  await expect(heading(page, "My Work")).toBeVisible();
 }
 
 test("a registered user gets a session from a valid link", async ({ page }) => {
@@ -116,11 +88,10 @@ test("a registered user gets a session from a valid link", async ({ page }) => {
   await button(page, "Sign in").click();
 
   await expect(page).toHaveURL("/home");
-  await expect(heading(page, "You are signed in")).toBeVisible();
-  await expect(page.getByText("Your work will appear here.")).toBeVisible();
-  await expect(page.getByText("Priya Sharma")).toBeVisible();
-  await expect(page.getByRole("banner").getByText(user.email)).toBeVisible();
-  await expect(button(page, "Sign out")).toBeVisible();
+  await expect(heading(page, "My Work")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Nothing due in the next 7 days" }),
+  ).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("flash"))).toBeNull();
   expect(await sessionCount(user.userId)).toBe(1);
   const cookie = (await page.context().cookies()).find(
@@ -129,6 +100,10 @@ test("a registered user gets a session from a valid link", async ({ page }) => {
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
   await expectNoSidewaysScroll(page);
   await saveScreenshot(page, "S08", "signed-in");
+  const account = await openAccount(page);
+  await expect(account.getByText("Priya Sharma")).toBeVisible();
+  await expect(account.getByText(user.email)).toBeVisible();
+  await expect(button(page, "Sign out")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -180,7 +155,7 @@ test("a used link is refused and a new one can be requested", async ({
 
   await page.goto(link);
   await button(page, "Sign in").click();
-  await expect(heading(page, "You are signed in")).toBeVisible();
+  await expect(heading(page, "My Work")).toBeVisible();
 
   // Pressing its button now is refused...
   await button(late, "Sign in").click();
@@ -210,6 +185,7 @@ test("after signing out, protected pages require sign-in", async ({ page }) => {
   // Interactive first, so the click is not a plain form post.
   await page.waitForLoadState("networkidle");
   const release = await holdServerCalls(page);
+  await openAccount(page);
   await button(page, "Sign out").click();
   const leaving = button(page, "Signing out...");
   await expect(leaving).toHaveAttribute("aria-disabled", "true");
@@ -241,7 +217,7 @@ test("a protected page sends a signed-out visitor to sign in", async ({
   page,
 }) => {
   const response = await page.request.get("/home");
-  expect(await response.text()).not.toContain("Your work will appear here.");
+  expect(await response.text()).not.toContain("Your tasks due today, overdue");
 
   await page.goto("/home");
 
@@ -318,7 +294,7 @@ test("signing in ignores any requested destination", async ({ page }) => {
   await page.goto(`${link}&callbackUrl=https://evil.example/`);
   await button(page, "Sign in").click();
 
-  await expect(heading(page, "You are signed in")).toBeVisible();
+  await expect(heading(page, "My Work")).toBeVisible();
   await expect(page).toHaveURL("/home");
 });
 
@@ -467,5 +443,5 @@ test("a failed sign-in can be tried again with the same link", async ({
   await saveScreenshot(page, "S08", "confirming");
   release();
 
-  await expect(heading(page, "You are signed in")).toBeVisible();
+  await expect(heading(page, "My Work")).toBeVisible();
 });

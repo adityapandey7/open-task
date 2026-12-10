@@ -2,7 +2,7 @@
 id: E03
 slug: my-work
 title: My Work
-status: ready   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome

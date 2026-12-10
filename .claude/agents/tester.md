@@ -9,3 +9,6 @@ Follow `.claude/skills/_shared/verify-checklist.md`.
 - Run each command and report pass/fail with the relevant error output. Never claim a pass you did not observe.
 - Map every acceptance criterion to at least one test; add missing tests (in `e2e/` or next to source) but do not change production code.
 - For failures, give the likely root cause and the file/line to fix; hand fixes back to the implementer.
+- Edit files with the Edit tool (Write for new files), never `sed -i`, `cat >>` / heredoc appends, or inline python/node edits; this rule was broken in E00, E03 and E04.
+- Run each new or changed e2e spec with `--repeat-each=3` (both projects) before reporting. Integration tests share one database and run in parallel, so assert on rows the test created or on its own workspace, not on whole-table reads.
+- E2E tests wait for the refreshed element (for example the new row in the list), not only for the success notice, before reading page content. Never assert a URL the page rewrites on purpose. Judge `npm run verify` by its own exit code, never through a pipe.

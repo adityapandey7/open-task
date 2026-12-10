@@ -97,6 +97,26 @@ export async function sendEmail(
   );
 }
 
+/**
+ * Where these emails of one workspace stand. Never the address, subject, body
+ * or error text, and nothing of another workspace's.
+ */
+export async function emailStatuses(
+  ids: string[],
+  workspaceId: string,
+  { db }: Pick<EmailDependencies, "db"> = {},
+): Promise<Map<string, OutboundEmail["status"]>> {
+  const clean = ids.filter((id) => typeof id === "string" && id !== "" && !id.includes("\0"));
+  if (clean.length === 0 || typeof workspaceId !== "string" || workspaceId === "") {
+    return new Map();
+  }
+  const rows = await (db ?? defaultDbClient()).outboundEmail.findMany({
+    where: { id: { in: clean }, workspaceId },
+    select: { id: true, status: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.status]));
+}
+
 /** Tries a PENDING or FAILED email again. Returns null if there is nothing to do. */
 export async function retryEmail(
   id: string,

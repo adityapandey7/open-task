@@ -12,6 +12,8 @@ import {
 import { codedError, logFailure } from "../log";
 
 export const LINK_LIFETIME_SECONDS = 15 * 60;
+// Auth.js's own default, named because sign-up creates sessions too.
+export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 export const BASE_PATH = "/api/auth";
 export const PROVIDER_ID = "email";
 export const CONFIRM_PATH = "/sign-in/confirm";
@@ -69,7 +71,7 @@ export function authConfig(client?: IdentityDb): AuthConfig {
     basePath: BASE_PATH,
     trustHost: true,
     useSecureCookies: appOrigin().protocol === "https:",
-    session: { strategy: "database" },
+    session: { strategy: "database", maxAge: SESSION_LIFETIME_SECONDS },
     // Codes only: messages and causes may quote a token or an address.
     logger: {
       error: (error) => logFailure("authjs", error),

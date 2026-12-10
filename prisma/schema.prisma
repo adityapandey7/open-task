@@ -26,6 +26,28 @@ model Workspace {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   memberships Membership[]
+  invitations Invitation[]
+  clients     ClientCompany[]
+  managers    ClientManager[]
+  projects    Project[]
+  statuses    TaskStatus[]
+  tasks       Task[]
+  activity    ActivityEntry[]
+  watchers    TaskWatcher[]
+  tags        Tag[]
+  taskTags    TaskTag[]
+  comments    Comment[]
+  mentions    CommentMention[]
+  deliverables Deliverable[]
+  approvals    Approval[]
+  approvalLinks ApprovalLinkToken[]
+  approvalMessages ApprovalMessage[]
+  /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
+  lastTaskNumber Int @default(0) @map("last_task_number")
+  /// The status a task moves to when a client approves it (S37); null means the
+  /// first Completed-category status. No foreign key: removing the chosen status
+  /// is refused by the settings code under the workspace lock.
+  postApprovalStatusId String? @map("post_approval_status_id")
 
   @@map("workspaces")
 }
@@ -38,6 +60,13 @@ model User {
   name          String?
   /// Set by Auth.js each time an email sign-in link is used.
   emailVerified DateTime?   @map("email_verified") @db.Timestamptz(3)
+  /// E.164 (S40). Only the person edits it; it appears in no DTO but their own.
+  phone         String?
+  /// When WhatsApp was last turned on, and last turned off. On means opted in
+  /// with no later opt-out (src/lib/whatsapp-consent.ts); the database refuses
+  /// that state without a phone.
+  whatsappOptInAt  DateTime? @map("whatsapp_opt_in_at") @db.Timestamptz(3)
+  whatsappOptOutAt DateTime? @map("whatsapp_opt_out_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   membership    Membership?
@@ -75,20 +104,526 @@ model VerificationToken {
   @@map("verification_tokens")
 }
 
+/// A sign-up waiting for its email address to be confirmed. Nothing else exists
+/// until then. Used rows are kept and marked, as for sign-in links. Reached only
+/// through src/server/identity.
+model SignUpRequest {
+  /// SHA-256 of the link token and AUTH_SECRET; the token itself is not stored here.
+  tokenHash    String    @id @map("token_hash")
+  /// Normalized like User.email.
+  email        String
+  businessName String    @map("business_name")
+  name         String
+  expires      DateTime  @db.Timestamptz(3)
+  consumedAt   DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("sign_up_requests")
+}
+
 model Membership {
   id            String    @id @default(uuid())
   workspaceId   String    @map("workspace_id")
   /// Unique: one workspace per user.
   userId        String    @unique @map("user_id")
   role          Role
+  /// The client company of a client user (role CLIENT); null for everyone else.
+  /// The database checks both directions.
+  clientId      String?   @map("client_id")
   deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  client        ClientCompany? @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+  /// Invitations this person last sent.
+  invitations   Invitation[]
+  /// Client companies this person is assigned to as Manager.
+  managedClients ClientManager[]
+  ownedTasks     Task[]          @relation("TaskOwner")
+  assignedTasks  Task[]          @relation("TaskAssigner")
+  activity       ActivityEntry[]
+  watching       TaskWatcher[]
+  comments       Comment[]
+  mentions       CommentMention[]
+  deliverables   Deliverable[]
+  requestedApprovals Approval[] @relation("ApprovalRequester")
+  decidedApprovals   Approval[] @relation("ApprovalDecider")
+  approvalLinks      ApprovalLinkToken[]
+  approvalMessages   ApprovalMessage[]
 
   @@unique([workspaceId, id])
+  @@index([workspaceId, clientId])
   @@map("memberships")
+}
+
+/// An invitation to join a workspace. No user or membership exists until it is
+/// accepted. A cancelled one is deleted; an accepted one is kept and marked, so
+/// a second visit can say the link was already used.
+model Invitation {
+  id          String     @id @default(uuid())
+  workspaceId String     @map("workspace_id")
+  /// Normalized like User.email; the database rejects anything else.
+  email       String
+  /// Manager, Member, Guest or Client (checked by the database too).
+  role        Role
+  /// The client company a client invitation is for: set exactly when the role is
+  /// CLIENT (checked by the database too).
+  clientId    String?    @map("client_id")
+  /// The membership that sent the newest link.
+  invitedById String     @map("invited_by_id")
+  /// SHA-256 of the newest link token and AUTH_SECRET. One per invitation, so a
+  /// new link replaces the old one.
+  tokenHash   String     @unique @map("token_hash")
+  expires     DateTime   @db.Timestamptz(3)
+  acceptedAt  DateTime?  @map("accepted_at") @db.Timestamptz(3)
+  /// The newest email for it could not be sent.
+  emailFailed Boolean    @default(false) @map("email_failed")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  invitedBy   Membership @relation(fields: [workspaceId, invitedById], references: [workspaceId, id], onDelete: Restrict)
+  client      ClientCompany? @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, email])
+  @@index([email])
+  @@index([workspaceId, clientId])
+  @@map("invitations")
+}
+
+/// A company the workspace does work for.
+model ClientCompany {
+  id          String          @id @default(uuid())
+  workspaceId String          @map("workspace_id")
+  /// citext: unique in the workspace ignoring case.
+  name        String          @db.Citext
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  managers    ClientManager[]
+  projects    Project[]
+  tasks       Task[]
+  /// Client users (memberships with role CLIENT) and invitations for them.
+  members     Membership[]
+  invitations Invitation[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@map("client_companies")
+}
+
+/// Assigns a membership to a client company. It grants access only while that
+/// membership has the Manager role.
+model ClientManager {
+  id           String        @id @default(uuid())
+  workspaceId  String        @map("workspace_id")
+  clientId     String        @map("client_id")
+  membershipId String        @map("membership_id")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  client       ClientCompany @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+  membership   Membership    @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, clientId, membershipId])
+  @@index([workspaceId, membershipId])
+  @@map("client_managers")
+}
+
+/// An engagement or service for one client company.
+model Project {
+  id          String        @id @default(uuid())
+  workspaceId String        @map("workspace_id")
+  clientId    String        @map("client_id")
+  /// citext: unique for the client ignoring case.
+  name        String        @db.Citext
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  client      ClientCompany @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+  tasks       Task[]
+
+  @@unique([workspaceId, id])
+  /// For tasks: their project must be one of their client.
+  @@unique([workspaceId, clientId, id])
+  @@unique([workspaceId, clientId, name])
+  @@map("projects")
+}
+
+/// What a status means, whatever it is called. Counts and colours follow this.
+enum StatusCategory {
+  NOT_STARTED
+  ACTIVE
+  WAITING
+  PARKED
+  DONE
+}
+
+/// A job a status does for the app beyond its category, whatever it is called.
+/// REVIEW marks the status a task is sent to for review; CHANGES the one a
+/// manager's "Request changes" moves it to; CLIENT_REVIEW the one "Send to
+/// client" moves it to while the client decides (S35).
+enum StatusRole {
+  REVIEW
+  CHANGES
+  CLIENT_REVIEW
+}
+
+/// A workspace's own list of task statuses. The defaults are added the first
+/// time they are needed.
+model TaskStatus {
+  id          String         @id @default(uuid())
+  workspaceId String         @map("workspace_id")
+  /// citext: unique in the workspace ignoring case.
+  name        String         @db.Citext
+  category    StatusCategory
+  /// Null for most statuses. Never matched by name.
+  role        StatusRole?
+  position    Int
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  tasks       Task[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@map("task_statuses")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum Visibility {
+  INTERNAL
+  SHARED
+}
+
+/// Work with exactly one owner. A project needs a client, and Shared does too
+/// (both checked by the database).
+model Task {
+  id           String         @id @default(uuid())
+  workspaceId  String         @map("workspace_id")
+  /// The n of the short ID T-n.
+  number       Int
+  clientId     String?        @map("client_id")
+  projectId    String?        @map("project_id")
+  title        String
+  description  String         @default("")
+  ownerId      String         @map("owner_id")
+  /// Who last chose the owner.
+  assignedById String         @map("assigned_by_id")
+  statusId     String         @map("status_id")
+  priority     Priority       @default(MEDIUM)
+  visibility   Visibility     @default(INTERNAL)
+  startDate    DateTime?      @map("start_date") @db.Date
+  dueDate      DateTime?      @map("due_date") @db.Date
+  /// Raised by every edit, so that a stale form cannot overwrite a newer one.
+  version      Int            @default(0)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace    Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  client       ClientCompany? @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+  project      Project?       @relation(fields: [workspaceId, clientId, projectId], references: [workspaceId, clientId, id], onDelete: Restrict)
+  owner        Membership     @relation("TaskOwner", fields: [workspaceId, ownerId], references: [workspaceId, id], onDelete: Restrict)
+  assignedBy   Membership     @relation("TaskAssigner", fields: [workspaceId, assignedById], references: [workspaceId, id], onDelete: Restrict)
+  status       TaskStatus     @relation(fields: [workspaceId, statusId], references: [workspaceId, id], onDelete: Restrict)
+  watchers     TaskWatcher[]
+  tags         TaskTag[]
+  comments     Comment[]
+  deliverables Deliverable[]
+  approvals    Approval[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, number])
+  /// For the list: someone's own tasks, by due date.
+  @@index([workspaceId, ownerId, dueDate, number])
+  @@index([workspaceId, clientId])
+  @@index([workspaceId, statusId])
+  /// For the list, soonest first (undated last, as Postgres orders by default).
+  @@index([workspaceId, dueDate, number])
+  /// And latest first. The migration adds NULLS LAST, which Prisma cannot say.
+  @@index([workspaceId, dueDate(sort: Desc), number(sort: Desc)], map: "tasks_workspace_id_due_date_latest_idx")
+  @@map("tasks")
+}
+
+/// Someone following a task. Watching lets them read it, and nothing more.
+model TaskWatcher {
+  id           String     @id @default(uuid())
+  workspaceId  String     @map("workspace_id")
+  taskId       String     @map("task_id")
+  membershipId String     @map("membership_id")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task         Task       @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  membership   Membership @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, taskId, membershipId])
+  @@index([workspaceId, membershipId])
+  @@map("task_watchers")
+}
+
+/// A workspace's own word for a kind of work.
+model Tag {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  /// citext: unique in the workspace ignoring case.
+  name        String    @db.Citext
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  tasks       TaskTag[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@map("tags")
+}
+
+model TaskTag {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  taskId      String    @map("task_id")
+  tagId       String    @map("tag_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task        Task      @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  tag         Tag       @relation(fields: [workspaceId, tagId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, taskId, tagId])
+  @@map("task_tags")
+}
+
+/// Plain text on a task. Never edited or deleted.
+model Comment {
+  id          String           @id @default(uuid())
+  workspaceId String           @map("workspace_id")
+  taskId      String           @map("task_id")
+  authorId    String           @map("author_id")
+  body        String
+  visibility  Visibility       @default(INTERNAL)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The order of the thread.
+  sequence    Int              @default(autoincrement())
+  /// Written from a no-login approval link (S44): shown as "by link".
+  viaLink     Boolean          @default(false) @map("via_link")
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task        Task             @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  author      Membership       @relation(fields: [workspaceId, authorId], references: [workspaceId, id], onDelete: Restrict)
+  mentions    CommentMention[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, taskId, sequence])
+  @@map("comments")
+}
+
+model CommentMention {
+  id           String     @id @default(uuid())
+  workspaceId  String     @map("workspace_id")
+  commentId    String     @map("comment_id")
+  membershipId String     @map("membership_id")
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  comment      Comment    @relation(fields: [workspaceId, commentId], references: [workspaceId, id], onDelete: Restrict)
+  membership   Membership @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, commentId, membershipId])
+  @@map("comment_mentions")
+}
+
+enum DeliverableKind {
+  FILE
+  LINK
+}
+
+/// What a task delivers: one file or one link. Replacing makes a new row, so an
+/// old file address stops working. A file row has a name, size and storage key,
+/// a link row only an address (checked by the database).
+model Deliverable {
+  id          String          @id @default(uuid())
+  workspaceId String          @map("workspace_id")
+  taskId      String          @map("task_id")
+  kind        DeliverableKind
+  url         String?
+  fileName    String?         @map("file_name")
+  size        Int?
+  /// Where the storage provider keeps it. Made by the server.
+  storageKey  String?         @unique @map("storage_key")
+  addedById   String          @map("added_by_id")
+  /// 1, 2, 3 ... for each task. Versions append; only the latest one that was
+  /// never shared can be removed, after which its number is used again.
+  version     Int             @default(1)
+  /// When it was shared with the client (S35); null while internal only. A
+  /// client may therefore see gaps in the numbering.
+  sharedAt    DateTime?       @map("shared_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task        Task            @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  addedBy     Membership      @relation(fields: [workspaceId, addedById], references: [workspaceId, id], onDelete: Restrict)
+  approvals   Approval[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, taskId, version])
+  @@map("deliverables")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  SUPERSEDED
+}
+
+enum DecisionChannel {
+  PORTAL
+  /// Email or WhatsApp link (E05).
+  TOKEN
+}
+
+/// A request for the client to decide on one deliverable version, and the
+/// decision. At most one is PENDING for each task. Made in S35, decided in S37.
+model Approval {
+  id            String           @id @default(uuid())
+  workspaceId   String           @map("workspace_id")
+  taskId        String           @map("task_id")
+  deliverableId String           @map("deliverable_id")
+  status        ApprovalStatus   @default(PENDING)
+  requestedById String           @map("requested_by_id")
+  requestedAt   DateTime         @default(now()) @map("requested_at") @db.Timestamptz(3)
+  decidedById   String?          @map("decided_by_id")
+  decidedAt     DateTime?        @map("decided_at") @db.Timestamptz(3)
+  decidedVia    DecisionChannel? @map("decided_via")
+  /// The client's note: required with changes requested.
+  note          String?
+  /// The version that took the place of an unanswered request, if one did.
+  supersededByVersion Int?       @map("superseded_by_version")
+  /// The status the task had when this was sent, so that withdrawing it can put
+  /// the task back. No foreign key: the status may have been removed since.
+  statusBeforeId String?         @map("status_before_id")
+  /// When the one reminder (S46) was taken up by the job: the marker that keeps
+  /// it to one, set in the same transaction that queues it.
+  reminderHandledAt DateTime?    @map("reminder_handled_at") @db.Timestamptz(3)
+  workspace     Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task          Task           @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  deliverable   Deliverable      @relation(fields: [workspaceId, deliverableId], references: [workspaceId, id], onDelete: Restrict)
+  requestedBy   Membership       @relation("ApprovalRequester", fields: [workspaceId, requestedById], references: [workspaceId, id], onDelete: Restrict)
+  decidedBy     Membership?      @relation("ApprovalDecider", fields: [workspaceId, decidedById], references: [workspaceId, id], onDelete: Restrict)
+  links         ApprovalLinkToken[]
+  messages      ApprovalMessage[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, taskId])
+  @@index([workspaceId, deliverableId])
+  @@map("approvals")
+}
+
+enum ApprovalMessageChannel {
+  EMAIL
+  WHATSAPP
+}
+
+/// REQUEST: the first message to a client user (S42). REMINDER: the one
+/// reminder to a client user, ALERT: the one to an account manager (S46).
+enum ApprovalMessageKind {
+  REQUEST
+  REMINDER
+  ALERT
+}
+
+/// What was sent to one client user, on one channel, when a request went out
+/// (S42), or later as its one reminder or manager alert (S46). It points at the
+/// outbox row that holds the message and its delivery state (no foreign key: the
+/// outbox is a system table). A WhatsApp message to someone who had not opted in
+/// has no outbox row and says why instead.
+model ApprovalMessage {
+  id            String                 @id @default(uuid())
+  workspaceId   String                 @map("workspace_id")
+  approvalId    String                 @map("approval_id")
+  membershipId  String                 @map("membership_id")
+  channel       ApprovalMessageChannel
+  kind          ApprovalMessageKind    @default(REQUEST)
+  /// OutboundEmail.id or OutboundWhatsApp.id; null when it was never queued.
+  outboxId      String?                @map("outbox_id")
+  /// "no-consent" (WhatsApp) or "deactivated" (a reminder to someone whose
+  /// access ended) when nothing was queued; the database checks the pairing.
+  skippedReason String?                @map("skipped_reason")
+  /// What the History has already been told about this delivery, so that a
+  /// retried job never writes the same row twice: "sent" or "failed:<attempt>".
+  loggedState   String?                @map("logged_state")
+  /// The last manual Retry.
+  retriedAt     DateTime?              @map("retried_at") @db.Timestamptz(3)
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace     Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  approval      Approval               @relation(fields: [workspaceId, approvalId], references: [workspaceId, id], onDelete: Restrict)
+  membership    Membership             @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, approvalId, membershipId, channel, kind])
+  @@index([workspaceId, membershipId])
+  @@map("approval_messages")
+}
+
+/// A no-login link (email or WhatsApp) that lets one client user decide one
+/// approval (S43). Found only by the hash of its token, which is never stored.
+/// Reusable until it expires, is revoked, or the approval stops waiting: a
+/// database trigger revokes every link of an approval when it leaves PENDING.
+model ApprovalLinkToken {
+  id           String     @id @default(uuid())
+  workspaceId  String     @map("workspace_id")
+  approvalId   String     @map("approval_id")
+  /// The client user the link was sent to; a decision is recorded as theirs.
+  membershipId String     @map("membership_id")
+  /// SHA-256 of the token and APPROVAL_LINK_SECRET (or AUTH_SECRET).
+  tokenHash    String     @unique @map("token_hash")
+  expiresAt    DateTime   @map("expires_at") @db.Timestamptz(3)
+  /// When a decision was made with it.
+  usedAt       DateTime?  @map("used_at") @db.Timestamptz(3)
+  revokedAt    DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  approval     Approval   @relation(fields: [workspaceId, approvalId], references: [workspaceId, id], onDelete: Restrict)
+  membership   Membership @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, approvalId])
+  @@index([workspaceId, membershipId])
+  @@map("approval_link_tokens")
+}
+
+enum ChangeSource {
+  APP
+  IMPORT
+  EMAIL
+  WHATSAPP
+  /// The job runner, for example the approval reminder (S46).
+  AUTOMATIC
+}
+
+/// One changed field. Append-only: the data layer, the tenant guard and a
+/// database trigger all refuse to change or delete an entry.
+model ActivityEntry {
+  id          String       @id @default(uuid())
+  workspaceId String       @map("workspace_id")
+  /// What changed, for example "task". Not a relation: history outlives it.
+  entityType  String       @map("entity_type")
+  entityId    String       @map("entity_id")
+  actorId     String       @map("actor_id")
+  field       String
+  oldValue    String?      @map("old_value")
+  newValue    String?      @map("new_value")
+  source      ChangeSource
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Orders entries written at the same moment.
+  sequence    Int          @default(autoincrement())
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  actor       Membership   @relation(fields: [workspaceId, actorId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, entityType, entityId, createdAt])
+  @@map("activity_entries")
 }
 
 enum EmailStatus {
@@ -113,6 +648,66 @@ model OutboundEmail {
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("outbound_emails")
+}
+
+enum WhatsAppStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  /// Consent was withdrawn (or the number removed) before delivery; nothing was sent.
+  SKIPPED
+}
+
+/// WhatsApp outbox. System table, written only by src/server/whatsapp. It holds
+/// no phone number: the sender reads the person's current number and consent
+/// when it delivers, so a removed number or an opt-out stops a queued message.
+model OutboundWhatsApp {
+  id          String         @id @default(uuid())
+  /// Optional and deliberately not a relation.
+  workspaceId String?        @map("workspace_id")
+  /// The recipient (User.id), not a relation.
+  userId      String         @map("user_id")
+  /// One of the templates in src/server/whatsapp/provider.ts.
+  template    String
+  params      Json           @default("{}")
+  status      WhatsAppStatus @default(PENDING)
+  attempts    Int            @default(0)
+  lastError   String?        @map("last_error")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("outbound_whatsapp")
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// Scheduled work (reminders, digests, recurrences). System table, written only
+/// by src/server/jobs. A job is claimed by a conditional UPDATE; a RUNNING job
+/// whose lease has expired is taken over.
+model ScheduledJob {
+  id          String    @id @default(uuid())
+  /// Optional, and deliberately not a relation.
+  workspaceId String?   @map("workspace_id")
+  kind        String
+  /// Makes enqueueing idempotent: a second job with the same key is not created.
+  dedupeKey   String    @unique @map("dedupe_key")
+  payload     Json      @default("{}")
+  runAt       DateTime  @map("run_at") @db.Timestamptz(3)
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  leaseUntil  DateTime? @map("lease_until") @db.Timestamptz(3)
+  lastError   String?   @map("last_error")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, runAt])
+  @@map("scheduled_jobs")
 }
 
 /// Infrastructure key/value table. Holds no product data.

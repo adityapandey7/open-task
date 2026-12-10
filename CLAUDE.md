@@ -15,7 +15,7 @@ Scaffolded by epic `E00-foundation`.
 - Unit + integration: `npx vitest run` (one project: `--project unit` or `--project integration`; integration needs the database)
 - E2E: `npx playwright test` (needs the database; serves a production build on port 3100, override with `E2E_PORT`)
 - Verify all (typecheck, lint, Vitest, Playwright; stops at first failure): `npm run verify`
-- New migration: `npx prisma migrate dev --name <name>`, then `npx prisma generate`
+- New migration: `npx prisma migrate dev --name <name>`, then `npx prisma generate`. The new folder must sort after the last one in `prisma/migrations/`; `migrate dev` names it with today's date, so rename it before applying if it would sort earlier.
 - Screenshots: `e2e/__screenshots__/` and `test-results/`
 
 ## Artifacts (markdown in repo)
@@ -32,5 +32,6 @@ Story frontmatter: `id, epic, title, status, ui (true|false), size (S|M|L), depe
 - Never mark a story `done` with failing typecheck, lint, or tests. For UI stories, Playwright e2e + screenshot review must also pass.
 - Fix loops: max 3 iterations, then stop and report to the user.
 - Report outcomes faithfully: failures, skipped steps, deviations.
+- Edit files with the Edit tool, not one-off scripts, and do not run a formatter over files you did not otherwise change.
 - Do not commit or push unless the user asks; `/my-ship*` may propose a commit message and ask.
 - Keep stories small (S/M). Split anything larger during capture.

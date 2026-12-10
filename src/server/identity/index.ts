@@ -2,8 +2,13 @@
 // Nothing here may return another workspace's data to a caller.
 import type { PrismaClient, Role } from "../../generated/prisma/client";
 import { defaultDbClient } from "../db";
+import { isUsable } from "./usable";
 
 export { createAuthAdapter, inTransaction } from "./auth-store";
+export { findApprovalLink } from "./approval-link-store";
+export { findOwnConsent, updateOwnConsent } from "./profile-store";
+export * from "./sign-up-store";
+export * from "./team-store";
 
 export type IdentityDb = PrismaClient;
 
@@ -18,11 +23,8 @@ export interface Actor {
   membershipId: string;
   workspaceId: string;
   role: Role;
-}
-
-// Prisma drops `undefined` from a filter, and Postgres text cannot hold NUL.
-function isUsable(value: unknown): value is string {
-  return typeof value === "string" && value !== "" && !value.includes("\0");
+  /** The client company of a client user (role CLIENT); null for everyone else. */
+  clientId: string | null;
 }
 
 /** The actor for a user with an active membership, otherwise null. */
@@ -45,6 +47,7 @@ export async function findActiveActor(
     membershipId: membership.id,
     workspaceId: membership.workspaceId,
     role: membership.role,
+    clientId: membership.clientId,
   };
 }
 

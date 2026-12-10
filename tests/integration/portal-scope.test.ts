@@ -1,0 +1,1506 @@
+// S31: a client user reaches their own company's Shared records and nothing
+// else. Two workspaces, each with clients X and Y, every portal function and
+// every staff function probed as an X user.
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  inject,
+  it,
+} from "vitest";
+import { canOpen } from "../../src/server/policy/areas";
+import { forWorkspace } from "../../src/server/data";
+import { createDbClient } from "../../src/server/db";
+import { findActiveActor } from "../../src/server/identity";
+import { PORTAL_REGISTRY } from "../../src/server/portal/registry";
+import {
+  getPortalActivity,
+  getPortalApproval,
+  getPortalApprovalCount,
+  getPortalApprovals,
+  getPortalComments,
+  getPortalCompany,
+  getPortalDecision,
+  getPortalDeliverable,
+  getPortalHome,
+  getPortalProjects,
+  getPortalTask,
+} from "../../src/server/portal/read";
+import { getPortalPeople } from "../../src/server/portal/people";
+import { openPortalFile } from "../../src/server/portal/files";
+import { postPortalComment } from "../../src/server/portal/write";
+import { localStorage } from "../../src/server/storage";
+import type { WorkActor } from "../../src/server/work/actor";
+import * as approvalMessages from "../../src/server/work/approval-messages";
+import * as approvalReminder from "../../src/server/work/approval-reminder";
+import * as clientApproval from "../../src/server/work/client-approval";
+import * as clients from "../../src/server/work/clients";
+import * as comments from "../../src/server/work/comments";
+import * as deliverables from "../../src/server/work/deliverables";
+import * as history from "../../src/server/work/history";
+import * as myWork from "../../src/server/work/my-work";
+import * as projects from "../../src/server/work/projects";
+import * as quickAdd from "../../src/server/work/quick-add";
+import * as split from "../../src/server/work/split";
+import * as statusSettings from "../../src/server/work/status-settings";
+import * as taskPanels from "../../src/server/work/task-panels";
+import * as taskStatus from "../../src/server/work/task-status";
+import * as tasks from "../../src/server/work/tasks";
+import * as watchersTags from "../../src/server/work/watchers-tags";
+import {
+  createMigratedDatabase,
+  databaseUrl,
+  dropDatabase,
+  randomDatabaseName,
+} from "../support/test-database";
+
+const configured = inject("configuredDatabaseUrl");
+const url = databaseUrl(configured, randomDatabaseName("test"));
+const db = createDbClient(url);
+let directory: string;
+beforeAll(async () => {
+  directory = await mkdtemp(join(tmpdir(), "opentask-portal-"));
+  await createMigratedDatabase(url, configured);
+});
+afterAll(async () => {
+  await db.$disconnect();
+  await dropDatabase(url, configured);
+  await rm(directory, { recursive: true, force: true });
+});
+
+const store = () => localStorage(directory);
+const PDF = Buffer.from(`%PDF-1.7\n${"x".repeat(100)}`);
+const upload = () => ({
+  name: "banners.pdf",
+  size: PDF.length,
+  content: (async function* () {
+    yield PDF;
+  })(),
+});
+
+const SECRET_INTERNAL = "INTERNAL-ONLY-NOTE";
+const SHARED_NOTE = "Shared with the client";
+/** A version of every Shared task that was never shared. */
+const INTERNAL_DRAFT = "https://example.com/INTERNAL-DRAFT";
+
+interface Seeded {
+  key: string;
+  /** An Internal comment, and (on a Shared task) a Shared one. */
+  internalCommentId: string;
+  sharedCommentId: string | null;
+  deliverableId: string | null;
+  storageKey: string | null;
+  /** A request waiting on this task (S36 probes), if one was seeded. */
+  approvalId: string | null;
+}
+interface Company {
+  id: string;
+  user: WorkActor;
+  internal: Seeded;
+  shared: Seeded;
+  /** Shared too, with a link deliverable. */
+  sharedLink: Seeded;
+  /** A pending invitation sent by a colleague of `user`, not by `user`. */
+  invitationId: string;
+}
+interface Site {
+  workspaceId: string;
+  admin: WorkActor;
+  x: Company;
+  y: Company;
+}
+
+async function member(
+  workspaceId: string,
+  role: WorkActor["role"],
+  clientId: string | null,
+): Promise<WorkActor> {
+  const user = await db.user.create({
+    data: { email: `${randomUUID()}@example.test`, name: `The ${role}` },
+  });
+  const { id } = await db.membership.create({
+    data: { workspaceId, userId: user.id, role, clientId },
+  });
+  return { workspaceId, membershipId: id, role, clientId };
+}
+
+async function seedTask(
+  admin: WorkActor,
+  clientId: string,
+  options: { shared: boolean; deliverable: "file" | "link" | null },
+): Promise<Seeded> {
+  const made = await tasks.createTask(
+    admin,
+    {
+      title: `Task ${randomUUID().slice(0, 6)}`,
+      description: "",
+      clientId,
+      projectId: "",
+      ownerId: admin.membershipId,
+      statusId: "",
+      priority: "MEDIUM",
+      startDate: "",
+      dueDate: "",
+    },
+    db,
+  );
+  if (made.status !== "ok") throw new Error(JSON.stringify(made));
+  const { key } = made;
+  if (options.shared) {
+    await db.task.update({
+      where: {
+        workspaceId_number: {
+          workspaceId: admin.workspaceId,
+          number: Number(key.slice(2)),
+        },
+      },
+      data: { visibility: "SHARED" },
+    });
+  }
+  const post = async (visibility: "INTERNAL" | "SHARED", body: string) => {
+    const result = await comments.postComment(
+      admin,
+      key,
+      { body, visibility, mentions: [] },
+      db,
+    );
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    return result.comment.id;
+  };
+  const internalCommentId = await post("INTERNAL", SECRET_INTERNAL);
+  const sharedCommentId = options.shared
+    ? await post("SHARED", SHARED_NOTE)
+    : null;
+  if (options.deliverable === "file") {
+    expect(
+      await deliverables.uploadFile(admin, key, upload(), "", db, store),
+    ).toEqual({ status: "ok" });
+  } else if (options.deliverable === "link") {
+    expect(
+      await deliverables.saveLink(
+        admin,
+        key,
+        "https://example.com/proof",
+        "",
+        db,
+      ),
+    ).toEqual({ status: "ok" });
+  }
+  const row = await forWorkspace(admin, db).deliverables.find(
+    (await forWorkspace(admin, db).tasks.findByNumber(Number(key.slice(2))))!
+      .id,
+  );
+  if (options.shared && row) {
+    // The first version was shared; a newer one stays internal (S34).
+    await db.deliverable.update({
+      where: { id: row.id },
+      data: { sharedAt: new Date("2026-12-04T11:00:00Z") },
+    });
+    expect(
+      await deliverables.saveLink(admin, key, INTERNAL_DRAFT, row.id, db),
+    ).toEqual({ status: "ok" });
+  }
+  return {
+    key,
+    internalCommentId,
+    sharedCommentId,
+    deliverableId: row?.id ?? null,
+    storageKey: row?.storageKey ?? null,
+    approvalId: null,
+  };
+}
+
+/** A request waiting on the task, about its first version. */
+async function requestOn(
+  workspaceId: string,
+  requestedById: string,
+  seeded: Seeded,
+): Promise<void> {
+  if (!seeded.deliverableId) return;
+  const task = await db.task.findFirstOrThrow({
+    where: { workspaceId, number: Number(seeded.key.slice(2)) },
+  });
+  const { id } = await db.approval.create({
+    data: {
+      workspaceId,
+      taskId: task.id,
+      deliverableId: seeded.deliverableId,
+      requestedById,
+    },
+  });
+  seeded.approvalId = id;
+}
+
+async function site(label: string, fillers: number): Promise<Site> {
+  const { id: workspaceId } = await db.workspace.create({
+    data: { name: `Workspace ${label}` },
+  });
+  const admin = await member(workspaceId, "ADMIN", null);
+  const data = forWorkspace(admin, db);
+  const [x, y] = await Promise.all([
+    data.clients.create(`Client X ${label}`),
+    data.clients.create(`Client Y ${label}`),
+  ]);
+  // So that this workspace's numbers do not exist in the other one.
+  for (let i = 0; i < fillers; i++) {
+    await seedTask(admin, x.id, { shared: false, deliverable: null });
+  }
+  const company = async (id: string, first: "file" | "link"): Promise<Company> => {
+    const colleague = await member(workspaceId, "CLIENT", id);
+    const invitation = await db.invitation.create({
+      data: {
+        workspaceId,
+        email: `${randomUUID()}@example.test`,
+        role: "CLIENT",
+        clientId: id,
+        invitedById: colleague.membershipId,
+        tokenHash: randomUUID(),
+        expires: new Date(Date.now() + 5 * 86_400_000),
+      },
+    });
+    return {
+      id,
+      user: await member(workspaceId, "CLIENT", id),
+      internal: await seedTask(admin, id, {
+        shared: false,
+        deliverable: first === "file" ? "link" : "file",
+      }),
+      shared: await seedTask(admin, id, { shared: true, deliverable: first }),
+      sharedLink: await seedTask(admin, id, { shared: true, deliverable: "link" }),
+      invitationId: invitation.id,
+    };
+  };
+  const made = {
+    workspaceId,
+    admin,
+    x: await company(x.id, "file"),
+    y: await company(y.id, "file"),
+  };
+  // Requests that the other company's inbox must never show. Not on A's X
+  // Shared tasks: their own tests read those versions' decisions.
+  const targets = [
+    made.x.internal,
+    made.y.internal,
+    made.y.shared,
+    made.y.sharedLink,
+    ...(label === "A" ? [] : [made.x.shared, made.x.sharedLink]),
+  ];
+  for (const seeded of targets) {
+    await requestOn(workspaceId, admin.membershipId, seeded);
+  }
+  return made;
+}
+
+let a: Site;
+let b: Site;
+beforeAll(async () => {
+  a = await site("A", 0);
+  b = await site("B", 12);
+});
+
+const nothing = (value: unknown): boolean => {
+  if (value === null || value === undefined || value === false) return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === "object") {
+    const { status, ...rest } = value as Record<string, unknown>;
+    if (typeof status === "string") {
+      return [
+        "denied",
+        "gone",
+        "no-clients",
+        "not-allowed",
+        "cannot-watch",
+        // The no-login page's answer to every link that does not work (S44).
+        "refused",
+      ].includes(status);
+    }
+    return Object.values(rest).every(nothing);
+  }
+  return false;
+};
+
+describe("what an X user reads of their own Shared tasks", () => {
+  it("is the whitelisted fields, with Shared comments only", async () => {
+    const { user, shared } = a.x;
+    const task = await getPortalTask(user, shared.key, db);
+    expect(task).toMatchObject({ key: shared.key, status: "Not started" });
+    expect(Object.keys(task!).sort()).toEqual([
+      "category",
+      "description",
+      "dueDate",
+      "key",
+      "project",
+      "status",
+      "title",
+    ]);
+    const page = await getPortalComments(user, shared.key, undefined, db);
+    expect(page!.comments.map((c) => c.body)).toEqual([SHARED_NOTE]);
+    expect(JSON.stringify(page)).not.toContain(SECRET_INTERNAL);
+    expect(Object.keys(page!.comments[0]).sort()).toEqual([
+      "at",
+      "author",
+      "body",
+      "byLink",
+      "id",
+      "mine",
+      "side",
+    ]);
+    expect(page!.comments[0]).toMatchObject({
+      author: "The ADMIN",
+      side: "team",
+      mine: false,
+    });
+    const file = await getPortalDeliverable(user, shared.key, db);
+    // Only the shared version; the newer internal one is not even counted.
+    expect(file!.versions).toHaveLength(1);
+    expect(file!.versions[0]).toMatchObject({
+      kind: "file",
+      name: "banners.pdf",
+      version: 1,
+      current: true,
+      decision: null,
+    });
+    expect(JSON.stringify(file)).not.toContain(shared.storageKey);
+    expect(JSON.stringify(file)).not.toContain("INTERNAL-DRAFT");
+    const link = await getPortalDeliverable(user, a.x.sharedLink.key, db);
+    expect(link!.versions).toHaveLength(1);
+    expect(link!.versions[0]).toMatchObject({ kind: "link", host: "example.com" });
+    expect(JSON.stringify(link)).not.toContain("INTERNAL-DRAFT");
+    expect(await getPortalCompany(user, db)).toEqual({ name: "Client X A" });
+  });
+});
+
+describe("the project list (S33)", () => {
+  it("is the viewer's own company's Shared tasks and nothing else", async () => {
+    const keys = async (user: WorkActor) =>
+      (await getPortalProjects(user, db))!
+        .flatMap((project) => project.tasks)
+        .map((task) => task.key)
+        .sort();
+    expect(await keys(a.x.user)).toEqual([a.x.shared.key, a.x.sharedLink.key].sort());
+    expect(await keys(a.y.user)).toEqual([a.y.shared.key, a.y.sharedLink.key].sort());
+    expect(await keys(b.x.user)).toEqual([b.x.shared.key, b.x.sharedLink.key].sort());
+    const text = JSON.stringify(await getPortalProjects(a.x.user, db));
+    for (const hidden of [a.x.internal.key, a.y.shared.key, b.x.shared.key]) {
+      expect(text).not.toContain(`"${hidden}"`);
+    }
+    // Tasks with no project read as one group, named null.
+    expect((await getPortalProjects(a.x.user, db))!.map((p) => p.name)).toEqual([null]);
+    expect(Object.keys((await getPortalProjects(a.x.user, db))![0].tasks[0]).sort()).toEqual([
+      "category",
+      "dueDate",
+      "key",
+      "status",
+      "title",
+    ]);
+  });
+
+  it("is empty for a company with nothing shared, and null for the team", async () => {
+    const site = await db.workspace.create({ data: { name: "Quiet" } });
+    const admin = await member(site.id, "ADMIN", null);
+    const quiet = await forWorkspace(admin, db).clients.create("Quiet Co");
+    await seedTask(admin, quiet.id, { shared: false, deliverable: null });
+    const user = await member(site.id, "CLIENT", quiet.id);
+    expect(await getPortalProjects(user, db)).toEqual([]);
+    expect(await getPortalProjects(admin, db)).toBeNull();
+  });
+});
+
+describe("the portal Home (S38)", () => {
+  it("lists and counts the viewer's own company's Shared tasks and requests and nothing else", async () => {
+    const home = (await getPortalHome(a.x.user, db))!;
+    const keys = home.recent.map((task) => task.key).sort();
+    expect(keys).toEqual([a.x.shared.key, a.x.sharedLink.key].sort());
+    // X's Shared tasks have no pending request seeded in site A.
+    expect(home.counts.awaiting).toBe(0);
+    expect(home.requests).toEqual([]);
+    const text = JSON.stringify(home);
+    for (const hidden of [
+      a.x.internal.key,
+      a.y.shared.key,
+      a.y.sharedLink.key,
+      b.x.shared.key,
+    ]) {
+      expect(text).not.toContain(`"${hidden}"`);
+    }
+    // B's X has requests on its Shared tasks (and Y's and Internal ones, which
+    // do not count): only its own two.
+    const other = (await getPortalHome(b.x.user, db))!;
+    expect(other.counts.awaiting).toBe(2);
+    expect(other.requests.map((r) => r.key).sort()).toEqual(
+      [b.x.shared.key, b.x.sharedLink.key].sort(),
+    );
+    expect(await getPortalHome(a.admin, db)).toBeNull();
+  });
+});
+
+describe("a client user's comment (S33)", () => {
+  const countComments = (workspaceId: string) =>
+    db.comment.count({ where: { workspaceId } });
+
+  it("is Shared, theirs and visible to the team, and to their colleague but not another company", async () => {
+    // Not `shared`: later tests count that task's comments.
+    const shared = a.x.sharedLink;
+    const colleague = await member(a.workspaceId, "CLIENT", a.x.id);
+    const before = await countComments(a.workspaceId);
+    const result = await postPortalComment(
+      a.x.user,
+      shared.key,
+      // A forged visibility is not read.
+      { body: "  Please make the logo bigger.  ", visibility: "INTERNAL" },
+      db,
+    );
+    expect(result).toMatchObject({
+      status: "ok",
+      comment: { author: "The CLIENT", side: "client", mine: true, body: "Please make the logo bigger." },
+    });
+    expect(await countComments(a.workspaceId)).toBe(before + 1);
+    const stored = await db.comment.findFirstOrThrow({
+      where: { workspaceId: a.workspaceId, body: "Please make the logo bigger." },
+    });
+    expect(stored.visibility).toBe("SHARED");
+    // The team reads it with the rest.
+    const staff = await comments.getComments(a.admin, shared.key, undefined, db);
+    expect(staff!.comments.at(-1)).toMatchObject({
+      body: "Please make the logo bigger.",
+      visibility: "SHARED",
+      author: "The CLIENT",
+    });
+    // A colleague reads it as someone else's; another company reads nothing.
+    const theirs = await getPortalComments(colleague, shared.key, undefined, db);
+    expect(theirs!.comments.at(-1)).toMatchObject({ side: "client", mine: false });
+    expect(await getPortalComments(a.y.user, shared.key, undefined, db)).toBeNull();
+    // The post is in the task's activity, saying who and what kind, not the text.
+    const entries = await db.activityEntry.findMany({
+      where: { workspaceId: a.workspaceId, field: "comment", actorId: a.x.user.membershipId },
+    });
+    expect(entries.map((e) => e.newValue)).toEqual(["SHARED"]);
+  });
+
+  it("is refused for every task they may not comment on, and changes nothing", async () => {
+    const before = await countComments(a.workspaceId);
+    const beforeB = await countComments(b.workspaceId);
+    for (const target of [
+      a.x.internal.key, // their own company's Internal task
+      a.y.shared.key, // another company's
+      a.y.internal.key,
+      b.x.shared.key, // another workspace's
+      "T-99999",
+      "nonsense",
+      undefined,
+    ]) {
+      expect(
+        await postPortalComment(a.x.user, target, { body: "Hello" }, db),
+        String(target),
+      ).toEqual({ status: "denied" });
+    }
+    expect(await countComments(a.workspaceId)).toBe(before);
+    expect(await countComments(b.workspaceId)).toBe(beforeB);
+  });
+
+  it("is refused for the team and for anyone who is no longer a client user", async () => {
+    const before = await countComments(a.workspaceId);
+    const guest = await member(a.workspaceId, "GUEST", null);
+    for (const actor of [
+      a.admin,
+      await member(a.workspaceId, "MANAGER", null),
+      await member(a.workspaceId, "MEMBER", null),
+      guest,
+      { ...a.admin, clientId: a.x.id }, // a forged company
+      { ...a.x.user, clientId: null },
+    ]) {
+      expect(
+        await postPortalComment(actor, a.x.shared.key, { body: "Hello" }, db),
+      ).toEqual({ status: "denied" });
+    }
+    // Deactivated, or moved to another company, after the session was read.
+    const gone = await member(a.workspaceId, "CLIENT", a.x.id);
+    const moved = await member(a.workspaceId, "CLIENT", a.x.id);
+    await db.membership.update({
+      where: { id: gone.membershipId },
+      data: { deactivatedAt: new Date() },
+    });
+    await db.membership.update({
+      where: { id: moved.membershipId },
+      data: { clientId: a.y.id },
+    });
+    for (const actor of [gone, moved]) {
+      expect(
+        await postPortalComment(actor, a.x.shared.key, { body: "Hello" }, db),
+      ).toEqual({ status: "denied" });
+    }
+    expect(await countComments(a.workspaceId)).toBe(before);
+  });
+
+  it("is refused when empty or too long, and a Shared task turned Internal takes none", async () => {
+    const before = await countComments(a.workspaceId);
+    expect(await postPortalComment(a.x.user, a.x.shared.key, { body: " \n " }, db)).toEqual({
+      status: "invalid",
+      error: "Write a comment before posting.",
+    });
+    expect(
+      await postPortalComment(a.x.user, a.x.shared.key, { body: "x".repeat(5_001) }, db),
+    ).toMatchObject({ status: "invalid" });
+    for (const body of [undefined, null, 4, { toString: () => "x" }]) {
+      await expect(
+        postPortalComment(a.x.user, a.x.shared.key, { body }, db),
+      ).rejects.toThrow(TypeError);
+    }
+    expect(await postPortalComment(a.x.user, a.x.shared.key, "Hello", db).catch(() => "threw")).toBe(
+      "threw",
+    );
+    expect(await countComments(a.workspaceId)).toBe(before);
+
+    const number = Number(a.x.sharedLink.key.slice(2));
+    const where = { workspaceId_number: { workspaceId: a.workspaceId, number } };
+    await db.task.update({ where, data: { visibility: "INTERNAL" } });
+    try {
+      expect(
+        await postPortalComment(a.x.user, a.x.sharedLink.key, { body: "Late" }, db),
+      ).toEqual({ status: "denied" });
+    } finally {
+      await db.task.update({ where, data: { visibility: "SHARED" } });
+    }
+    expect(await countComments(a.workspaceId)).toBe(before);
+  });
+});
+
+describe("decisions on shared versions (S34)", () => {
+  it("shows the decision to the company, as (you) only to the one who made it, and never to another company", async () => {
+    const { admin, workspaceId } = a;
+    const colleague = await member(workspaceId, "CLIENT", a.x.id);
+    const task = await db.task.findFirstOrThrow({
+      where: { workspaceId, number: Number(a.x.sharedLink.key.slice(2)) },
+    });
+    const version = await db.deliverable.findFirstOrThrow({
+      where: { taskId: task.id, sharedAt: { not: null } },
+    });
+    await db.approval.create({
+      data: {
+        workspaceId,
+        taskId: task.id,
+        deliverableId: version.id,
+        status: "CHANGES_REQUESTED",
+        requestedById: admin.membershipId,
+        decidedById: a.x.user.membershipId,
+        decidedAt: new Date("2026-12-08T16:20:00Z"),
+        decidedVia: "PORTAL",
+        note: "Bigger headline, please",
+      },
+    });
+    const mine = await getPortalDeliverable(a.x.user, a.x.sharedLink.key, db);
+    expect(mine!.versions[0].decision).toEqual({
+      status: "changes",
+      by: "The CLIENT",
+      you: true,
+      at: "8 Dec 2026, 16:20 UTC",
+      note: "Bigger headline, please",
+    });
+    const theirs = await getPortalDeliverable(colleague, a.x.sharedLink.key, db);
+    expect(theirs!.versions[0].decision).toMatchObject({ you: false });
+    expect(JSON.stringify(theirs)).not.toContain("@");
+    // Another company, and the same task key of another workspace.
+    expect(
+      await getPortalDeliverable(a.y.user, a.x.sharedLink.key, db),
+    ).toBeNull();
+    // The staff view names the company, and sees the internal version too.
+    const staff = await deliverables.getDeliverable(admin, a.x.sharedLink.key, db);
+    expect(staff!.versions.map((v) => [v.version, v.sharedAt !== null])).toEqual([
+      [2, false],
+      [1, true],
+    ]);
+    expect(staff!.versions[1].decision).toMatchObject({
+      status: "changes",
+      company: "Client X A",
+      note: "Bigger headline, please",
+    });
+    // A second request on the same task is allowed once the first is decided.
+    await db.approval.create({
+      data: {
+        workspaceId,
+        taskId: task.id,
+        deliverableId: version.id,
+        requestedById: admin.membershipId,
+      },
+    });
+    await expect(
+      db.approval.create({
+        data: {
+          workspaceId,
+          taskId: task.id,
+          deliverableId: version.id,
+          requestedById: admin.membershipId,
+        },
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("registered portal functions probed as an X user", () => {
+  const foreign = (
+    site: Site,
+    company: "x" | "y",
+    seeded: "internal" | "shared" | "sharedLink",
+  ) => {
+    const record = site[company][seeded];
+    return {
+      taskKey: record.key,
+      commentId: record.internalCommentId,
+      clientId: site[company].id,
+      invitationId: site[company].invitationId,
+      approvalId: record.approvalId ?? randomUUID(),
+      versionId: record.deliverableId ?? randomUUID(),
+    };
+  };
+  // Another company's, Internal ones, and (past A's numbers) workspace B's.
+  const cases = [
+    ["another company's Shared task", () => foreign(a, "y", "shared")],
+    ["another company's Shared task with a link", () => foreign(a, "y", "sharedLink")],
+    ["another company's Internal task", () => foreign(a, "y", "internal")],
+    ["their own company's Internal task", () => foreign(a, "x", "internal")],
+    ["the other workspace's X Shared task", () => foreign(b, "x", "shared")],
+    ["the other workspace's Y Shared task", () => foreign(b, "y", "shared")],
+    ["the other workspace's Internal task", () => foreign(b, "x", "internal")],
+  ] as const;
+
+  it("has numbers in B that A does not have", () => {
+    expect(Number(b.x.shared.key.slice(2))).toBeGreaterThan(
+      Number(a.y.sharedLink.key.slice(2)),
+    );
+  });
+
+  for (const [name, entry] of Object.entries(PORTAL_REGISTRY)) {
+    if ("ownCompanyOnly" in entry && entry.ownCompanyOnly) continue;
+    it.each(cases)(`${name} finds nothing for %s`, async (_label, target) => {
+      expect(nothing(await entry.probe(a.x.user, target(), db))).toBe(true);
+    });
+  }
+
+  it("finds nothing for any function when a comment id of another task is the cursor", async () => {
+    for (const cursor of [
+      a.y.shared.sharedCommentId,
+      a.x.shared.internalCommentId, // Internal comment of their own task
+      a.x.sharedLink.sharedCommentId, // Shared comment of another of their tasks
+      b.x.shared.sharedCommentId,
+      "not-an-id",
+      "",
+    ]) {
+      expect(
+        await getPortalComments(a.x.user, a.x.shared.key, cursor, db),
+        String(cursor),
+      ).toBeNull();
+    }
+    // A real Shared comment of this very task is a cursor.
+    expect(
+      await getPortalComments(a.x.user, a.x.shared.key, a.x.shared.sharedCommentId, db),
+    ).toMatchObject({ comments: [], earlier: 0 });
+  });
+
+  it("answers the same for a missing task as for a foreign one", async () => {
+    const missing = await getPortalTask(a.x.user, "T-99999", db);
+    const foreignTask = await getPortalTask(a.x.user, a.y.shared.key, db);
+    expect(missing).toBeNull();
+    expect(foreignTask).toStrictEqual(missing);
+    expect(await getPortalComments(a.x.user, "T-99999", undefined, db)).toStrictEqual(
+      await getPortalComments(a.x.user, a.y.shared.key, undefined, db),
+    );
+  });
+
+  it("is not found by counting: only their own Shared tasks answer", async () => {
+    const highest = Number(b.y.sharedLink.key.slice(2)) + 5;
+    const own = new Set([a.x.shared.key, a.x.sharedLink.key]);
+    const answered: string[] = [];
+    for (let n = 0; n <= highest; n++) {
+      const key = `T-${n}`;
+      const results = [
+        await getPortalTask(a.x.user, key, db),
+        await getPortalComments(a.x.user, key, undefined, db),
+        await getPortalDeliverable(a.x.user, key, db),
+      ];
+      if (results.some((r) => r !== null)) {
+        answered.push(key);
+        expect(results.every((r) => r !== null), key).toBe(true);
+      }
+    }
+    expect(new Set(answered)).toEqual(own);
+  });
+
+  it("treats malformed keys as missing", async () => {
+    for (const key of [
+      undefined,
+      null,
+      "",
+      "T-0",
+      "T--1",
+      "t-1",
+      "1",
+      "T-1; DROP TABLE tasks",
+      "T-99999999999999999999",
+      { toString: () => a.x.shared.key },
+      [a.x.shared.key],
+      0,
+    ]) {
+      expect(await getPortalTask(a.x.user, key, db), String(key)).toBeNull();
+    }
+  });
+
+  it("is empty for anyone who is not a client user", async () => {
+    const staff = [
+      a.admin,
+      await member(a.workspaceId, "MANAGER", null),
+      await member(a.workspaceId, "MEMBER", null),
+      await member(a.workspaceId, "GUEST", null),
+      // A forged actor: a staff role that names a company.
+      { ...a.admin, clientId: a.x.id },
+    ];
+    for (const actor of staff) {
+      for (const entry of Object.values(PORTAL_REGISTRY)) {
+        expect(
+          nothing(
+            await entry.probe(
+              actor,
+              {
+                taskKey: a.x.shared.key,
+                commentId: a.x.shared.sharedCommentId!,
+                clientId: a.y.id,
+                invitationId: a.x.invitationId,
+                approvalId: a.y.shared.approvalId!,
+                versionId: a.x.shared.deliverableId!,
+              },
+              db,
+            ),
+          ),
+        ).toBe(true);
+      }
+    }
+    // And a client user without a company.
+    const lost = { ...a.x.user, clientId: null };
+    expect(await getPortalTask(lost, a.x.shared.key, db)).toBeNull();
+    expect(await getPortalCompany(lost, db)).toBeNull();
+  });
+});
+
+describe("phone numbers and WhatsApp choices (S40)", () => {
+  it("are in no portal read, whoever's they are", async () => {
+    // Everyone in workspace B has a number and WhatsApp on, the viewer included.
+    const users = await db.user.findMany({
+      where: { membership: { is: { workspaceId: b.workspaceId } } },
+      select: { id: true },
+    });
+    const phones: string[] = [];
+    for (const [index, { id }] of users.entries()) {
+      const phone = `+9198${String(index).padStart(2, "0")}${randomUUID().replace(/\D/g, "").padEnd(6, "7").slice(0, 6)}`;
+      phones.push(phone);
+      await db.user.update({
+        where: { id },
+        data: { phone, whatsappOptInAt: new Date() },
+      });
+    }
+    expect(phones.length).toBeGreaterThan(3);
+    const user = b.x.user;
+    const reads = {
+      company: await getPortalCompany(user, db),
+      projects: await getPortalProjects(user, db),
+      home: await getPortalHome(user, db),
+      activity: await getPortalActivity(user, undefined, db),
+      task: await getPortalTask(user, b.x.shared.key, db),
+      comments: await getPortalComments(user, b.x.shared.key, undefined, db),
+      deliverable: await getPortalDeliverable(user, b.x.shared.key, db),
+      count: await getPortalApprovalCount(user, db),
+      waiting: await getPortalApprovals(user, "waiting", db),
+      decided: await getPortalApprovals(user, "decided", db),
+      approval: await getPortalApproval(user, b.x.shared.approvalId!, db),
+      decision: await getPortalDecision(user, b.x.shared.key, db),
+      people: await getPortalPeople(user, db),
+    };
+    // The reads answered (nothing is hidden by there being nothing to read).
+    expect(reads.task).not.toBeNull();
+    expect(reads.people!.people.length).toBeGreaterThan(0);
+    const text = JSON.stringify(reads);
+    for (const phone of phones) {
+      expect(text).not.toContain(phone);
+      expect(text).not.toContain(phone.slice(1));
+    }
+    expect(text.toLowerCase()).not.toMatch(/phone|whatsapp/);
+  });
+});
+
+describe("the approvals inbox (S36)", () => {
+  interface Inbox {
+    workspaceId: string;
+    admin: WorkActor;
+    x: WorkActor;
+    colleague: WorkActor;
+    y: WorkActor;
+    xId: string;
+    keys: Record<string, Seeded>;
+    approvals: Record<string, string>;
+  }
+  let inbox: Inbox;
+
+  async function request(
+    workspaceId: string,
+    admin: WorkActor,
+    seeded: Seeded,
+    data: Record<string, unknown>,
+    deliverableId = seeded.deliverableId!,
+  ) {
+    const task = await db.task.findFirstOrThrow({
+      where: { workspaceId, number: Number(seeded.key.slice(2)) },
+    });
+    const made = await db.approval.create({
+      data: {
+        workspaceId,
+        taskId: task.id,
+        deliverableId,
+        requestedById: admin.membershipId,
+        ...data,
+      },
+    });
+    return made.id;
+  }
+
+  beforeAll(async () => {
+    const { id: workspaceId } = await db.workspace.create({
+      data: { name: "Inbox" },
+    });
+    const admin = await member(workspaceId, "ADMIN", null);
+    const data = forWorkspace(admin, db);
+    const [x, y] = await Promise.all([
+      data.clients.create("Inbox X"),
+      data.clients.create("Inbox Y"),
+    ]);
+    const viewer = await member(workspaceId, "CLIENT", x.id);
+    const colleague = await member(workspaceId, "CLIENT", x.id);
+    const other = await member(workspaceId, "CLIENT", y.id);
+    const task = (client: string, shared: boolean, deliverable: "file" | "link") =>
+      seedTask(admin, client, { shared, deliverable });
+    const keys = {
+      w1: await task(x.id, true, "file"),
+      w2: await task(x.id, true, "link"),
+      d1: await task(x.id, true, "file"),
+      d2: await task(x.id, true, "link"),
+      r1: await task(x.id, true, "file"),
+      wd: await task(x.id, true, "link"),
+      hidden: await task(x.id, false, "file"),
+      unshared: await task(x.id, true, "file"),
+      other: await task(y.id, true, "file"),
+    };
+    const draft = async (seeded: Seeded) =>
+      (
+        await db.deliverable.findFirstOrThrow({
+          where: { taskId: (await db.task.findFirstOrThrow({ where: { workspaceId, number: Number(seeded.key.slice(2)) } })).id, version: 2 },
+        })
+      ).id;
+    const approvals: Record<string, string> = {
+      w1: await request(workspaceId, admin, keys.w1, { requestedAt: new Date("2026-12-09T09:00:00Z") }),
+      w2: await request(workspaceId, admin, keys.w2, { requestedAt: new Date("2026-12-08T09:00:00Z") }),
+      d1: await request(workspaceId, admin, keys.d1, {
+        status: "APPROVED",
+        decidedById: colleague.membershipId,
+        decidedAt: new Date("2026-12-06T09:40:00Z"),
+        decidedVia: "PORTAL",
+        note: "Looks great",
+      }),
+      d2: await request(workspaceId, admin, keys.d2, {
+        status: "CHANGES_REQUESTED",
+        decidedById: viewer.membershipId,
+        decidedAt: new Date("2026-12-09T10:05:00Z"),
+        decidedVia: "PORTAL",
+        note: "Bigger headline",
+      }),
+      r1: await request(workspaceId, admin, keys.r1, {
+        status: "SUPERSEDED",
+        supersededByVersion: 2,
+      }),
+      wd: await request(workspaceId, admin, keys.wd, { status: "SUPERSEDED" }),
+      hidden: await request(workspaceId, admin, keys.hidden, {}),
+      // About a version that was never shared.
+      unshared: await request(workspaceId, admin, keys.unshared, {}, await draft(keys.unshared)),
+      other: await request(workspaceId, admin, keys.other, {}),
+    };
+    // Version 2 of the replaced one was shared on 1 Dec.
+    await db.deliverable.update({
+      where: { id: await draft(keys.r1) },
+      data: { sharedAt: new Date("2026-12-01T08:00:00Z") },
+    });
+    inbox = { workspaceId, admin, x: viewer, colleague, y: other, xId: x.id, keys, approvals };
+  });
+
+  const keysOf = (page: { items: { key: string }[] } | null) =>
+    page!.items.map((item) => item.key);
+
+  it("lists only their company's waiting requests, newest sent first", async () => {
+    const { keys } = inbox;
+    const page = await getPortalApprovals(inbox.x, "waiting", db);
+    expect(keysOf(page)).toEqual([keys.w1.key, keys.w2.key]);
+    expect(page!.waiting).toBe(2);
+    expect(await getPortalApprovalCount(inbox.x, db)).toBe(2);
+    expect(await getPortalApprovalCount(inbox.colleague, db)).toBe(2);
+    expect(keysOf(await getPortalApprovals(inbox.y, "waiting", db))).toEqual([keys.other.key]);
+    expect(await getPortalApprovalCount(inbox.y, db)).toBe(1);
+    // Anything but "decided" is the first tab.
+    expect(keysOf(await getPortalApprovals(inbox.x, "nonsense", db))).toEqual(keysOf(page));
+    // Another workspace's client users see none of it.
+    expect(keysOf(await getPortalApprovals(a.x.user, "waiting", db))).not.toContain(keys.w1.key);
+  });
+
+  it("leaves out requests on Internal tasks and about versions that were never shared", async () => {
+    const { keys } = inbox;
+    const text = JSON.stringify([
+      await getPortalApprovals(inbox.x, "waiting", db),
+      await getPortalApprovals(inbox.x, "decided", db),
+    ]);
+    for (const hidden of [keys.hidden.key, keys.unshared.key, keys.other.key]) {
+      expect(text).not.toContain(`"${hidden}"`);
+    }
+    expect(text).not.toContain("INTERNAL-DRAFT");
+    // A task taken back to Internal drops out at once, and returns.
+    const where = {
+      workspaceId_number: {
+        workspaceId: inbox.workspaceId,
+        number: Number(keys.w2.key.slice(2)),
+      },
+    };
+    await db.task.update({ where, data: { visibility: "INTERNAL" } });
+    try {
+      expect(keysOf(await getPortalApprovals(inbox.x, "waiting", db))).toEqual([keys.w1.key]);
+      expect(await getPortalApprovalCount(inbox.x, db)).toBe(1);
+    } finally {
+      await db.task.update({ where, data: { visibility: "SHARED" } });
+    }
+  });
+
+  it("lists decided and replaced requests, newest first, and not withdrawn ones", async () => {
+    const { keys } = inbox;
+    const page = await getPortalApprovals(inbox.x, "decided", db);
+    expect(page!.items.map((item) => [item.key, item.state])).toEqual([
+      [keys.d2.key, "changes"],
+      [keys.d1.key, "approved"],
+      [keys.r1.key, "replaced"],
+    ]);
+    expect(page!.waiting).toBe(2);
+    expect(page!.items[0].decision).toEqual({
+      by: "The CLIENT",
+      you: true,
+      at: "9 Dec 2026, 10:05 UTC",
+      note: "Bigger headline",
+    });
+    expect(page!.items[1].decision).toMatchObject({ you: false, note: "Looks great" });
+    expect(page!.items[2]).toMatchObject({
+      decision: null,
+      replacedBy: 2,
+      replacedOn: "1 Dec 2026",
+    });
+    // The colleague sees the viewer's decision as someone else's.
+    const theirs = await getPortalApprovals(inbox.colleague, "decided", db);
+    expect(theirs!.items.map((item) => item.decision?.you)).toEqual([false, true, undefined]);
+  });
+
+  it("says only whitelisted things: names, no email, no storage key", async () => {
+    const page = await getPortalApprovals(inbox.x, "waiting", db);
+    expect(Object.keys(page!.items[0]).sort()).toEqual([
+      "dueDate",
+      "decision",
+      "id",
+      "key",
+      "project",
+      "replacedBy",
+      "replacedOn",
+      "sentAt",
+      "sentBy",
+      "sentOn",
+      "source",
+      "state",
+      "taskStatus",
+      "title",
+      "version",
+      "versionId",
+    ].sort());
+    expect(page!.items[0]).toMatchObject({
+      version: 1,
+      sentBy: "The ADMIN",
+      source: { kind: "file", name: "banners.pdf", type: "PDF", preview: "pdf" },
+    });
+    expect(page!.items[1].source).toEqual({
+      kind: "link",
+      url: "https://example.com/proof",
+      host: "example.com",
+    });
+    const text = JSON.stringify([page, await getPortalApprovals(inbox.x, "decided", db)]);
+    expect(text).not.toContain("@");
+    expect(text).not.toContain(inbox.keys.w1.storageKey!);
+  });
+
+  it("explains what became of a request that no longer waits, to its own company only", async () => {
+    const { approvals } = inbox;
+    expect(await getPortalApproval(inbox.x, approvals.w1, db)).toMatchObject({ state: "waiting" });
+    expect(await getPortalApproval(inbox.x, approvals.d1, db)).toMatchObject({ state: "approved" });
+    expect(await getPortalApproval(inbox.x, approvals.wd, db)).toMatchObject({ state: "withdrawn" });
+    for (const id of [
+      approvals.other, // another company's
+      approvals.hidden, // on an Internal task
+      approvals.unshared, // about a version never shared
+      randomUUID(),
+      "not-an-id",
+      "",
+      undefined,
+      null,
+      4,
+      { toString: () => approvals.w1 },
+    ]) {
+      expect(await getPortalApproval(inbox.x, id, db), String(id)).toBeNull();
+    }
+    expect(await getPortalApproval(inbox.y, approvals.w1, db)).toBeNull();
+    expect(await getPortalApproval(inbox.admin, approvals.w1, db)).toBeNull();
+    expect(await getPortalApprovals(inbox.admin, "waiting", db)).toBeNull();
+    expect(await getPortalApprovalCount(inbox.admin, db)).toBeNull();
+  });
+
+  it("is only the actor's company, whatever a forged one claims", async () => {
+    const forged = { ...inbox.x, clientId: inbox.y.clientId };
+    // The company is the actor's own: a forged actor is the other company's.
+    expect(keysOf(await getPortalApprovals(forged, "waiting", db))).toEqual([inbox.keys.other.key]);
+    const noCompany = { ...inbox.x, clientId: null };
+    expect(await getPortalApprovals(noCompany, "waiting", db)).toBeNull();
+  });
+});
+
+describe("the portal file route's function (S36)", () => {
+  let own: Seeded;
+  let internalFile: Seeded;
+  beforeAll(async () => {
+    own = await seedTask(a.admin, a.x.id, { shared: true, deliverable: "file" });
+    internalFile = await seedTask(a.admin, a.x.id, { shared: false, deliverable: "file" });
+  });
+
+  it("gives a client user the shared file of their company's Shared task, to show or save", async () => {
+    const file = await openPortalFile(a.x.user, own.key, own.deliverableId, db, store);
+    expect(file).toMatchObject({
+      fileName: "banners.pdf",
+      contentType: "application/pdf",
+      inline: true,
+      size: PDF.length,
+    });
+    const chunks: Buffer[] = [];
+    for await (const chunk of file!.content) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks).equals(PDF)).toBe(true);
+  });
+
+  it("answers null alike for everything else", async () => {
+    const refusing = () => {
+      throw new Error("storage was reached");
+    };
+    const files = await readdir(directory);
+    const targets: [string, unknown, unknown][] = [
+      ["their Internal task's file", internalFile.key, internalFile.deliverableId],
+      ["another company's file", a.y.shared.key, a.y.shared.deliverableId],
+      ["another workspace's file", b.x.shared.key, b.x.shared.deliverableId],
+      ["a file of another task under this key", own.key, a.y.shared.deliverableId],
+      ["a link's version", a.x.sharedLink.key, a.x.sharedLink.deliverableId],
+      ["a guessed version", own.key, randomUUID()],
+      ["the storage key", own.key, own.storageKey],
+      ["a path", own.key, "../x"],
+      ["nothing", own.key, undefined],
+      ["a number", own.key, 4],
+      ["no task", "T-99999", own.deliverableId],
+      ["a malformed task", "nonsense", own.deliverableId],
+    ];
+    for (const [label, key, id] of targets) {
+      expect(await openPortalFile(a.x.user, key, id, db, refusing), label).toBeNull();
+    }
+    for (const actor of [
+      a.admin,
+      await member(a.workspaceId, "MEMBER", null),
+      await member(a.workspaceId, "GUEST", null),
+      { ...a.x.user, clientId: null },
+      { ...a.admin, clientId: a.x.id },
+      a.y.user,
+    ]) {
+      expect(
+        await openPortalFile(actor, own.key, own.deliverableId, db, refusing),
+      ).toBeNull();
+    }
+    expect(await readdir(directory)).toEqual(files);
+  });
+
+  it("does not show a version the team never shared", async () => {
+    // Version 2 of a Shared task is the internal draft, a link: nothing to open.
+    const unshared = await seedTask(a.admin, a.x.id, { shared: true, deliverable: "file" });
+    const task = await db.task.findFirstOrThrow({
+      where: { workspaceId: a.workspaceId, number: Number(unshared.key.slice(2)) },
+    });
+    const draft = await db.deliverable.findFirstOrThrow({
+      where: { taskId: task.id },
+      orderBy: { version: "desc" },
+    });
+    // A third version, a file, that was never shared.
+    expect(
+      await deliverables.uploadFile(a.admin, unshared.key, upload(), draft.id, db, store),
+    ).toEqual({ status: "ok" });
+    const newest = await db.deliverable.findFirstOrThrow({
+      where: { taskId: task.id },
+      orderBy: { version: "desc" },
+    });
+    expect(newest.version).toBe(3);
+    expect(newest.sharedAt).toBeNull();
+    expect(newest.storageKey).not.toBeNull();
+    expect(await openPortalFile(a.x.user, unshared.key, newest.id, db, store)).toBeNull();
+  });
+});
+
+describe("the existing file download path", () => {
+  it("serves a client user nothing, by file id, task or storage key", async () => {
+    const refusing = () => {
+      throw new Error("storage was reached");
+    };
+    const files = await readdir(directory);
+    for (const seeded of [a.x.shared, a.x.internal, a.y.shared, b.x.shared]) {
+      for (const id of [seeded.deliverableId, seeded.storageKey, "", "../x"]) {
+        for (const key of [a.x.shared.key, seeded.key]) {
+          expect(
+            await deliverables.openDownload(a.x.user, key, id, db, refusing),
+            `${key} ${id}`,
+          ).toBeNull();
+        }
+      }
+    }
+    expect(await readdir(directory)).toEqual(files);
+  });
+});
+
+/** The functions a probe table covers; see below. */
+type Probe = (
+  actor: WorkActor,
+  x: { key: string; id: string; commentId: string; fileId: string },
+) => Promise<unknown>;
+
+const NOW = new Date("2026-12-10T10:00:00Z");
+const staffProbes: Record<string, Probe> = {
+  // client-approval.ts (S35)
+  getClientApproval: (u, x) => clientApproval.getClientApproval(u, x.key, db),
+  sendToClient: (u, x) =>
+    clientApproval.sendToClient(u, x.key, x.fileId, db),
+  withdrawApproval: (u, x) =>
+    clientApproval.withdrawApproval(u, x.key, randomUUID(), db),
+  // approval-messages.ts (S42): what was sent, and Retry
+  getSentMessages: (u, x) => approvalMessages.getSentMessages(u, x.key, db),
+  getReminder: (u, x) => approvalReminder.getReminder(u, x.key, db),
+  retryApprovalMessage: (u, x) =>
+    approvalMessages.retryApprovalMessage(u, x.key, randomUUID(), db),
+  // A client user decides through the portal's function, never this one.
+  decideApproval: (u, x) =>
+    clientApproval.decideApproval(
+      u,
+      x.key,
+      randomUUID(),
+      { decision: "approve", note: "Hostile" },
+      db,
+    ),
+  // clients.ts
+  listClients: (u) => clients.listClients(u, db),
+  findVisibleClient: (u, x) =>
+    clients.findVisibleClient(u, x.id, forWorkspace(u, db)),
+  getClient: (u, x) => clients.getClient(u, x.id, db),
+  listManagerChoices: (u) => clients.listManagerChoices(u, db),
+  createClient: (u) => clients.createClient(u, { name: "Hostile", managerIds: [] }, db),
+  updateClient: (u, x) =>
+    clients.updateClient(u, x.id, { name: "Hostile", managerIds: [] }, db),
+  // comments.ts
+  getComments: (u, x) => comments.getComments(u, x.key, undefined, db),
+  postComment: (u, x) =>
+    comments.postComment(u, x.key, { body: "hi", visibility: "SHARED", mentions: [] }, db),
+  // deliverables.ts
+  getDeliverable: (u, x) => deliverables.getDeliverable(u, x.key, db),
+  saveLink: (u, x) =>
+    deliverables.saveLink(u, x.key, "https://example.com/z", x.fileId, db),
+  removeDeliverable: (u, x) =>
+    deliverables.removeDeliverable(u, x.key, x.fileId, db, store),
+  uploadFile: (u, x) =>
+    deliverables.uploadFile(u, x.key, upload(), x.fileId, db, store),
+  openDownload: (u, x) =>
+    deliverables.openDownload(u, x.key, x.fileId, db, store),
+  // history.ts
+  getHistory: (u, x) => history.getHistory(u, x.key, undefined, db),
+  // my-work.ts
+  getMyWork: (u) => myWork.getMyWork(u, NOW, db),
+  getWorkSection: async (u) => ({
+    waiting: await myWork.getWorkSection(u, "waiting", NOW, db),
+    review: await myWork.getWorkSection(u, "review", NOW, db),
+    assigned: await myWork.getWorkSection(u, "assigned", NOW, db),
+  }),
+  // projects.ts
+  listProjects: (u) => projects.listProjects(u, db),
+  getProject: (u, x) => projects.getProject(u, x.id, db),
+  listClientProjects: (u, x) => projects.listClientProjects(u, x.id, db),
+  mayAddProject: async (u) => projects.mayAddProject(u, { managers: [] }),
+  addProject: (u, x) => projects.addProject(u, x.id, "Hostile project", db),
+  // quick-add.ts
+  previewQuickAdd: (u) => quickAdd.previewQuickAdd(u, "Do a thing", NOW, db),
+  // split.ts
+  createForAllClients: (u) =>
+    split.createForAllClients(
+      u,
+      { title: "Hostile", description: "", ownerId: u.membershipId, statusId: "", priority: "MEDIUM", startDate: "", dueDate: "" },
+      true,
+      randomUUID(),
+      db,
+    ),
+  getSplit: (u) => split.getSplit(u, randomUUID(), db),
+  // status-settings.ts
+  getStatusSettings: (u) => statusSettings.getStatusSettings(u, db),
+  addStatus: (u) =>
+    statusSettings.addStatus(u, "", { name: "Hostile", category: "ACTIVE" }, db),
+  renameStatus: (u) => statusSettings.renameStatus(u, "", randomUUID(), "Hostile", db),
+  moveStatus: (u) => statusSettings.moveStatus(u, "", randomUUID(), "up", db),
+  removeStatus: (u) =>
+    statusSettings.removeStatus(u, "", randomUUID(), randomUUID(), db),
+  setPostApprovalStatus: (u) =>
+    statusSettings.setPostApprovalStatus(u, "", randomUUID(), db),
+  // task-panels.ts
+  getTaskPanels: (u, x) => taskPanels.getTaskPanels(u, x.key, db),
+  // task-status.ts
+  setStatus: (u, x) => taskStatus.setStatus(u, x.key, randomUUID(), 0, db),
+  sendForReview: (u, x) => taskStatus.sendForReview(u, x.key, 0, db),
+  decideReview: (u, x) =>
+    taskStatus.decideReview(u, x.key, 0, "approve", "", db),
+  getStatusPanel: (u, x) => taskStatus.getStatusPanel(u, x.key, db),
+  // tasks.ts
+  mayCreateTask: (u) => tasks.mayCreateTask(u, db),
+  getTaskForm: (u) => tasks.getTaskForm(u, db),
+  createTask: (u, x) =>
+    tasks.createTask(
+      u,
+      {
+        title: "Hostile",
+        description: "",
+        clientId: x.id,
+        projectId: "",
+        ownerId: u.membershipId,
+        statusId: "",
+        priority: "MEDIUM",
+        startDate: "",
+        dueDate: "",
+      },
+      db,
+    ),
+  findVisibleTask: (u, x) =>
+    tasks.findVisibleTask(u, x.key, forWorkspace(u, db)),
+  holdVisibleTask: (u, x) =>
+    forWorkspace(u, db).transaction((tx) =>
+      tasks.holdVisibleTask(u, Number(x.key.slice(2)), tx),
+    ),
+  getTask: (u, x) => tasks.getTask(u, x.key, db),
+  getTaskEdit: (u, x) => tasks.getTaskEdit(u, x.key, db),
+  updateTask: (u, x) => tasks.updateTask(u, x.key, 0, { title: "Hostile" }, db),
+  listFilter: (u) => tasks.listFilter(u, forWorkspace(u, db)),
+  listTasks: (u) => tasks.listTasks(u, {}, db),
+  // watchers-tags.ts
+  addWatcher: (u, x) => watchersTags.addWatcher(u, x.key, u.membershipId, db),
+  removeWatcher: (u, x) =>
+    watchersTags.removeWatcher(u, x.key, u.membershipId, db),
+  addTag: (u, x) => watchersTags.addTag(u, x.key, "hostile", db),
+  removeTag: (u, x) => watchersTags.removeTag(u, x.key, randomUUID(), db),
+};
+
+/** Exported by src/server/work but not a function that serves an actor. */
+const NOT_FOR_ACTORS = [
+  "assignment", // fact helper
+  "changesBetween",
+  "recordChanges", // takes a transaction from its caller
+  "maySee", // pure
+  "insertComment", // takes a transaction from its caller
+  "settleApproval", // takes a held task from its caller (decideApproval, decidePortalApproval)
+  "queueRequest", // takes a transaction from its caller (sendToClient)
+  "deliverRequest", // takes the ids sendToClient queued
+  "approvalReminderHandler", // a job handler: it takes a job, not an actor
+  "describe", // pure wording
+  "SECTION_LIMIT",
+  "mayEverOwn",
+  "GONE",
+  "orNull",
+  "logged",
+  "DEFAULT_STATUSES",
+  "workspaceStatuses", // takes scoped data, not an actor
+  "defaultStatus",
+  "statusWithRole",
+  "couldDecideReview", // pure
+  "returnStatus", // pure
+  "toChoice",
+  "NO_NOTE",
+];
+
+const workDir = join(__dirname, "..", "..", "src", "server", "work");
+const EXPORTED =
+  /^export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
+const exported = readdirSync(workDir)
+  .filter((file) => file.endsWith(".ts"))
+  .flatMap((file) => {
+    const text = readFileSync(join(workDir, file), "utf8");
+    return [...text.matchAll(EXPORTED)].map((match) => match[1]);
+  });
+
+describe("every staff function, called directly as a client user", () => {
+  it("is covered: a new export needs a probe here or a reason not to", () => {
+    const covered = new Set([...Object.keys(staffProbes), ...NOT_FOR_ACTORS]);
+    expect(exported.filter((name) => !covered.has(name))).toEqual([]);
+    expect(
+      [...covered].filter((name) => !exported.includes(name)),
+      "stale entries",
+    ).toEqual([]);
+  });
+
+  it("denies, finds nothing or lists nothing, and changes nothing", async () => {
+    const count = async () => ({
+      tasks: await db.task.count({ where: { workspaceId: a.workspaceId } }),
+      comments: await db.comment.count({ where: { workspaceId: a.workspaceId } }),
+      deliverables: await db.deliverable.count({ where: { workspaceId: a.workspaceId } }),
+      approvals: await db.approval.count({ where: { workspaceId: a.workspaceId } }),
+      activity: await db.activityEntry.count({ where: { workspaceId: a.workspaceId } }),
+      clients: await db.clientCompany.count({ where: { workspaceId: a.workspaceId } }),
+      projects: await db.project.count({ where: { workspaceId: a.workspaceId } }),
+      statuses: await db.taskStatus.count({ where: { workspaceId: a.workspaceId } }),
+      watchers: await db.taskWatcher.count({ where: { workspaceId: a.workspaceId } }),
+      tags: await db.tag.count({ where: { workspaceId: a.workspaceId } }),
+      members: await db.membership.count({ where: { workspaceId: a.workspaceId } }),
+    });
+    const before = await count();
+    const dir = await readdir(directory);
+    // Their own Shared task is the dangerous one.
+    const target = {
+      key: a.x.shared.key,
+      id: a.x.id,
+      commentId: a.x.shared.sharedCommentId!,
+      fileId: a.x.shared.deliverableId!,
+    };
+    const answers: Record<string, unknown> = {};
+    for (const [name, probe] of Object.entries(staffProbes)) {
+      answers[name] = await probe(a.x.user, target);
+    }
+    for (const [name, answer] of Object.entries(answers)) {
+      expect(nothing(answer), `${name}: ${JSON.stringify(answer)}`).toBe(true);
+    }
+    expect(await count()).toEqual(before);
+    expect(await readdir(directory)).toEqual(dir);
+  });
+
+  it("denies the same calls aimed at another company's and workspace's records", async () => {
+    for (const record of [a.y.shared, a.y.internal, b.x.shared]) {
+      const target = {
+        key: record.key,
+        id: record === b.x.shared ? b.x.id : a.y.id,
+        commentId: record.internalCommentId,
+        fileId: record.deliverableId ?? "",
+      };
+      for (const [name, probe] of Object.entries(staffProbes)) {
+        const answer = await probe(a.x.user, target);
+        expect(nothing(answer), `${name}: ${JSON.stringify(answer)}`).toBe(true);
+      }
+    }
+  });
+
+  it("still serves the staff the same records", async () => {
+    // The guard is on the audience, not on the data.
+    expect(await tasks.getTask(a.admin, a.x.shared.key, db)).toMatchObject({
+      key: a.x.shared.key,
+    });
+    expect(
+      (await comments.getComments(a.admin, a.x.shared.key, undefined, db))!
+        .comments,
+    ).toHaveLength(2);
+  });
+});
+
+describe("losing access", () => {
+  it("is at once for a deactivated client user", async () => {
+    const user = await member(a.workspaceId, "CLIENT", a.x.id);
+    const email = (await db.membership.findUniqueOrThrow({
+      where: { id: user.membershipId },
+      select: { user: { select: { email: true } } },
+    })).user.email;
+    expect(await getPortalTask(user, a.x.shared.key, db)).not.toBeNull();
+    expect(await findActiveActor({ email }, db)).not.toBeNull();
+
+    await db.membership.update({
+      where: { id: user.membershipId },
+      data: { deactivatedAt: new Date() },
+    });
+    // The next request has no actor at all...
+    expect(await findActiveActor({ email }, db)).toBeNull();
+    // ...and a write already under way holds the membership and is refused.
+    const held = await forWorkspace(user, db).transaction((tx) =>
+      tasks.holdVisibleTask(user, Number(a.x.shared.key.slice(2)), tx, "client"),
+    );
+    expect(held).toBeNull();
+  });
+
+  it("is at once when the role changes", async () => {
+    const user = await member(a.workspaceId, "CLIENT", a.x.id);
+    const email = (await db.membership.findUniqueOrThrow({
+      where: { id: user.membershipId },
+      select: { user: { select: { email: true } } },
+    })).user.email;
+    await db.membership.update({
+      where: { id: user.membershipId },
+      data: { role: "MEMBER", clientId: null },
+    });
+    const now = (await findActiveActor({ email }, db))!;
+    expect(now.role).toBe("MEMBER");
+    expect(await getPortalTask(now, a.x.shared.key, db)).toBeNull();
+    // The old session's actor still says CLIENT: a held write refuses it too.
+    expect(
+      await forWorkspace(user, db).transaction((tx) =>
+        tasks.holdVisibleTask(user, Number(a.x.shared.key.slice(2)), tx, "client"),
+      ),
+    ).toBeNull();
+  });
+
+  it("is at once when the company changes", async () => {
+    const user = await member(a.workspaceId, "CLIENT", a.x.id);
+    await db.membership.update({
+      where: { id: user.membershipId },
+      data: { clientId: a.y.id },
+    });
+    expect(
+      await forWorkspace(user, db).transaction((tx) =>
+        tasks.holdVisibleTask(user, Number(a.x.shared.key.slice(2)), tx, "client"),
+      ),
+    ).toBeNull();
+    const moved = { ...user, clientId: a.y.id };
+    expect(await getPortalTask(moved, a.x.shared.key, db)).toBeNull();
+    expect(await getPortalTask(moved, a.y.shared.key, db)).not.toBeNull();
+  });
+
+  it("holds a Shared task of their company for a write, and nothing else", async () => {
+    const hold = (key: string, user = a.x.user) =>
+      forWorkspace(user, db).transaction((tx) =>
+        tasks.holdVisibleTask(user, Number(key.slice(2)), tx, "client"),
+      );
+    expect(await hold(a.x.shared.key)).toMatchObject({
+      facts: { ownCompany: true, sharedWithClient: true },
+    });
+    expect(await hold(a.x.internal.key)).toBeNull();
+    expect(await hold(a.y.shared.key)).toBeNull();
+    expect(await hold(b.x.shared.key)).toBeNull();
+    // A staff actor cannot use the client audience, and a client the staff one.
+    expect(
+      await forWorkspace(a.admin, db).transaction((tx) =>
+        tasks.holdVisibleTask(a.admin, Number(a.x.shared.key.slice(2)), tx, "client"),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("a client user and the team's pages", () => {
+  it("has no staff area to open, so /home and /tasks send them to the portal", () => {
+    for (const area of ["home", "tasks", "projects", "clients", "people", "settings"] as const) {
+      expect(canOpen("CLIENT", area), area).toBe(false);
+    }
+  });
+});

@@ -18,6 +18,9 @@ next-env.d.ts
 /playwright/.cache/
 /e2e/__screenshots__/
 
+# uploaded files (FILE_STORAGE_DIR)
+/.storage/
+
 # env files (only the example is committed)
 .env*
 !.env.example

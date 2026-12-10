@@ -2,11 +2,11 @@
 id: S10
 epic: E01
 title: Responsive app shell with role-aware navigation
-status: ready
+status: done
 ui: true
 size: S
 depends_on: [S06, S09]
-mockup: ""
+mockup: "docs/epics/E01-team-access/mockups/S10-app-shell.html"
 ---
 
 ## User story
@@ -23,3 +23,6 @@ Responsive web, English only.
 ## Test plan
 - Unit: navigation items per role.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

@@ -2,7 +2,7 @@
 id: E05
 slug: remote-approvals
 title: Remote approvals
-status: ready   # ready | in-progress | done
+status: done
 ---
 
 ## Outcome
@@ -36,6 +36,6 @@ Clients approve from a link and are reminded.
 - Approval requests and reminders are transactional or scheduled messages, outside NT-3's instant list (not yet shown to the user).
 
 ## Open questions
-- Magic link expiry period, and is forwarding risk acceptable?
-- Do link approvals count toward the "70% approvals in portal" target?
+- Decided 2026-12-10: link expiry 14 days; forwarding risk accepted by the user.
+- Decided 2026-12-10: approvals decided by link count toward the "70% approvals in portal" target.
 - WhatsApp template and opt-in rules must be checked against the chosen provider before S98.

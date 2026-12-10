@@ -2,7 +2,7 @@
 id: S31
 epic: E04
 title: Client data scope and cross-client tests
-status: ready
+status: done
 ui: false
 size: M
 depends_on: [S19, S20, S22, S30]

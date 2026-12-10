@@ -27,27 +27,58 @@ export interface TestUser {
 export const newAddress = () => `priya-${randomUUID().slice(0, 8)}@brightlane.in`;
 
 /** A user with an active membership in a workspace of their own. */
-export async function createUser(): Promise<TestUser> {
-  const user = {
-    userId: randomUUID(),
-    email: newAddress(),
-    name: "Priya Sharma",
-  };
+export async function createUser({
+  role = "MEMBER",
+  name = "Priya Sharma",
+  email = newAddress(),
+  workspaceName = "E2E",
+} = {}): Promise<TestUser> {
+  const user = { userId: randomUUID(), email, name };
   const workspaceId = randomUUID();
   await query(
-    "INSERT INTO workspaces (id, name, updated_at) VALUES ($1, 'E2E', now())",
-    [workspaceId],
+    "INSERT INTO workspaces (id, name, updated_at) VALUES ($1, $2, now())",
+    [workspaceId, workspaceName],
   );
   await query(
     "INSERT INTO users (id, email, name, updated_at) VALUES ($1, $2, $3, now())",
     [user.userId, user.email, user.name],
   );
   await query(
-    `INSERT INTO memberships (id, workspace_id, user_id, role, updated_at)
-     VALUES ($1, $2, $3, 'MEMBER', now())`,
-    [randomUUID(), workspaceId, user.userId],
+    `INSERT INTO memberships (id, workspace_id, user_id, role, client_id, updated_at)
+     VALUES ($1, $2, $3, $4, $5, now())`,
+    [
+      randomUUID(),
+      workspaceId,
+      user.userId,
+      role,
+      await companyFor(workspaceId, role),
+    ],
   );
   return user;
+}
+
+/**
+ * The company a membership of `role` must name (the database refuses a client
+ * user without one), none for anyone else. A company the workspace already has
+ * is used, so that its lists of clients are not changed.
+ */
+export async function companyFor(
+  workspaceId: string,
+  role: string,
+): Promise<string | null> {
+  if (role !== "CLIENT") return null;
+  const [existing] = await query<{ id: string }>(
+    "SELECT id FROM client_companies WHERE workspace_id = $1 ORDER BY created_at LIMIT 1",
+    [workspaceId],
+  );
+  if (existing) return existing.id;
+  const id = randomUUID();
+  await query(
+    `INSERT INTO client_companies (id, workspace_id, name, updated_at)
+     VALUES ($1, $2, $3, now())`,
+    [id, workspaceId, `Client ${id.slice(0, 8)}`],
+  );
+  return id;
 }
 
 export async function emailCount(to: string): Promise<number> {
@@ -67,6 +98,17 @@ export async function readLink(to: string, atLeast = 1): Promise<string> {
     [to],
   );
   return row.body.match(/https?:\/\/\S+/)![0];
+}
+
+/** A session made directly, as the cookie to give a browser. */
+export async function createSession(userId: string, baseURL: string) {
+  const value = randomUUID();
+  await query(
+    `INSERT INTO sessions (id, session_token, user_id, expires)
+     VALUES ($1, $2, $3, now() + interval '1 day')`,
+    [randomUUID(), value, userId],
+  );
+  return { name: "authjs.session-token", value, url: baseURL };
 }
 
 export const sessionCount = async (userId: string) =>

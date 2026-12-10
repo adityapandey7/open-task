@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S42 Approval request by email and WhatsApp - mockup</title>
+<style>
+/* Tokens and base components: same as the approved S35 / S08 mockups. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#fff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#fff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ece9;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-1)}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);font:inherit;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn:disabled{cursor:progress}
+.btn-primary:disabled{background:var(--color-accent-hover)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;flex:none}
+.spinner.dark{border-color:rgba(28,40,38,.25);border-top-color:var(--color-text)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.alert{border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-3);font-size:var(--text-sm);border:1px solid}
+.alert-danger{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-warning{background:var(--color-warning-soft);border-color:var(--color-warning);color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.alert strong{font-weight:700}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600}
+.badge.plain{background:var(--color-bg);color:var(--color-text-muted);border:1px solid var(--color-border)}
+.badge.shared{background:var(--color-warning-soft);color:var(--color-warning)}
+.skel{display:block;height:12px;margin:6px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+
+/* ---- Mockup sheet only ---- */
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header p{margin:0 0 var(--space-4);color:var(--color-text-muted);max-width:820px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.group{grid-column:1/-1;font-size:var(--text-lg);margin:var(--space-5) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h3{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;min-width:0}
+.bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);color:var(--color-text-muted)}
+.bar b{color:var(--color-text);display:flex;align-items:center;gap:var(--space-2)}
+.bar svg{width:20px;height:20px;color:var(--color-accent)}
+.bar .sp{flex:1}
+.body{padding:var(--space-4)}
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-2);color:var(--color-text-muted)}
+.body h4.title{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-3)}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4);min-width:0}
+.panel h5{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.panel p{margin:0 0 var(--space-2);color:var(--color-text-muted);font-size:var(--text-sm)}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3)}
+.sbtn{display:inline-flex;align-items:center;min-height:44px;padding:2px var(--space-4);font:inherit;font-weight:600;border-radius:999px;border:1px solid var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.sbtn.active{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+
+/* Dialog (same shape as S35) */
+.backdrop{background:rgba(28,40,38,.45);padding:var(--space-5) var(--space-4);display:flex;justify-content:center;align-items:flex-start;min-height:100%}
+.dialog{width:100%;max-width:500px;background:var(--color-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog h4{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text)}
+.dialog .alert{margin:0 0 var(--space-4)}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-5)}
+.dlabel{font-weight:600;font-size:var(--text-sm);margin:var(--space-4) 0 var(--space-2)}
+.who{list-style:none;margin:0;padding:0;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.who li{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap;padding:var(--space-2) var(--space-3)}
+.who li+li{border-top:1px solid var(--color-border)}
+.who strong{display:block;font-size:var(--text-base)}
+.who span.addr{color:var(--color-text-muted);overflow-wrap:anywhere}
+.chips{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px var(--space-2);border-radius:999px;font-size:var(--text-sm);font-weight:600;border:1px solid var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover);white-space:nowrap}
+.chip.no{border:1px dashed var(--color-border-input);background:var(--color-surface);color:var(--color-text-muted);font-weight:400}
+.summary{background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.summary p{margin:0 0 var(--space-1);color:var(--color-text)}
+.summary p:last-child{margin:0}
+.fine{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-3) 0 0}
+.dialog .err{display:flex;gap:var(--space-2);color:var(--color-danger);font-size:var(--text-sm);font-weight:600;margin:var(--space-3) 0 0}
+
+/* Sent log */
+.sent h5{display:flex;justify-content:space-between;gap:var(--space-3);align-items:baseline;flex-wrap:wrap}
+.sent .when{font-weight:400;font-size:var(--text-sm);color:var(--color-text-muted)}
+.msgs{list-style:none;margin:var(--space-3) 0 0;padding:0;border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.msg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1.6fr);gap:var(--space-2) var(--space-4);padding:var(--space-3);align-items:start;font-size:var(--text-sm)}
+.msg+.msg{border-top:1px solid var(--color-border)}
+.state:not(.wide) .msg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.state:not(.wide) .msg .nm{grid-column:1/-1}
+.msg .nm{font-weight:700;font-size:var(--text-base)}
+.msg .nm span{display:block;font-weight:400;font-size:var(--text-sm);color:var(--color-text-muted);overflow-wrap:anywhere}
+.ch{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
+.ch>.lab{color:var(--color-text-muted)}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:2px var(--space-2);border-radius:var(--radius-sm);width:max-content;max-width:100%}
+.st.ok{background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.st.bad{background:var(--color-danger-soft);color:var(--color-danger)}
+.st.wait{background:var(--color-warning-soft);color:var(--color-warning)}
+.st.skip{background:var(--color-bg);color:var(--color-text-muted);border:1px dashed var(--color-border-input);font-weight:600}
+.ch .why{color:var(--color-text-muted)}
+.ch .retry-err{color:var(--color-danger);font-weight:600}
+.empty{border:1px dashed var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-4);margin-top:var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.empty strong{display:block;color:var(--color-text)}
+.skrow{padding:var(--space-3)}
+.skrow+.skrow{border-top:1px solid var(--color-border)}
+
+/* Client-facing previews */
+.mailcard{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mailcard dl{margin:0 0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border);display:grid;grid-template-columns:70px minmax(0,1fr);gap:2px var(--space-2)}
+.mailcard dt{color:var(--color-text-muted)}
+.mailcard dd{margin:0;font-weight:600}
+.mailcard p{margin:0 0 var(--space-3);font-size:var(--text-base)}
+.mailcard p.small{font-size:var(--text-sm);color:var(--color-text-muted)}
+.mailcard .cta{display:inline-block;background:var(--color-accent);color:#fff;text-decoration:none;font-weight:600;border-radius:var(--radius-sm);padding:12px 20px;margin:0 0 var(--space-3)}
+.mailcard .box{border:1px solid var(--color-border);background:var(--color-bg);border-radius:var(--radius-sm);padding:var(--space-3);margin:0 0 var(--space-3)}
+.mailcard .box p{margin:0}
+.mailcard hr{border:0;border-top:1px solid var(--color-border);margin:var(--space-3) 0}
+.plainurl{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;word-break:break-all;color:var(--color-text-muted)}
+.chat{background:#dfe8e2;padding:var(--space-4);border-radius:var(--radius-sm);display:flex;flex-direction:column;gap:var(--space-2)}
+.chat .head{font-size:var(--text-sm);font-weight:700;color:var(--color-accent-hover);display:flex;align-items:center;gap:var(--space-2)}
+.bubble{background:#fff;border-radius:2px 12px 12px 12px;padding:var(--space-3) var(--space-3) var(--space-2);max-width:340px;font-size:var(--text-sm);box-shadow:0 1px 1px rgba(0,0,0,.12);overflow-wrap:anywhere}
+.bubble p{margin:0 0 var(--space-2);color:var(--color-text)}
+.bubble .lnk{color:#0b61c4;text-decoration:underline;font-weight:400;word-break:break-all}
+.bubble .time{display:block;text-align:right;font-size:.72rem;color:var(--color-text-muted)}
+.checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2) var(--space-4);font-size:var(--text-sm)}
+.checks li{display:flex;gap:var(--space-2)}
+.checks b{color:var(--color-accent)}
+.checks b.x{color:var(--color-danger)}
+.phone{max-width:390px;width:100%}
+
+@media (max-width:760px){
+  .page{padding:var(--space-5) var(--space-3) var(--space-6)}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .body{padding:var(--space-3)}
+  .backdrop{padding:var(--space-3)}
+  .dialog{padding:var(--space-4)}
+  .dfoot{flex-direction:column-reverse}
+  .dfoot .btn,.srow .btn{width:100%}
+  .msg{grid-template-columns:minmax(0,1fr)}
+  .checks{grid-template-columns:minmax(0,1fr)}
+  .bar .who2{display:none}
+}
+.phone .dfoot{flex-direction:column-reverse}
+.phone .dfoot .btn,.phone .srow .btn{width:100%}
+.state .phone .msg,.state:not(.wide) .phone .msg{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){.state:not(.wide) .msg{grid-template-columns:minmax(0,1fr)}}
+.phone .backdrop{padding:var(--space-3)}
+.phone .dialog{padding:var(--space-4)}
+.phone .checks{grid-template-columns:minmax(0,1fr)}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>S42 Approval request by email and WhatsApp</h1>
+  <p>Extends the approved S35 "Send to client" dialog and Status panel. Staff view: Arjun Mehta (Manager, Brightlane Studio) sending T-12 "Homepage design, round 2" to Acme Retail. Phone numbers are never shown anywhere on staff screens; WhatsApp is only mentioned for people who opted in (S40). Sample date: Thu 10 Dec 2026, India Standard Time.</p>
+</header>
+
+<div class="grid">
+
+<h2 class="group">A. Send dialog (replaces S35 confirmation text)</h2>
+
+<section class="state" aria-labelledby="a1"><h3 id="a1">1. Default: 3 client users, 2 also on WhatsApp</h3>
+<p class="note">Replaces "Client users are not emailed yet". Lists who is emailed and who also gets WhatsApp. Opted-in people show a WhatsApp chip; others show "Email only". Focus starts on Cancel.</p>
+<div class="screen"><div class="backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d1">
+<h4 id="d1">Send T-12 to Acme Retail</h4>
+<p>Shares <strong>T-12</strong> and <strong>version 3</strong> of its deliverable (homepage-round2-v3.pdf) with Acme Retail users and asks for their approval. Internal comments stay private. The task moves to <strong>Waiting for client</strong>.</p>
+<div class="summary"><p><strong>Email: 3 people.</strong> Each gets a personal link to review and decide.</p><p><strong>WhatsApp: 2 of them</strong>, because they turned it on in their profile.</p></div>
+<div class="dlabel">Who will be messaged</div>
+<ul class="who">
+<li><div><strong>Anita Rao</strong><span class="addr">anita@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip">WhatsApp</span></div></li>
+<li><div><strong>Karan Malhotra</strong><span class="addr">karan@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip no">Email only</span></div></li>
+<li><div><strong>Priya Nair</strong><span class="addr">priya@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip">WhatsApp</span></div></li>
+</ul>
+<p class="fine">Links work for 14 days, or until someone decides or you withdraw the request. If nobody decides, one reminder goes out after 2 days. Messages contain only the task title, version and your agency name.</p>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send to client</button></div>
+</div></div></div></section>
+
+<section class="state" aria-labelledby="a2"><h3 id="a2">2. Nobody has turned on WhatsApp</h3>
+<p class="note">No WhatsApp chip is drawn and the summary says so plainly (no empty "0" line). Two client users here.</p>
+<div class="screen"><div class="backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d2">
+<h4 id="d2">Send T-12 to Acme Retail</h4>
+<p>Shares <strong>T-12</strong> and <strong>version 3</strong> of its deliverable (homepage-round2-v3.pdf) with Acme Retail users and asks for their approval. Internal comments stay private. The task moves to <strong>Waiting for client</strong>.</p>
+<div class="summary"><p><strong>Email: 2 people.</strong> Each gets a personal link to review and decide.</p><p>Nobody at Acme Retail has turned on WhatsApp, so no WhatsApp messages are sent.</p></div>
+<div class="dlabel">Who will be messaged</div>
+<ul class="who">
+<li><div><strong>Anita Rao</strong><span class="addr">anita@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip no">Email only</span></div></li>
+<li><div><strong>Karan Malhotra</strong><span class="addr">karan@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip no">Email only</span></div></li>
+</ul>
+<p class="fine">Links work for 14 days, or until someone decides or you withdraw the request. If nobody decides, one reminder goes out after 2 days.</p>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send to client</button></div>
+</div></div></div></section>
+
+<section class="state" aria-labelledby="a3"><h3 id="a3">3. Sending</h3>
+<p class="note">Both buttons disabled while saving; the label stays. Messages are queued in the same save and delivered right after, so a failed save never messages the client.</p>
+<div class="screen"><div class="backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d3" aria-busy="true">
+<h4 id="d3">Send T-12 to Acme Retail</h4>
+<div class="summary"><p><strong>Email: 3 people.</strong></p><p><strong>WhatsApp: 2 of them.</strong></p></div>
+<div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Sending...</button></div>
+<p class="fine" role="status">Sending the request. Please wait.</p>
+</div></div></div></section>
+
+<section class="state" aria-labelledby="a4"><h3 id="a4">4. Send failed</h3>
+<p class="note">The save itself failed: nothing was shared, nobody was messaged. (A later delivery failure is shown in section B, not here.) The dialog stays open; focus moves to the message.</p>
+<div class="screen"><div class="backdrop"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d4">
+<h4 id="d4">Send T-12 to Acme Retail</h4>
+<div class="alert alert-danger" role="alert"><strong>Could not send.</strong> Nothing was shared and nobody was messaged. Check your connection and try again.</div>
+<div class="summary"><p><strong>Email: 3 people.</strong></p><p><strong>WhatsApp: 2 of them.</strong></p></div>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Try again</button></div>
+</div></div></div></section>
+
+<section class="state wide" aria-labelledby="a5"><h3 id="a5">5. Mobile dialog (390px)</h3>
+<p class="note">Buttons stack with the primary action first; the people list wraps chips under the address.</p>
+<div class="screen phone"><div class="backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d5">
+<h4 id="d5">Send T-12 to Acme Retail</h4>
+<p>Shares <strong>T-12</strong> and <strong>version 3</strong> with Acme Retail users and asks for their approval. Internal comments stay private.</p>
+<div class="summary"><p><strong>Email: 3 people.</strong></p><p><strong>WhatsApp: 2 of them</strong>, because they turned it on.</p></div>
+<ul class="who">
+<li><div><strong>Anita Rao</strong><span class="addr">anita@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip">WhatsApp</span></div></li>
+<li><div><strong>Karan Malhotra</strong><span class="addr">karan@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip no">Email only</span></div></li>
+<li><div><strong>Priya Nair</strong><span class="addr">priya@acmeretail.in</span></div><div class="chips"><span class="chip">Email</span><span class="chip">WhatsApp</span></div></li>
+</ul>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send to client</button></div>
+</div></div></div></section>
+
+<h2 class="group">B. Staff view: what was sent (Status panel, after sending)</h2>
+
+<section class="state wide" aria-labelledby="b1"><h3 id="b1">1. Just sent: everything went out</h3>
+<p class="note">Success banner, then the "Request sent" list inside the Approval part of the Status panel. WhatsApp for Karan reads "Not sent" with the reason; no phone numbers or numbers' last digits anywhere. Statuses combine a symbol, text and colour.</p>
+<div class="screen"><div class="bar"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg>Open Task</b><span>Brightlane Studio</span><span class="sp"></span><span class="who2">Arjun Mehta</span></div>
+<div class="body"><p class="crumb"><a href="#">Tasks</a> / Acme Retail / T-12</p>
+<div class="alert alert-info" role="status"><strong>Sent to Acme Retail.</strong> 3 emails and 2 WhatsApp messages sent.</div>
+<h4 class="title">Homepage design, round 2</h4>
+<section class="panel sent" aria-labelledby="b1h"><h5 id="b1h">Status</h5>
+<div class="srow"><span class="sbtn">Waiting for client</span><button class="btn btn-secondary" type="button">Withdraw request</button></div>
+<h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST. Links expire Thu 24 Dec.</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Anita Rao<span>anita@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st ok">&#10003; Sent</span></div></li>
+<li class="msg"><div class="nm">Karan Malhotra<span>karan@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st skip">&ndash; Not sent</span><span class="why">Has not turned on WhatsApp.</span></div></li>
+<li class="msg"><div class="nm">Priya Nair<span>priya@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st ok">&#10003; Sent</span></div></li>
+</ul>
+<p class="fine" style="margin-bottom:0">"Sent" means our provider accepted the message, not that the person has read it.</p>
+</section></div></div></section>
+
+<section class="state" aria-labelledby="b2"><h3 id="b2">2. Some messages failed</h3>
+<p class="note">Warning banner. Failed rows show the reason in plain words and a Retry button per message. Retry is offered to the same people who can send (Admin, assigned Manager). The client can still find the request in the portal.</p>
+<div class="screen"><div class="body">
+<div class="alert alert-warning" role="alert"><strong>2 messages did not go out.</strong> Retry them below. Acme Retail can still see the request in their portal.</div>
+<section class="panel sent"><h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Anita Rao<span>anita@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st ok">&#10003; Sent</span></div></li>
+<li class="msg"><div class="nm">Karan Malhotra<span>karan@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st bad">&#10005; Failed</span><span class="why">Mailbox not accepting mail.</span><button class="btn btn-secondary btn-small" type="button" aria-label="Retry email to Karan Malhotra">Retry</button></div><div class="ch"><span class="lab">WhatsApp</span><span class="st skip">&ndash; Not sent</span><span class="why">Has not turned on WhatsApp.</span></div></li>
+<li class="msg"><div class="nm">Priya Nair<span>priya@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st bad">&#10005; Failed</span><span class="why">The WhatsApp service did not accept it.</span><button class="btn btn-secondary btn-small" type="button" aria-label="Retry WhatsApp to Priya Nair">Retry</button></div></li>
+</ul></section></div></div></section>
+
+<section class="state" aria-labelledby="b3"><h3 id="b3">3. Retrying</h3>
+<p class="note">Only the pressed button is disabled, shows a spinner and reads "Retrying...". Other rows stay usable.</p>
+<div class="screen"><div class="body">
+<section class="panel sent"><h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Karan Malhotra<span>karan@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st skip">&ndash; Not sent</span><span class="why">Has not turned on WhatsApp.</span></div></li>
+<li class="msg"><div class="nm">Priya Nair<span>priya@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st wait">Retrying...</span><button class="btn btn-secondary btn-small" type="button" disabled aria-busy="true"><span class="spinner dark" aria-hidden="true"></span>Retrying...</button></div></li>
+</ul>
+<p class="fine" role="status" style="margin-bottom:0">Retrying the WhatsApp message to Priya Nair.</p></section></div></div></section>
+
+<section class="state" aria-labelledby="b4"><h3 id="b4">4. Retry worked</h3>
+<p class="note">Banner confirms; the row flips to Sent and loses its Retry button. Focus returns to the row heading.</p>
+<div class="screen"><div class="body">
+<div class="alert alert-info" role="status"><strong>Sent.</strong> The WhatsApp message to Priya Nair went out.</div>
+<section class="panel sent"><h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST. Retried 4:20 pm.</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Priya Nair<span>priya@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st ok">&#10003; Sent</span></div></li>
+</ul></section></div></div></section>
+
+<section class="state" aria-labelledby="b5"><h3 id="b5">5. Retry failed again</h3>
+<p class="note">The row stays Failed with an inline error; Retry is available again. No limit on manual retries is drawn (open question).</p>
+<div class="screen"><div class="body">
+<section class="panel sent"><h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Priya Nair<span>priya@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st bad">&#10005; Failed</span><span class="retry-err" role="alert">Still could not send. Try again in a few minutes.</span><button class="btn btn-secondary btn-small" type="button" aria-label="Retry WhatsApp to Priya Nair">Retry</button></div></li>
+</ul></section></div></div></section>
+
+<section class="state" aria-labelledby="b6"><h3 id="b6">6. Just queued (delivery in progress)</h3>
+<p class="note">Right after Send, before the provider answers, rows read "Sending". The list refreshes on its own and when the page is reloaded.</p>
+<div class="screen"><div class="body">
+<section class="panel sent"><h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Anita Rao<span>anita@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st wait">&#8943; Sending</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st wait">&#8943; Sending</span></div></li>
+<li class="msg"><div class="nm">Karan Malhotra<span>karan@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st skip">&ndash; Not sent</span><span class="why">Has not turned on WhatsApp.</span></div></li>
+</ul></section></div></div></section>
+
+<section class="state" aria-labelledby="b7"><h3 id="b7">7. Loading the list</h3>
+<p class="note">Skeleton rows while the message list loads; the Status panel above it is already usable.</p>
+<div class="screen"><div class="body">
+<section class="panel sent" aria-busy="true"><h5>Request sent</h5>
+<ul class="msgs"><li class="skrow"><span class="skel" style="width:40%"></span><span class="skel" style="width:75%"></span></li><li class="skrow"><span class="skel" style="width:35%"></span><span class="skel" style="width:70%"></span></li></ul>
+<p class="fine" role="status" style="margin-bottom:0">Loading what was sent...</p></section></div></div></section>
+
+<section class="state" aria-labelledby="b8"><h3 id="b8">8. Could not load the list</h3>
+<p class="note">Error with Try again, separate from the panel's own controls.</p>
+<div class="screen"><div class="body">
+<section class="panel sent"><h5>Request sent</h5>
+<div class="alert alert-danger" role="alert" style="margin:var(--space-3) 0 0"><strong>Could not load what was sent.</strong> The request itself is unaffected.</div>
+<div class="srow" style="margin:var(--space-3) 0 0"><button class="btn btn-secondary btn-small" type="button">Try again</button></div></section></div></div></section>
+
+<section class="state" aria-labelledby="b9"><h3 id="b9">9. Empty: no messages recorded</h3>
+<p class="note">For a request sent before messages existed (S35 data) or a task never sent. Nothing implies a failure.</p>
+<div class="screen"><div class="body">
+<section class="panel sent"><h5>Request sent <span class="when">Tue 8 Dec 2026</span></h5>
+<div class="empty"><strong>No messages were sent for this request.</strong>It was sent before email and WhatsApp were switched on. Acme Retail can see it in their portal.</div></section></div></div></section>
+
+<section class="state" aria-labelledby="b10"><h3 id="b10">10. Everyone skipped for WhatsApp, mobile (390px)</h3>
+<p class="note">Phone layout: each person is a card, channels stack. Shows skipped-no-consent on every row.</p>
+<div class="screen phone"><div class="body">
+<section class="panel sent"><h5>Request sent <span class="when">Thu 10 Dec 2026, 4:12 pm IST</span></h5>
+<ul class="msgs">
+<li class="msg"><div class="nm">Anita Rao<span>anita@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st ok">&#10003; Sent</span></div><div class="ch"><span class="lab">WhatsApp</span><span class="st skip">&ndash; Not sent</span><span class="why">Has not turned on WhatsApp.</span></div></li>
+<li class="msg"><div class="nm">Karan Malhotra<span>karan@acmeretail.in</span></div><div class="ch"><span class="lab">Email</span><span class="st bad">&#10005; Failed</span><span class="why">Mailbox not accepting mail.</span><button class="btn btn-secondary btn-small" type="button">Retry</button></div><div class="ch"><span class="lab">WhatsApp</span><span class="st skip">&ndash; Not sent</span><span class="why">Has not turned on WhatsApp.</span></div></li>
+</ul></section></div></div></section>
+
+<h2 class="group">C. What the client receives</h2>
+
+<section class="state" aria-labelledby="c1"><h3 id="c1">1. Email</h3>
+<p class="note">Sender name is the agency (Brightlane Studio). Subject and body name only this client's task. The button and the plain-text link both lead to the personal approval link (the portal approvals page until S44 ships the no-login page).</p>
+<div class="screen"><div class="body"><div class="mailcard">
+<dl><dt>From</dt><dd>Brightlane Studio</dd><dt>To</dt><dd>Anita Rao</dd><dt>Subject</dt><dd>Brightlane Studio needs your approval: Homepage design, round 2</dd></dl>
+<p>Hi Anita,</p>
+<p>Brightlane Studio has shared <strong>Homepage design, round 2</strong> (version 3) with you and needs your approval.</p>
+<a class="cta" href="#">Review and decide</a>
+<p class="small">If the button does not work, copy this link into your browser:</p>
+<p class="plainurl">https://app.brightlane.example/approve/9f3a5c0e7b21d84c6a19e0f2b7d35c48a1e6f09b2c7d4e83a5b1c60f9d2e7a14</p>
+<div class="box"><p class="small" style="margin:0">This link works for 14 days, until you decide, or until Brightlane Studio withdraws the request. It is personal to you, so please do not forward it. Anyone who has it can decide as you.</p></div>
+<hr>
+<p class="small" style="margin:0">You are receiving this because you are a client user for Acme Retail at Brightlane Studio. Questions? Reply to this email or contact your account manager.</p>
+</div></div></div></section>
+
+<section class="state" aria-labelledby="c2"><h3 id="c2">2. WhatsApp</h3>
+<p class="note">Sent only to opted-in people, from an approved template (approval_request). Short; same facts, same expiry wording. Opt-out is by turning it off in My profile (S40).</p>
+<div class="screen"><div class="body"><div class="chat">
+<div class="head">Brightlane Studio</div>
+<div class="bubble">
+<p><strong>Brightlane Studio</strong>: Hi Anita, "Homepage design, round 2" (version 3) needs your approval.</p>
+<p>Review and decide:<br><span class="lnk">https://app.brightlane.example/approve/9f3a5c0e7b21d84c6a19e0f2b7d35c48a1e6f09b2c7d4e83a5b1c60f9d2e7a14</span></p>
+<p>This link works for 14 days and is only for you. Please do not forward it.</p>
+<p style="color:var(--color-text-muted)">To stop WhatsApp messages, turn them off in My profile in the client portal.</p>
+<span class="time">4:12 pm</span></div></div></div></div></section>
+
+<section class="state wide" aria-labelledby="c3"><h3 id="c3">3. What is not in either message</h3>
+<p class="note">Checked by unit tests on the message content (acceptance criterion 2).</p>
+<div class="screen"><div class="body"><div class="panel"><ul class="checks">
+<li><b>&#10003;</b>Task title, version number, agency name, client user's first name, the personal link, expiry wording</li>
+<li><b class="x">&#10005;</b>Internal comments, internal notes, internal status names, owner, priority, due date</li>
+<li><b class="x">&#10005;</b>Any other client, project or task, and other client users' names or addresses</li>
+<li><b class="x">&#10005;</b>Phone numbers (the WhatsApp message goes to the number but never prints it), staff email addresses</li>
+<li><b class="x">&#10005;</b>The deliverable file or its filename (shown only after the link is opened)</li>
+<li><b class="x">&#10005;</b>A link in a query string (the token is in the path)</li>
+</ul></div></div></div></section>
+
+<section class="state wide" aria-labelledby="c4"><h3 id="c4">4. Phone width (390px): email and WhatsApp</h3>
+<p class="note">Same content; the button is full width and the long link wraps.</p>
+<div class="screen phone"><div class="body">
+<div class="mailcard">
+<dl><dt>From</dt><dd>Brightlane Studio</dd><dt>Subject</dt><dd>Brightlane Studio needs your approval: Homepage design, round 2</dd></dl>
+<p>Hi Anita,</p>
+<p>Brightlane Studio has shared <strong>Homepage design, round 2</strong> (version 3) with you and needs your approval.</p>
+<a class="cta" href="#" style="display:block;text-align:center">Review and decide</a>
+<div class="box"><p class="small" style="margin:0">This link works for 14 days, until you decide, or until Brightlane Studio withdraws the request. It is personal to you, so please do not forward it.</p></div>
+</div>
+<div class="chat" style="margin-top:var(--space-3)"><div class="head">Brightlane Studio</div>
+<div class="bubble"><p><strong>Brightlane Studio</strong>: Hi Anita, "Homepage design, round 2" (version 3) needs your approval.</p><p>Review and decide:<br><span class="lnk">https://app.brightlane.example/approve/9f3a5c0e7b21d84c6a19e0f2b7d35c48a1e6f09b2c7d4e83a5b1c60f9d2e7a14</span></p><p>This link works for 14 days and is only for you.</p><span class="time">4:12 pm</span></div></div>
+</div></div></section>
+
+</div>
+</div>
+</body>
+</html>

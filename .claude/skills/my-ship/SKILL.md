@@ -14,4 +14,4 @@ Target: $ARGUMENTS
 4. **Implement**: Set status `in-progress`. `implementer` agent builds code + tests against the acceptance criteria (and mockup if UI).
 5. **Verify**: `tester` agent runs `.claude/skills/_shared/verify-checklist.md`. For UI changes, `visual-qa` agent also compares screenshots to the mockup.
 6. **Fix loop**: On failure, send findings back to `implementer`, re-verify. Max 3 loops, then stop and report to the user.
-7. **Close**: Only if everything passed, set status `done` and update `docs/BACKLOG.md`. Report what changed, commands run with results, and any deviations. Offer a commit message; do not commit unless the user says so.
+7. **Close**: A story about a flaky test cannot be `done` on "N clean runs" alone: it needs a root cause, or a written decision to accept the flake, in the story file; if the flake returns, add a `Recurrence` note there. Only if everything passed (`npm run verify` exit code, not a piped one), set status `done` and update `docs/BACKLOG.md`. Report what changed, commands run with results, and any deviations. Offer a commit message; do not commit unless the user says so.

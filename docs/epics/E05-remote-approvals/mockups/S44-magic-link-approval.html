@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>S44 Approve from a link without login - mockup</title>
+<style>
+/* Tokens: identical to src/app/globals.css (approved S08 mockup) and the S37 mockup. Decision panel, previews, dialogs: S36/S37. */
+:root{--color-bg:#f6f7f5;--color-surface:#fff;--color-text:#1c2826;--color-text-muted:#52605c;--color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;--color-accent-soft:#e6f1ed;--color-on-accent:#fff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;--color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--radius-sm:6px;--radius-md:12px;--shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);--control-height:44px}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ece9;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2);overflow-wrap:anywhere}
+h2,h3{overflow-wrap:anywhere}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+label{display:block;font-weight:600;font-size:var(--text-sm);margin:var(--space-4) 0 var(--space-2)}
+textarea{width:100%;font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);min-height:104px;padding:var(--space-2) var(--space-3);resize:vertical}
+[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);font:inherit;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn:disabled{cursor:progress}
+.btn-primary:disabled{background:var(--color-accent-hover);color:#fff}
+.btn-secondary:disabled{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+.alert{border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:var(--space-3) 0;font-size:var(--text-sm);border:1px solid;overflow-wrap:anywhere}
+.alert p{margin:var(--space-1) 0 0}
+.alert .btn{margin-top:var(--space-2)}
+.alert-danger{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-warning{background:var(--color-warning-soft);border-color:var(--color-warning);color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.error-text{color:var(--color-danger);font-size:var(--text-sm);font-weight:600;margin:var(--space-2) 0 0}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.opt{font-weight:400;color:var(--color-text-muted)}
+.muted{color:var(--color-text-muted)}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.skel{display:block;height:12px;margin:8px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.blk{height:200px;margin:12px 0}
+.tid{font-variant-numeric:tabular-nums;color:var(--color-text-muted);font-size:var(--text-sm);white-space:nowrap}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:.8125rem;line-height:1.35;font-weight:600;border:1px solid var(--color-border-input);background:var(--color-surface);overflow-wrap:anywhere}
+.pill.waiting{border-color:var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.pill.done{border-color:var(--color-accent-hover);background:var(--color-accent-hover);color:#fff}
+
+/* ---- Link page frame: NO portal shell. No nav, no sign out, no account menu. ---- */
+.screen{background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;min-width:0;position:relative}
+.apage{display:flex;flex-direction:column;min-height:380px}
+.abar{display:flex;align-items:baseline;gap:var(--space-3);padding:var(--space-3) var(--space-5);background:var(--color-accent-hover);color:#fff}
+.abar.neutral{background:#3d4a46}
+.abar .pname{font-weight:700;font-size:var(--text-lg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abar .ptag{font-size:var(--text-sm);opacity:.85;white-space:nowrap;border-left:1px solid rgba(255,255,255,.5);padding-left:var(--space-3)}
+.amain{width:100%;max-width:640px;margin:0 auto;padding:var(--space-5) var(--space-5) var(--space-6);min-width:0;flex:1}
+.afoot{max-width:640px;margin:0 auto;width:100%;padding:0 var(--space-5) var(--space-5);font-size:var(--text-sm);color:var(--color-text-muted)}
+.afoot p{margin:0 0 var(--space-1)}
+.thead{margin-bottom:var(--space-3)}
+.thead p{margin:0}
+.who{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.who svg{flex:none;width:22px;height:22px;color:var(--color-accent);margin-top:1px}
+.who p{margin:0;overflow-wrap:anywhere}
+.who strong{font-size:var(--text-base)}
+.who .sub{color:var(--color-text-muted)}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4);min-width:0}
+.panel h2{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.panel p{margin:0 0 var(--space-2);overflow-wrap:anywhere}
+.decide{border:2px solid var(--color-warning)}
+.decide.closed{border:1px solid var(--color-border)}
+.decide h2{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-1)}
+.eyebrow{font-size:var(--text-sm);font-weight:700;color:var(--color-warning);margin:0 0 var(--space-1)!important}
+.lede{color:var(--color-text-muted)}
+.dactions{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-4)}
+.dactions .btn{flex:1 1 140px}
+.decide>.hint{margin-top:var(--space-3)}
+.decision{margin-top:var(--space-3);padding:var(--space-2) var(--space-3);border-left:4px solid var(--color-border-input);background:var(--color-surface);border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-size:var(--text-sm)}
+.decision p{margin:0}.decision .tag{font-weight:700}
+.decision.approved{border-left-color:var(--color-accent)}.decision.approved .tag{color:var(--color-accent-hover)}
+.decision.changes{border-left-color:var(--color-warning)}.decision.changes .tag{color:var(--color-warning)}
+.decision blockquote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-radius:var(--radius-sm);white-space:pre-line;overflow-wrap:anywhere}
+.pframe{margin:var(--space-3) 0 0;border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:#fff;overflow:hidden}
+.pframe figcaption{display:flex;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);color:var(--color-text-muted)}
+.pframe figcaption strong{color:var(--color-text);overflow-wrap:anywhere;min-width:0}
+.pframe .canvas{display:block;aspect-ratio:4/3;max-height:320px;width:100%;background:#eef0ee}
+.pframe.failed .canvas{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-2);padding:var(--space-4);text-align:center;background:var(--color-warning-soft);color:var(--color-warning)}
+.pframe.failed .canvas p{margin:0;font-weight:600}
+.dlcard,.linkcard{display:flex;gap:var(--space-3);align-items:flex-start;margin-top:var(--space-3);padding:var(--space-4);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-bg)}
+.dlcard>svg,.linkcard>svg{flex:none;width:36px;height:36px;color:var(--color-accent)}
+.dlcard>div,.linkcard>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.dlcard strong,.linkcard strong{display:block}
+.sub{display:block;font-size:var(--text-sm);color:var(--color-text-muted)}
+.dlcard .btn,.linkcard .btn{margin-top:var(--space-3)}
+.linkcard .url{font-size:var(--text-sm);margin-top:var(--space-1)}
+.linkcard .outside{font-size:var(--text-sm);margin-top:var(--space-2)}
+dl.facts{margin:var(--space-3) 0 0}
+dl.facts dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+dl.facts dd{margin:0 0 var(--space-2);font-weight:600;overflow-wrap:anywhere}
+.composer{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--color-border)}
+.composer label{margin-top:0}
+.formfoot,.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-3)}
+.scrim{background:rgba(28,40,38,.45);display:flex;align-items:center;justify-content:center;padding:var(--space-4);min-height:460px}
+.dialog{width:100%;max-width:480px;background:var(--color-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text)}
+.dialog .alert p{color:inherit}
+.dialog p.error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.dialog .who{margin:0 0 var(--space-3);background:var(--color-bg)}
+.dialog .who p{color:var(--color-text);margin:0}
+.dialog label:first-of-type{margin-top:var(--space-3)}
+.notice{max-width:520px;margin:var(--space-6) auto 0;text-align:left}
+.notice h1{font-size:var(--text-xl)}
+.notice p{color:var(--color-text-muted)}
+.notice .panel{padding:var(--space-5)}
+.notice svg.big{width:40px;height:40px;color:var(--color-text-muted);margin-bottom:var(--space-3)}
+
+/* ---- Sheet ---- */
+.sheet{max-width:960px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.sheet>h1{font-size:var(--text-xl)}
+.intro{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin:0 0 var(--space-6);font-size:var(--text-sm)}
+.intro p{margin:0 0 var(--space-2)}.intro ul{margin:0;padding-left:var(--space-5)}
+.state{margin:0 0 var(--space-6)}
+.state>h2{font-size:var(--text-base);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-4);padding-top:var(--space-3);border-top:2px solid #c8cec9}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--space-4);align-items:start}
+@media (max-width:640px){
+ .sheet{padding:var(--space-3) var(--space-2) var(--space-6)}
+ .abar{padding:var(--space-3) var(--space-4);flex-wrap:wrap;gap:var(--space-1) var(--space-3)}
+ .abar .pname{white-space:normal;overflow-wrap:anywhere}
+ .abar .ptag{border-left:0;padding-left:0;flex-basis:100%}
+ .amain{padding:var(--space-4) var(--space-4) var(--space-5)}
+ .afoot{padding:0 var(--space-4) var(--space-4)}
+ .dactions .btn{flex:1 1 100%}
+ .dialog{padding:var(--space-4)}
+ .scrim{align-items:flex-start;padding:var(--space-3)}
+ .dfoot,.formfoot{flex-direction:column-reverse}
+ .dfoot .btn,.formfoot .btn{width:100%}
+ h1{font-size:1.375rem}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>S44 Approve from a link without login (/approve/&lt;token&gt;)</h1>
+<div class="intro">
+<p>One page per link, opened from an email or WhatsApp message with no sign-in. Visual language, preview rules, decision panel and wording come from the approved S36/S37 mockups. Differences from the portal:</p>
+<ul>
+<li>No portal shell: no navigation, no Sign out, no account menu, no task history or other tasks. The header only shows the agency name and "Approval request".</li>
+<li>Every valid page starts with "You are deciding as &lt;name&gt; (&lt;company&gt;)". The link is personal; the decision is recorded under that name and marked "by link".</li>
+<li>Opening the page (also by a mail scanner or preview bot) changes nothing. Only the Approve / Request changes buttons inside the dialog decide.</li>
+<li>Invalid, expired, revoked, withdrawn, replaced and deactivated-recipient links all show the same page (states 19 to 21) with no task details and no agency name.</li>
+<li>Page is served with noindex and no-referrer.</li>
+</ul>
+</div>
+
+<h2 class="group">A. Pending request</h2>
+
+<section class="state" id="s1" aria-labelledby="s1-l"><h2 id="s1-l">1. Default: pending request, PDF preview</h2><p class="note">Valid link, signed out. Shows one deliverable (the version being asked about), minimal task fields, and the three actions. The recipient name is shown above everything. Anyone at the company can decide, as in S37.</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Studio</span><span class="ptag">Approval request</span></header>
+<main class="amain" id="main1">
+<div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><p>You are deciding as <strong>Anita Rao</strong> (Acme Retail)</p><p class="sub">Not you? Do not use this page. Tell Neha Iyer at Brightlane Studio.</p></div></div>
+<div class="thead"><span class="tid">T-12</span><h1>Homepage design, round 2</h1><p><span class="pill waiting">Awaiting your approval</span></p></div>
+<section class="panel decide" aria-labelledby="s1-dp"><p class="eyebrow">Waiting for your approval</p><h2 id="s1-dp">Please review version 3</h2><p class="lede">Sent by Neha Iyer on 9 Dec 2026, 09:58. Due Fri 11 Dec. Anyone at Acme Retail can decide.</p>
+<figure class="pframe"><figcaption><strong>homepage-round2-v3.pdf</strong><span>Version 3, PDF, 2.4 MB</span></figcaption><svg class="canvas" viewBox="0 0 400 300" role="img" aria-label="Page 1 of homepage-round2-v3.pdf: homepage layout with a hero image, three service tiles and a booking button"><rect width="400" height="300" fill="#eef0ee"/><rect x="70" y="14" width="260" height="272" fill="#fff" stroke="#c8cec9"/><rect x="82" y="26" width="236" height="18" fill="#1f6b58"/><rect x="82" y="52" width="236" height="76" fill="#cfe3dc"/><circle cx="130" cy="80" r="16" fill="#9cc7b9"/><path d="M82 128l60-34 50 26 40-20 86 28z" fill="#8bb9aa"/><rect x="82" y="138" width="72" height="50" fill="#e6f1ed" stroke="#c8cec9"/><rect x="164" y="138" width="72" height="50" fill="#e6f1ed" stroke="#c8cec9"/><rect x="246" y="138" width="72" height="50" fill="#e6f1ed" stroke="#c8cec9"/><rect x="82" y="200" width="150" height="7" fill="#dde2de"/><rect x="82" y="214" width="190" height="7" fill="#dde2de"/><rect x="82" y="228" width="120" height="7" fill="#dde2de"/><rect x="82" y="248" width="86" height="22" rx="4" fill="#175344"/></svg></figure>
+<div class="dactions" role="group" aria-label="Your decision"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button" aria-expanded="false">Add comment</button></div>
+<p class="hint">Approving or requesting changes closes this request. A comment does not.</p></section>
+</main>
+<footer class="afoot"><p>This link is personal to you and works until the request is decided or 14 days after it was sent. Please do not forward it.</p></footer></div></div></section>
+
+<section class="state" id="s2" aria-labelledby="s2-l"><h2 id="s2-l">2. Keyboard focus on Approve</h2><p class="note">Shared 3px blue focus ring. Tab order: skip link is not needed (one landmark); Approve, Request changes, Add comment. Focus returns to the button that opened a dialog when it closes.</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Studio</span><span class="ptag">Approval request</span></header>
+<main class="amain">
+<div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><p>You are deciding as <strong>Anita Rao</strong> (Acme Retail)</p></div></div>
+<div class="thead"><span class="tid">T-12</span><h1>Homepage design, round 2</h1></div>
+<section class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 3</h2>
+<div class="dactions" role="group" aria-label="Your decision"><button class="btn btn-primary is-focus" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button" aria-expanded="false">Add comment</button></div></section>
+</main></div></div></section>
+
+<section class="state" id="s3" aria-labelledby="s3-l"><h2 id="s3-l">3. Other preview types (decision panel crops)</h2><p class="note">Same rules as S36. Images and PDFs show inline; other files get a download card; links get a card that opens a new tab (rel noopener noreferrer) and is never fetched by the server. Three variants below, then a failed preview.</p>
+<div class="vs">
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 1</h2><p class="lede">Sent by Neha Iyer on 9 Dec 2026, 09:58.</p>
+<figure class="pframe"><figcaption><strong>hero-banner.png</strong><span>Version 1, image, 860 KB</span></figcaption><svg class="canvas" viewBox="0 0 400 300" role="img" aria-label="hero-banner.png: a green hero banner with a hills illustration"><rect width="400" height="300" fill="#cfe3dc"/><circle cx="300" cy="80" r="34" fill="#f4d58d"/><path d="M0 220l90-90 70 60 80-100 160 130v80H0z" fill="#8bb9aa"/><path d="M0 260l120-60 100 40 180-50v110H0z" fill="#1f6b58"/></svg></figure>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button">Add comment</button></div></div>
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 2</h2><p class="lede">Sent by Neha Iyer on 9 Dec 2026, 09:58.</p>
+<div class="dlcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg><div><strong>brand-guide-draft.pptx</strong><span class="sub">Version 2, PowerPoint, 18.6 MB</span><span class="sub">This file cannot be previewed here.</span><button class="btn btn-secondary btn-small" type="button">Download file</button></div></div>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button">Add comment</button></div></div>
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 1</h2><p class="lede">Sent by Neha Iyer on 9 Dec 2026, 09:58.</p>
+<div class="linkcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><div><strong>www.figma.com</strong><span class="sub">Link shared by Brightlane Studio</span><p class="url">https://www.figma.com/file/8Qk2/store-locator-wireframes</p><p class="outside">Opens a page outside this page. We do not check what is on it.</p><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer" target="_blank">Open link</a></div></div>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button">Add comment</button></div></div>
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 3</h2><p class="lede">Sent by Neha Iyer on 9 Dec 2026, 09:58.</p>
+<figure class="pframe failed"><figcaption><strong>homepage-round2-v3.pdf</strong><span>Version 3, PDF, 2.4 MB</span></figcaption><div class="canvas" role="alert"><p>The preview did not load.</p><p style="font-weight:400">You can still download the file to open it on your device.</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn btn-secondary btn-small" type="button">Download PDF</button><button class="btn btn-secondary btn-small" type="button">Try the preview again</button></div></div></figure>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button">Add comment</button></div></div>
+</div></section>
+
+<section class="state" id="s4" aria-labelledby="s4-l"><h2 id="s4-l">4. Loading</h2><p class="note">While the link is being checked, a neutral header and skeleton blocks show, so nothing identifies the task yet. Buttons are not shown until the request is loaded, so nothing can be decided half-loaded.</p>
+<div class="screen"><div class="apage" aria-busy="true"><header class="abar neutral"><span class="pname">Approval request</span></header>
+<main class="amain"><span class="skel" style="width:60%;height:44px"></span><span class="skel" style="width:40%"></span><div class="panel" style="margin-top:16px"><span class="skel" style="width:30%"></span><span class="skel" style="width:70%;height:24px"></span><span class="skel blk"></span><span class="skel" style="width:90%"></span></div><p class="hint" role="status">Loading your approval request...</p></main></div></div></section>
+
+<section class="state" id="s5" aria-labelledby="s5-l"><h2 id="s5-l">5. Could not load (server problem, link not judged)</h2><p class="note">A server or network failure is not an invalid link. The message is generic and shows no task details. Try again repeats the same GET, which has no side effects.</p>
+<div class="screen"><div class="apage"><header class="abar neutral"><span class="pname">Approval request</span></header>
+<main class="amain"><div class="alert alert-danger" role="alert"><strong>We could not load this request.</strong><p>Check your connection and try again. Nothing has been changed.</p><button class="btn btn-secondary btn-small" type="button">Try again</button></div></main></div></div></section>
+
+<h2 class="group">B. Approve</h2>
+
+<section class="state" id="s6" aria-labelledby="s6-l"><h2 id="s6-l">6. Approve dialog</h2><p class="note">Opened by Approve. Note optional, stored on the decision only (S37). The dialog repeats who is deciding. Focus starts in the note; Cancel and Escape close it. Nothing is saved until the green Approve button.</p>
+<div class="screen"><div class="scrim"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s6-h" novalidate><h3 id="s6-h">Approve version 3?</h3><div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><p>Deciding as <strong>Anita Rao</strong> (Acme Retail)</p></div><p><strong>Homepage design, round 2</strong> (T-12), version 3. This closes the request for everyone at Acme Retail.</p><label for="s6-n">Note for the team <span class="opt">(optional)</span></label><textarea id="s6-n" name="note" class="is-focus">Looks great. Please go ahead and publish on Monday.</textarea><p class="hint">Plain text, up to 5,000 characters. Your colleagues at Acme Retail and the team will see it.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Approve</button></div></form></div></div></section>
+
+<section class="state" id="s7" aria-labelledby="s7-l"><h2 id="s7-l">7. Approving: saving</h2><p class="note">Both buttons disabled, spinner with a status text. Escape does nothing while saving. Double clicks cannot send twice (first decision wins on the server anyway).</p>
+<div class="screen"><div class="scrim"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s7-h" aria-busy="true"><h3 id="s7-h">Approve version 3?</h3><div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><p>Deciding as <strong>Anita Rao</strong> (Acme Retail)</p></div><label for="s7-n">Note for the team <span class="opt">(optional)</span></label><textarea id="s7-n" disabled>Looks great. Please go ahead and publish on Monday.</textarea><div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Approving...</button></div><p class="hint" role="status" style="margin-top:12px">Saving your approval.</p></form></div></div></section>
+
+<section class="state" id="s8" aria-labelledby="s8-l"><h2 id="s8-l">8. Approve did not save</h2><p class="note">Server error. The request is still waiting; the note is kept. The link stays valid.</p>
+<div class="screen"><div class="scrim"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s8-h" novalidate><h3 id="s8-h">Approve version 3?</h3><div class="alert alert-danger" role="alert"><strong>Your approval was not saved.</strong><p>Nothing has changed and the request is still waiting. Try again in a moment.</p></div><label for="s8-n">Note for the team <span class="opt">(optional)</span></label><textarea id="s8-n">Looks great. Please go ahead and publish on Monday.</textarea><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Try again</button></div></form></div></div></section>
+
+<section class="state" id="s9" aria-labelledby="s9-l"><h2 id="s9-l">9. Approved: confirmation</h2><p class="note">S37 wording. No sign-in prompt and no link back into the portal (the recipient may not have an account session). Focus moves to the confirmation. The preview is gone; only the decision is shown. The page is read-only from now on (state 16).</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Studio</span><span class="ptag">Approval request</span></header>
+<main class="amain">
+<div class="alert alert-info" role="status" tabindex="-1" style="margin-top:0"><strong>Approved. Thank you.</strong><p>The team will see this in their task.</p></div>
+<div class="thead"><span class="tid">T-12</span><h1>Homepage design, round 2</h1><p><span class="pill done">Approved</span></p></div>
+<section class="panel decide closed"><h2>Version 3 was approved</h2><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail) by link, 9 Dec 2026, 10:05</strong></p><blockquote>Looks great. Please go ahead and publish on Monday.</blockquote></div><p class="hint">Nothing more is needed from you. You can close this page.</p></section></main>
+<footer class="afoot"><p>This link no longer allows any decision.</p></footer></div></div></section>
+
+<h2 class="group">C. Request changes</h2>
+
+<section class="state" id="s10" aria-labelledby="s10-l"><h2 id="s10-l">10. Request changes dialog</h2><p class="note">Note is required. It is posted as a shared comment as well (S37).</p>
+<div class="screen"><div class="scrim"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s10-h" novalidate><h3 id="s10-h">Request changes to version 3?</h3><div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><p>Deciding as <strong>Anita Rao</strong> (Acme Retail)</p></div><p>This closes the request for everyone at Acme Retail. The team will be asked to send a new version.</p><label for="s10-n">What should change? <span class="opt">(required)</span></label><textarea id="s10-n" name="note" class="is-focus">Please make the hero image larger and move the booking button above the fold.</textarea><p class="hint">Plain text, up to 5,000 characters. Also shown to your colleagues and the team as a comment.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Request changes</button></div></form></div></div></section>
+
+<section class="state" id="s11" aria-labelledby="s11-l"><h2 id="s11-l">11. Request changes: note missing</h2><p class="note">Inline error tied to the textarea (aria-invalid, aria-describedby); focus goes to the field. Nothing is sent.</p>
+<div class="screen"><div class="scrim"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s11-h" novalidate><h3 id="s11-h">Request changes to version 3?</h3><p>This closes the request for everyone at Acme Retail.</p><label for="s11-n">What should change? <span class="opt">(required)</span></label><textarea id="s11-n" aria-invalid="true" aria-describedby="s11-e" class="is-focus"></textarea><p class="error-text" id="s11-e">Tell the team what should change.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Request changes</button></div></form></div></div></section>
+
+<section class="state" id="s12" aria-labelledby="s12-l"><h2 id="s12-l">12. Request changes: note too long</h2><p class="note">5,000 character limit, same as staff. Counter appears once the note passes 4,500.</p>
+<div class="screen"><div class="scrim"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s12-h" novalidate><h3 id="s12-h">Request changes to version 3?</h3><label for="s12-n">What should change? <span class="opt">(required)</span></label><textarea id="s12-n" aria-invalid="true" aria-describedby="s12-e">Please rework the whole page. The hero image is too small, the booking button is below the fold, the service tiles need icons, the footer is missing the opening hours, and the colours do not match the brand guide. Also the headline wraps badly on narrow screens. (continues...)</textarea><p class="error-text" id="s12-e">The note is 5,214 characters. Shorten it to 5,000 or fewer.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Request changes</button></div></form></div></div></section>
+
+<section class="state" id="s13" aria-labelledby="s13-l"><h2 id="s13-l">13. Requesting changes: saving, and did not save</h2><p class="note">Left: saving. Right: failure keeps the note and the request stays waiting.</p>
+<div class="vs">
+<div class="screen"><div class="scrim" style="min-height:420px"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s13a-h" aria-busy="true"><h3 id="s13a-h">Request changes to version 3?</h3><label for="s13a-n">What should change? <span class="opt">(required)</span></label><textarea id="s13a-n" disabled>Please make the hero image larger and move the booking button above the fold.</textarea><div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Sending...</button></div><p class="hint" role="status" style="margin-top:12px">Saving your request.</p></form></div></div>
+<div class="screen"><div class="scrim" style="min-height:420px"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="s13b-h" novalidate><h3 id="s13b-h">Request changes to version 3?</h3><div class="alert alert-danger" role="alert"><strong>Your request was not saved.</strong><p>Nothing has changed and the request is still waiting. Try again in a moment.</p></div><label for="s13b-n">What should change? <span class="opt">(required)</span></label><textarea id="s13b-n">Please make the hero image larger and move the booking button above the fold.</textarea><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Try again</button></div></form></div></div>
+</div></section>
+
+<section class="state" id="s14" aria-labelledby="s14-l"><h2 id="s14-l">14. Changes requested: confirmation</h2><p class="note">S37 wording. Read-only afterwards.</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Studio</span><span class="ptag">Approval request</span></header>
+<main class="amain">
+<div class="alert alert-info" role="status" tabindex="-1" style="margin-top:0"><strong>Changes requested.</strong><p>The team will see this in their task.</p></div>
+<div class="thead"><span class="tid">T-12</span><h1>Homepage design, round 2</h1><p><span class="pill waiting">Changes requested</span></p></div>
+<section class="panel decide closed"><h2>Changes were requested on version 3</h2><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail) by link, 9 Dec 2026, 10:05</strong></p><blockquote>Please make the hero image larger and move the booking button above the fold.</blockquote></div><p class="hint">Nothing more is needed from you. The team will send a new version for approval.</p></section></main>
+<footer class="afoot"><p>This link no longer allows any decision.</p></footer></div></div></section>
+
+<h2 class="group">D. Comment</h2>
+
+<section class="state" id="s15" aria-labelledby="s15-l"><h2 id="s15-l">15. Add comment: empty, posted, posting, did not post</h2><p class="note">Comment sits in the panel and does not close the request (S37). Four crops: composer open with empty-submit error; comment posted with the request still pending; posting; failed. Comment is posted under the recipient's name as a shared comment, marked "by link". Limit 5,000 characters as in S37 (too-long state not redrawn here; same as state 12).</p>
+<div class="vs">
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 3</h2>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button" aria-expanded="true">Add comment</button></div>
+<form class="composer" novalidate><label for="s15-c">Your comment for the team</label><textarea id="s15-c" aria-invalid="true" aria-describedby="s15-e" class="is-focus"></textarea><p class="error-text" id="s15-e">Write a comment first.</p><div class="formfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Post comment</button></div></form></div>
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 3</h2>
+<div class="alert alert-info" role="status"><strong>Comment posted.</strong><p>The team will see it. The request is still waiting for your decision.</p></div>
+<div class="decision"><p><strong>You, by link, 9 Dec 2026, 09:41:</strong> Is the second tile meant to say Services or Packages?</p></div>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button" aria-expanded="false">Add comment</button></div></div>
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 3</h2>
+<form class="composer" aria-busy="true"><label for="s15-d">Your comment for the team</label><textarea id="s15-d" disabled>Is the second tile meant to say Services or Packages?</textarea><div class="formfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Posting...</button></div></form></div>
+<div class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 3</h2>
+<form class="composer" novalidate><label for="s15-f">Your comment for the team</label><div class="alert alert-danger" role="alert"><strong>Your comment was not posted.</strong><p>The text is kept. Try again in a moment.</p></div><textarea id="s15-f">Is the second tile meant to say Services or Packages?</textarea><div class="formfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="submit">Try again</button></div></form></div>
+</div></section>
+
+<h2 class="group">E. Already decided, and links that no longer work</h2>
+
+<section class="state" id="s16" aria-labelledby="s16-l"><h2 id="s16-l">16. Already decided: opened again (by you or a scanner)</h2><p class="note">A link opened after the request was decided shows a read-only page: no preview, no buttons, no comment box. Reloading state 9 gives this page. Open question for the plan: it says both "revoke all tokens on decide" and "a valid token shows Already decided after a decision"; this mockup assumes the second (revoking blocks deciding, but a link to a decided request still resolves to this read-only page for the recipient's own company).</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Studio</span><span class="ptag">Approval request</span></header>
+<main class="amain">
+<div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><p>You are viewing as <strong>Anita Rao</strong> (Acme Retail)</p></div></div>
+<div class="thead"><span class="tid">T-12</span><h1>Homepage design, round 2</h1><p><span class="pill done">Approved</span></p></div>
+<section class="panel decide closed"><h2>Already decided</h2><p>This request has already been decided. Nothing more can be done from this link.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail) by link, 9 Dec 2026, 10:05</strong></p></div><dl class="facts"><div><dt>Version decided</dt><dd>Version 3 (homepage-round2-v3.pdf)</dd></div></dl></section></main></div></div></section>
+
+<section class="state" id="s17" aria-labelledby="s17-l"><h2 id="s17-l">17. Already decided by a colleague</h2><p class="note">Someone else at the company decided first (first decision wins). If the dialog was open, submitting shows this page instead of saving anything. The note is not repeated on this page; the page names the decider and time only.</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Studio</span><span class="ptag">Approval request</span></header>
+<main class="amain">
+<div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><p>You are viewing as <strong>Anita Rao</strong> (Acme Retail)</p></div></div>
+<div class="thead"><span class="tid">T-12</span><h1>Homepage design, round 2</h1><p><span class="pill done">Approved</span></p></div>
+<section class="panel decide closed"><h2>Already decided</h2><p>Someone at Acme Retail already decided this request. Your decision was not saved and nothing was changed.</p><div class="decision approved"><p><strong class="tag">Approved by Rohan Kulkarni (Acme Retail), 9 Dec 2026, 10:02</strong></p></div><dl class="facts"><div><dt>Version decided</dt><dd>Version 3 (homepage-round2-v3.pdf)</dd></div></dl></section></main></div></div></section>
+
+<section class="state" id="s18" aria-labelledby="s18-l"><h2 id="s18-l">18. Link did not work (invalid, unknown, expired, revoked)</h2><p class="note">One response for every failure: a wrong or damaged link, an unknown token, a link older than 14 days, and a revoked link. Same words, same status code, same layout, no hint which one it is. Neutral header: no agency name, no task, no project, no person, no company. The only way forward is a human step, so it works with no data.</p>
+<div class="screen"><div class="apage"><header class="abar neutral"><span class="pname">Approval request</span></header>
+<main class="amain"><div class="notice"><div class="panel"><svg class="big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M4 4l16 16"/></svg><h1>This link does not work</h1><p>It may be incorrect, out of date or no longer needed. No decision has been made.</p><p>If you are expecting an approval request, open the most recent message from the team and use the link in it, or reply to that message and ask for a new one.</p></div></div></main></div></div></section>
+
+<section class="state" id="s19" aria-labelledby="s19-l"><h2 id="s19-l">19. Request withdrawn or replaced by a newer version</h2><p class="note">Withdrawing and sending a newer version both revoke the old links, so the old link shows exactly the same page as state 18. We deliberately do not say "withdrawn" or "replaced", since that would confirm the link was once real. If the page was open when the team withdrew or replaced the request, pressing Approve or Request changes gives this same page and nothing is saved. Rendered again here to show it is identical.</p>
+<div class="screen"><div class="apage"><header class="abar neutral"><span class="pname">Approval request</span></header>
+<main class="amain"><div class="notice"><div class="panel"><svg class="big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M4 4l16 16"/></svg><h1>This link does not work</h1><p>It may be incorrect, out of date or no longer needed. No decision has been made.</p><p>If you are expecting an approval request, open the most recent message from the team and use the link in it, or reply to that message and ask for a new one.</p></div></div></main></div></div></section>
+
+<section class="state" id="s20" aria-labelledby="s20-l"><h2 id="s20-l">20. Recipient was deactivated</h2><p class="note">The link is refused for a deactivated client user, with the same page again (a deactivated person must not learn anything, and the page must not reveal the account state). Decide attempts are refused with this page too. Staff see the reason in the task activity, not here.</p>
+<div class="screen"><div class="apage"><header class="abar neutral"><span class="pname">Approval request</span></header>
+<main class="amain"><div class="notice"><div class="panel"><svg class="big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M4 4l16 16"/></svg><h1>This link does not work</h1><p>It may be incorrect, out of date or no longer needed. No decision has been made.</p><p>If you are expecting an approval request, open the most recent message from the team and use the link in it, or reply to that message and ask for a new one.</p></div></div></main></div></div></section>
+
+<h2 class="group">F. Long values</h2>
+
+<section class="state" id="s21" aria-labelledby="s21-l"><h2 id="s21-l">21. Long unbroken names and file names</h2><p class="note">Names, company, task title, file name and the note wrap; nothing overflows the page at 390px. Dates and times do not wrap mid-value inside the decision tag.</p>
+<div class="screen"><div class="apage"><header class="abar"><span class="pname">Brightlane Digital Design and Brand Studio Private Limited</span><span class="ptag">Approval request</span></header>
+<main class="amain">
+<div class="who"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><div><p>You are deciding as <strong>Venkatasubramanian Raghunathan-Iyengar</strong> (Acme Retail and Wholesale Distribution Holdings Private Limited)</p></div></div>
+<div class="thead"><span class="tid">T-1204</span><h1>Homepage_redesign_round_2_final_FINAL_with_all_stakeholder_feedback_merged_v7_approved_by_marketing</h1><p><span class="pill waiting">Awaiting your approval</span></p></div>
+<section class="panel decide"><p class="eyebrow">Waiting for your approval</p><h2>Please review version 12</h2><p class="lede">Sent by Neha Iyer-Subramaniam on 9 Dec 2026, 09:58. Due Fri 11 Dec. Anyone at Acme Retail and Wholesale Distribution Holdings Private Limited can decide.</p>
+<div class="dlcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg><div><strong>homepage_redesign_round_2_final_FINAL_with_all_stakeholder_feedback_merged_v7_approved_by_marketing_20261209.zip</strong><span class="sub">Version 12, ZIP archive, 212 MB</span><span class="sub">This file cannot be previewed here.</span><button class="btn btn-secondary btn-small" type="button">Download file</button></div></div>
+<div class="dactions"><button class="btn btn-primary" type="button">Approve</button><button class="btn btn-secondary" type="button">Request changes</button><button class="btn btn-secondary" type="button">Add comment</button></div></section></main>
+<footer class="afoot"><p>This link is personal to you and works until the request is decided or 14 days after it was sent. Please do not forward it.</p></footer></div></div></section>
+
+</div>
+</body>
+</html>

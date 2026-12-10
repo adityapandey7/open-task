@@ -2,7 +2,7 @@
 id: S28
 epic: E03
 title: Rules-based quick-add parser
-status: ready
+status: done
 ui: false
 size: M
 depends_on: [S13]

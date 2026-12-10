@@ -1,0 +1,389 @@
+// One-tap status changes, sending a task for review and a manager's decision on
+// it (S27). They write through the same path and lock order as an edit
+// (workspace, then membership, then task) and log what changed. Every function
+// checks the actor itself. No Next.js imports.
+import { moment } from "../../lib/dates";
+import { taskNumber } from "../../lib/task";
+import { checkComment } from "../../lib/task-activity";
+import {
+  forWorkspace,
+  type ScopedData,
+  type StatusRecord,
+  type TaskRow,
+} from "../data";
+import { can, scopeFor, type Facts } from "../policy/permissions";
+import { changesBetween, recordChanges, type Change } from "./activity";
+import type { Db, WorkActor } from "./actor";
+import { insertComment } from "./comments";
+import { statusWithRole, workspaceStatuses } from "./statuses";
+import { findVisibleTask, holdVisibleTask } from "./tasks";
+
+/** A status someone may move a task to. */
+export interface StatusChoice {
+  id: string;
+  name: string;
+  category: StatusRecord["category"];
+  /** The review status needs a deliverable first. */
+  needsDeliverable: boolean;
+  /** This is the review status (the status role), whatever it is named. */
+  review: boolean;
+}
+
+/**
+ * Whether the actor could decide a review on this task: an Admin always, a
+ * Manager only within their clients and never on a task they own. The same
+ * rule decides a review and guards moving a task out of review to Completed.
+ */
+export function couldDecideReview(
+  actor: { role: WorkActor["role"] },
+  facts: Facts,
+): boolean {
+  return (
+    can(actor, "approval.decide", facts) &&
+    (actor.role === "ADMIN" || !facts.isTaskOwner)
+  );
+}
+
+const named = (person: { name: string | null; email: string }) =>
+  person.name ?? person.email;
+
+export const toChoice = (status: StatusRecord): StatusChoice => ({
+  id: status.id,
+  name: status.name,
+  category: status.category,
+  needsDeliverable: status.role === "REVIEW",
+  review: status.role === "REVIEW",
+});
+
+/** Why a change could not be made, or that it was. */
+export type StatusOutcome =
+  /** No such task for this actor (any more), or they may not do this. */
+  | { status: "denied" }
+  /** Someone changed the task, or its statuses, after the page was drawn. */
+  | { status: "changed" }
+  /** The review status needs a deliverable on the task. */
+  | { status: "needs-deliverable" }
+  /** Under review: only someone who could decide it may complete it. */
+  | { status: "review-pending" }
+  /** No status has the job this needs; an Admin must give one the role. */
+  | { status: "unavailable"; role: "REVIEW" | "CHANGES" }
+  | { status: "ok"; name: string };
+
+/** What the task's status is changed from and to, as the log words it. */
+const statusChange = (from: StatusRecord | undefined, to: StatusRecord) =>
+  changesBetween({ status: from?.name ?? "" }, { status: to.name });
+
+/** The log's own words for why the status changed. */
+type Reason = "sent" | "approved" | "changes";
+
+interface Moving {
+  task: TaskRow;
+  to: StatusRecord;
+  from: StatusRecord | undefined;
+  /** Written after the status entry, in the same transaction. */
+  reason?: Reason;
+  /** Runs inside the transaction, once the move has been saved. */
+  after?: (tx: ScopedData) => Promise<void>;
+}
+
+/** Saves the new status and its log entries. False if the task moved on. */
+async function move(
+  actor: WorkActor,
+  tx: ScopedData,
+  { task, to, from, reason, after }: Moving,
+): Promise<boolean> {
+  const changes: Change[] = statusChange(from, to);
+  if (reason) changes.push({ field: "review", oldValue: null, newValue: reason });
+  if (!(await tx.tasks.update(task.id, task.version, { ...task, statusId: to.id }))) {
+    return false;
+  }
+  await recordChanges(
+    tx,
+    { actorId: actor.membershipId, source: "APP" },
+    { entityType: "task", entityId: task.id },
+    changes,
+  );
+  await after?.(tx);
+  return true;
+}
+
+function checkedVersion(version: unknown): number {
+  if (typeof version !== "number" || !Number.isInteger(version)) {
+    throw new TypeError("Not a version.");
+  }
+  return version;
+}
+
+/**
+ * Changes a task's status in one step. The role table decides who may: the
+ * owner, an Admin, a Manager within their clients. The review status is only
+ * for a task with a deliverable. Nothing is saved unless the task is still at
+ * the version the person saw.
+ */
+export async function setStatus(
+  actor: WorkActor,
+  key: unknown,
+  statusId: unknown,
+  version: unknown,
+  db?: Db,
+): Promise<StatusOutcome> {
+  const number = taskNumber(key);
+  const seen = checkedVersion(version);
+  if (typeof statusId !== "string") throw new TypeError("Not a status.");
+  if (scopeFor(actor.role, "task.view") === "none" || number === null) {
+    return { status: "denied" };
+  }
+  return forWorkspace(actor, db).transaction(
+    async (tx): Promise<StatusOutcome> => {
+      const held = await holdVisibleTask(actor, number, tx);
+      if (!held || !can(actor, "task.editStatus", held.facts)) {
+        return { status: "denied" };
+      }
+      const { task } = held;
+      if (task.version !== seen) return { status: "changed" };
+      const statuses = await workspaceStatuses(tx);
+      const to = statuses.find((status) => status.id === statusId);
+      if (!to) return { status: "changed" };
+      const from = statuses.find((status) => status.id === task.statusId);
+      // Already there: nothing to write or log.
+      if (to.id === task.statusId) return { status: "ok", name: to.name };
+      // Completing a task under review is the reviewer's decision.
+      if (
+        from?.role === "REVIEW" &&
+        to.category === "DONE" &&
+        !couldDecideReview(actor, held.facts)
+      ) {
+        return { status: "review-pending" };
+      }
+      const sending = to.role === "REVIEW";
+      if (sending && !(await tx.deliverables.find(task.id))) {
+        return { status: "needs-deliverable" };
+      }
+      const saved = await move(actor, tx, {
+        task,
+        to,
+        from,
+        reason: sending ? "sent" : undefined,
+      });
+      return saved ? { status: "ok", name: to.name } : { status: "changed" };
+    },
+  );
+}
+
+/** Moves the task to the review status. Only with a deliverable. */
+export async function sendForReview(
+  actor: WorkActor,
+  key: unknown,
+  version: unknown,
+  db?: Db,
+): Promise<StatusOutcome> {
+  const number = taskNumber(key);
+  const seen = checkedVersion(version);
+  if (scopeFor(actor.role, "task.view") === "none" || number === null) {
+    return { status: "denied" };
+  }
+  return forWorkspace(actor, db).transaction(
+    async (tx): Promise<StatusOutcome> => {
+      const held = await holdVisibleTask(actor, number, tx);
+      if (!held || !can(actor, "task.editStatus", held.facts)) {
+        return { status: "denied" };
+      }
+      const { task } = held;
+      if (task.version !== seen) return { status: "changed" };
+      const statuses = await workspaceStatuses(tx);
+      const to = statusWithRole(statuses, "REVIEW");
+      if (!to) return { status: "unavailable", role: "REVIEW" };
+      // Already under review: someone else sent it first.
+      if (to.id === task.statusId) return { status: "changed" };
+      if (!(await tx.deliverables.find(task.id))) {
+        return { status: "needs-deliverable" };
+      }
+      const from = statuses.find((status) => status.id === task.statusId);
+      const saved = await move(actor, tx, { task, to, from, reason: "sent" });
+      return saved ? { status: "ok", name: to.name } : { status: "changed" };
+    },
+  );
+}
+
+export type Decision = "approve" | "changes";
+
+export type DecisionOutcome =
+  | { status: "denied" }
+  | { status: "changed" }
+  /** The note is missing (Request changes) or not acceptable. Nothing saved. */
+  | { status: "invalid"; error: string }
+  | { status: "unavailable"; role: "CHANGES" }
+  | { status: "ok"; decision: Decision; name: string };
+
+export const NO_NOTE = "Add a note so the owner knows what to change.";
+
+/**
+ * A manager's decision on a task under review. Approve moves it to the first
+ * Completed-category status; Request changes to the status with role CHANGES,
+ * with a note, which is posted as an Internal comment in the same transaction.
+ * Admins decide anywhere; Managers only in their clients and never on a task
+ * they own; everyone else is denied.
+ */
+export async function decideReview(
+  actor: WorkActor,
+  key: unknown,
+  version: unknown,
+  decision: unknown,
+  note: unknown,
+  db?: Db,
+): Promise<DecisionOutcome> {
+  const number = taskNumber(key);
+  const seen = checkedVersion(version);
+  if (decision !== "approve" && decision !== "changes") {
+    throw new TypeError("Not a decision.");
+  }
+  if (note !== undefined && note !== null && typeof note !== "string") {
+    throw new TypeError("Not a note.");
+  }
+  if (number === null || scopeFor(actor.role, "approval.decide") === "none") {
+    return { status: "denied" };
+  }
+  // A note is optional when approving and required otherwise.
+  const text = note ?? "";
+  const blank = text.trim() === "";
+  const checked = blank ? null : checkComment(text);
+  if (checked?.status === "malformed") throw new TypeError("Not a note.");
+
+  return forWorkspace(actor, db).transaction(
+    async (tx): Promise<DecisionOutcome> => {
+      const held = await holdVisibleTask(actor, number, tx);
+      if (!held) return { status: "denied" };
+      const { task, facts } = held;
+      // Not even a Manager who may see it decides on their own work.
+      if (!couldDecideReview(actor, facts)) {
+        return { status: "denied" };
+      }
+      if (task.version !== seen) return { status: "changed" };
+      const statuses = await workspaceStatuses(tx);
+      const from = statuses.find((status) => status.id === task.statusId);
+      if (from?.role !== "REVIEW") return { status: "changed" };
+
+      if (checked?.status === "invalid") {
+        return { status: "invalid", error: checked.error };
+      }
+      if (decision === "changes" && !checked) {
+        return { status: "invalid", error: NO_NOTE };
+      }
+      const to =
+        decision === "approve"
+          ? statuses.find((status) => status.category === "DONE")
+          : statusWithRole(statuses, "CHANGES");
+      if (!to) {
+        // Every category keeps a status, so only Request changes can lack one.
+        return { status: "unavailable", role: "CHANGES" };
+      }
+      const saved = await move(actor, tx, {
+        task,
+        to,
+        from,
+        reason: decision === "approve" ? "approved" : "changes",
+        after: async () => {
+          if (checked?.status !== "ok") return;
+          await insertComment(tx, actor, task.id, {
+            body: checked.value,
+            visibility: "INTERNAL",
+            mentionIds: [],
+          });
+        },
+      });
+      return saved
+        ? { status: "ok", decision, name: to.name }
+        : { status: "changed" };
+    },
+  );
+}
+
+/** What the Status panel on a task shows and offers this actor. */
+export interface StatusPanelView {
+  version: number;
+  current: { id: string; name: string };
+  /** Empty for someone who may not change the status. */
+  choices: StatusChoice[];
+  hasDeliverable: boolean;
+  /** Under review and this actor could not decide it: Completed is held back. */
+  waitingForReviewer: boolean;
+  /** Offer "Send for review". */
+  canSend: boolean;
+  /** The name of the status it moves the task to. */
+  reviewName: string | null;
+  decision:
+    | null
+    /** The actor may approve or request changes. */
+    | {
+        kind: "decide";
+        /** "Neha Iyer sent this for review on 9 Dec 2026, 10:05 UTC." */
+        sent: string | null;
+        approveTo: string;
+        changesTo: string | null;
+        owner: string;
+      }
+    /** A Manager who owns the task: someone else decides. */
+    | { kind: "own" };
+}
+
+/** Null if the actor may not see the task. */
+export async function getStatusPanel(
+  actor: WorkActor,
+  key: unknown,
+  db?: Db,
+): Promise<StatusPanelView | null> {
+  const data = forWorkspace(actor, db);
+  const found = await findVisibleTask(actor, key, data);
+  if (!found) return null;
+  const { task, facts } = found;
+  const statuses = await workspaceStatuses(data);
+  const mayChange = can(actor, "task.editStatus", facts);
+  const review = statusWithRole(statuses, "REVIEW");
+  const inReview = task.status.role === "REVIEW";
+  const hasDeliverable = !!(await data.deliverables.onTask(task.id));
+
+  let decision: StatusPanelView["decision"] = null;
+  const mayDecide =
+    inReview &&
+    (actor.role === "ADMIN" || actor.role === "MANAGER") &&
+    can(actor, "approval.decide", facts);
+  if (mayDecide) {
+    if (actor.role === "MANAGER" && facts.isTaskOwner) {
+      decision = { kind: "own" };
+    } else {
+      decision = {
+        kind: "decide",
+        sent: await sentLine(data, task.id),
+        approveTo:
+          statuses.find((status) => status.category === "DONE")?.name ?? "",
+        changesTo: statusWithRole(statuses, "CHANGES")?.name ?? null,
+        owner: named(task.owner),
+      };
+    }
+  }
+  return {
+    version: task.version,
+    current: { id: task.status.id, name: task.status.name },
+    choices: mayChange ? statuses.map(toChoice) : [],
+    hasDeliverable,
+    waitingForReviewer: inReview && !couldDecideReview(actor, facts),
+    canSend: mayChange && !!review && !inReview,
+    reviewName: review?.name ?? null,
+    decision,
+  };
+}
+
+/** Who sent the task for review last, and when. Null if it is not recent. */
+async function sentLine(
+  data: ScopedData,
+  taskId: string,
+): Promise<string | null> {
+  const recent = await data.activity.listFor("task", taskId, { take: 50 });
+  const sent = recent.find(
+    (entry) => entry.field === "review" && entry.newValue === "sent",
+  );
+  if (!sent) return null;
+  const people = await data.members.people();
+  const who = people.find((person) => person.id === sent.actorId);
+  return `${who ? named(who) : "Someone"} sent this for review on ${moment(sent.createdAt)}.`;
+}

@@ -12,3 +12,11 @@ Implement exactly the story you are given — no scope creep.
 - Match existing conventions in CLAUDE.md and the repo. Reuse existing code.
 - Run the verify checklist in `.claude/skills/_shared/verify-checklist.md` for the parts you touched and report real results.
 - Do not edit docs status fields; the calling skill does that.
+- E2E locators are scoped to what the test is about (`main form.form`, a named region), never a bare `main form` or `role=status`: shared elements such as a page-wide form, live region or banner will appear on every page. Run the whole e2e suite once before reporting, not only your new spec.
+- Edit files with the Edit tool (Write for new files), not one-off scripts, and never run a formatter over files you did not otherwise change. This bans `sed -i`, `cat >>` / heredoc appends, and inline python or node edits, even for "small" changes; this rule was broken in E00, E03 and E04, so state any exception in your report.
+- When the story changes a shared screen or control (a dropdown option, a heading, a nav item), search `e2e/` and `tests/` for expectations on it and update them in the same story.
+- Run each new or changed e2e spec with `--repeat-each=3` (both projects) before reporting; one pass is not evidence.
+- Open every screenshot your specs produce and check that it shows the state its name says (the right tab open, the dialog open). List any you did not open in your report; visual QA will open them.
+- Integration tests share one database and run in parallel: assert on rows the test created or on its own workspace, never on a whole-table read before and after.
+- When another agent may be running Playwright or the full Vitest suite, run only the specs you touched, and use `--maxWorkers=4` or fewer if Postgres reports too many connections.
+- A new migration folder must sort after the last existing folder; `prisma migrate dev` names it with today's date, so check the name and rename it before applying if it would sort earlier.

@@ -1,0 +1,45 @@
+// The job handlers the app runs. Feature stories add theirs here (S46: the
+// approval reminder). The e2e handlers exist only under the test-clock flag.
+import { APPROVAL_REMINDER_JOB } from "../../lib/approval-message";
+import {
+  approvalReminderHandler,
+  type ReminderDeps,
+} from "../work/approval-reminder";
+import type { JobHandler, JobHandlers } from "./index";
+import { testClockEnabled } from "./test-clock";
+
+/**
+ * Counts its runs in AppMeta under a key from the job. Re-running a DONE job or
+ * a retry that succeeded must leave the count at 1: this is the "marker" a real
+ * handler writes with its side effect.
+ */
+const e2eRecord: JobHandler = async (job, { db }) => {
+  const key = `e2e-job:${job.dedupeKey}`;
+  const existing = await db.appMeta.findUnique({ where: { key } });
+  if (existing) return;
+  await db.appMeta.create({ data: { key, value: "1" } });
+};
+
+/** Fails until its `failTimes`-th attempt has passed, then records like above. */
+const e2eFlaky: JobHandler = async (job, context) => {
+  const { failTimes } = (job.payload ?? {}) as { failTimes?: number };
+  if (job.attempts <= (failTimes ?? 0)) {
+    throw new Error(`Planned failure on attempt ${job.attempts}.`);
+  }
+  await e2eRecord(job, context);
+};
+
+/** `delivery` is for tests: the fake providers. Without it, the configured ones. */
+export function jobHandlers(
+  env: Record<string, string | undefined> = process.env,
+  delivery: ReminderDeps = {},
+): JobHandlers {
+  const handlers: JobHandlers = {
+    [APPROVAL_REMINDER_JOB]: approvalReminderHandler(delivery),
+  };
+  if (testClockEnabled(env)) {
+    handlers["e2e.record"] = e2eRecord;
+    handlers["e2e.flaky"] = e2eFlaky;
+  }
+  return handlers;
+}

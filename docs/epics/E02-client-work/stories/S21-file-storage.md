@@ -2,7 +2,7 @@
 id: S21
 epic: E02
 title: Tenant-safe file storage
-status: ready
+status: done
 ui: false
 size: M
 depends_on: [S06]

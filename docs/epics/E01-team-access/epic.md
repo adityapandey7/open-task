@@ -2,7 +2,7 @@
 id: E01
 slug: team-access
 title: Team access
-status: in-progress   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome

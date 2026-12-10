@@ -2,11 +2,11 @@
 id: S27
 epic: E03
 title: One-tap status, send for review, manager decision
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S22, S26]
-mockup: ""
+mockup: "docs/epics/E03-my-work/mockups/S27-quick-status-review.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ MW-3. Internal approval moves to Completed by default (assumption; the user's Co
 ## Test plan
 - Unit: transitions and permissions.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user (the assistant only checked its overall structure, not every state), with the decisions in docs/DELEGATED-DECISIONS.md.

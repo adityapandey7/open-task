@@ -19,6 +19,7 @@ import {
   PROVIDER_ID,
   sessionCookieName,
 } from "./config";
+import { resendPendingInvitations } from "./invites";
 
 export interface AuthCookie {
   name: string;
@@ -43,7 +44,8 @@ async function runAuth(request: Request, db: IdentityDb) {
 
 /**
  * Looks the address up and returns the work still to do. Only a known, active
- * user gets a link. Before returning, every address costs the same single query;
+ * user gets a sign-in link; someone only invited gets their invitation again.
+ * Before returning, every address costs the same single query;
  * run the returned function after responding, so that issuing and sending the
  * link are not part of the response time. That removes the measurable
  * difference in work, but does not promise identical timing.
@@ -62,7 +64,7 @@ export async function prepareSignInLink(
   const eligible = await hasActiveMembership(email, db);
 
   return async () => {
-    if (!eligible) return;
+    if (!eligible) return resendPendingInvitations(email, db);
     await runAuth(
       new Request(new URL(`${BASE_PATH}/signin/${PROVIDER_ID}`, origin), {
         method: "POST",

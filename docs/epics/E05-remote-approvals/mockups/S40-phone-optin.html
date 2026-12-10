@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S40 Phone number and WhatsApp opt-in - mockup</title>
+<style>
+/* Tokens: identical to src/app/globals.css (approved S08 mockup), as reused by S32. */
+:root{--color-bg:#f6f7f5;--color-surface:#fff;--color-text:#1c2826;--color-text-muted:#52605c;--color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;--color-accent-soft:#e6f1ed;--color-on-accent:#fff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;--color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--radius-sm:6px;--radius-md:12px;--shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);--control-height:44px}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ece9;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2);overflow-wrap:anywhere}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+label{display:block;font-weight:600;font-size:var(--text-sm);margin:0 0 var(--space-2)}
+input[type="tel"]{display:block;width:100%;min-height:var(--control-height);padding:0 var(--space-3);font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm)}
+input::placeholder{color:var(--color-placeholder)}
+input[aria-invalid="true"]{border:2px solid var(--color-danger)}
+input[readonly]{background:var(--color-bg);color:var(--color-text-muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);font:inherit;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-primary:hover{background:var(--color-accent-hover)}
+.btn-primary:disabled{background:var(--color-accent-hover);cursor:progress}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn-onbrand{background:transparent;color:var(--color-on-accent);border-color:#fff}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.alert{border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4);font-size:var(--text-sm);border:1px solid;overflow-wrap:anywhere}
+.alert-danger{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.alert .actions{margin-top:var(--space-3)}
+.error-text{color:var(--color-danger);font-size:var(--text-sm);font-weight:600;margin:var(--space-2) 0 0}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.skel{display:block;height:12px;margin:6px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.box{height:44px;margin:0}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:.8125rem;line-height:1.35;font-weight:600;border:1px solid var(--color-border-input);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.pill.active{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.badge{display:inline-block;padding:1px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:.8125rem;font-weight:600}
+.mocknote{margin:0 0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+
+/* ---- Frame shells (container queries: a frame behaves like a screen of its own width) ---- */
+.screen{container-type:inline-size;position:relative;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;min-width:0}
+.screen.phone{max-width:390px}
+.skiplink{position:absolute;left:var(--space-3);top:var(--space-3);z-index:2;background:var(--color-surface);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.menubtn{display:none;flex:none;width:var(--control-height);height:var(--control-height);place-items:center;padding:0;border-radius:var(--radius-sm);cursor:pointer}
+.menubtn svg{width:22px;height:22px}
+.who{text-align:right;font-size:var(--text-sm);line-height:1.3;min-width:0}
+.who strong,.who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.main:focus,.pmain:focus{outline:none}
+.lead{margin:0 0 var(--space-5);color:var(--color-text-muted)}
+.drawerscrim{position:absolute;inset:0;z-index:5;background:rgba(28,40,38,.45);display:flex}
+.drawer{width:min(300px,85%);background:var(--color-surface);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.drawerhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.drawerhead strong{overflow-wrap:anywhere}
+.drawer .menubtn{display:grid;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input)}
+.drawer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.drawer ul.more{border-top:1px solid var(--color-border);padding-top:var(--space-3)}
+.drawer a{display:flex;align-items:center;gap:var(--space-3);min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.drawer a svg{width:20px;height:20px;flex:none;color:var(--color-text-muted)}
+.drawer a[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.draweraccount{margin-top:auto;border-top:1px solid var(--color-border);padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);font-size:var(--text-sm)}
+.draweraccount strong,.draweraccount span{display:block;overflow-wrap:anywhere}
+.draweraccount span{color:var(--color-text-muted)}
+.draweraccount .btn{width:100%}
+
+/* Portal shell (S33/S32). */
+.pshell{display:flex;flex-direction:column;min-height:420px;position:relative}
+.pbar{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-accent-hover);color:var(--color-on-accent)}
+.pbar .menubtn{background:transparent;color:#fff;border:1px solid #fff}
+.pbrand{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--space-3)}
+.pname{font-weight:700;font-size:var(--text-lg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ptag{font-size:var(--text-sm);opacity:.85;white-space:nowrap;border-left:1px solid rgba(255,255,255,.5);padding-left:var(--space-3)}
+.paccount{display:flex;align-items:center;gap:var(--space-3);min-width:0}
+.paccount .who span{opacity:.85}
+.plink{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-2);color:#fff;font-size:var(--text-sm);font-weight:600;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.plink[aria-current="page"]{text-decoration-thickness:3px}
+.pnav{background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.pnav ul{list-style:none;margin:0 auto;padding:0 var(--space-5);max-width:1000px;display:flex;gap:var(--space-2)}
+.pnav a{display:flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-3);color:var(--color-text);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.pmain{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7);min-width:0}
+
+/* Staff shell (S10/S11). */
+.sshell{display:flex;flex-direction:column;min-height:440px;position:relative}
+.appbar{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.appbar .menubtn{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input)}
+.brand{display:flex;align-items:center;gap:var(--space-2);margin:0;white-space:nowrap;font-weight:700;font-size:var(--text-lg)}
+.brand svg{width:28px;height:28px;color:var(--color-accent)}
+.wsname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted);border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.account{display:flex;align-items:center;gap:var(--space-3);min-width:0}
+.account .who span{color:var(--color-text-muted)}
+.alink{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-2);font-size:var(--text-sm);font-weight:600;white-space:nowrap;color:var(--color-accent-hover);text-decoration:underline;text-underline-offset:3px}
+.alink[aria-current="page"]{text-decoration-thickness:3px}
+.shellbody{flex:1;display:flex;align-items:stretch;min-width:0}
+.sidenav{flex:none;width:224px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.navlink{display:flex;align-items:center;gap:var(--space-3);min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.navlink svg{flex:none;width:20px;height:20px;color:var(--color-text-muted)}
+.navlink[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.rolechip{margin:auto 0 0;padding:0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.main{flex:1;min-width:0;padding:var(--space-6) var(--space-5) var(--space-7)}
+
+/* ---- NEW (S40): My profile ---- */
+.pf{max-width:640px}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);min-width:0;margin-bottom:var(--space-4)}
+.panel h2{margin:0;font-size:var(--text-lg);overflow-wrap:anywhere}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4)}
+.acct{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--space-2) var(--space-4);margin:var(--space-4) 0 0;font-size:var(--text-sm)}
+.acct dt{color:var(--color-text-muted)}
+.acct dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.field{margin-bottom:var(--space-4)}
+.choice{display:flex;gap:var(--space-3);align-items:flex-start;margin:0;padding:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-weight:400;font-size:var(--text-base);cursor:pointer}
+.choice.on{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.choice input{width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:var(--color-accent)}
+.choice strong{display:block}
+.choice small{display:block;font-size:var(--text-sm);color:var(--color-text-muted)}
+.choice.busy{cursor:progress}
+.status{margin:var(--space-3) 0 0;padding:var(--space-2) var(--space-3);font-size:var(--text-sm);border-left:3px solid var(--color-border-input);background:var(--color-bg);overflow-wrap:anywhere}
+.status.on{border-left-color:var(--color-accent)}
+.consent{margin-top:var(--space-4);padding:var(--space-4);background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.consent h3{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.consent p{margin:0 0 var(--space-2)}
+.consent ul{margin:0 0 var(--space-2);padding-left:var(--space-5)}
+.consent li{margin-bottom:var(--space-1)}
+.consent p:last-child{margin:0}
+.formfoot{display:flex;justify-content:flex-end;align-items:center;gap:var(--space-3);margin-top:var(--space-5)}
+.formfoot .hint{margin:0;margin-right:auto}
+.ppl{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.ppl>li{display:flex;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);flex-wrap:wrap}
+.ppl>li+li{border-top:1px solid var(--color-border)}
+.ppl .nm{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.ppl .nm strong{display:block}
+.ppl .nm span{display:block;font-size:var(--text-sm);color:var(--color-text-muted)}
+.ppl .nm .you{display:inline;font-weight:400;font-size:var(--text-base)}
+.ppl .acts{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-4)}
+.phead h2{margin:0;font-size:var(--text-lg)}
+.callout{margin:var(--space-3) 0 0;padding:var(--space-3) var(--space-4);font-size:var(--text-sm);background:var(--color-warning-soft);border:1px solid var(--color-warning);border-radius:var(--radius-sm);color:var(--color-text)}
+
+@container (max-width:760px){
+.menubtn{display:grid}
+.pnav,.paccount,.account,.sidenav{display:none}
+.pbar{padding:var(--space-3);gap:var(--space-3)}
+.ptag{display:none}
+.pmain{padding:var(--space-5) var(--space-4) var(--space-6)}
+.appbar{padding:var(--space-3);gap:var(--space-3)}
+.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wsname{border-left:0;padding-left:0}
+.main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.panel{padding:var(--space-4)}
+.acct{grid-template-columns:minmax(0,1fr);gap:0}
+.acct dd{margin-bottom:var(--space-2)}
+.formfoot{flex-direction:column-reverse;align-items:stretch}
+.formfoot .btn{width:100%}
+.formfoot .hint{margin:0}
+.phead{flex-direction:column}
+.ppl>li{padding:var(--space-3)}
+.ppl .acts{width:100%}
+.ppl .acts .btn{flex:1 1 auto}
+.drawer .menubtn{display:grid}
+}
+
+/* ---- Mockup sheet only ---- */
+.page{max-width:1240px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.page .legend{font-size:var(--text-sm);background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-5)}
+.page .legend ul{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{margin:0 0 var(--space-6)}
+.state>h3{font-size:var(--text-base);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:var(--space-5);align-items:start}
+.pair.phoneonly{grid-template-columns:390px}
+.frame{margin:0;min-width:0}
+.frame figcaption{font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-1)}
+.frame.drawerframe .pshell,.frame.drawerframe .sshell{min-height:640px}
+@media (max-width:860px){
+.page{padding:var(--space-5) var(--space-3) var(--space-6)}
+.pair,.pair.phoneonly{grid-template-columns:minmax(0,1fr)}
+.frame.deskframe{display:none}
+.frame figcaption{display:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<h1>S40 Phone number and WhatsApp opt-in</h1>
+<p>Epic E05 Remote approvals. Mockup, not yet approved. Two surfaces, one sheet: the staff app "My profile" (new page, /profile) and the client portal "My profile" (new page, /portal/profile). Staff person: Priya Sharma, Admin at Brightlane Studio. Portal person: Anita Rao of Acme Retail, a client of Brightlane Studio (same samples as S11 and S32). Today is Thu 10 Dec 2026. State titles are h3; in the app each page's title is the h1 "My profile".</p>
+<div class="legend">
+<strong>How to read this sheet.</strong> Each state shows a desktop frame (1280px layout) and a phone frame (390px layout); on a 390px screen only the phone frame is shown. Container queries at 760px, like S32. The frames are drawn by a few lines of script at the bottom of this file (shell, form and states are data) so every state shares identical markup; the app implements them as one page component per surface.
+<ul>
+<li><strong>Entry point, staff:</strong> a text link "My profile" in the header next to Sign out (desktop) and an item in the menu drawer under the six nav items (phone). It is not a sidebar item, because the sidebar holds work areas.</li>
+<li><strong>Entry point, portal:</strong> a plain header link "My profile" beside "Your team" and Sign out (desktop); a drawer item under the four nav items (phone).</li>
+<li><strong>One save for the whole form.</strong> The phone number and the WhatsApp checkbox are saved together with one Save button. The consent time is recorded on the server when a save turns WhatsApp on (and the opt-out time when it turns it off).</li>
+<li><strong>Number rules:</strong> 10 digits (with spaces or dashes) are read as India and stored as +91...; any other number must start with + and the country code (E.164, up to 15 digits). Saved numbers are shown formatted.</li>
+</ul>
+</div>
+</header>
+<main id="sheet"></main>
+</div>
+
+<script>
+/* Mockup sheet renderer only. Not application code. */
+var uid=0;
+var ICON={
+menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+logo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg>',
+home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>',
+tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg>',
+projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+clients:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg>',
+people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg>',
+settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg>',
+user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
+};
+var STAFF_NAV=[['home','Home'],['tasks','Tasks'],['projects','Projects'],['clients','Clients'],['people','People'],['settings','Settings']];
+var PORTAL_NAV=['Home','Projects','Approvals','Activity'];
+
+var WHO={
+staff:{name:'Priya Sharma',email:'priya@brightlane.in',ctx:'Brightlane Studio',role:'Admin'},
+portal:{name:'Anita Rao',email:'anita.rao@acmeretail.example',ctx:'Acme Retail',role:'Client user'}
+};
+var LONG={
+staff:{name:'Priya Sharma-Venkataraghavan Iyer-Subramaniam',email:'priya.sharma.venkataraghavan.subramaniam@brightlane-studio-and-partners.example',ctx:'Brightlane Studio and Partners Private Limited',role:'Admin'},
+portal:{name:'Anita Rao-Venkataraghavan Iyer-Subramaniam',email:'anita.rao.venkataraghavan.subramaniam@acme-retail-holdings-international.example',ctx:'Acme Retail Holdings International Private Limited, South Asia Division',role:'Client user'}
+};
+
+function chrome(surface,o){
+ o=o||{};
+ var w=o.who||WHO[surface];
+ var inner=o.inner;
+ var cls='screen'+(o.phone?' phone':'');
+ var focus=o.focusLink?' is-focus':'';
+ var h='';
+ if(surface==='staff'){
+  var nav=STAFF_NAV.map(function(n){return '<li><a class="navlink" href="#">'+ICON[n[0]]+'<span>'+n[1]+'</span></a></li>';}).join('');
+  h+='<div class="'+cls+'"><div class="sshell">';
+  h+='<a class="skiplink" href="#main">Skip to content</a>';
+  h+='<header class="appbar"><button class="menubtn" type="button" aria-label="Open menu" aria-haspopup="dialog">'+ICON.menu+'</button><p class="brand">'+ICON.logo+'<span>Open Task</span></p><span class="wsname">'+w.ctx+'</span><div class="account"><a class="alink'+focus+'" href="/profile"'+(o.current===false?'':' aria-current="page"')+'>My profile</a><div class="who"><strong>'+w.name+'</strong><span>'+w.email+'</span></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header>';
+  h+='<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist">'+nav+'</ul><p class="rolechip">Your role: <strong>'+w.role+'</strong></p></nav><main class="main" id="main" tabindex="-1">'+inner+'</main></div>';
+  if(o.drawer){
+   var dn=STAFF_NAV.map(function(n){return '<li><a href="#">'+ICON[n[0]]+'<span>'+n[1]+'</span></a></li>';}).join('');
+   h+='<div class="drawerscrim"><div class="drawer" role="dialog" aria-modal="true" aria-label="Main menu"><div class="drawerhead"><strong>Open Task</strong><button class="menubtn" type="button" aria-label="Close menu">'+ICON.close+'</button></div><nav aria-label="Main"><ul>'+dn+'</ul></nav><ul class="more"><li><a class="'+focus.trim()+'" href="/profile" aria-current="page">'+ICON.user+'<span>My profile</span></a></li></ul><div class="draweraccount"><div><strong>'+w.name+'</strong><span>'+w.email+'</span><span>'+w.ctx+'</span></div><button class="btn btn-secondary" type="button">Sign out</button></div></div></div>';
+  }
+  h+='</div></div>';
+ }else{
+  var pn=PORTAL_NAV.map(function(n){return '<li><a href="#">'+n+'</a></li>';}).join('');
+  h+='<div class="'+cls+'"><div class="pshell">';
+  h+='<a class="skiplink" href="#main">Skip to content</a>';
+  h+='<header class="pbar"><button class="menubtn" type="button" aria-label="Open menu" aria-haspopup="dialog">'+ICON.menu+'</button><div class="pbrand"><span class="pname">Brightlane Studio</span><span class="ptag">Client portal</span></div><div class="paccount"><a class="plink" href="/portal/people">Your team</a><a class="plink'+focus+'" href="/portal/profile" aria-current="page">My profile</a><div class="who"><strong>'+w.ctx+'</strong><span>'+w.name+'</span></div><button class="btn btn-onbrand btn-small" type="button">Sign out</button></div></header>';
+  h+='<nav class="pnav" aria-label="Portal"><ul>'+pn+'</ul></nav>';
+  h+='<main class="pmain" id="main" tabindex="-1">'+inner+'</main>';
+  if(o.drawer){
+   var dp=PORTAL_NAV.map(function(n){return '<li><a href="#">'+n+'</a></li>';}).join('');
+   h+='<div class="drawerscrim"><div class="drawer" role="dialog" aria-modal="true" aria-label="Portal menu"><div class="drawerhead"><strong>Brightlane Studio</strong><button class="menubtn" type="button" aria-label="Close menu">'+ICON.close+'</button></div><nav aria-label="Portal"><ul>'+dp+'</ul></nav><ul class="more"><li><a href="/portal/people">Your team</a></li><li><a class="'+focus.trim()+'" href="/portal/profile" aria-current="page">My profile</a></li></ul><div class="draweraccount"><div><strong>'+w.ctx+'</strong><span>'+w.name+'</span></div><button class="btn btn-secondary" type="button">Sign out</button></div></div></div>';
+  }
+  h+='</div></div>';
+ }
+ return h;
+}
+
+var PH='+91 98765 43210';
+var TIME_ON='Tue 8 Dec 2026, 4:12 pm';
+var TIME_OFF='Wed 9 Dec 2026, 4:30 pm';
+var TIME_NEW='Thu 10 Dec 2026, 11:05 am';
+
+function consent(surface){
+ if(surface==='portal'){
+  return '<div class="consent"><h3>What you agree to</h3>'+
+  '<p>If you turn this on, Brightlane Studio will send WhatsApp messages to this number, and only these:</p>'+
+  '<ul><li>When Brightlane Studio asks you to approve something, one message with a link to open it and decide.</li>'+
+  '<li>One reminder if that approval is still waiting after 2 days.</li></ul>'+
+  '<p>Nothing else is sent on WhatsApp: no marketing and no chat. Every message is about work you were asked to approve. Your number is not shown to other people at Acme Retail. You still get the same requests by email.</p>'+
+  '<p><strong>To stop:</strong> turn this off and select Save. Messages stop straight away. We keep the date and time you agreed and the date and time you stopped.</p></div>';
+ }
+ return '<div class="consent"><h3>What you agree to</h3>'+
+  '<p>WhatsApp is used for approval requests and reminders that go to people at client companies. Nothing is sent to staff on WhatsApp yet. If that changes, it will only be for work you are asked to act on, and only if you have turned this on.</p>'+
+  '<p>Only you can set your number and this choice. Admins and Managers cannot change them for you.</p>'+
+  '<p><strong>To stop:</strong> turn this off and select Save. Messages stop straight away. We keep the date and time you agreed and the date and time you stopped.</p></div>';
+}
+
+function statusLine(f){
+ if(f.persist==='phone') return '<p class="status" id="STAT"><strong>WhatsApp is off.</strong> We have your number but will not send WhatsApp messages to it unless you turn them on in the box above.</p>';
+ if(f.persist==='on') return '<p class="status on" id="STAT"><strong>WhatsApp is on</strong> since '+f.at+'.</p>';
+ if(f.persist==='off') return '<p class="status" id="STAT"><strong>WhatsApp is off.</strong> You turned it off on '+f.offAt+'. No WhatsApp messages are sent to you.</p>';
+ return '';
+}
+
+function profile(surface,f,w){
+ var id='f'+(++uid);
+ var h='<div class="pf"><h1>My profile</h1>';
+ h+='<p class="lead">'+(surface==='portal'
+   ? 'Your own details for the Brightlane Studio portal. Only you can change your phone number and WhatsApp choice. Your number is not shown to your colleagues at Acme Retail.'
+   : 'Your own details at Brightlane Studio. Only you can change your phone number and WhatsApp choice. Admins and Managers cannot change them for you.')+'</p>';
+ if(f.loadfail){
+  return h+'<div class="alert alert-danger" role="alert"><strong>We could not load your profile.</strong> Please try again.<div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div></div></div>';
+ }
+ if(f.loading){
+  return h+'<p role="status" class="mocknote">Loading your profile...</p><section class="panel" aria-label="Your account (loading)" aria-hidden="true"><span class="skel" style="width:140px"></span><span class="skel" style="width:220px"></span><span class="skel" style="width:120px"></span></section><section class="panel" aria-label="Phone and WhatsApp (loading)" aria-hidden="true"><span class="skel" style="width:160px;height:18px"></span><span class="skel box" style="margin-top:16px"></span><span class="skel box" style="margin-top:16px"></span><span class="skel" style="width:60%;margin-top:16px"></span><span class="skel" style="width:90%"></span></section></div>';
+ }
+ h+='<section class="panel" aria-labelledby="'+id+'-a"><h2 id="'+id+'-a">Your account</h2><dl class="acct"><dt>Name</dt><dd>'+w.name+'</dd><dt>Email</dt><dd>'+w.email+'</dd><dt>'+(surface==='portal'?'Company':'Workspace')+'</dt><dd>'+w.ctx+'</dd>'+(surface==='staff'?'<dt>Role</dt><dd>'+w.role+'</dd>':'')+'</dl></section>';
+ var on=!!f.checked;
+ var pill=(f.persist==='on')?'<span class="pill active">WhatsApp on</span>':'<span class="pill">WhatsApp off</span>';
+ var perr=f.err==='invalid'?'Enter a valid phone number. For India use 10 digits, like 98765 43210. For other countries start with + and the country code, like +44 20 7946 0958.':(f.err==='needphone'?'Add your phone number to turn on WhatsApp. Nothing was saved.':'');
+ var invalid=perr?' aria-invalid="true"':'';
+ var desc=id+'-h'+(perr?' '+id+'-e':'');
+ var dis=f.saving?' disabled':'';
+ var ro=f.saving?' readonly aria-busy="true"':'';
+ h+='<form class="panel" aria-labelledby="'+id+'-t" novalidate'+(f.saving?' aria-busy="true"':'')+'><div class="panelhead"><h2 id="'+id+'-t">Phone and WhatsApp</h2>'+pill+'</div>';
+ if(f.banner==='failed') h+='<div class="alert alert-danger" role="alert"><strong>We could not save your changes.</strong> Nothing was changed. What you typed is still here; select Save to try again.</div>';
+ if(f.banner==='saved-on') h+='<div class="alert alert-info" role="status"><strong>Saved.</strong> WhatsApp messages are on for '+PH+'.</div>';
+ if(f.banner==='saved-off') h+='<div class="alert alert-info" role="status"><strong>Saved.</strong> WhatsApp is off. We will not send WhatsApp messages to '+PH+'.</div>';
+ h+='<div class="field"><label for="'+id+'-p">Mobile phone number</label><input id="'+id+'-p" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="'+f.phone+'" placeholder="98765 43210" aria-describedby="'+desc+'"'+invalid+ro+(f.focus==='phone'?' class="is-focus"':'')+'>';
+ h+='<p class="hint" id="'+id+'-h">India: 10 digits, we add +91. Other countries: start with + and the country code. To remove your number, clear this box and save; that also turns WhatsApp off.</p>';
+ if(perr) h+='<p class="error-text" id="'+id+'-e" role="alert">'+perr+'</p>';
+ h+='</div>';
+ h+='<label class="choice'+(on?' on':'')+(f.saving?' busy':'')+'" for="'+id+'-c"><input id="'+id+'-c" name="whatsapp" type="checkbox"'+(on?' checked':'')+dis+(f.focus==='check'?' class="is-focus"':'')+' aria-describedby="'+id+'-k"><span><strong>Send me WhatsApp messages on this number</strong><small>Optional. Off unless you turn it on.</small></span></label>';
+ h+=statusLine(f).replace('id="STAT"','id="'+id+'-s"');
+ h+=consent(surface).replace('<div class="consent">','<div class="consent" id="'+id+'-k">');
+ h+='<div class="formfoot">'+(f.saving?'<button class="btn btn-primary" type="submit" disabled aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Saving...</button>':'<button class="btn btn-primary" type="submit">Save</button>')+'</div></form></div>';
+ return h;
+}
+
+function peopleStaff(){
+ return '<div class="phead"><div><h2>People</h2><p class="hint">Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><ul class="ppl"><li><div class="nm"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div><span class="badge">Admin</span></li><li><div class="nm"><strong>Rahul Verma</strong><span>rahul@brightlane.in</span></div><span class="badge">Manager</span><div class="acts"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role for Rahul Verma">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate Rahul Verma">Deactivate</button></div></li><li><div class="nm"><strong>Neha Joshi</strong><span>neha@brightlane.in</span></div><span class="badge">Member</span><div class="acts"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role for Neha Joshi">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate Neha Joshi">Deactivate</button></div></li></ul><p class="callout"><strong>Not on this page, by design:</strong> no phone number, no WhatsApp status and no edit control for anyone, including an Admin looking at someone else. The only controls are the existing role and deactivate buttons from S11.</p>';
+}
+function peoplePortal(){
+ return '<h1>People at Acme Retail</h1><p class="lead">Colleagues who can see the work Brightlane Studio shares with Acme Retail.</p><ul class="ppl"><li><div class="nm"><strong>Anita Rao <span class="you">(you)</span></strong><span>Joined Tue 3 Nov</span></div></li><li><div class="nm"><strong>Karan Malhotra</strong><span>Joined Wed 18 Nov</span></div></li><li><div class="nm"><strong>Meera Pillai</strong><span>Joined Mon 23 Nov</span></div></li></ul><p class="callout"><strong>Not on this page, by design:</strong> no phone numbers or WhatsApp status of colleagues (names only, as in S32), and nothing editable for anyone but yourself. Your own settings are only at My profile.</p>';
+}
+
+function pair(surface,o){
+ o=o||{};
+ var deskOnlyInner=o.inner;
+ var d='<figure class="frame deskframe"><figcaption>Desktop, 1280px</figcaption>'+chrome(surface,{inner:o.inner,focusLink:o.deskFocus,who:o.who,current:o.current})+'</figure>';
+ var m='<figure class="frame'+(o.drawer?' drawerframe':'')+'"><figcaption>Mobile, 390px'+(o.drawer?', menu open':'')+'</figcaption>'+chrome(surface,{phone:true,inner:o.inner,drawer:o.drawer,focusLink:o.drawer&&o.drawerFocus,who:o.who,current:o.current})+'</figure>';
+ return '<div class="pair'+(o.phoneOnly?' phoneonly':'')+'">'+(o.phoneOnly?'':d)+m+'</div>';
+}
+
+var n=0;
+function state(title,note,body){
+ n++;
+ return '<section class="state" id="s'+n+'" aria-labelledby="s'+n+'-l"><h3 id="s'+n+'-l">'+n+'. '+title+'</h3><p class="note">'+note+'</p>'+body+'</section>';
+}
+
+function formStates(surface){
+ var S=surface;
+ var out='';
+ var base=function(f,w){return profile(S,f,w||WHO[S]);};
+ var p1=function(f,o,w){o=o||{};o.inner=base(f,w);o.who=w;return pair(S,o);};
+ var portal=S==='portal';
+ out+=state('Default: nothing set yet','First visit. Phone empty, WhatsApp unticked, the consent wording is already visible before anyone ticks the box. The pill reads "WhatsApp off" (text, not colour alone). '+(portal?'The request still arrives by email, so nothing is lost by leaving it off.':'Staff are not messaged on WhatsApp yet, which the wording says plainly.'),
+  p1({phone:'',checked:false,persist:'none'}));
+ out+=state('Phone saved, WhatsApp not opted in','A number is stored but consent is not given. The status line explains that nothing will be sent on WhatsApp, and the checkbox is the only way to change that. Saved number is shown formatted.',
+  p1({phone:PH,checked:false,persist:'phone'}));
+ out+=state('Opted in','Consent recorded: the date and time of the opt-in are shown. Pill reads "WhatsApp on". The checkbox row is tinted and still shows its text label.',
+  p1({phone:PH,checked:true,persist:'on',at:TIME_ON}));
+ out+=state('Opted out','Number kept, consent withdrawn. The status shows when the person stopped, and states that no WhatsApp message is sent. Ticking again and saving records a new opt-in time.',
+  p1({phone:PH,checked:false,persist:'off',offAt:TIME_OFF}));
+ out+=state('Saving','Save pressed. The button is disabled with a spinner and the word "Saving..."; the phone box is read-only and the checkbox is disabled so the values cannot change mid-save. The form is aria-busy. The frame shows an opt-in being saved, so the pill and status still show the last saved state.',
+  p1({phone:PH,checked:true,persist:'phone',saving:true}));
+ out+=state('Saved: opted in','Confirmation banner (role=status) names the number. Status line and pill now show the new consent time. The banner stays until the next edit or leaving the page.',
+  p1({phone:PH,checked:true,persist:'on',at:TIME_NEW,banner:'saved-on'}));
+ out+=state('Saved: opted out','Confirmation after turning WhatsApp off: says plainly that nothing will be sent. Number stays saved.',
+  p1({phone:PH,checked:false,persist:'off',offAt:TIME_NEW,banner:'saved-off'}));
+ out+=state('Invalid number','Server-side validation error under the field (aria-invalid, linked with aria-describedby, role=alert) with the rule and two examples. What the person typed stays in the box. Nothing is saved, including the checkbox.',
+  p1({phone:'98765 4321',checked:true,persist:'none',err:'invalid',focus:'phone'}));
+ out+=state('Opt-in without a number: refused','Ticking WhatsApp with an empty number is refused with a message on the number field, and nothing is saved. The ticked box stays ticked so the person can just add the number.',
+  p1({phone:'',checked:true,persist:'none',err:'needphone',focus:'phone'}));
+ out+=state('Save failed','Server or network error. The banner says nothing was changed; the typed values stay in the form and Save is the retry. Pill and status still show what is really stored.',
+  p1({phone:PH,checked:true,persist:'phone',banner:'failed'}));
+ out+=state('Load failed','The page frame and header stay usable; only the content fails, with a retry. No form is shown, so nothing can be saved over unknown data.',
+  p1({loadfail:true}));
+ out+=state('Loading','Heading and lead text stay in place; skeleton shapes stand in for the account details and the form, announced as "Loading your profile".',
+  p1({loading:true}));
+ var L=LONG[S];
+ out+=state('Long values','Very long name, email and '+(portal?'company':'workspace')+' wrap inside the page and ellipsize in the header; nothing overflows at 390px. An international number (+971) is accepted as-is.',
+  p1({phone:'+971 50 123 4567',checked:true,persist:'on',at:TIME_ON},{},L));
+ out+=state('Keyboard focus','Shared 3px blue ring. Left: the phone field. Right (phone width): the checkbox. Tab order is skip link, header, phone number, checkbox, Save.',
+  '<div class="pair"><figure class="frame deskframe"><figcaption>Desktop, 1280px: phone field</figcaption>'+chrome(S,{inner:base({phone:PH,checked:false,persist:'phone',focus:'phone'})})+'</figure><figure class="frame"><figcaption>Mobile, 390px: checkbox</figcaption>'+chrome(S,{phone:true,inner:base({phone:PH,checked:false,persist:'phone',focus:'check'})})+'</figure></div>');
+ return out;
+}
+
+var html='';
+n=0;
+html+='<h2 class="group">A. Where My profile lives</h2>';
+html+=state('Staff app: header link (desktop) and menu item (mobile)','The text link "My profile" sits in the header before the name and Sign out, with aria-current on the page. On a phone the header has only the menu button, so the item is in the drawer, in its own group under the six nav items and above the account block. Reached from any staff page. Same 44px target as other nav items.',
+  pair('staff',{inner:profile('staff',{phone:'',checked:false,persist:'none'},WHO.staff),drawer:true}));
+html+=state('Staff app: header link keyboard focus','The 3px ring on the header link (desktop) and on the drawer item (mobile). Order: skip link, menu button or brand, My profile, Sign out.',
+  pair('staff',{inner:profile('staff',{phone:'',checked:false,persist:'none'},WHO.staff),deskFocus:true,drawer:true,drawerFocus:true}));
+html+=state('Client portal: header link (desktop) and menu item (mobile)','A plain header link "My profile" next to "Your team" (S32) and Sign out; in the phone drawer it is the second item in the group under the four nav items. The nav tabs stay Home, Projects, Approvals, Activity (no new tab).',
+  pair('portal',{inner:profile('portal',{phone:'',checked:false,persist:'none'},WHO.portal),drawer:true}));
+html+=state('Client portal: header link keyboard focus','Same 3px ring on the header link (desktop) and the drawer item (mobile).',
+  pair('portal',{inner:profile('portal',{phone:'',checked:false,persist:'none'},WHO.portal),deskFocus:true,drawer:true,drawerFocus:true}));
+html+='<h2 class="group">B. Only you can edit it: the people lists show nothing</h2>';
+html+=state('Staff People page, viewed by an Admin','There is no screen where one person edits another person\'s phone or consent. The route is /profile and always shows the signed-in person; there is no /people/[id]/profile. The server action takes no user id and writes only to the signed-in user.',
+  pair('staff',{inner:peopleStaff(),current:false}));
+html+=state('Portal People page','Names only (S32). No numbers, no WhatsApp status, nothing editable for others.',
+  pair('portal',{inner:peoplePortal()}));
+var startN=n;
+html+='<h2 class="group">C. Staff app: My profile (/profile), every state</h2>';
+html+=formStates('staff');
+html+='<h2 class="group">D. Client portal: My profile (/portal/profile), every state</h2>';
+html+=formStates('portal');
+document.getElementById('sheet').innerHTML=html;
+</script>
+</body>
+</html>

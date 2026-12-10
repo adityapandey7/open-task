@@ -10,44 +10,44 @@
 | E01 | S06 | Role permission policy | false | M | done |
 | E01 | S07 | Email adapter with fake provider | false | S | done |
 | E01 | S08 | Sign in and sign out | true | M | done |
-| E01 | S09 | Create a workspace | true | S | ready |
-| E01 | S10 | Responsive app shell with role-aware navigation | true | S | ready |
-| E01 | S11 | Invite and manage team members and guests | true | M | ready |
-| E02 | S12 | Client companies and team assignment | true | M | ready |
-| E02 | S13 | Projects under a client | true | S | ready |
-| E02 | S14 | Activity log service | false | S | ready |
-| E02 | S15 | Create and assign a task | true | M | ready |
-| E02 | S16 | Task detail, edit and reassign | true | M | ready |
-| E02 | S17 | Task list view | true | M | ready |
-| E02 | S18 | Watchers and tags | true | S | ready |
-| E02 | S19 | Comments with visibility and mentions | true | M | ready |
-| E02 | S20 | Activity history on a task | true | S | ready |
-| E02 | S21 | Tenant-safe file storage | false | M | ready |
-| E02 | S22 | Deliverable as file or link | true | S | ready |
-| E02 | S23 | Customise workspace statuses | true | M | ready |
-| E02 | S24 | "All clients" task split | true | S | ready |
-| E03 | S25 | My Work: Today and Upcoming | true | M | ready |
-| E03 | S26 | My Work: Waiting, To review, Assigned by me | true | M | ready |
-| E03 | S27 | One-tap status, send for review, manager decision | true | M | ready |
-| E03 | S28 | Rules-based quick-add parser | false | M | ready |
-| E03 | S29 | Quick-add box with preview | true | S | ready |
-| E04 | S30 | Invite client users and client sign-in | true | M | ready |
-| E04 | S31 | Client data scope and cross-client tests | false | M | ready |
-| E04 | S32 | Client users invite colleagues | true | S | ready |
-| E04 | S33 | Portal Projects and shared task view | true | M | ready |
-| E04 | S34 | Deliverable version history | true | S | ready |
-| E04 | S35 | Send to client for approval | true | M | ready |
-| E04 | S36 | Approvals inbox with preview | true | M | ready |
-| E04 | S37 | Approve, request changes, comment | true | M | ready |
-| E04 | S38 | Portal Home | true | S | ready |
-| E04 | S39 | Portal Activity log | true | S | ready |
-| E05 | S40 | Phone numbers and WhatsApp opt-in | true | S | ready |
-| E05 | S41 | WhatsApp adapter with fake provider | false | S | ready |
-| E05 | S42 | Approval request by email and WhatsApp | true | S | ready |
-| E05 | S43 | Secure approval link tokens | false | M | ready |
-| E05 | S44 | Approve from a link without login | true | S | ready |
-| E05 | S45 | Scheduled job runner | false | S | ready |
-| E05 | S46 | Approval reminder and account manager alert | true | S | ready |
+| E01 | S09 | Create a workspace | true | S | done |
+| E01 | S10 | Responsive app shell with role-aware navigation | true | S | done |
+| E01 | S11 | Invite and manage team members and guests | true | M | done |
+| E02 | S12 | Client companies and team assignment | true | M | done |
+| E02 | S13 | Projects under a client | true | S | done |
+| E02 | S14 | Activity log service | false | S | done |
+| E02 | S15 | Create and assign a task | true | M | done |
+| E02 | S16 | Task detail, edit and reassign | true | M | done |
+| E02 | S17 | Task list view | true | M | done |
+| E02 | S18 | Watchers and tags | true | S | done |
+| E02 | S19 | Comments with visibility and mentions | true | M | done |
+| E02 | S20 | Activity history on a task | true | S | done |
+| E02 | S21 | Tenant-safe file storage | false | M | done |
+| E02 | S22 | Deliverable as file or link | true | S | done |
+| E02 | S23 | Customise workspace statuses | true | M | done |
+| E02 | S24 | "All clients" task split | true | S | done |
+| E03 | S25 | My Work: Today and Upcoming | true | M | done |
+| E03 | S26 | My Work: Waiting, To review, Assigned by me | true | M | done |
+| E03 | S27 | One-tap status, send for review, manager decision | true | M | done |
+| E03 | S28 | Rules-based quick-add parser | false | M | done |
+| E03 | S29 | Quick-add box with preview | true | S | done |
+| E04 | S30 | Invite client users and client sign-in | true | M | done |
+| E04 | S31 | Client data scope and cross-client tests | false | M | done |
+| E04 | S32 | Client users invite colleagues | true | S | done |
+| E04 | S33 | Portal Projects and shared task view | true | M | done |
+| E04 | S34 | Deliverable version history | true | S | done |
+| E04 | S35 | Send to client for approval | true | M | done |
+| E04 | S36 | Approvals inbox with preview | true | M | done |
+| E04 | S37 | Approve, request changes, comment | true | M | done |
+| E04 | S38 | Portal Home | true | S | done |
+| E04 | S39 | Portal Activity log | true | S | done |
+| E05 | S40 | Phone numbers and WhatsApp opt-in | true | S | done |
+| E05 | S41 | WhatsApp adapter with fake provider | false | S | done |
+| E05 | S42 | Approval request by email and WhatsApp | true | S | done |
+| E05 | S43 | Secure approval link tokens | false | M | done |
+| E05 | S44 | Approve from a link without login | true | S | done |
+| E05 | S45 | Scheduled job runner | false | S | done |
+| E05 | S46 | Approval reminder and account manager alert | true | S | done |
 | E06 | S47 | Dashboard summary bar and My Work toggle | true | M | ready |
 | E06 | S48 | Attention panel | true | S | ready |
 | E06 | S49 | Core combinable filters | true | M | ready |
@@ -102,4 +102,23 @@
 | E11 | S98 | [ACCOUNTS] Real WhatsApp provider | false | M | ready |
 | E00 | S99 | Sweep stale test and e2e databases | false | S | draft |
 | E00 | S100 | Triage npm audit findings under the Prisma CLI | false | S | draft |
-| E01 | S101 | Rate limit sign-in link requests and add security headers | false | S | draft |
+| E01 | S101 | Rate limit sign-in and sign-up email requests and add security headers (required before S96) | false | S | draft |
+| E01 | S102 | Terms and privacy consent on sign-up (required before real users) | true | S | draft |
+| E01 | S103 | Purge used and expired sign-up requests and link tokens | false | S | draft |
+| E01 | S104 | Tidy invite races and People dialog edge cases | true | S | draft |
+| E02 | S105 | Stop a stale client edit overwriting newer Manager assignments | true | S | draft |
+| E02 | S106 | Show dates in the workspace time zone | true | S | draft |
+| E02 | S107 | Limit tag suggestions by client access and allow removing unused tags | true | S | draft |
+| E02 | S108 | Sweep orphaned upload files and limit uploads | false | S | draft |
+| E02 | S109 | Remove duplicated blocks in globals.css and flag repeated top-level selectors | false | S | draft |
+| E03 | S110 | Say when a My Work section is cut at 200 rows, or page it (S25 drops the rest silently) | true | S | draft |
+| E02 | S111 | Stop the tag suggestion list shifting the Add button when it closes on blur | true | S | draft |
+| E03 | S112 | Decide whether an owner may move their own task out of Under review to Completed with the status menu, bypassing the review decision | true | S | done |
+| E00 | S113 | Triage flaky e2e tests: clients.spec "role changed while editing" (mobile) and deliverable.spec 27 MB upload ECONNRESET | false | S | done |
+| E03 | S114 | Do not show "Add a deliverable first." beside the current review status when a review task has no deliverable | true | S | draft |
+| E04 | S115 | Match the mockups in portal loading states and small copy gaps (loading skeletons without lead text/tabs on Approvals, Activity, Team; link-card icon; "PowerPoint presentation"; empty/load-more panel widths; withdrawn banner date) | true | S | draft |
+| E04 | S116 | Add a settled-at time to approvals so replaced and withdrawn requests show real dates | false | S | draft |
+| E04 | S117 | Push portal activity paging into the database query instead of building the whole feed | false | S | draft |
+| E00 | S119 | Find the root cause of the flaky tasks.spec "a choice that is no longer allowed creates nothing" (mobile) | false | S | draft |
+| E04 | S118 | Test the failed-read states (S37 states 6 and 42) and let the post-approval setting load on its own without unlocking Remove | true | S | draft |
+| E05 | S120 | Polish small differences from the mockups on the approval link page and the sent list | true | S | draft |

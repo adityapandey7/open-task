@@ -139,6 +139,9 @@ function SignInCard({
           {pending ? <Busy>Sending link...</Busy> : "Email me a sign-in link"}
         </button>
       </form>
+      <p className="small center">
+        New to Open Task? <Link href="/sign-up">Create a workspace</Link>
+      </p>
     </div>
   );
 }

@@ -137,8 +137,17 @@ describe("workspace isolation", () => {
       ]) {
         await expect(call()).rejects.toThrow(NotFoundError);
       }
-      expect(await db.membership.findMany({ orderBy: { id: "asc" } })).toEqual(
-        before,
+      // Test files share one database and run in parallel, so another file may
+      // add memberships meanwhile. No row we saw may change or vanish, and
+      // nothing may be added to this workspace, where these calls would write.
+      expect(
+        await db.membership.findMany({
+          where: { id: { in: before.map((row) => row.id) } },
+          orderBy: { id: "asc" },
+        }),
+      ).toEqual(before);
+      expect(await membershipsIn(a.ctx.workspaceId)).toEqual(
+        before.filter((row) => row.workspaceId === a.ctx.workspaceId),
       );
     },
   );
@@ -158,8 +167,22 @@ describe("workspace isolation", () => {
 
   it("does not expose global or system data", () => {
     expect(Object.keys(forWorkspace(a.ctx, db)).sort()).toEqual([
+      "activity",
+      "approvalLinks",
+      "approvalMessages",
+      "approvals",
+      "clients",
+      "comments",
+      "deliverables",
+      "invitations",
       "members",
+      "outbox",
+      "projects",
+      "statuses",
+      "tags",
+      "tasks",
       "transaction",
+      "watchers",
       "workspace",
     ]);
   });

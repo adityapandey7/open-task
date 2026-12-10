@@ -2,11 +2,11 @@
 id: S19
 epic: E02
 title: Comments with visibility and mentions
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S16]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S19-comments.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ Guest not seeing Internal comments is an assumption.
 ## Test plan
 - Unit: visibility filtering at the data layer and mention candidates.
 - E2E (Playwright): one test per UI-observable criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

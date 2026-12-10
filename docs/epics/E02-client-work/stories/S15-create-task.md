@@ -2,11 +2,11 @@
 id: S15
 epic: E02
 title: Create and assign a task
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S13, S14]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S15-create-task.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ TM-1, TM-2. Seed the default statuses with categories (used by counts): Not star
 ## Test plan
 - Unit: defaults, ID sequence, permission checks.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

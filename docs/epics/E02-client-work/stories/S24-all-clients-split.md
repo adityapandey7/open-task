@@ -2,11 +2,11 @@
 id: S24
 epic: E02
 title: '"All clients" task split'
-status: ready
+status: done
 ui: true
 size: S
 depends_on: [S15]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S24-all-clients-split.html"
 ---
 
 ## User story
@@ -23,3 +23,6 @@ TM-3.
 ## Test plan
 - Unit: fan-out per role and independence of copies.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

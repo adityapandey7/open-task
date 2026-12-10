@@ -1,12 +1,6 @@
 // Attacks on sign-in that go past what the screens show.
 import { randomUUID } from "node:crypto";
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-  type Request,
-} from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   createUser,
   emailCount,
@@ -16,27 +10,7 @@ import {
   sessionCount,
   type TestUser,
 } from "./auth-db";
-
-/**
- * Presses a button and captures the server function call it makes, without
- * letting it through. The result sends that call again with other arguments.
- */
-async function captureCall(page: Page, press: string) {
-  const isCall = (request: Request) =>
-    request.method() === "POST" && "next-action" in request.headers();
-  await page.route("**/*", (route) =>
-    isCall(route.request()) ? route.abort() : route.continue(),
-  );
-  const captured = page.waitForRequest(isCall);
-  await page.getByRole("button", { name: press, exact: true }).click();
-  const call = await captured;
-  const headers = await call.allHeaders();
-  delete headers["content-length"];
-  delete headers.cookie;
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  return (request: APIRequestContext, args: unknown[]) =>
-    request.post(call.url(), { headers, data: JSON.stringify(args) });
-}
+import { captureCall } from "./helpers";
 
 async function captureRequestLink(page: Page) {
   await page.goto("/sign-in");
@@ -51,7 +25,7 @@ async function signIn(page: Page, user: TestUser) {
   await page.goto(await readLink(user.email));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "You are signed in" }),
+    page.getByRole("heading", { level: 1, name: "My Work" }),
   ).toBeVisible();
 }
 
@@ -173,9 +147,7 @@ test("simultaneous confirmations create one session", async ({
   await Promise.all(clients.map((client) => client.dispose()));
 });
 
-test("an expired session no longer opens protected pages", async ({
-  page,
-}) => {
+test("an expired session no longer opens protected pages", async ({ page }) => {
   const user = await createUser();
   await signIn(page, user);
 

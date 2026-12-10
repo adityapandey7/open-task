@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S29 Quick-add box with preview - mockup</title>
+<style>
+/* ---- App styles: src/app/globals.css (tokens from the approved S08 mockup), unchanged ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .account {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-5);color:var(--color-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.group{grid-column:1/-1;font-size:var(--text-lg);margin:var(--space-5) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h2{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden}
+.screen .auth{min-height:100%}
+.screen.phone{width:100%;max-width:390px}
+.card h3,.main h3,.dialog h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.rolegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3);padding:var(--space-4)}
+.rolecol{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3)}
+.rolecol h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.matrix{padding:0 var(--space-4) var(--space-4);overflow-x:auto}
+.matrix table{width:100%;border-collapse:collapse;background:var(--color-surface);font-size:var(--text-sm)}
+.matrix th,.matrix td{border:1px solid var(--color-border);padding:var(--space-2);text-align:left;vertical-align:top}
+.mails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4)}
+.mail{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mail h3{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.mail dl{margin:0 0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border)}
+.mail dt{color:var(--color-text-muted)}
+.mail dd{margin:0 0 var(--space-2);font-weight:600}
+.mail p{margin:0 0 var(--space-3)}
+.mail p:last-child{margin:0}
+
+/* ---- New app styles proposed by S10: shell and navigation ---- */
+.shell{position:relative;display:flex;flex-direction:column;min-height:440px;min-width:0}
+.shellbar{justify-content:flex-start}
+.shellbar .wsname{flex:1}
+.wsname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted)}
+.shellbar .brand+.wsname{border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.menubtn{display:none;flex:none;width:var(--control-height);height:var(--control-height);place-items:center;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer;padding:0}
+.menubtn.show{display:grid}
+.menubtn svg{width:22px;height:22px}
+.shellbody{flex:1;display:flex;align-items:stretch;min-width:0}
+.sidenav{flex:none;width:224px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.shellbody>.main{flex:1;min-width:0}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.navlink{display:flex;align-items:center;gap:var(--space-3);min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.navlink svg{flex:none;width:20px;height:20px;color:var(--color-text-muted)}
+.navlink:hover,.navlink.is-hover{background:var(--color-bg)}
+.navlink[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.navlink[aria-current="page"] svg{color:var(--color-accent)}
+.rolechip{margin:auto 0 0;padding:0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.skiplink{position:absolute;left:var(--space-3);top:var(--space-3);z-index:2;background:var(--color-surface);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.stack>*{grid-area:1/1;min-width:0}
+.screen>.stack,.screen>.shell{height:100%}
+.scrim{background:rgba(28,40,38,.45);z-index:3;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.drawer-scrim{justify-content:flex-start;align-items:stretch;padding:0}
+.drawer{width:min(300px,85%);background:var(--color-surface);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.drawerhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.draweraccount{margin-top:auto;border-top:1px solid var(--color-border);padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.draweraccount .who{text-align:left}
+.empty{max-width:480px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-6);margin-top:var(--space-5)}
+.empty h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.empty .btn{margin-top:var(--space-4)}
+.skel{display:block;height:12px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.row{height:32px;margin:0}
+.main .actions{margin-top:var(--space-4);display:flex;flex-wrap:wrap;gap:var(--space-3)}
+
+/* ---- New app styles proposed by S11: people list, dialogs, role choice ---- */
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-5)}
+.main > .alert + .phead{margin-top:0}
+.plist{max-width:880px;margin-top:var(--space-5)}
+.plist h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.count{color:var(--color-text-muted);font-weight:400}
+.plist ul{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.person{display:grid;grid-template-columns:minmax(0,1fr) 90px 250px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.person+.person{border-top:1px solid var(--color-border)}
+.pid{min-width:0;display:flex;flex-direction:column;font-size:var(--text-sm)}
+.pid strong{font-size:var(--text-base);overflow-wrap:anywhere}
+.pid span{color:var(--color-text-muted);overflow-wrap:anywhere}
+.pid .you{font-weight:400}
+.pid .flag{color:var(--color-danger);font-weight:600}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600}
+.pact{display:flex;justify-content:flex-end;gap:var(--space-2)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.main .why{grid-column:1/-1;font-size:var(--text-sm)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-accent)}
+.btn-danger:disabled,.btn-primary:disabled{cursor:progress}
+.dialog{width:100%;max-width:460px;background:var(--color-surface);color:var(--color-text);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text);overflow-wrap:anywhere}
+.dialog .error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.dialog > .alert{margin:0 0 var(--space-4)}
+.dialog > fieldset + .alert{margin:var(--space-4) 0 0}
+.dialog input[type="email"]+fieldset,.dialog .error-text+fieldset{margin-top:var(--space-4)}
+.scrim.solo{height:100%;min-height:240px}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-5)}
+.roles{border:0;margin:0;padding:0;min-width:0}
+.roles legend{font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-2);padding:0}
+.choice{display:flex;gap:var(--space-3);align-items:flex-start;margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-weight:400;cursor:pointer}
+.choice.on{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.choice input{width:18px;height:18px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--color-accent)}
+.choice span span{display:block;color:var(--color-text-muted)}
+.main .actions .btn{text-decoration:none}
+.empty{max-width:880px}
+
+
+@media (max-width:760px){
+.page{padding:var(--space-5) var(--space-3) var(--space-6)}
+.grid,.mails{grid-template-columns:minmax(0,1fr)}
+.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-3)}
+.mails{padding:var(--space-3)}
+.matrix{padding:0 var(--space-3) var(--space-3)}
+.matrix th,.matrix td{padding:var(--space-1);font-size:0.62rem;overflow-wrap:anywhere}
+.matrix th,.matrix td{padding:2px}
+.matrix code{font-size:0.58rem}
+.shell{min-height:560px}
+.menubtn{display:grid}
+.sidenav{display:none}
+.shellbar{padding:var(--space-3);gap:var(--space-3)}
+.shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.shellbar .brand+.wsname{border-left:0;padding-left:0}
+.shellbar .account{display:none}
+.main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.empty{padding:var(--space-5)}
+.phead{flex-direction:column}
+.phead .btn{width:100%}
+.person{grid-template-columns:minmax(0,1fr) auto}
+.prole{align-self:start}
+.pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.dialog{padding:var(--space-4)}
+.dfoot{flex-direction:column-reverse}
+}
+/* Mockup only: show the same mobile rules inside narrow frames on the desktop sheet. */
+.phone .shell{min-height:560px}
+.phone .menubtn{display:grid}
+.phone .sidenav{display:none}
+.phone .shellbar{padding:var(--space-3);gap:var(--space-3)}
+.phone .shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phone .shellbar .brand+.wsname{border-left:0;padding-left:0}
+.phone .shellbar .account{display:none}
+.phone .main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.phone .empty{padding:var(--space-5)}
+.phone .phead{flex-direction:column}
+.phone .phead .btn{width:100%}
+.phone .person{grid-template-columns:minmax(0,1fr) auto}
+.phone .prole{align-self:start}
+.phone .pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.phone .scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.phone .dialog{padding:var(--space-4)}
+.phone .dfoot{flex-direction:column-reverse}
+
+
+/* ---- New app styles proposed by E02 (clients, projects, tasks) ---- */
+select,textarea{width:100%;font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm)}
+select{height:var(--control-height);padding:0 var(--space-2)}
+textarea{min-height:104px;padding:var(--space-2) var(--space-3);resize:vertical}
+select:disabled,input:disabled,textarea:disabled{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+select[aria-invalid="true"],textarea[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.main p.error-text,.dialog p.error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.main p.hint,.dialog p.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.opt{font-weight:400;color:var(--color-text-muted)}
+.form{max-width:720px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.form>.alert:first-child{margin:0 0 var(--space-3)}
+.field{min-width:0}
+.field label{margin:var(--space-4) 0 var(--space-2)}
+.form>.field:first-child label{margin-top:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-4)}
+.static{min-height:var(--control-height);display:flex;align-items:center;padding:0 var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);overflow-wrap:anywhere}
+.flabel{display:block;font-weight:600;font-size:var(--text-sm);margin:var(--space-4) 0 var(--space-2)}
+.form .roles{margin-top:var(--space-4)}
+.formfoot{display:flex;gap:var(--space-3);margin-top:var(--space-5)}
+.dialog label:first-of-type{margin-top:var(--space-3)}
+.dialog h3+.alert{margin-top:var(--space-3)}
+.screen>.main{max-width:928px}
+.form.part{box-shadow:none}
+.dialog fieldset{margin-top:var(--space-4)}
+.dialog .choice{margin:0 0 var(--space-2)}
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-2)}
+.main .crumb{margin:0 0 var(--space-2)}
+.phead h3{overflow-wrap:anywhere}
+.phead>div{min-width:0}
+.phead>.btn{flex:none}
+.rows{list-style:none;margin:0;padding:0;max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 110px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.row+.row{border-top:1px solid var(--color-border)}
+.row>*{min-width:0;overflow-wrap:anywhere}
+.row a{text-decoration:none}
+.row .meta{font-size:var(--text-sm);color:var(--color-text-muted)}
+.section{max-width:880px;margin-top:var(--space-5)}
+.section h4{margin:0;font-size:var(--text-base)}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3);min-height:var(--control-height)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);max-width:880px;margin:0;padding:var(--space-4);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md)}
+.facts dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:var(--text-sm);font-weight:600;border:1px solid var(--color-border-input);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.pill.active{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.pill.waiting{border-color:var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.pill.done{border-color:var(--color-accent-hover);background:var(--color-accent-hover);color:var(--color-on-accent)}
+.pill.parked{border-style:dashed;color:var(--color-text-muted)}
+.urgent{color:var(--color-danger);font-weight:700}
+.tid{font-variant-numeric:tabular-nums;color:var(--color-text-muted);font-size:var(--text-sm);white-space:nowrap}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--space-4);max-width:880px;align-items:start}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4)}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.main .panel p{color:var(--color-text);white-space:pre-line;overflow-wrap:anywhere}
+.main .panel p.muted{color:var(--color-text-muted)}
+.panel dl{margin:0}
+.panel dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.panel dd{margin:0 0 var(--space-3);font-weight:600;overflow-wrap:anywhere}
+.panel dd:last-child{margin:0}
+.flag{color:var(--color-danger)}
+.taskwrap{max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);overflow:hidden}
+.tasks{width:100%;border-collapse:collapse;font-size:var(--text-sm);table-layout:fixed}
+.tasks th{text-align:left;font-weight:600;color:var(--color-text-muted);padding:var(--space-2);border-bottom:1px solid var(--color-border);vertical-align:middle}
+.tasks td{padding:var(--space-3) var(--space-2);border-bottom:1px solid var(--color-border);vertical-align:top;overflow-wrap:anywhere}
+.tasks th:first-child,.tasks td:first-child{padding-left:var(--space-4)}
+.tasks tr:last-child td{border-bottom:0}
+.tasks a{text-decoration:none;color:var(--color-text)}
+.tasks .sub{display:block;color:var(--color-text-muted)}
+.tasks .pill{white-space:normal;font-size:0.8125rem;line-height:1.35}
+.tasks .c-id{width:72px}.tasks .c-client{width:132px}.tasks .c-owner{width:108px}.tasks .c-status{width:140px}.tasks .c-pri{width:76px}.tasks .c-due{width:104px}
+.sortbtn{font:inherit;font-weight:700;color:var(--color-text);background:none;border:0;padding:0;min-height:32px;cursor:pointer;white-space:nowrap}
+.mobilesort{display:none}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);max-width:880px;margin-top:var(--space-4);font-size:var(--text-sm);flex-wrap:wrap}
+.pager div{display:flex;gap:var(--space-2)}
+.busy{opacity:.55}
+.options{padding:var(--space-4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.listbox{background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-2);font-size:var(--text-sm);min-width:0}
+.listbox h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.listbox ul{list-style:none;margin:0;padding:0}
+.listbox li{padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm)}
+.listbox li.sel{background:var(--color-accent-soft);font-weight:600}
+.listbox p{margin:var(--space-2) var(--space-2) 0;color:var(--color-text-muted)}
+@media (max-width:760px){
+.form{padding:var(--space-4)}
+.two,.detail,.facts,.options{grid-template-columns:minmax(0,1fr)}
+.formfoot{flex-direction:column-reverse}
+.row{grid-template-columns:minmax(0,1fr)}
+.row{gap:var(--space-1)}
+.sechead{flex-wrap:wrap}
+.mobilesort{display:flex;margin-bottom:var(--space-3)}
+.mobilesort .btn{width:100%}
+.taskwrap{background:none;border:0;box-shadow:none;overflow:visible}
+.tasks,.tasks tbody,.tasks tr,.tasks td{display:block;width:auto}
+.tasks thead{display:none}
+.tasks tr{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3)}
+.tasks td,.tasks td:first-child{border:0;padding:2px 0}
+.tasks td[data-l]{display:flex;gap:var(--space-2)}
+.tasks td[data-l]::before{content:attr(data-l);flex:none;width:72px;color:var(--color-text-muted)}
+.tasks .sub{display:inline}
+.tasks .sub::before{content:" / "}
+.tasks .title{font-size:var(--text-base)}
+}
+
+/* ---- New app styles proposed by S25: My Work ---- */
+.mw{max-width:880px}
+.mw .wsec{margin-top:var(--space-5)}
+.mw .wsec>h4{font-size:var(--text-lg);margin:0 0 var(--space-2);display:flex;align-items:baseline;gap:var(--space-2)}
+.mw .day{margin-top:var(--space-4)}
+.mw .day>h5{font-size:var(--text-sm);margin:0 0 var(--space-2);color:var(--color-text-muted);font-weight:600}
+.mw .day>h5 .count{margin-left:var(--space-1)}
+.mw .tasks .c-due{width:128px}
+.mw .tasks .c-client{width:150px}
+.mw .tasks.noclient .c-client{display:none}
+.tasks .late{display:block;color:var(--color-danger);font-weight:600}
+.wempty{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5)}
+.wempty p{margin:0;color:var(--color-text-muted)}
+.wempty strong{color:var(--color-text)}
+.mw .empty{margin-top:var(--space-4)}
+.mw .skelwrap{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.mw .skelwrap .row{grid-template-columns:60px minmax(0,1fr) 110px}
+.redirect{max-width:520px;background:var(--color-surface);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);margin:var(--space-5)}
+.redirect p{margin:0 0 var(--space-2)}
+@media (max-width:760px){
+.mw .tasks.noclient td[data-l="Client"]{display:none}
+.mw .wempty{padding:var(--space-4)}
+.mw .skelwrap .row{grid-template-columns:minmax(0,1fr)}
+}
+.phone .mw .tasks.noclient td[data-l="Client"]{display:none}
+.phone .mw .skelwrap .row{grid-template-columns:minmax(0,1fr)}
+.phone .tasks,.phone .tasks tbody,.phone .tasks tr,.phone .tasks td{display:block;width:auto}
+.phone .tasks thead{display:none}
+.phone .tasks tr{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3)}
+.phone .tasks td,.phone .tasks td:first-child{border:0;padding:2px 0}
+.phone .tasks td[data-l]{display:flex;gap:var(--space-2)}
+.phone .tasks td[data-l]::before{content:attr(data-l);flex:none;width:72px;color:var(--color-text-muted)}
+.phone .tasks .sub{display:inline}
+.phone .tasks .sub::before{content:" / "}
+.phone .taskwrap{background:none;border:0;box-shadow:none;overflow:visible}
+
+/* ---- New app styles proposed by S29: quick-add box and preview ---- */
+.qa{max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);margin:0 0 var(--space-5)}
+.qa-h{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.qa label{margin:var(--space-3) 0 var(--space-2)}
+.qa-row{display:flex;gap:var(--space-3);align-items:flex-start}
+.qa-row .field{flex:1;min-width:0}
+.qa-row .btn{flex:none}
+.qa-row input{width:100%}
+.qa .hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-2) 0 0}
+.qa p.error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.qa .lbl{display:block}
+.qp{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--color-border)}
+.qp h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.qp:focus{outline:none}
+.qp .field label{margin:var(--space-4) 0 var(--space-2)}
+.lrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--space-2);margin:var(--space-4) 0 var(--space-2)}
+.lrow label{margin:0}
+.qp .field>.lrow label{margin:0}
+.src{display:inline-flex;align-items:center;gap:var(--space-1);font-size:var(--text-sm);font-weight:600;color:var(--color-accent-hover);background:var(--color-accent-soft);border-radius:var(--radius-sm);padding:0 var(--space-2)}
+.src svg{width:14px;height:14px}
+.flagmsg{display:flex;gap:var(--space-2);align-items:flex-start;margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border:1px solid var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning);border-radius:var(--radius-sm);font-size:var(--text-sm);font-weight:600}
+.flagmsg svg{flex:none;width:16px;height:16px;margin-top:3px}
+.qp select.flagged,.qp input.flagged,.qp textarea.flagged{border:2px solid var(--color-warning)}
+.qp textarea{min-height:0;resize:vertical;overflow-wrap:anywhere}
+.qp p.error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.qfoot{display:flex;gap:var(--space-3);margin-top:var(--space-5)}
+.qsuccess{display:flex;gap:var(--space-3);align-items:center;max-width:880px;margin:0 0 var(--space-5)}
+.qsuccess p{margin:0}
+.qsuccess a{white-space:nowrap}
+.qa.busy{opacity:1}
+.qa.busy .qp input,.qa.busy .qp select,.qa.busy .qp textarea{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+.listnote{max-width:880px;border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-4);color:var(--color-text-muted);font-size:var(--text-sm)}
+.listnote p{margin:0}
+.nobox{max-width:560px}
+.mw .main>.alert{max-width:880px}
+@media (max-width:760px){.qa{padding:var(--space-4)}.qa-row{flex-direction:column;align-items:stretch}.qa-row .btn{width:100%}.qp .two{grid-template-columns:minmax(0,1fr)}.qfoot{flex-direction:column}.qfoot .btn{width:100%}.qsuccess{flex-direction:column}}
+.phone .qa{padding:var(--space-4)}
+.phone .qa-row{flex-direction:column;align-items:stretch}
+.phone .qa-row .btn{width:100%}
+.phone .qp .two{grid-template-columns:minmax(0,1fr)}
+.phone .qfoot{flex-direction:column}
+.phone .qfoot .btn{width:100%}
+.phone .qsuccess{flex-direction:column}
+</style>
+</head>
+<body>
+<div class="page">
+<header><h1>S29 Quick-add box with preview</h1><p>Mockup, not yet approved. Each framed panel is a separate state. The box sits at the top of the app shell content for Admin, Manager and Member only. It uses the S28 parser and the S15 task rules (Title always required; Client required for Managers; new tasks start Not started). Today is Wed 9 Dec 2026 in Asia/Kolkata. The My Work list below the box is unchanged from S25 and shown as a dashed note.</p></header>
+<main class="grid">
+<h2 class="group">Quick-add box</h2>
+<section class="state wide" id="s1" aria-labelledby="s1-l"><h2 id="s1-l">1. Default</h2><p class="note">Top of the app shell content, above the My Work header, on every page for Admin, Manager and Member. One labelled text box and a Preview button. Pressing Enter in the box does the same as Preview. Admin shown.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa1-h"><h4 class="qa-h" id="qa1-h">Quick add</h4><form onsubmit="return false"><label for="qa1-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa1-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="" aria-describedby="qa1-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa1-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s2" aria-labelledby="s2-l"><h2 id="s2-l">2. Focus</h2><p class="note">Keyboard focus ring on the text box (same blue ring as the rest of the app). Tab order: text box, Preview.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa2-h"><h4 class="qa-h" id="qa2-h">Quick add</h4><form onsubmit="return false"><label for="qa2-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa2-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Acme homepage review Friday high" class="is-focus" aria-describedby="qa2-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa2-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s3" aria-labelledby="s3-l"><h2 id="s3-l">3. Nothing typed</h2><p class="note">Preview with an empty or blank box shows an inline message under the box, marks the box invalid and keeps focus in the box. No preview opens.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa3-h"><h4 class="qa-h" id="qa3-h">Quick add</h4><form onsubmit="return false"><label for="qa3-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa3-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="" class="is-focus" aria-invalid="true" aria-describedby="qa3-e"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="error-text" id="qa3-e"><span aria-hidden="true">&#9888;</span> Type what needs doing.</p></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<h2 class="group">Preview</h2>
+<section class="state wide" id="s4" aria-labelledby="s4-l"><h2 id="s4-l">4. Everything recognised</h2><p class="note">Typed "Acme homepage review Friday high", then Preview. Title, Client, Due date and Priority are filled and marked with a text badge (not colour alone). Friday = Fri 11 Dec 2026 (Today is Wed 9 Dec). Owner defaults to the person and is not read from the text. Focus moves to the "Check the details" heading and a status line announces the result. Admin shown, so Client is optional.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa4-h"><h4 class="qa-h" id="qa4-h">Quick add</h4><form onsubmit="return false"><label for="qa4-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa4-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Acme homepage review Friday high" aria-describedby="qa4-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa4-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp4-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Preview ready. 4 fields were read from your text.</p><h5 id="qp4-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp4-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp4-t" rows="2">Homepage review</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp4-c">Client <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp4-c"><option selected>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select></div>
+<div class="field"><div class="lrow"><label for="qp4-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp4-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp4-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp4-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp4-o">Owner</label></div><select id="qp4-o"><option selected>Priya Sharma (you)</option><option>Rohan Mehta</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s5" aria-labelledby="s5-l"><h2 id="s5-l">5. Ambiguous client (Manager)</h2><p class="note">"Northstar" matches two clients the person may use, so Client is blank with a flag. Client is required for Managers, so it is marked required. Nothing else is blocked yet. Create task stays enabled; the check happens on save (next state).</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Rohan Mehta</strong><span>rohan@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa5-h"><h4 class="qa-h" id="qa5-h">Quick add</h4><form onsubmit="return false"><label for="qa5-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa5-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Northstar homepage review Friday high" aria-describedby="qa5-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa5-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp5-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Preview ready. 3 fields were read from your text. One needs your attention: client.</p><h5 id="qp5-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp5-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp5-t" rows="2">Homepage review</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp5-c">Client <span class="opt">(required)</span></label></div><select id="qp5-c" aria-describedby="qp5-c-f" class="flagged"><option value="" selected>Choose a client</option><option>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select><p class="flagmsg" id="qp5-c-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 21h20z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5"/></svg><span>We could not tell which client you meant. Choose one.</span></p></div>
+<div class="field"><div class="lrow"><label for="qp5-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp5-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp5-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp5-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp5-o">Owner</label></div><select id="qp5-o"><option selected>Rohan Mehta (you)</option><option>Priya Sharma</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s6" aria-labelledby="s6-l"><h2 id="s6-l">6. Ambiguous client: Create task pressed (required field unresolved)</h2><p class="note">On save the form does not submit. The Client error appears under the field, Client is marked invalid and keyboard focus moves to it. The flag message stays. After a choice is made the error clears.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Rohan Mehta</strong><span>rohan@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa6-h"><h4 class="qa-h" id="qa6-h">Quick add</h4><form onsubmit="return false"><label for="qa6-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa6-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Northstar homepage review Friday high" aria-describedby="qa6-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa6-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp6-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">The task was not created. Choose a client.</p><h5 id="qp6-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp6-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp6-t" rows="2">Homepage review</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp6-c">Client <span class="opt">(required)</span></label></div><select id="qp6-c" aria-invalid="true" aria-describedby="qp6-c-f qp6-c-e" class="is-focus"><option value="" selected>Choose a client</option><option>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select><p class="flagmsg" id="qp6-c-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 21h20z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5"/></svg><span>We could not tell which client you meant. Choose one.</span></p><p class="error-text" id="qp6-c-e"><span aria-hidden="true">&#9888;</span> Choose a client before creating the task.</p></div>
+<div class="field"><div class="lrow"><label for="qp6-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp6-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp6-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp6-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp6-o">Owner</label></div><select id="qp6-o"><option selected>Rohan Mehta (you)</option><option>Priya Sharma</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s7" aria-labelledby="s7-l"><h2 id="s7-l">7. Ambiguous due date (optional field)</h2><p class="note">"03/04" could be 3 April or 4 March, so Due date is blank and flagged with a date-specific message. Due date is optional, so Create task still works with it blank. Member shown, Client optional and recognised.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa7-h"><h4 class="qa-h" id="qa7-h">Quick add</h4><form onsubmit="return false"><label for="qa7-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa7-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Send Acme proofs 03/04 urgent" aria-describedby="qa7-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa7-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp7-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Preview ready. 3 fields were read from your text. One needs your attention: due date.</p><h5 id="qp7-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp7-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp7-t" rows="2">Send proofs</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp7-c">Client <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp7-c"><option selected>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select></div>
+<div class="field"><div class="lrow"><label for="qp7-d">Due date <span class="opt">(optional)</span></label></div><input id="qp7-d" type="date" value="" aria-describedby="qp7-d-f" class="flagged"><p class="flagmsg" id="qp7-d-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 21h20z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5"/></svg><span>We could not tell which date you meant. Choose one.</span></p></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp7-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp7-p"><option>Low</option><option>Medium</option><option>High</option><option selected>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp7-o">Owner</label></div><select id="qp7-o"><option selected>Neha Iyer (you)</option><option>Priya Sharma</option><option>Rohan Mehta</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s8" aria-labelledby="s8-l"><h2 id="s8-l">8. Empty title after parsing, Create task pressed</h2><p class="note">"Friday high" is all dates and priorities, so nothing is left for a title. Title is blank and always required. On save the error shows under Title and focus moves there. Client is not read and is left on the choose option (optional for Admin).</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa8-h"><h4 class="qa-h" id="qa8-h">Quick add</h4><form onsubmit="return false"><label for="qa8-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa8-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Friday high" aria-describedby="qa8-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa8-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp8-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">The task was not created. Add a title.</p><h5 id="qp8-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp8-t">Title <span class="opt">(required)</span></label></div><textarea id="qp8-t" rows="2" aria-invalid="true" aria-describedby="qp8-t-f qp8-t-e" class="is-focus"></textarea><p class="flagmsg" id="qp8-t-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 21h20z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5"/></svg><span>We could not find a title in your text. Type one.</span></p><p class="error-text" id="qp8-t-e"><span aria-hidden="true">&#9888;</span> Add a title before creating the task.</p></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp8-c">Client <span class="opt">(optional)</span></label></div><select id="qp8-c"><option>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select></div>
+<div class="field"><div class="lrow"><label for="qp8-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp8-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp8-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp8-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp8-o">Owner</label></div><select id="qp8-o"><option selected>Priya Sharma (you)</option><option>Rohan Mehta</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<h2 class="group">Save</h2>
+<section class="state wide" id="s9" aria-labelledby="s9-l"><h2 id="s9-l">9. Saving</h2><p class="note">Create task is disabled with a spinner and "Creating task..."; fields and Cancel are disabled so nothing changes mid-save. Spinner stops under reduced motion (existing rule).</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa busy" aria-labelledby="qa9-h"><h4 class="qa-h" id="qa9-h">Quick add</h4><form onsubmit="return false"><label for="qa9-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa9-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Acme homepage review Friday high" aria-describedby="qa9-hint" readonly></div><button class="btn btn-primary" type="submit" disabled>Preview</button></div><p class="hint" id="qa9-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp9-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Creating the task.</p><h5 id="qp9-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp9-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp9-t" rows="2" disabled>Homepage review</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp9-c">Client <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp9-c" disabled><option selected>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select></div>
+<div class="field"><div class="lrow"><label for="qp9-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp9-d" type="date" value="2026-12-11" disabled></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp9-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp9-p" disabled><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp9-o">Owner</label></div><select id="qp9-o" disabled><option selected>Priya Sharma (you)</option><option>Rohan Mehta</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Creating task...</button><button class="btn btn-secondary" type="button" disabled>Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s10" aria-labelledby="s10-l"><h2 id="s10-l">10. Did not save</h2><p class="note">A danger alert sits above the buttons. The preview and everything the person edited is kept; Create task can be pressed again. Cancel still discards. Focus moves to the alert.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa10-h"><h4 class="qa-h" id="qa10-h">Quick add</h4><form onsubmit="return false"><label for="qa10-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa10-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Acme homepage review Friday high" aria-describedby="qa10-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa10-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp10-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">The task was not created.</p><h5 id="qp10-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp10-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp10-t" rows="2">Homepage review</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp10-c">Client <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp10-c"><option selected>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select></div>
+<div class="field"><div class="lrow"><label for="qp10-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp10-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp10-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp10-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp10-o">Owner</label></div><select id="qp10-o"><option selected>Priya Sharma (you)</option><option>Rohan Mehta</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+<div class="alert alert-danger" role="alert"><strong>We could not create the task.</strong> Nothing was saved. Your details are still here, so you can try again.</div>
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state wide" id="s11" aria-labelledby="s11-l"><h2 id="s11-l">11. Success</h2><p class="note">The preview closes, the box is emptied and an info banner above it says "T-7 created and assigned to you." with a link to the task. If Owner was changed to someone else, the text becomes "T-7 created and assigned to Neha Iyer." Focus returns to the text box so the next one can be typed straight away. The list below refreshes.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><div class="alert alert-info qsuccess" role="status"><p><strong>T-7 created and assigned to you.</strong></p><a href="#">View T-7</a></div><section class="qa" aria-labelledby="qa11-h"><h4 class="qa-h" id="qa11-h">Quick add</h4><form onsubmit="return false"><label for="qa11-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa11-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="" aria-describedby="qa11-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa11-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<h2 class="group">Edge cases</h2>
+<section class="state wide" id="s12" aria-labelledby="s12-l"><h2 id="s12-l">12. Long unbroken text</h2><p class="note">A very long word typed in the box scrolls inside the box. In the preview, Title is a wrapping text area so the long word breaks across lines instead of overflowing; the long client name wraps inside the select.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa12-h"><h4 class="qa-h" id="qa12-h">Quick add</h4><form onsubmit="return false"><label for="qa12-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa12-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Reconcile-and-resubmit-the-entire-FY2026-27-vendor-onboarding-documentation-bundle-with-signed-annexures Friday high" aria-describedby="qa12-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa12-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp12-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Preview ready.</p><h5 id="qp12-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp12-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp12-t" rows="2">Reconcile-and-resubmit-the-entire-FY2026-27-vendor-onboarding-documentation-bundle-with-signed-annexures</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp12-c">Client <span class="opt">(optional)</span></label></div><select id="qp12-c"><option>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option selected>Northstar-Diagnostics-and-Preventive-Healthcare-Services-Private-Limited</option><option>Tidal Fitness</option></select></div>
+<div class="field"><div class="lrow"><label for="qp12-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp12-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp12-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp12-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp12-o">Owner</label></div><select id="qp12-o"><option selected>Priya Sharma (you)</option><option>Rohan Mehta</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<h2 class="group">Narrow (390px)</h2>
+<section class="state" id="s13" aria-labelledby="s13-l"><h2 id="s13-l">13. Default box</h2><p class="note">Box and Preview button stack; the button is full width and 44px high.</p><div class="screen phone"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa13-h"><h4 class="qa-h" id="qa13-h">Quick add</h4><form onsubmit="return false"><label for="qa13-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa13-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="" aria-describedby="qa13-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa13-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<section class="state" id="s14" aria-labelledby="s14-l"><h2 id="s14-l">14. Preview with ambiguous client (Manager)</h2><p class="note">Fields stack in one column; Create task is above Cancel, both full width.</p><div class="screen phone"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Rohan Mehta</strong><span>rohan@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main mw"><section class="qa" aria-labelledby="qa14-h"><h4 class="qa-h" id="qa14-h">Quick add</h4><form onsubmit="return false"><label for="qa14-in">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa14-in" type="text" autocomplete="off" placeholder="Acme homepage review Friday high" value="Northstar homepage review Friday high" aria-describedby="qa14-hint"></div><button class="btn btn-primary" type="submit">Preview</button></div><p class="hint" id="qa14-hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form><form class="qp" aria-labelledby="qp14-h" onsubmit="return false"><p class="sr" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">The task was not created. Choose a client.</p><h5 id="qp14-h" tabindex="-1">Check the details</h5><p class="hint">Fields marked <strong>Read from your text</strong> were filled in for you. Change anything that looks wrong.</p>
+<div class="field"><div class="lrow"><label for="qp14-t">Title <span class="opt">(required)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><textarea id="qp14-t" rows="2">Homepage review</textarea></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp14-c">Client <span class="opt">(required)</span></label></div><select id="qp14-c" aria-invalid="true" aria-describedby="qp14-c-f qp14-c-e" class="is-focus"><option value="" selected>Choose a client</option><option>Acme Retail</option><option>GreenLeaf Foods</option><option>Northstar Clinics</option><option>Northstar Diagnostics</option><option>Tidal Fitness</option></select><p class="flagmsg" id="qp14-c-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 21h20z" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5"/></svg><span>We could not tell which client you meant. Choose one.</span></p><p class="error-text" id="qp14-c-e"><span aria-hidden="true">&#9888;</span> Choose a client before creating the task.</p></div>
+<div class="field"><div class="lrow"><label for="qp14-d">Due date <span class="opt">(optional)</span></label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><input id="qp14-d" type="date" value="2026-12-11"></div></div>
+<div class="two"><div class="field"><div class="lrow"><label for="qp14-p">Priority</label><span class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Read from your text</span></div><select id="qp14-p"><option>Low</option><option>Medium</option><option selected>High</option><option>Urgent</option></select></div>
+<div class="field"><div class="lrow"><label for="qp14-o">Owner</label></div><select id="qp14-o"><option selected>Rohan Mehta (you)</option><option>Priya Sharma</option><option>Neha Iyer</option></select><p class="hint">Defaults to you. Not read from your text.</p></div></div>
+
+<div class="qfoot"><button class="btn btn-primary" type="submit">Create task</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></section><div class="listnote"><p>My Work continues below unchanged (S25): header, Today and Upcoming.</p></div></div></div></div></div></section>
+<h2 class="group">By role</h2>
+<section class="state wide" id="s15" aria-labelledby="s15-l"><h2 id="s15-l">15. Box absent for Guest and Client</h2><p class="note">Nothing is drawn in place of the box: no disabled box, no hint, and no Preview route. Guests see their normal pages (My Work shown) with the page starting at its header. Clients are in their own portal (E04) and never see the app shell. The box is also not reachable by direct request: the server rejects preview and create for these roles.</p><div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Guest</strong></p></nav><div class="main mw"><div class="phead"><div><h3>My Work</h3><p>Tasks assigned to you, due now and in the next 7 days.</p></div></div><div class="listnote"><p>No quick-add box above the header. The rest of the page is unchanged (S25).</p></div></div></div></div></div><div style="margin-top:var(--space-4)"><div class="redirect nobox" style="margin:0"><p><strong>Client: no quick-add box.</strong></p><p>Client-role users never see the app shell, so there is nothing to hide. They use the client portal (E04).</p></div></div></section>
+</main>
+</div>
+</body>
+</html>

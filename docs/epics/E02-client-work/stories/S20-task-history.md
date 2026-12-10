@@ -2,11 +2,11 @@
 id: S20
 epic: E02
 title: Activity history on a task
-status: ready
+status: done
 ui: true
 size: S
 depends_on: [S16]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S20-task-history.html"
 ---
 
 ## User story
@@ -22,3 +22,6 @@ TM-11. Uses the log from S14.
 ## Test plan
 - Unit: ordering and access.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

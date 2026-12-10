@@ -1,22 +1,38 @@
-// The role table from docs/epics/E01-team-access/epic.md. Pure: no imports and
-// no I/O. Anything unknown or unproven is denied.
+// The role table from docs/epics/E01-team-access/epic.md, plus the manage and
+// edit-details, watcher, comment, history and deliverable actions of
+// docs/DELEGATED-DECISIONS.md (E02). Pure: no imports and no I/O.
+// Anything unknown or unproven is denied.
 
 export const ROLES = ["ADMIN", "MANAGER", "MEMBER", "CLIENT", "GUEST"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ACTIONS = [
   "client.view",
+  "client.manage",
   "project.view",
+  "project.manage",
   "task.view",
   "task.create",
   "task.assign",
+  /** Title, description, priority and visibility; also needed to reassign. */
+  "task.editDetails",
   "task.editStatus",
   "task.editDates",
+  /** Adding and removing watchers and tags. */
+  "task.editWatchersTags",
+  "task.viewHistory",
+  /** Attaching, replacing and removing the deliverable. */
+  "task.editDeliverable",
+  "comment.post",
   "approval.decide",
+  /** Sending a task to the client for approval, and withdrawing the request (S35). */
+  "approval.send",
   "comment.viewInternal",
   "users.manage",
   "settings.manage",
   "clientUser.invite",
+  /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
+  "clientUser.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -25,10 +41,12 @@ export interface Facts {
   /** It belongs to a client assigned to the actor. */
   inAssignedClient?: boolean;
   /**
-   * The actor owns the task (watching does not count). For a client or project:
+   * The actor owns the task (watching does not count: see isWatcher). For a client or project:
    * the actor owns a task in it. For task.create: the new task will be theirs.
    */
   isTaskOwner?: boolean;
+  /** The actor watches the task. It lets them read, never change it. */
+  isWatcher?: boolean;
   /** It belongs to the actor's own client company. */
   ownCompany?: boolean;
   /** It has been shared with the client. */
@@ -39,6 +57,8 @@ const REQUIRED_FACTS = {
   all: [],
   assignedClients: ["inAssignedClient"],
   own: ["isTaskOwner"],
+  /** Either one is enough. */
+  ownOrWatched: ["isTaskOwner", "isWatcher"],
   ownCompany: ["ownCompany"],
   ownCompanyShared: ["ownCompany", "sharedWithClient"],
 } as const satisfies Record<string, readonly (keyof Facts)[]>;
@@ -49,51 +69,74 @@ export type Scope = keyof typeof REQUIRED_FACTS | "none";
 const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
   ADMIN: {
     "client.view": "all",
+    "client.manage": "all",
     "project.view": "all",
+    "project.manage": "all",
     "task.view": "all",
     "task.create": "all",
     "task.assign": "all",
+    "task.editDetails": "all",
     "task.editStatus": "all",
     "task.editDates": "all",
+    "task.editWatchersTags": "all",
+    "task.viewHistory": "all",
+    "task.editDeliverable": "all",
+    "comment.post": "all",
     "approval.decide": "all",
+    "approval.send": "all",
     "comment.viewInternal": "all",
     "users.manage": "all",
     "settings.manage": "all",
     "clientUser.invite": "all",
+    "clientUser.manage": "all",
   },
   MANAGER: {
     "client.view": "assignedClients",
     "project.view": "assignedClients",
+    "project.manage": "assignedClients",
     "task.view": "assignedClients",
     "task.create": "assignedClients",
     "task.assign": "assignedClients",
+    "task.editDetails": "assignedClients",
     "task.editStatus": "assignedClients",
     "task.editDates": "assignedClients",
+    "task.editWatchersTags": "assignedClients",
+    "task.viewHistory": "assignedClients",
+    "task.editDeliverable": "assignedClients",
+    "comment.post": "assignedClients",
     "approval.decide": "assignedClients",
+    "approval.send": "assignedClients",
     "comment.viewInternal": "assignedClients",
     "clientUser.invite": "assignedClients",
+    "clientUser.manage": "assignedClients",
   },
   MEMBER: {
     "client.view": "own",
     "project.view": "own",
-    "task.view": "own",
+    "task.view": "ownOrWatched",
+    "task.viewHistory": "ownOrWatched",
+    "comment.post": "ownOrWatched",
     "task.create": "own",
     "task.assign": "own",
     "task.editStatus": "own",
     "task.editDates": "own",
-    "comment.viewInternal": "own",
+    "task.editDeliverable": "own",
+    "comment.viewInternal": "ownOrWatched",
   },
   CLIENT: {
     "client.view": "ownCompanyShared",
     "project.view": "ownCompanyShared",
     "task.view": "ownCompanyShared",
+    // Forced to Shared by the portal's own function (S33).
+    "comment.post": "ownCompanyShared",
     "approval.decide": "ownCompanyShared",
     "clientUser.invite": "ownCompany",
   },
   GUEST: {
-    "task.view": "own",
+    "task.view": "ownOrWatched",
     "task.editStatus": "own",
     "task.editDates": "own",
+    "task.editDeliverable": "own",
   },
 };
 
@@ -122,9 +165,11 @@ export function can(
 ): boolean {
   const scope = scopeFor(actor?.role, action);
   if (scope === "none") return false;
-  return REQUIRED_FACTS[scope].every(
-    (fact) => own(facts ?? {}, fact) && facts[fact] === true,
-  );
+  const holds = (fact: keyof Facts) =>
+    own(facts ?? {}, fact) && facts[fact] === true;
+  return scope === "ownOrWatched"
+    ? REQUIRED_FACTS[scope].some(holds)
+    : REQUIRED_FACTS[scope].every(holds);
 }
 
 export function assertCan(

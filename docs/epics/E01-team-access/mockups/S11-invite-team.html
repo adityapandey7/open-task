@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S11 Invite and manage team members and guests - mockup</title>
+<style>
+/* ---- App styles: src/app/globals.css (tokens from the approved S08 mockup), unchanged ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .account {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-5);color:var(--color-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.group{grid-column:1/-1;font-size:var(--text-lg);margin:var(--space-5) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h2{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden}
+.screen .auth{min-height:100%}
+.screen.phone{width:100%;max-width:390px}
+.card h3,.main h3,.dialog h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.rolegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3);padding:var(--space-4)}
+.rolecol{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3)}
+.rolecol h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.matrix{padding:0 var(--space-4) var(--space-4);overflow-x:auto}
+.matrix table{width:100%;border-collapse:collapse;background:var(--color-surface);font-size:var(--text-sm)}
+.matrix th,.matrix td{border:1px solid var(--color-border);padding:var(--space-2);text-align:left;vertical-align:top}
+.mails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4)}
+.mail{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mail h3{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.mail dl{margin:0 0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border)}
+.mail dt{color:var(--color-text-muted)}
+.mail dd{margin:0 0 var(--space-2);font-weight:600}
+.mail p{margin:0 0 var(--space-3)}
+.mail p:last-child{margin:0}
+
+/* ---- New app styles proposed by S10: shell and navigation ---- */
+.shell{position:relative;display:flex;flex-direction:column;min-height:440px;min-width:0}
+.shellbar{justify-content:flex-start}
+.shellbar .wsname{flex:1}
+.wsname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted)}
+.shellbar .brand+.wsname{border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.menubtn{display:none;flex:none;width:var(--control-height);height:var(--control-height);place-items:center;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer;padding:0}
+.menubtn.show{display:grid}
+.menubtn svg{width:22px;height:22px}
+.shellbody{flex:1;display:flex;align-items:stretch;min-width:0}
+.sidenav{flex:none;width:224px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.shellbody>.main{flex:1;min-width:0}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.navlink{display:flex;align-items:center;gap:var(--space-3);min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.navlink svg{flex:none;width:20px;height:20px;color:var(--color-text-muted)}
+.navlink:hover,.navlink.is-hover{background:var(--color-bg)}
+.navlink[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.navlink[aria-current="page"] svg{color:var(--color-accent)}
+.rolechip{margin:auto 0 0;padding:0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.skiplink{position:absolute;left:var(--space-3);top:var(--space-3);z-index:2;background:var(--color-surface);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.stack>*{grid-area:1/1;min-width:0}
+.screen>.stack,.screen>.shell{height:100%}
+.scrim{background:rgba(28,40,38,.45);z-index:3;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.drawer-scrim{justify-content:flex-start;align-items:stretch;padding:0}
+.drawer{width:min(300px,85%);background:var(--color-surface);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.drawerhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.draweraccount{margin-top:auto;border-top:1px solid var(--color-border);padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.draweraccount .who{text-align:left}
+.empty{max-width:480px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-6);margin-top:var(--space-5)}
+.empty h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.empty .btn{margin-top:var(--space-4)}
+.skel{display:block;height:12px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.row{height:32px;margin:0}
+.main .actions{margin-top:var(--space-4);display:flex;flex-wrap:wrap;gap:var(--space-3)}
+
+/* ---- New app styles proposed by S11: people list, dialogs, role choice ---- */
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-5)}
+.main > .alert + .phead{margin-top:0}
+.plist{max-width:880px;margin-top:var(--space-5)}
+.plist h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.count{color:var(--color-text-muted);font-weight:400}
+.plist ul{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.person{display:grid;grid-template-columns:minmax(0,1fr) 90px 250px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.person+.person{border-top:1px solid var(--color-border)}
+.pid{min-width:0;display:flex;flex-direction:column;font-size:var(--text-sm)}
+.pid strong{font-size:var(--text-base);overflow-wrap:anywhere}
+.pid span{color:var(--color-text-muted);overflow-wrap:anywhere}
+.pid .you{font-weight:400}
+.pid .flag{color:var(--color-danger);font-weight:600}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600}
+.pact{display:flex;justify-content:flex-end;gap:var(--space-2)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.main .why{grid-column:1/-1;font-size:var(--text-sm)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-accent)}
+.btn-danger:disabled,.btn-primary:disabled{cursor:progress}
+.dialog{width:100%;max-width:460px;background:var(--color-surface);color:var(--color-text);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text);overflow-wrap:anywhere}
+.dialog .error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.dialog > .alert{margin:0 0 var(--space-4)}
+.dialog > fieldset + .alert{margin:var(--space-4) 0 0}
+.dialog input[type="email"]+fieldset,.dialog .error-text+fieldset{margin-top:var(--space-4)}
+.scrim.solo{height:100%;min-height:240px}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-5)}
+.roles{border:0;margin:0;padding:0;min-width:0}
+.roles legend{font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-2);padding:0}
+.choice{display:flex;gap:var(--space-3);align-items:flex-start;margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-weight:400;cursor:pointer}
+.choice.on{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.choice input{width:18px;height:18px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--color-accent)}
+.choice span span{display:block;color:var(--color-text-muted)}
+.main .actions .btn{text-decoration:none}
+.empty{max-width:880px}
+
+
+@media (max-width:760px){
+.page{padding:var(--space-5) var(--space-3) var(--space-6)}
+.grid,.mails{grid-template-columns:minmax(0,1fr)}
+.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-3)}
+.mails{padding:var(--space-3)}
+.matrix{padding:0 var(--space-3) var(--space-3)}
+.matrix th,.matrix td{padding:var(--space-1);font-size:0.62rem;overflow-wrap:anywhere}
+.matrix th,.matrix td{padding:2px}
+.matrix code{font-size:0.58rem}
+.shell{min-height:560px}
+.menubtn{display:grid}
+.sidenav{display:none}
+.shellbar{padding:var(--space-3);gap:var(--space-3)}
+.shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.shellbar .brand+.wsname{border-left:0;padding-left:0}
+.shellbar .account{display:none}
+.main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.empty{padding:var(--space-5)}
+.phead{flex-direction:column}
+.phead .btn{width:100%}
+.person{grid-template-columns:minmax(0,1fr) auto}
+.prole{align-self:start}
+.pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.dialog{padding:var(--space-4)}
+.dfoot{flex-direction:column-reverse}
+}
+/* Mockup only: show the same mobile rules inside narrow frames on the desktop sheet. */
+.phone .shell{min-height:560px}
+.phone .menubtn{display:grid}
+.phone .sidenav{display:none}
+.phone .shellbar{padding:var(--space-3);gap:var(--space-3)}
+.phone .shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phone .shellbar .brand+.wsname{border-left:0;padding-left:0}
+.phone .shellbar .account{display:none}
+.phone .main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.phone .empty{padding:var(--space-5)}
+.phone .phead{flex-direction:column}
+.phone .phead .btn{width:100%}
+.phone .person{grid-template-columns:minmax(0,1fr) auto}
+.phone .prole{align-self:start}
+.phone .pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.phone .scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.phone .dialog{padding:var(--space-4)}
+.phone .dfoot{flex-direction:column-reverse}
+
+</style>
+</head>
+<body>
+<!-- Mockup sheet. In the app, each screen is its own page and its h3 title is that page's h1. -->
+<div class="page">
+<header><h1>S11 Invite and manage team members and guests</h1><p>Mockup, not yet approved. Each framed panel is a separate screen or state. Sits inside the S10 shell. One email address belongs to one workspace; joining and signing in use emailed links.</p></header>
+<main class="grid">
+<h2 class="group">People page (Admin only)</h2>
+<section class="state wide" id="default" aria-labelledby="default-label"><h2 id="default-label">1. Default</h2><p class="note">Route /people. Invitations, active people, deactivated people. Client users are not listed (S30). An expired invitation stays until resent or cancelled. The sole Admin's actions are blocked, with the reason in text.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">2</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited 8 Dec. Expires 15 Dec.</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: rohan@brightlane.in">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>meera.d@designco.example</strong><span>Invited 1 Dec. Expired 8 Dec.</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: meera.d@designco.example">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: meera.d@designco.example">Cancel invite</button></div>
+
+</li></ul></section><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-7">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-7">Deactivate</button></div>
+<p class="why" id="why-7">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section><section class="plist"><h4>Deactivated <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>Vikram Nair</strong><span>vikram@brightlane.in</span><span>Deactivated 2 Dec</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Reactivate: Vikram Nair">Reactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state wide" id="focus" aria-labelledby="focus-label"><h2 id="focus-label">2. Keyboard focus</h2><p class="note">The same 3px ring as sign-in.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary is-focus" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-12">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-12">Deactivate</button></div>
+<p class="why" id="why-12">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li></ul></section></div></div></div></div></section>
+<section class="state wide" id="empty" aria-labelledby="empty-label"><h2 id="empty-label">3. Empty: only you</h2><p class="note">A new workspace.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-13">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-13">Deactivate</button></div>
+<p class="why" id="why-13">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li></ul></section><div class="empty"><h4>It is just you so far</h4><p>Invite your team and any guests who help with tasks.</p></div></div></div></div></div></section>
+<section class="state wide" id="loading" aria-labelledby="loading-label"><h2 id="loading-label">4. Loading</h2><p class="note"></p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p role="status">Loading people...</p></div></div><div class="plist"><ul><li class="person"><div class="pid"><span class="skel" style="width:140px"></span><span class="skel" style="width:200px"></span></div></li><li class="person"><div class="pid"><span class="skel" style="width:140px"></span><span class="skel" style="width:200px"></span></div></li><li class="person"><div class="pid"><span class="skel" style="width:140px"></span><span class="skel" style="width:200px"></span></div></li></ul></div></div></div></div></div></section>
+<section class="state wide" id="load-failed" aria-labelledby="load-failed-label"><h2 id="load-failed-label">5. Error: list failed to load</h2><p class="note"></p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><h3>People</h3><div class="alert alert-danger" role="alert"><strong>We could not load your people.</strong> Please try again.</div><div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div></div></div></div></div></section>
+<section class="state wide" id="two-admins" aria-labelledby="two-admins-label"><h2 id="two-admins-label">6. Two or more Admins</h2><p class="note">Every Admin's actions are available, including your own.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<h2 class="group">Inviting</h2>
+<section class="state wide" id="invite-empty" aria-labelledby="invite-empty-label"><h2 id="invite-empty-label">7. Invite dialog: default</h2><p class="note">Roles offered: Manager, Member, Guest. Member is preselected.</p><div class="screen"><div class="stack"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-14">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-14">Deactivate</button></div>
+<p class="why" id="why-14">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section></div></div></div><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i1"><h3 id="i1">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="i1-email">Email address</label>
+<input id="i1-email" type="email" placeholder="name@company.com" value="" class="is-focus">
+
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i1-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i1-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i1-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></div></section>
+<section class="state" id="invite-invalid" aria-labelledby="invite-invalid-label"><h2 id="invite-invalid-label">8. Error: invalid or missing email</h2><p class="note">Empty field message: Enter an email address.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i2"><h3 id="i2">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="i2-email">Email address</label>
+<input id="i2-email" type="email" placeholder="name@company.com" value="rohan@brightlane" aria-invalid="true" aria-describedby="i2-err">
+<p class="error-text" id="i2-err" role="alert">Enter a full email address, like name@company.com.</p>
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i2-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i2-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i2-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></section>
+<section class="state" id="invite-member" aria-labelledby="invite-member-label"><h2 id="invite-member-label">9. Error: already in this workspace</h2><p class="note">Nothing is sent.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i3"><h3 id="i3">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="i3-email">Email address</label>
+<input id="i3-email" type="email" placeholder="name@company.com" value="neha@brightlane.in" aria-invalid="true" aria-describedby="i3-err">
+<p class="error-text" id="i3-err" role="alert">Neha Iyer is already in this workspace.</p>
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i3-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i3-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i3-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></section>
+<section class="state" id="invite-pending" aria-labelledby="invite-pending-label"><h2 id="invite-pending-label">10. Error: already invited</h2><p class="note">Includes expired invitations.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i4"><h3 id="i4">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="i4-email">Email address</label>
+<input id="i4-email" type="email" placeholder="name@company.com" value="rohan@brightlane.in" aria-invalid="true" aria-describedby="i4-err">
+<p class="error-text" id="i4-err" role="alert">This address already has an invitation. Use Resend on the People page.</p>
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i4-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i4-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i4-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></section>
+<section class="state" id="invite-off" aria-labelledby="invite-off-label"><h2 id="invite-off-label">11. Error: deactivated here</h2><p class="note"></p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i5"><h3 id="i5">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="i5-email">Email address</label>
+<input id="i5-email" type="email" placeholder="name@company.com" value="vikram@brightlane.in" aria-invalid="true" aria-describedby="i5-err">
+<p class="error-text" id="i5-err" role="alert">Vikram Nair is deactivated. Use Reactivate on the People page.</p>
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i5-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i5-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i5-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></section>
+<section class="state" id="invite-sending" aria-labelledby="invite-sending-label"><h2 id="invite-sending-label">12. Loading: sending</h2><p class="note">No second submit.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i6"><h3 id="i6">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="i6-email">Email address</label>
+<input id="i6-email" type="email" placeholder="name@company.com" value="rohan@brightlane.in" readonly>
+
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i6-role" disabled><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i6-role" checked disabled><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i6-role" disabled><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Sending invitation...</button></div></div></div></div></section>
+<section class="state" id="invite-failed" aria-labelledby="invite-failed-label"><h2 id="invite-failed-label">13. Error: invitation not created</h2><p class="note">Values are kept.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i7"><h3 id="i7">Invite someone</h3><div class="alert alert-danger" role="alert"><strong>We could not create the invitation.</strong> Please try again.</div><p>We will email them a link to join. No password needed.</p>
+<label for="i7-email">Email address</label>
+<input id="i7-email" type="email" placeholder="name@company.com" value="rohan@brightlane.in">
+
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="i7-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="i7-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="i7-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></section>
+<section class="state wide" id="invite-sent" aria-labelledby="invite-sent-label"><h2 id="invite-sent-label">14. Success: invitation sent</h2><p class="note">Looks the same when the address already has an account in another workspace (see the emails). The new row is listed under Invitations.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>Invitation sent to rohan@brightlane.in.</strong> The link expires in 7 days.</div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited today. Expires 16 Dec.</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: rohan@brightlane.in">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state wide" id="send-failed" aria-labelledby="send-failed-label"><h2 id="send-failed-label">15. Error: saved, but the email was not sent</h2><p class="note">The invitation exists; the row says the email failed.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-danger" role="alert"><strong>The invitation was saved, but the email was not sent.</strong> Use Resend to try again.</div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited today. Expires 16 Dec.</span><span class="flag">Email not sent</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: rohan@brightlane.in">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state wide" id="resending" aria-labelledby="resending-label"><h2 id="resending-label">16. Loading: resending</h2><p class="note">A resend gives a new 7-day link and the old one stops working.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited 8 Dec. Expires 15 Dec.</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Sending...: rohan@brightlane.in" aria-busy="true" aria-disabled="true">Sending...</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state wide" id="resent" aria-labelledby="resent-label"><h2 id="resent-label">17. Success: resent</h2><p class="note">On failure: We could not resend the invitation. Please try again.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>New invitation sent to rohan@brightlane.in.</strong> Earlier links no longer work.</div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited 8 Dec. Expires 16 Dec.</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: rohan@brightlane.in">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state" id="cancel" aria-labelledby="cancel-label"><h2 id="cancel-label">18. Confirm: cancel invitation</h2><p class="note">Focus starts on the safe choice.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="c1"><h3 id="c1">Cancel this invitation?</h3><p>The link sent to <strong>rohan@brightlane.in</strong> will stop working.</p><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Keep it</button><button class="btn btn-danger" type="button">Cancel invitation</button></div></div></div></div></section>
+<section class="state wide" id="cancelled" aria-labelledby="cancelled-label"><h2 id="cancelled-label">19. Success: invitation cancelled</h2><p class="note">If they accepted first: Rohan has already joined. Deactivate them if they should not have access.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>Invitation cancelled.</strong></div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-22">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-22">Deactivate</button></div>
+<p class="why" id="why-22">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li></ul></section></div></div></div></div></section>
+<h2 class="group">Changing roles</h2>
+<section class="state wide" id="role" aria-labelledby="role-label"><h2 id="role-label">20. Change role</h2><p class="note">Admin can be given here, but not by invitation.</p><div class="screen"><div class="stack"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-23">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-23">Deactivate</button></div>
+<p class="why" id="why-23">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section></div></div></div><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="r1"><h3 id="r1">Change role for Neha Iyer</h3><p>Current role: <strong>Member</strong>. The change applies from the next click.</p><fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="r1-role"><span><strong>Admin</strong><span>Everything, including people and settings.</span></span></label><label class="choice on"><input type="radio" name="r1-role" checked><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice"><input type="radio" name="r1-role"><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="r1-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save role</button></div></div></div></div></div></section>
+<section class="state" id="role-saving" aria-labelledby="role-saving-label"><h2 id="role-saving-label">21. Loading: saving</h2><p class="note"></p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="r2"><h3 id="r2">Change role for Neha Iyer</h3><p>Current role: <strong>Member</strong>. The change applies from the next click.</p><fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="r2-role" disabled><span><strong>Admin</strong><span>Everything, including people and settings.</span></span></label><label class="choice on"><input type="radio" name="r2-role" checked disabled><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice"><input type="radio" name="r2-role" disabled><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="r2-role" disabled><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset><div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Saving...</button></div></div></div></div></section>
+<section class="state" id="role-failed" aria-labelledby="role-failed-label"><h2 id="role-failed-label">22. Error: not saved</h2><p class="note"></p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="r3"><h3 id="r3">Change role for Neha Iyer</h3><div class="alert alert-danger" role="alert"><strong>We could not change the role.</strong> Nothing changed. Please try again.</div><p>Current role: <strong>Member</strong>. The change applies from the next click.</p><fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="r3-role"><span><strong>Admin</strong><span>Everything, including people and settings.</span></span></label><label class="choice on"><input type="radio" name="r3-role" checked><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice"><input type="radio" name="r3-role"><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="r3-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save role</button></div></div></div></div></section>
+<section class="state" id="role-self" aria-labelledby="role-self-label"><h2 id="role-self-label">23. Confirm: giving up your own Admin role</h2><p class="note">Possible only with another Admin. Afterwards you land on Home without People or Settings.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="r4"><h3 id="r4">Change role for Priya Sharma</h3><p>Current role: <strong>Admin</strong>. The change applies from the next click.</p><fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="r4-role"><span><strong>Admin</strong><span>Everything, including people and settings.</span></span></label><label class="choice on"><input type="radio" name="r4-role" checked><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice"><input type="radio" name="r4-role"><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="r4-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset><div class="alert alert-warning" role="status"><strong>This is your own account.</strong> You will lose access to People and Settings. Only another Admin can give it back.</div><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save role</button></div></div></div></div></section>
+<section class="state wide" id="role-done" aria-labelledby="role-done-label"><h2 id="role-done-label">24. Success: role changed</h2><p class="note"></p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>Neha Iyer is now a Manager.</strong></div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-27">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-27">Deactivate</button></div>
+<p class="why" id="why-27">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<h2 class="group">Last-Admin protection</h2>
+<section class="state wide" id="sole" aria-labelledby="sole-label"><h2 id="sole-label">25. The only Admin</h2><p class="note">Both buttons are marked disabled but stay focusable, so the reason is read out. The server enforces the rule whatever the screen shows.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">2</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small is-focus" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-31">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-31">Deactivate</button></div>
+<p class="why" id="why-31">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state" id="sole-race" aria-labelledby="sole-race-label"><h2 id="sole-race-label">26. Blocked by the server: role change</h2><p class="note">For example, two Admins demoting each other at the same moment. The list reloads.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="r5"><h3 id="r5">Change role for Priya Sharma</h3><div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> The workspace needs at least one Admin, and you are now the only one.</div><p>Current role: <strong>Admin</strong>. The change applies from the next click.</p><fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="r5-role"><span><strong>Admin</strong><span>Everything, including people and settings.</span></span></label><label class="choice"><input type="radio" name="r5-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="r5-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="r5-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save role</button></div></div></div></div></section>
+<section class="state" id="sole-race-off" aria-labelledby="sole-race-off-label"><h2 id="sole-race-off-label">27. Blocked by the server: deactivation</h2><p class="note"></p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="o9"><h3 id="o9">Deactivate your account?</h3><div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> The workspace needs at least one Admin, and you are now the only one.</div><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Close</button></div></div></div></div></section>
+<h2 class="group">Deactivation and reactivation</h2>
+<section class="state wide" id="off" aria-labelledby="off-label"><h2 id="off-label">28. Confirm: deactivate</h2><p class="note">Focus starts on Cancel.</p><div class="screen"><div class="stack"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-33">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-33">Deactivate</button></div>
+<p class="why" id="why-33">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section></div></div></div><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="o1"><h3 id="o1">Deactivate Neha Iyer?</h3><p>They are signed out and can no longer open this workspace or sign in. Their history stays. You can reactivate them later.</p><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Cancel</button><button class="btn btn-danger" type="button">Deactivate</button></div></div></div></div></div></section>
+<section class="state" id="off-self" aria-labelledby="off-self-label"><h2 id="off-self-label">29. Confirm: deactivating yourself</h2><p class="note">Offered only when another Admin exists. You are signed out straight away.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="o2"><h3 id="o2">Deactivate your own account?</h3><p>You will be signed out now and cannot sign in again unless another Admin reactivates you.</p><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Cancel</button><button class="btn btn-danger" type="button">Deactivate my account</button></div></div></div></div></section>
+<section class="state" id="off-busy" aria-labelledby="off-busy-label"><h2 id="off-busy-label">30. Loading: deactivating</h2><p class="note"></p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="o3"><h3 id="o3">Deactivate Neha Iyer?</h3><p>They are signed out and can no longer open this workspace or sign in. Their history stays. You can reactivate them later.</p><div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-danger" type="button" disabled><span class="spinner" aria-hidden="true"></span>Deactivating...</button></div></div></div></div></section>
+<section class="state" id="off-failed" aria-labelledby="off-failed-label"><h2 id="off-failed-label">31. Error: not deactivated</h2><p class="note"></p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="o4"><h3 id="o4">Deactivate Neha Iyer?</h3><div class="alert alert-danger" role="alert"><strong>We could not deactivate Neha.</strong> They still have access. Please try again.</div><p>They are signed out and can no longer open this workspace or sign in. Their history stays. You can reactivate them later.</p><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Cancel</button><button class="btn btn-danger" type="button">Deactivate</button></div></div></div></div></section>
+<section class="state wide" id="off-done" aria-labelledby="off-done-label"><h2 id="off-done-label">32. Success: deactivated</h2><p class="note">The row moves to Deactivated. History is kept.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>Neha Iyer is deactivated.</strong> They have been signed out.</div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Deactivated <span class="count">2</span></h4><ul><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span><span>Deactivated today</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Reactivate: Neha Iyer">Reactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Vikram Nair</strong><span>vikram@brightlane.in</span><span>Deactivated 2 Dec</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Reactivate: Vikram Nair">Reactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state" id="off-user" aria-labelledby="off-user-label"><h2 id="off-user-label">33. What the deactivated person sees</h2><p class="note">Their next request goes to the existing sign-in screen. Asking for a link shows the usual answer and sends nothing.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="alert alert-warning" role="status"><strong>Sign in to continue.</strong> You need to be signed in to see that page.</div><h3>Sign in</h3><p>We will email you a link to sign in. No password needed.</p><label for="du-email">Email address</label><input id="du-email" type="email" placeholder="you@company.com"><button class="btn btn-primary btn-block" type="button">Email me a sign-in link</button></div></div></div></section>
+<section class="state" id="react" aria-labelledby="react-label"><h2 id="react-label">34. Confirm: reactivate</h2><p class="note">Returns with the previous role. While saving the button reads Reactivating...</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="a1"><h3 id="a1">Reactivate Vikram Nair?</h3><p>They will be able to sign in again as a <strong>Member</strong>.</p><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Cancel</button><button class="btn btn-primary" type="button">Reactivate</button></div></div></div></div></section>
+<section class="state wide" id="react-done" aria-labelledby="react-done-label"><h2 id="react-done-label">35. Success: reactivated</h2><p class="note">On failure: We could not reactivate Vikram. Please try again.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>Vikram Nair can sign in again.</strong></div><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">5</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-39">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-39">Deactivate</button></div>
+<p class="why" id="why-39">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Vikram Nair</strong><span>vikram@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Vikram Nair">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Vikram Nair">Deactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<h2 class="group">Non-Admins</h2>
+<section class="state wide" id="denied" aria-labelledby="denied-label"><h2 id="denied-label">36. Denied: opening /people</h2><p class="note">No People item in the navigation; the S10 denied page. No names or emails are sent.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main"><h3>You do not have access to this page</h3><p>Your role does not include it. If you think it should, ask your workspace Admin.</p><div class="actions"><a class="btn btn-primary" href="#">Go to Home</a></div></div></div></div></div></section>
+<section class="state wide" id="denied-action" aria-labelledby="denied-action-label"><h2 id="denied-action-label">37. Denied: role removed while the page was open</h2><p class="note">The next invite or change is refused, nothing changes, and the navigation updates.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main"><div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> You no longer have permission to manage people.</div><h3>You do not have access to this page</h3><div class="actions"><a class="btn btn-primary" href="#">Go to Home</a></div></div></div></div></div></section>
+<h2 class="group">Emails</h2>
+<section class="state wide" id="emails" aria-labelledby="emails-label"><h2 id="emails-label">38. Invitation emails</h2><p class="note">The inviter sees the same result for A and B; only the mailbox owner learns the difference. Someone with an unexpired invitation who asks for a link on the sign-in page sees the usual sign-in answer and is sent email A with a fresh link; the expiry date does not move.</p><div class="screen"><div class="mails"><article class="mail"><h3>A. Address with no account</h3><dl><dt>To</dt><dd>rohan@brightlane.in</dd><dt>Subject</dt><dd>Priya Sharma invited you to Brightlane Studio on Open Task</dd></dl><p>Priya Sharma (priya@brightlane.in) invited you to join Brightlane Studio as a Member.</p><p>Open this link to join:</p><p>https://app.example.com/invite?token=9b2e...7c40</p><p>The link works once and expires in 7 days.</p><p>Not expecting this? You can ignore this email.</p></article><article class="mail"><h3>B. Address that already has an account (active or deactivated)</h3><dl><dt>To</dt><dd>rohan@brightlane.in</dd><dt>Subject</dt><dd>You could not be added to another Open Task workspace</dd></dl><p>Priya Sharma (priya@brightlane.in) tried to invite you to Brightlane Studio.</p><p>Each email address belongs to one workspace, and this one is already in use, so nothing has changed.</p><p>To join, ask them to invite a different email address.</p></article></div></div></section>
+<h2 class="group">Accepting an invitation (signed out)</h2>
+<section class="state" id="accept" aria-labelledby="accept-label"><h2 id="accept-label">39. Accept: default</h2><p class="note">Route /invite. Opening the link only reads it; only the button uses it. Joining signs the person in.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Join Brightlane Studio</h3>
+<p><strong>Priya Sharma</strong> invited <strong>rohan@brightlane.in</strong> to join as a <strong>Member</strong>.</p>
+<label for="j1-name">Your name</label>
+<input id="j1-name" type="text" autocomplete="name" value="">
+
+<button class="btn btn-primary btn-block" type="button">Join workspace</button>
+<p class="small center">Not expecting this? Close this page and nothing will happen.</p></div></div></div></section>
+<section class="state" id="accept-error" aria-labelledby="accept-error-label"><h2 id="accept-error-label">40. Error: name missing</h2><p class="note">Same 100-character limit as sign-up.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Join Brightlane Studio</h3>
+<p><strong>Priya Sharma</strong> invited <strong>rohan@brightlane.in</strong> to join as a <strong>Member</strong>.</p>
+<label for="j2-name">Your name</label>
+<input id="j2-name" type="text" autocomplete="name" value="" aria-invalid="true" aria-describedby="j2-err">
+<p class="error-text" id="j2-err" role="alert">Enter your name.</p>
+<button class="btn btn-primary btn-block" type="button">Join workspace</button>
+<p class="small center">Not expecting this? Close this page and nothing will happen.</p></div></div></div></section>
+<section class="state" id="accept-busy" aria-labelledby="accept-busy-label"><h2 id="accept-busy-label">41. Loading: joining</h2><p class="note"></p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Join Brightlane Studio</h3>
+<p><strong>Priya Sharma</strong> invited <strong>rohan@brightlane.in</strong> to join as a <strong>Member</strong>.</p>
+<label for="j3-name">Your name</label>
+<input id="j3-name" type="text" autocomplete="name" value="Rohan Das" readonly>
+
+<button class="btn btn-primary btn-block" type="button" disabled><span class="spinner" aria-hidden="true"></span>Joining...</button>
+<p class="small center">Not expecting this? Close this page and nothing will happen.</p></div></div></div></section>
+<section class="state" id="accept-failed" aria-labelledby="accept-failed-label"><h2 id="accept-failed-label">42. Error: could not join</h2><p class="note">Nothing is created and the link stays usable.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="alert alert-danger" role="alert"><strong>We could not add you to the workspace.</strong> Please try again.</div><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Join Brightlane Studio</h3>
+<p><strong>Priya Sharma</strong> invited <strong>rohan@brightlane.in</strong> to join as a <strong>Member</strong>.</p>
+<label for="j4-name">Your name</label>
+<input id="j4-name" type="text" autocomplete="name" value="Rohan Das">
+
+<button class="btn btn-primary btn-block" type="button">Try again</button>
+<p class="small center">Not expecting this? Close this page and nothing will happen.</p></div></div></div></section>
+<section class="state wide" id="accept-success" aria-labelledby="accept-success-label"><h2 id="accept-success-label">43. Success: joined with the invited role</h2><p class="note">Lands on Home with that role's navigation.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Rohan Das</strong><span>rohan@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav><div class="main"><div class="alert alert-info" role="status"><strong>Welcome to Brightlane Studio.</strong> You joined as a Member.</div><h3>Home</h3><p>Your work will appear here.</p></div></div></div></div></section>
+<section class="state" id="accept-expired" aria-labelledby="accept-expired-label"><h2 id="accept-expired-label">44. Refused: link no longer valid</h2><p class="note">Expired, cancelled, replaced by a resend, or matching nothing. No details are shown.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></svg></div><h3>This invitation is no longer valid</h3><p>It may have expired or been replaced. Ask the person who invited you to send a new one.</p><a class="btn btn-secondary btn-block" href="#">Go to sign in</a></div></div></div></section>
+<section class="state" id="accept-used" aria-labelledby="accept-used-label"><h2 id="accept-used-label">45. Refused: link already used</h2><p class="note"></p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.6-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.6 5.7l1.5-1.5"/></svg></div><h3>This link was already used</h3><p>If you have joined, sign in to open your workspace.</p><a class="btn btn-primary btn-block" href="#">Go to sign in</a></div></div></div></section>
+<section class="state" id="accept-account" aria-labelledby="accept-account-label"><h2 id="accept-account-label">46. Refused: address gained an account in the meantime</h2><p class="note">For example, they created their own workspace after being invited.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>You already have an account</h3><p><strong>rohan@brightlane.in</strong> already belongs to a workspace. Ask to be invited with a different email address.</p><a class="btn btn-primary btn-block" href="#">Go to sign in</a></div></div></div></section>
+<section class="state" id="accept-signedin" aria-labelledby="accept-signedin-label"><h2 id="accept-signedin-label">47. Refused for now: signed in as someone else</h2><p class="note">The invitation is not used. After signing out, the same invitation opens again.</p><div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card"><div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>You are signed in as someone else</h3><p>This invitation is for <strong>rohan@brightlane.in</strong>. You are signed in as <strong>priya@brightlane.in</strong>.</p><button class="btn btn-primary btn-block" type="button">Sign out and continue</button><a class="btn btn-secondary btn-block" href="#">Stay signed in</a></div></div></div></section>
+<h2 class="group">Mobile (390px)</h2>
+<section class="state" id="m-list" aria-labelledby="m-list-label"><h2 id="m-list-label">48. People list</h2><p class="note">Rows stack; actions sit under each person.</p><div class="screen phone"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">2</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited 8 Dec. Expires 15 Dec.</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: rohan@brightlane.in">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>meera.d@designco.example</strong><span>Invited 1 Dec. Expired 8 Dec.</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: meera.d@designco.example">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: meera.d@designco.example">Cancel invite</button></div>
+
+</li></ul></section><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-46">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-46">Deactivate</button></div>
+<p class="why" id="why-46">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section><section class="plist"><h4>Deactivated <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>Vikram Nair</strong><span>vikram@brightlane.in</span><span>Deactivated 2 Dec</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Reactivate: Vikram Nair">Reactivate</button></div>
+
+</li></ul></section></div></div></div></div></section>
+<section class="state" id="m-invite" aria-labelledby="m-invite-label"><h2 id="m-invite-label">49. Invite dialog</h2><p class="note">Full width.</p><div class="screen phone"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="m1"><h3 id="m1">Invite someone</h3><p>We will email them a link to join. No password needed.</p>
+<label for="m1-email">Email address</label>
+<input id="m1-email" type="email" placeholder="name@company.com" value="">
+
+<fieldset class="roles"><legend>Role</legend><label class="choice"><input type="radio" name="m1-role"><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label><label class="choice on"><input type="radio" name="m1-role" checked><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label><label class="choice"><input type="radio" name="m1-role"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label></fieldset>
+<div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send invitation</button></div></div></div></div></section>
+<section class="state" id="m-off" aria-labelledby="m-off-label"><h2 id="m-off-label">50. Confirm dialog</h2><p class="note">Buttons stack, main action first.</p><div class="screen phone"><div class="stack"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-51">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-51">Deactivate</button></div>
+<p class="why" id="why-51">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section></div></div></div><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="m2"><h3 id="m2">Deactivate Neha Iyer?</h3><p>They are signed out and can no longer open this workspace or sign in. Their history stays. You can reactivate them later.</p><div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Cancel</button><button class="btn btn-danger" type="button">Deactivate</button></div></div></div></div></div></section>
+<section class="state" id="m-menu" aria-labelledby="m-menu-label"><h2 id="m-menu-label">51. Menu from People</h2><p class="note"></p><div class="screen phone"><div class="stack"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="true" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>People</h3><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div><section class="plist"><h4>Invitations <span class="count">2</span></h4><ul><li class="person">
+<div class="pid"><strong>rohan@brightlane.in</strong><span>Invited 8 Dec. Expires 15 Dec.</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: rohan@brightlane.in">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: rohan@brightlane.in">Cancel invite</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>meera.d@designco.example</strong><span>Invited 1 Dec. Expired 8 Dec.</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Resend: meera.d@designco.example">Resend</button><button class="btn btn-secondary btn-small" type="button" aria-label="Cancel invite: meera.d@designco.example">Cancel invite</button></div>
+
+</li></ul></section><section class="plist"><h4>Active <span class="count">4</span></h4><ul><li class="person">
+<div class="pid"><strong>Priya Sharma <span class="you">(you)</span></strong><span>priya@brightlane.in</span></div>
+<div class="prole"><span class="badge">Admin</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Priya Sharma" aria-disabled="true" aria-describedby="why-57">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Priya Sharma" aria-disabled="true" aria-describedby="why-57">Deactivate</button></div>
+<p class="why" id="why-57">You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.</p>
+</li><li class="person">
+<div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+<div class="prole"><span class="badge">Manager</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Arjun Mehta">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Arjun Mehta">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Neha Iyer">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Neha Iyer">Deactivate</button></div>
+
+</li><li class="person">
+<div class="pid"><strong>Farah Khan</strong><span>farah.khan@freelance.example</span></div>
+<div class="prole"><span class="badge">Guest</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Change role: Farah Khan">Change role</button><button class="btn btn-secondary btn-small" type="button" aria-label="Deactivate: Farah Khan">Deactivate</button></div>
+
+</li></ul></section><section class="plist"><h4>Deactivated <span class="count">1</span></h4><ul><li class="person">
+<div class="pid"><strong>Vikram Nair</strong><span>vikram@brightlane.in</span><span>Deactivated 2 Dec</span></div>
+<div class="prole"><span class="badge">Member</span></div>
+<div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Reactivate: Vikram Nair">Reactivate</button></div>
+
+</li></ul></section></div></div></div>
+<div class="scrim drawer-scrim"><div class="drawer" role="dialog" aria-modal="true" aria-label="Menu">
+<div class="drawerhead"><span class="wsname">Brightlane Studio</span><button class="menubtn show is-focus" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<nav aria-label="Main"><ul class="navlist"><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" aria-current="page" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#"  class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4"/></svg><span>Settings</span></a></li></ul></nav>
+<div class="draweraccount"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span><span>Role: Admin</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</div></div></div></div></section>
+</main>
+</div>
+</body>
+</html>

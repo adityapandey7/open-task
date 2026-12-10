@@ -1,0 +1,258 @@
+"use client";
+
+// The phone number and WhatsApp choice, one Save for both (S40 mockup). The
+// server decides everything shown as saved: the consent times are set there.
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useAction } from "@/app/(app)/people/use-action";
+import { Busy } from "@/app/_components/ui";
+import { saveProfile } from "./actions";
+import type { ProfileView } from "./view";
+
+type Banner = "saved-on" | "saved-off" | "saved-none" | "failed" | null;
+
+function Consent({
+  id,
+  company,
+}: {
+  id: string;
+  /** Set for the portal: the company whose client the person is. */
+  company: { workspace: string; name: string } | null;
+}) {
+  const stop = (
+    <p>
+      <strong>To stop:</strong> turn this off and select Save. Messages stop
+      straight away. We keep the date and time you agreed and the date and time
+      you stopped.
+    </p>
+  );
+  if (company) {
+    return (
+      <div className="pfconsent" id={id}>
+        <h3>What you agree to</h3>
+        <p>
+          If you turn this on, {company.workspace} will send WhatsApp messages to
+          this number, and only these:
+        </p>
+        <ul>
+          <li>
+            When {company.workspace} asks you to approve something, one message
+            with a link to open it and decide.
+          </li>
+          <li>One reminder if that approval is still waiting after 2 days.</li>
+        </ul>
+        <p>
+          Nothing else is sent on WhatsApp: no marketing and no chat. Every
+          message is about work you were asked to approve. Your number is not
+          shown to other people at {company.name}. You still get the same
+          requests by email.
+        </p>
+        {stop}
+      </div>
+    );
+  }
+  return (
+    <div className="pfconsent" id={id}>
+      <h3>What you agree to</h3>
+      <p>
+        WhatsApp is used for approval requests and reminders that go to people
+        at client companies. Nothing is sent to staff on WhatsApp yet. If that
+        changes, it will only be for work you are asked to act on, and only if
+        you have turned this on.
+      </p>
+      <p>
+        Only you can set your number and this choice. Admins and Managers cannot
+        change them for you.
+      </p>
+      {stop}
+    </div>
+  );
+}
+
+function Status({ view }: { view: ProfileView }) {
+  if (view.on) {
+    return (
+      <p className="pfstatus on">
+        <strong>WhatsApp is on</strong> since {view.onAt}.
+      </p>
+    );
+  }
+  if (view.offAt) {
+    return (
+      <p className="pfstatus">
+        <strong>WhatsApp is off.</strong> You turned it off on {view.offAt}. No
+        WhatsApp messages are sent to you.
+      </p>
+    );
+  }
+  if (view.phone) {
+    return (
+      <p className="pfstatus">
+        <strong>WhatsApp is off.</strong> We have your number but will not send
+        WhatsApp messages to it unless you turn them on in the box above.
+      </p>
+    );
+  }
+  return null;
+}
+
+export function ProfileForm({
+  screen,
+  initial,
+  company,
+}: {
+  /** The membership the page was rendered for. */
+  screen: string;
+  initial: ProfileView;
+  company: { workspace: string; name: string } | null;
+}) {
+  const id = useId();
+  const { busy, run } = useAction();
+  const [saved, setSaved] = useState(initial);
+  const [phone, setPhone] = useState(initial.phone ?? "");
+  const [whatsapp, setWhatsapp] = useState(initial.on);
+  const [error, setError] = useState<string | null>(null);
+  const [banner, setBanner] = useState<Banner>(null);
+  const [bannerNumber, setBannerNumber] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (error) field.current?.focus();
+  }, [error]);
+
+  function edited() {
+    // The banner stays until the next edit.
+    setBanner(null);
+    setError(null);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setBanner(null);
+    setError(null);
+    void run(
+      () => saveProfile(screen, phone, whatsapp),
+      (result) => {
+        if (result.status === "invalid" || result.status === "needphone") {
+          return setError(result.error);
+        }
+        const { view } = result;
+        setSaved(view);
+        setPhone(view.phone ?? "");
+        setWhatsapp(view.on);
+        setBannerNumber(view.phone);
+        setBanner(view.on ? "saved-on" : view.phone ? "saved-off" : "saved-none");
+      },
+      () => setBanner("failed"),
+    );
+  }
+
+  const errorId = `${id}-e`;
+  return (
+    <form
+      className="pfpanel"
+      aria-labelledby={`${id}-t`}
+      aria-busy={busy || undefined}
+      noValidate
+      onSubmit={submit}
+    >
+      <div className="pfhead">
+        <h2 id={`${id}-t`}>Phone and WhatsApp</h2>
+        <span className={saved.on ? "pill active" : "pill"}>
+          {saved.on ? "WhatsApp on" : "WhatsApp off"}
+        </span>
+      </div>
+      {banner === "failed" && (
+        <div className="alert alert-danger" role="alert">
+          <strong>We could not save your changes.</strong> Nothing was changed.
+          What you typed is still here; select Save to try again.
+        </div>
+      )}
+      {banner === "saved-on" && (
+        <div className="alert alert-info" role="status">
+          <strong>Saved.</strong> WhatsApp messages are on for {bannerNumber}.
+        </div>
+      )}
+      {banner === "saved-off" && (
+        <div className="alert alert-info" role="status">
+          <strong>Saved.</strong> WhatsApp is off. We will not send WhatsApp
+          messages to {bannerNumber}.
+        </div>
+      )}
+      {banner === "saved-none" && (
+        <div className="alert alert-info" role="status">
+          <strong>Saved.</strong> No phone number is stored, and WhatsApp is off.
+        </div>
+      )}
+      <div className="pffield">
+        <label htmlFor={`${id}-p`}>Mobile phone number</label>
+        <input
+          ref={field}
+          id={`${id}-p`}
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="98765 43210"
+          value={phone}
+          readOnly={busy}
+          aria-busy={busy || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-h ${errorId}` : `${id}-h`}
+          onChange={(event) => {
+            edited();
+            setPhone(event.target.value);
+          }}
+        />
+        <p className="pfhint" id={`${id}-h`}>
+          India: 10 digits, we add +91. Other countries: start with + and the
+          country code. To remove your number, clear this box and save; that
+          also turns WhatsApp off.
+        </p>
+        {error && (
+          <p className="pferror" id={errorId} role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <label
+        className={`pfchoice${whatsapp ? " on" : ""}${busy ? " busy" : ""}`}
+        htmlFor={`${id}-c`}
+      >
+        <input
+          id={`${id}-c`}
+          name="whatsapp"
+          type="checkbox"
+          checked={whatsapp}
+          disabled={busy}
+          aria-describedby={`${id}-k`}
+          onChange={(event) => {
+            edited();
+            setWhatsapp(event.target.checked);
+          }}
+        />
+        <span>
+          <strong>Send me WhatsApp messages on this number</strong>
+          <small>Optional. Off unless you turn it on.</small>
+        </span>
+      </label>
+      <Status view={saved} />
+      <Consent id={`${id}-k`} company={company} />
+      <div className="pffoot">
+        {busy ? (
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled
+            aria-disabled="true"
+          >
+            <Busy>Saving...</Busy>
+          </button>
+        ) : (
+          <button className="btn btn-primary" type="submit">
+            Save
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

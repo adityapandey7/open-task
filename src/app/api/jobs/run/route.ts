@@ -1,0 +1,22 @@
+// Runs the jobs that are due. Called by a scheduler (see README), never by a
+// browser: it needs `Authorization: Bearer $CRON_SECRET`.
+import { jobHandlers } from "@/server/jobs/handlers";
+import { isCronAuthorized } from "@/server/jobs/cron-auth";
+import { runDueJobs } from "@/server/jobs";
+import { requestNow, requestScope } from "@/server/jobs/test-clock";
+
+export async function POST(request: Request) {
+  if (!isCronAuthorized(request.headers.get("authorization"))) {
+    return Response.json(
+      { error: "Unauthorized" },
+      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+    );
+  }
+  const now = requestNow(request.headers);
+  const summary = await runDueJobs({
+    now,
+    handlers: jobHandlers(),
+    dedupePrefix: requestScope(request.headers),
+  });
+  return Response.json(summary);
+}

@@ -2,10 +2,10 @@
 id: S41
 epic: E05
 title: WhatsApp adapter with fake provider
-status: ready
+status: done
 ui: false
 size: S
-depends_on: [S03]
+depends_on: [S03, S40]
 mockup: ""
 ---
 
@@ -22,3 +22,8 @@ The real provider is S98.
 ## Test plan
 - Unit: adapter contract tests.
 - E2E (Playwright): not applicable.
+
+## Progress
+- Implemented `src/server/whatsapp/` (provider, fake, `sendWhatsApp`, `retryWhatsApp`), migration `20261212140000_whatsapp_outbox`, ESLint allow-list and boundary tests, `WHATSAPP_PROVIDER` in `.env.example`.
+- The outbox row holds no phone number; consent and number are re-read at delivery (opt-out or removed number gives status SKIPPED, nothing sent).
+- Tests: `tests/unit/whatsapp-provider.test.ts`, `tests/integration/whatsapp.test.ts`.

@@ -22,3 +22,6 @@ NEEDS ACCOUNTS: email provider and sending domain. Order kept as drafted.
 ## Test plan
 - Unit: adapter contract and error handling with a stubbed provider.
 - E2E (Playwright): not applicable. Manual delivery check with real credentials.
+
+## Prerequisite (2026-12-09)
+S101 (rate limits on sign-in and sign-up email requests) must be done before real email is switched on.

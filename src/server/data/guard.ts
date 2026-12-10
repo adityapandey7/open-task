@@ -27,6 +27,8 @@ const BY_WHERE_WITH_DATA = new Set([
   "updateManyAndReturn",
 ]);
 const BY_DATA = new Set(["create", "createMany", "createManyAndReturn"]);
+// What would change or remove an existing row.
+const REWRITES = new Set([...BY_WHERE_WITH_DATA, "delete", "deleteMany"]);
 
 type Row = Record<string, unknown>;
 
@@ -82,7 +84,7 @@ export function assertTenantScoped(
   const scope = Object.hasOwn(MODEL_SCOPES, model)
     ? MODEL_SCOPES[model as Prisma.ModelName]
     : undefined;
-  if (scope?.kind !== "tenant") {
+  if (scope?.kind !== "tenant" && scope?.kind !== "outbox") {
     throw new TenantGuardError(
       `${model} is ${scope?.kind ?? "unclassified"} and cannot be queried here.`,
     );
@@ -90,6 +92,19 @@ export function assertTenantScoped(
   const { key } = scope;
   const { where, data } = (isObject(args) ? args : {}) as Row;
   const name = `${model}.${operation}`;
+  if (scope.kind === "outbox") {
+    // Add only, naming the workspace. No relations exist, so JSON is fine.
+    if (operation !== "create" && operation !== "createMany") {
+      throw new TenantGuardError(`${name}: ${model} can only be added to here.`);
+    }
+    for (const row of Array.isArray(data) ? data : [data]) {
+      scopeValue(row, key, `${name} data`);
+    }
+    return;
+  }
+  if (scope.appendOnly && REWRITES.has(operation)) {
+    throw new TenantGuardError(`${name}: ${model} is append-only.`);
+  }
 
   if (BY_WHERE.has(operation)) {
     scopeValue(where, key, `${name} where`);

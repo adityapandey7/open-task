@@ -6,7 +6,17 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { deleteSession, findActiveActor, type Actor } from "../identity";
 import { authConfig, sessionCookieName } from "./config";
-import { redeemSignInLink, type SignInResult } from "./links";
+import {
+  inspectInviteLink,
+  redeemInviteLink,
+  type InviteResult,
+} from "./invites";
+import {
+  redeemSignInLink,
+  type AuthCookie,
+  type SignInResult,
+} from "./links";
+import { redeemSignUpLink, type SignUpResult } from "./sign-up";
 
 export type { Actor };
 
@@ -35,21 +45,73 @@ export async function requireActor(): Promise<Actor> {
   return (await getActor()) ?? redirect(SIGN_IN_REQUIRED_PATH);
 }
 
-/** Uses a sign-in link and, if that works, sets the session cookie. */
-export async function signInWithLink(
-  token: unknown,
-): Promise<SignInResult["status"]> {
+/** Runs a link's redemption and sets whatever session cookie it produces. */
+async function redeemWithCookies<
+  Result extends { status: string; cookies?: AuthCookie[] },
+>(
+  redeem: (currentSessionToken?: string) => Promise<Result>,
+): Promise<Result["status"]> {
   const jar = await cookies();
-  const result = await redeemSignInLink(
-    token,
-    jar.get(sessionCookieName())?.value,
-  );
-  if (result.status === "signed-in") {
-    for (const { name, value, options } of result.cookies) {
-      jar.set(name, value, options);
-    }
+  const result = await redeem(jar.get(sessionCookieName())?.value);
+  for (const { name, value, options } of result.cookies ?? []) {
+    jar.set(name, value, options);
   }
   return result.status;
+}
+
+/** Uses a sign-in link and, if that works, sets the session cookie. */
+export function signInWithLink(
+  token: unknown,
+): Promise<SignInResult["status"]> {
+  return redeemWithCookies<SignInResult>((current) =>
+    redeemSignInLink(token, current),
+  );
+}
+
+/** Uses a sign-up link and, if that works, signs the new Admin in. */
+export function signUpWithLink(
+  token: unknown,
+): Promise<SignUpResult["status"]> {
+  return redeemWithCookies<SignUpResult>((current) =>
+    redeemSignUpLink(token, current),
+  );
+}
+
+export type JoinResult =
+  | {
+      status:
+        | Exclude<InviteResult["status"], "invalid" | "joined">
+        | "signed-in-other";
+    }
+  /** `client`: a client user, who lands in the portal. */
+  | { status: "joined"; client: boolean }
+  | { status: "invalid"; error: string };
+
+/**
+ * Uses an invitation and, if that works, signs the new person in. Someone signed
+ * in as somebody else is refused, and the invitation is not used.
+ */
+export async function joinWithInvite(
+  token: unknown,
+  name: unknown,
+): Promise<JoinResult> {
+  const link = await inspectInviteLink(token);
+  if (link.status === "valid") {
+    const actor = await getActor();
+    if (actor && actor.email !== link.email) {
+      return { status: "signed-in-other" };
+    }
+  }
+  let error = "";
+  let client = false;
+  const status = await redeemWithCookies<InviteResult>(async (current) => {
+    const result = await redeemInviteLink(token, name, current);
+    if (result.status === "invalid") error = result.error;
+    if (result.status === "joined") client = result.role === "CLIENT";
+    return result;
+  });
+  if (status === "invalid") return { status, error };
+  return status === "joined" ? { status, client } : { status };
 }
 
 /**

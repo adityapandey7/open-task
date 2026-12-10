@@ -2,11 +2,11 @@
 id: S18
 epic: E02
 title: Watchers and tags
-status: ready
+status: done
 ui: true
 size: S
 depends_on: [S16]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S18-watchers-tags.html"
 ---
 
 ## User story
@@ -23,3 +23,6 @@ Watching granting read access is an assumption.
 ## Test plan
 - Unit: watcher access rules.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

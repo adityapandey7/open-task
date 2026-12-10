@@ -12,12 +12,18 @@ describe("assertTenantScoped", () => {
     ["Membership", "createMany", { data: [{ workspaceId: "w" }] }],
     ["Membership", "update", { where: { workspaceId: "w" }, data: { x: null } }],
     ["Workspace", "findUnique", { where: { id: "w" } }],
+    ["Invitation", "deleteMany", { where: { workspaceId: "w" } }],
     ["Workspace", "update", { where: { id: "w" }, data: { name: "n" } }],
+    // The outbox and the job queue: add only, naming the workspace (S42).
+    ["OutboundEmail", "create", { data: { workspaceId: "w", to: "a@b.c" } }],
+    ["OutboundWhatsApp", "create", { data: { workspaceId: "w", params: { a: "b" } } }],
+    ["ScheduledJob", "createMany", { data: [{ workspaceId: "w", payload: { a: "b" } }], skipDuplicates: true }],
   ])("allows a scoped %s.%s", (model, operation, args) => {
     expect(check(model, operation, args)).not.toThrow();
   });
 
   it.each([
+    ["unscoped invitation", "Invitation", "findUnique", { where: { tokenHash: "h" } }],
     ["no args", "Membership", "findMany", undefined],
     ["no workspaceId", "Membership", "findMany", { where: { id: "m" } }],
     ["empty", "Membership", "findMany", { where: { workspaceId: "" } }],
@@ -36,6 +42,14 @@ describe("assertTenantScoped", () => {
     ["unclassified model", "Invoice", "findMany", { where: { workspaceId: "w" } }],
     ["inherited name", "toString", "findMany", { where: { workspaceId: "w" } }],
     ["raw query", undefined, "$queryRaw", {}],
+    ["reading the outbox", "OutboundEmail", "findMany", { where: { workspaceId: "w" } }],
+    ["reading the queue", "ScheduledJob", "findUnique", { where: { workspaceId: "w" } }],
+    ["changing the outbox", "OutboundWhatsApp", "updateMany", { where: { workspaceId: "w" }, data: { status: "SENT" } }],
+    ["deleting from the queue", "ScheduledJob", "deleteMany", { where: { workspaceId: "w" } }],
+    ["an outbox row with no workspace", "OutboundEmail", "create", { data: { to: "a@b.c" } }],
+    ["an outbox row with a blank workspace", "OutboundEmail", "create", { data: { workspaceId: "", to: "a@b.c" } }],
+    ["one outbox row with no workspace", "OutboundWhatsApp", "createMany", { data: [{ workspaceId: "w" }, {}] }],
+    ["an outbox upsert", "OutboundEmail", "upsert", { where: { workspaceId: "w" } }],
   ])("denies: %s", (_name, model, operation, args) => {
     expect(check(model, operation, args)).toThrow(TenantGuardError);
   });

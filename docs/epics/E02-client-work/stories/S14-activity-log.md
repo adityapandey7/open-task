@@ -2,7 +2,7 @@
 id: S14
 epic: E02
 title: Activity log service
-status: ready
+status: done
 ui: false
 size: S
 depends_on: [S06]

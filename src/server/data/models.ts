@@ -6,20 +6,56 @@ import type { Prisma } from "../../generated/prisma/client";
  * - system: infrastructure; never reachable through the tenant data layer.
  */
 export type ModelScope =
-  | { kind: "tenant"; key: "workspaceId" | "id" }
+  | {
+      kind: "tenant";
+      key: "workspaceId" | "id";
+      /** Rows are added and read, never changed or deleted. */
+      appendOnly?: true;
+    }
   | { kind: "global" }
-  | { kind: "system" };
+  | { kind: "system" }
+  /**
+   * A system table that a workspace's own transaction may add rows to, so that
+   * the message or job is committed or rolled back with the change that asked
+   * for it (S42). Only create is allowed, always naming the workspace; nothing
+   * can be read, changed or deleted through the tenant layer. These models have
+   * no relations, so their rows may hold JSON.
+   */
+  | { kind: "outbox"; key: "workspaceId" };
 
 const tenant = { kind: "tenant", key: "workspaceId" } as const;
+const outbox = { kind: "outbox", key: "workspaceId" } as const;
 
 /** Every Prisma model must be listed. The guard denies anything that is not. */
 export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // The workspace is its own tenant, so it is scoped by its id.
   Workspace: { kind: "tenant", key: "id" },
   Membership: tenant,
+  Invitation: tenant,
+  ClientCompany: tenant,
+  ClientManager: tenant,
+  Project: tenant,
+  TaskStatus: tenant,
+  Task: tenant,
+  Deliverable: tenant,
+  Approval: tenant,
+  // Found by token hash only through src/server/identity; everything else
+  // through forWorkspace.
+  ApprovalLinkToken: tenant,
+  // What was sent for a request; the messages themselves are in the outbox.
+  ApprovalMessage: tenant,
+  ActivityEntry: { ...tenant, appendOnly: true },
+  TaskWatcher: tenant,
+  Tag: tenant,
+  TaskTag: tenant,
+  Comment: { ...tenant, appendOnly: true },
+  CommentMention: { ...tenant, appendOnly: true },
   User: { kind: "global" },
   Session: { kind: "system" },
   VerificationToken: { kind: "system" },
-  OutboundEmail: { kind: "system" },
+  SignUpRequest: { kind: "system" },
+  OutboundEmail: outbox,
+  OutboundWhatsApp: outbox,
+  ScheduledJob: outbox,
   AppMeta: { kind: "system" },
 };

@@ -27,6 +27,22 @@ export class MemberNotAddedError extends Error {
   }
 }
 
+/** The workspace already holds an invitation for that address. */
+export class InvitationExistsError extends Error {
+  constructor() {
+    super("That address already has an invitation.");
+    this.name = "InvitationExistsError";
+  }
+}
+
+/** The database already holds that name, ignoring case. */
+export class NameTakenError extends Error {
+  constructor() {
+    super("That name is already used.");
+    this.name = "NameTakenError";
+  }
+}
+
 /** A query reached the database client without the required tenant scope. */
 export class TenantGuardError extends Error {
   constructor(reason: string) {

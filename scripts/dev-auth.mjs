@@ -1,6 +1,7 @@
-// Local development only, until workspaces can be created in the app (S09).
+// Local development only: no email is really sent.
 //   npm run dev:user -- you@example.test "Your Name"   make a user who can sign in
-//   npm run dev:link -- you@example.test               print their latest link
+//   npm run dev:link -- you@example.test               print their latest sign-in,
+//                                                      sign-up or invitation link
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -66,13 +67,21 @@ async function createUser() {
 async function printLink() {
   const { rows } = await db.query(
     `SELECT body FROM outbound_emails
-     WHERE "to" = $1 AND body LIKE '%/sign-in/confirm?token=%'
+     WHERE "to" = $1
+       AND (body LIKE '%/sign-in/confirm?token=%'
+         OR body LIKE '%/sign-up/confirm?token=%'
+         OR body LIKE '%/invite?token=%')
      ORDER BY created_at DESC LIMIT 1`,
     [email],
   );
-  const link = rows[0]?.body.match(/https?:\/\/\S+/)?.[0];
+  // Not simply the first address: an invitation also quotes typed names.
+  const link = rows[0]?.body.match(
+    /^https?:\/\/\S+\/(?:sign-(?:in|up)\/confirm|invite)\?token=[0-9a-f]+$/m,
+  )?.[0];
   if (!link) {
-    console.error(`No sign-in email for ${email}. Request one on /sign-in first.`);
+    console.error(
+      `No link for ${email}. Request one on /sign-in or /sign-up, or invite them on /people.`,
+    );
     process.exitCode = 1;
     return;
   }

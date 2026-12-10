@@ -2,11 +2,11 @@
 id: S17
 epic: E02
 title: Task list view
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S16]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S17-task-list.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ TM-6 (List). Design queries with the 5,000-task budget (S57) in mind.
 ## Test plan
 - Unit: scoping, paging, sorting.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

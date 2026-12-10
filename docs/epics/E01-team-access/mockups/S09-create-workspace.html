@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S09 Create a workspace - mockup</title>
+<style>
+/* ---- App styles: src/app/globals.css (tokens from the approved S08 mockup), unchanged ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .account {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-6);color:var(--color-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h2{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden}
+.screen .auth{min-height:100%}
+.card h3,.main h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.mails{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4)}
+.mail{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mail h3{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.mail dl{margin:0 0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border)}
+.mail dt{color:var(--color-text-muted)}
+.mail dd{margin:0 0 var(--space-2);font-weight:600}
+.mail p{margin:0 0 var(--space-3)}
+.mail p:last-child{margin:0}
+
+/* ---- New app style proposed by S09: submitted details on the confirm screen ---- */
+.details{margin:var(--space-4) 0 0;padding:var(--space-3) var(--space-4);background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.details dt{color:var(--color-text-muted)}
+.details dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.details dd+dt{margin-top:var(--space-3)}
+
+@media (max-width:760px){
+  .page{padding:var(--space-5) var(--space-3) var(--space-6)}
+  .grid,.mails{grid-template-columns:minmax(0,1fr)}
+  .mails{padding:var(--space-3)}
+}
+</style>
+</head>
+<body>
+<!-- Mockup sheet. In the app, each screen is its own page and its h3 title is that page's h1. -->
+<div class="page">
+<header><h1>S09 Create a workspace</h1><p>Mockup, not yet approved. Each framed panel is a separate screen or state. Each account belongs to one workspace (current model).</p></header>
+<main class="grid">
+<section class="state" id="signin-link" aria-labelledby="signin-link-label">
+<h2 id="signin-link-label">1. Sign-in page with the new link</h2>
+<p class="note">The existing sign-in screen; only the last line is new. The link also shows with the signed-out, sign-in-required and send-failure messages, but not on sign-in's check-your-email screen.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="signin-link-email">Email address</label>
+<input id="signin-link-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form>
+<p class="small center">New to Open Task? <a href="#empty">Create a workspace</a></p>
+</div></div></div>
+</section>
+<section class="state" id="signin-link-focus" aria-labelledby="signin-link-focus-label">
+<h2 id="signin-link-focus-label">2. Sign-in page: keyboard focus on the new link</h2>
+<p class="note">Shown here with the existing signed-out message.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="alert alert-info" role="status"><strong>You have signed out.</strong></div><h3>Sign in</h3>
+<p>We will email you a link to sign in. No password needed.</p>
+<form novalidate onsubmit="return false">
+<label for="signin-link-focus-email">Email address</label>
+<input id="signin-link-focus-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a sign-in link</button>
+</form>
+<p class="small center">New to Open Task? <a href="#empty" class="is-focus">Create a workspace</a></p>
+</div></div></div>
+</section>
+<section class="state" id="empty" aria-labelledby="empty-label">
+<h2 id="empty-label">3. Sign-up: empty form (default)</h2>
+<p class="note">Proposed route: /sign-up. Three fields, all required.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<h3>Create your workspace</h3>
+<p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+<form novalidate onsubmit="return false">
+<label for="empty-business">Business name</label>
+<input id="empty-business" name="businessName" type="text" autocomplete="organization">
+<label for="empty-name">Your name</label>
+<input id="empty-name" name="name" type="text" autocomplete="name">
+<label for="empty-email">Work email</label>
+<input id="empty-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a confirmation link</button>
+</form>
+<p class="small center">Already have an account? <a href="#signin-link">Sign in</a></p>
+</div></div></div>
+</section>
+<section class="state" id="focus" aria-labelledby="focus-label">
+<h2 id="focus-label">4. Sign-up: keyboard focus</h2>
+<p class="note">The same 3px focus ring as sign-in.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<h3>Create your workspace</h3>
+<p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+<form novalidate onsubmit="return false">
+<label for="focus-business">Business name</label>
+<input id="focus-business" name="businessName" type="text" autocomplete="organization" value="Brightlane Studio">
+<label for="focus-name">Your name</label>
+<input id="focus-name" name="name" type="text" autocomplete="name" class="is-focus">
+<label for="focus-email">Work email</label>
+<input id="focus-email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+<button class="btn btn-primary btn-block" type="submit">Email me a confirmation link</button>
+</form>
+<p class="small center">Already have an account? <a href="#signin-link">Sign in</a></p>
+</div></div></div>
+</section>
+<section class="state" id="missing" aria-labelledby="missing-label">
+<h2 id="missing-label">5. Error: required fields missing</h2>
+<p class="note">Submitted empty. Nothing is created and no email is sent. Focus moves to the first field with an error.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<h3>Create your workspace</h3>
+<p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+<form novalidate onsubmit="return false">
+<label for="missing-business">Business name</label>
+<input id="missing-business" name="businessName" type="text" autocomplete="organization" aria-invalid="true" aria-describedby="missing-business-error" class="is-focus">
+<p class="error-text" id="missing-business-error" role="alert">Enter your business name.</p>
+<label for="missing-name">Your name</label>
+<input id="missing-name" name="name" type="text" autocomplete="name" aria-invalid="true" aria-describedby="missing-name-error">
+<p class="error-text" id="missing-name-error" role="alert">Enter your name.</p>
+<label for="missing-email">Work email</label>
+<input id="missing-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" aria-invalid="true" aria-describedby="missing-email-error">
+<p class="error-text" id="missing-email-error" role="alert">Enter your email address.</p>
+<button class="btn btn-primary btn-block" type="submit">Email me a confirmation link</button>
+</form>
+<p class="small center">Already have an account? <a href="#signin-link">Sign in</a></p>
+</div></div></div>
+</section>
+<section class="state" id="invalid" aria-labelledby="invalid-label">
+<h2 id="invalid-label">6. Error: invalid values</h2>
+<p class="note">Typed values are kept. A name made only of spaces counts as missing. Nothing is created and no email is sent.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<h3>Create your workspace</h3>
+<p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+<form novalidate onsubmit="return false">
+<label for="invalid-business">Business name</label>
+<input id="invalid-business" name="businessName" type="text" autocomplete="organization" value="Brightlane Studio and Creative Services Private Limited, Brand, Web, Social and Performance Marketing Division" aria-invalid="true" aria-describedby="invalid-business-error">
+<p class="error-text" id="invalid-business-error" role="alert">Use 100 characters or fewer.</p>
+<label for="invalid-name">Your name</label>
+<input id="invalid-name" name="name" type="text" autocomplete="name" value="   " aria-invalid="true" aria-describedby="invalid-name-error">
+<p class="error-text" id="invalid-name-error" role="alert">Enter your name.</p>
+<label for="invalid-email">Work email</label>
+<input id="invalid-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="priya@brightlane" aria-invalid="true" aria-describedby="invalid-email-error">
+<p class="error-text" id="invalid-email-error" role="alert">Enter a full email address, like you@company.com.</p>
+<button class="btn btn-primary btn-block" type="submit">Email me a confirmation link</button>
+</form>
+<p class="small center">Already have an account? <a href="#signin-link">Sign in</a></p>
+</div></div></div>
+</section>
+<section class="state" id="submitting" aria-labelledby="submitting-label">
+<h2 id="submitting-label">7. Loading: submitting</h2>
+<p class="note">Fields are read-only and the button is disabled to prevent a second send.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<h3>Create your workspace</h3>
+<p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+<form novalidate onsubmit="return false" aria-busy="true">
+<label for="submitting-business">Business name</label>
+<input id="submitting-business" name="businessName" type="text" autocomplete="organization" value="Brightlane Studio" readonly>
+<label for="submitting-name">Your name</label>
+<input id="submitting-name" name="name" type="text" autocomplete="name" value="Priya Sharma" readonly>
+<label for="submitting-email">Work email</label>
+<input id="submitting-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="priya@brightlane.in" readonly>
+<button class="btn btn-primary btn-block" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Sending link...</button>
+</form>
+<p class="small center">Already have an account? <a href="#signin-link">Sign in</a></p>
+</div></div></div>
+</section>
+<section class="state" id="submit-failed" aria-labelledby="submit-failed-label">
+<h2 id="submit-failed-label">8. Error: submit failed</h2>
+<p class="note">The request could not be processed. Values are kept. The wording does not depend on whether the address has an account.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="alert alert-danger" role="alert"><strong>We could not send the link.</strong> Something went wrong on our side. Please try again in a minute.</div><h3>Create your workspace</h3>
+<p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+<form novalidate onsubmit="return false">
+<label for="submit-failed-business">Business name</label>
+<input id="submit-failed-business" name="businessName" type="text" autocomplete="organization" value="Brightlane Studio">
+<label for="submit-failed-name">Your name</label>
+<input id="submit-failed-name" name="name" type="text" autocomplete="name" value="Priya Sharma">
+<label for="submit-failed-email">Work email</label>
+<input id="submit-failed-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="priya@brightlane.in">
+<button class="btn btn-primary btn-block" type="submit">Email me a confirmation link</button>
+</form>
+<p class="small center">Already have an account? <a href="#signin-link">Sign in</a></p>
+</div></div></div>
+</section>
+<section class="state" id="check-email" aria-labelledby="check-email-label">
+<h2 id="check-email-label">9. Check your email</h2>
+<p class="note">Identical for a new address, an existing account and a deactivated account. No workspace exists yet.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Check your email</h3>
+<p>We are sending an email to <strong>priya@brightlane.in</strong>. Follow the steps in it to continue.</p>
+<p>Confirmation links work once and expire in 15 minutes.</p>
+<p class="small">Nothing yet? Check your spam folder, or send the email again.</p>
+<button class="btn btn-secondary btn-block" type="button">Send the email again</button>
+<p class="small center"><a href="#empty">Change your details</a></p>
+</div></div></div>
+</section>
+<section class="state" id="resending" aria-labelledby="resending-label">
+<h2 id="resending-label">10. Loading: sending again</h2>
+<p class="note">Afterwards the screen returns to state 9. If sending fails, the form returns with values kept and the state 8 message.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Check your email</h3>
+<p>We are sending an email to <strong>priya@brightlane.in</strong>. Follow the steps in it to continue.</p>
+<p>Confirmation links work once and expire in 15 minutes.</p>
+<p class="small">Nothing yet? Check your spam folder, or send the email again.</p>
+<button class="btn btn-secondary btn-block" type="button" disabled>Sending...</button>
+<p class="small center"><a href="#empty">Change your details</a></p>
+</div></div></div>
+</section>
+<section class="state wide" id="emails" aria-labelledby="emails-label">
+<h2 id="emails-label">11. The email sent in each case</h2>
+<p class="note">Only the owner of the mailbox learns which case applies. None of the emails repeats the typed business name or person name, so the form cannot be used to send someone else's text.</p>
+<div class="screen"><div class="mails">
+<article class="mail">
+<h3>A. No account yet</h3>
+<dl><dt>To</dt><dd>priya@brightlane.in</dd><dt>Subject</dt><dd>Confirm your Open Task workspace</dd></dl>
+<p>Open this link to finish creating your Open Task workspace:</p>
+<p>https://app.example.com/sign-up/confirm?token=4f9c...e21a</p>
+<p>The link works once and expires in 15 minutes.</p>
+<p>Did not ask for this? You can ignore this email. Nothing will be created.</p>
+</article>
+<article class="mail">
+<h3>B. Active account already</h3>
+<dl><dt>To</dt><dd>priya@brightlane.in</dd><dt>Subject</dt><dd>You already have an Open Task account</dd></dl>
+<p>Someone, probably you, tried to create a workspace with this email address. This address already has an account, so no new workspace was created.</p>
+<p>Sign in here:</p>
+<p>https://app.example.com/sign-in</p>
+<p>Each account belongs to one workspace. To create another, use a different email address.</p>
+<p>Did not ask for this? You can ignore this email.</p>
+</article>
+<article class="mail">
+<h3>C. Deactivated account</h3>
+<dl><dt>To</dt><dd>priya@brightlane.in</dd><dt>Subject</dt><dd>Your Open Task account is not active</dd></dl>
+<p>Someone, probably you, tried to create a workspace with this email address. This address belongs to an account that has been deactivated, so no new workspace was created.</p>
+<p>To get access again, ask the Admin of your workspace. To create a separate workspace, use a different email address.</p>
+<p>Did not ask for this? You can ignore this email.</p>
+</article>
+</div></div>
+</section>
+<section class="state" id="confirm" aria-labelledby="confirm-label">
+<h2 id="confirm-label">12. Confirm (after opening the link)</h2>
+<p class="note">Proposed route: /sign-up/confirm. Opening the link (GET) only reads it. Only the button uses it up and creates anything.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Confirm your new workspace</h3>
+<p>Check these details. You will be the Admin of this workspace.</p>
+<dl class="details">
+<dt>Business name</dt><dd>Brightlane Studio</dd>
+<dt>Your name</dt><dd>Priya Sharma</dd>
+<dt>Work email</dt><dd>priya@brightlane.in</dd>
+</dl>
+<button class="btn btn-primary btn-block" type="button">Create workspace</button>
+<p class="small center">Details wrong? <a href="#empty">Start again</a>. Did not ask for this? Close this page and nothing will be created.</p>
+</div></div></div>
+</section>
+<section class="state" id="creating" aria-labelledby="creating-label">
+<h2 id="creating-label">13. Loading: creating the workspace</h2>
+<p class="note">Button disabled to prevent a second submit.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Confirm your new workspace</h3>
+<p>Check these details. You will be the Admin of this workspace.</p>
+<dl class="details">
+<dt>Business name</dt><dd>Brightlane Studio</dd>
+<dt>Your name</dt><dd>Priya Sharma</dd>
+<dt>Work email</dt><dd>priya@brightlane.in</dd>
+</dl>
+<button class="btn btn-primary btn-block" type="button" disabled><span class="spinner" aria-hidden="true"></span>Creating workspace...</button>
+
+</div></div></div>
+</section>
+<section class="state" id="create-failed" aria-labelledby="create-failed-label">
+<h2 id="create-failed-label">14. Error: creation failed, with retry</h2>
+<p class="note">Creation is all or nothing: no partial workspace, and the link stays usable until it expires.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="alert alert-danger" role="alert"><strong>We could not create your workspace.</strong> Nothing was created. Please try again.</div><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>Confirm your new workspace</h3>
+<p>Check these details. You will be the Admin of this workspace.</p>
+<dl class="details">
+<dt>Business name</dt><dd>Brightlane Studio</dd>
+<dt>Your name</dt><dd>Priya Sharma</dd>
+<dt>Work email</dt><dd>priya@brightlane.in</dd>
+</dl>
+<button class="btn btn-primary btn-block" type="button">Try again</button>
+<p class="small center"><a href="#empty">Start again</a></p>
+</div></div></div>
+</section>
+<section class="state" id="expired" aria-labelledby="expired-label">
+<h2 id="expired-label">15. Refused: expired link</h2>
+<p class="note">Also shown for a link that matches nothing. Nothing is created.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>This link has expired</h3>
+<p>Confirmation links work for 15 minutes. Start again to get a new one.</p>
+<a class="btn btn-primary btn-block" href="#empty">Start again</a>
+</div></div></div>
+</section>
+<section class="state" id="used" aria-labelledby="used-label">
+<h2 id="used-label">16. Refused: link already used</h2>
+<p class="note">Nothing is created and nobody is signed in by this visit.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.6-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.6 5.7l1.5-1.5"/></svg></div><h3>This link was already used</h3>
+<p>Each confirmation link works only once. If your workspace was created, sign in to open it.</p>
+<a class="btn btn-primary btn-block" href="#signin-link">Go to sign in</a>
+<p class="small center"><a href="#empty">Start again</a></p>
+</div></div></div>
+</section>
+<section class="state" id="already-account" aria-labelledby="already-account-label">
+<h2 id="already-account-label">17. Refused: address gained an account in the meantime</h2>
+<p class="note">For example, invited or confirmed through a second link after this one was sent. Visible only to someone holding the emailed link.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>You already have an account</h3>
+<p><strong>priya@brightlane.in</strong> already belongs to a workspace, so no new one was created.</p>
+<a class="btn btn-primary btn-block" href="#signin-link">Go to sign in</a>
+</div></div></div>
+</section>
+<section class="state" id="signed-in-visitor" aria-labelledby="signed-in-visitor-label">
+<h2 id="signed-in-visitor-label">18. Signed-in person visiting sign-up</h2>
+<p class="note">No form is shown. Each account belongs to one workspace. Sign out leads to the sign-in page, as it does today.</p>
+<div class="screen"><div class="auth"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><div class="card">
+<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></div><h3>You already have a workspace</h3>
+<p>You are signed in as <strong>priya@brightlane.in</strong>. Each account belongs to one workspace.</p>
+<a class="btn btn-primary btn-block" href="#success">Go to your workspace</a>
+<button class="btn btn-secondary btn-block" type="button">Sign out</button>
+<p class="small center">To create another workspace, sign out and use a different email address.</p>
+</div></div></div>
+</section>
+<section class="state wide" id="success" aria-labelledby="success-label">
+<h2 id="success-label">19. Success: workspace created, signed in as Admin</h2>
+<p class="note">The current /home screen, unchanged. The confirm button signs the new Admin in and redirects here. The workspace name and role are not shown; navigation belongs to S10.</p>
+<div class="screen"><header class="appbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div>
+<button class="btn btn-secondary" type="button">Sign out</button></div></header><div class="main"><h3>You are signed in</h3><p>Your work will appear here.</p></div></div>
+</section>
+</main>
+</div>
+</body>
+</html>

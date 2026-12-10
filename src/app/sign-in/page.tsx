@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DiscardSignedInDocument } from "../_components/signed-in-document";
 import { AuthScreen } from "../_components/ui";
 import { SignInFlow } from "./sign-in-flow";
 
@@ -12,6 +13,7 @@ type Props = { searchParams: Promise<{ notice?: string | string[] }> };
 export default function SignInPage({ searchParams }: Props) {
   return (
     <AuthScreen>
+      <DiscardSignedInDocument />
       <Suspense>
         <SignIn searchParams={searchParams} />
       </Suspense>

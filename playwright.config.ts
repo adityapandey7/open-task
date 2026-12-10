@@ -1,8 +1,28 @@
 import { defineConfig, devices } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { testDatabaseUrl } from "./tests/support/env.ts";
 import { databaseUrl, randomDatabaseName } from "./tests/support/test-database.ts";
 
-const port = Number(process.env.E2E_PORT ?? 3100);
+/** True when something already accepts connections on the port. */
+const listening = (port: number) =>
+  new Promise<boolean>((resolve) => {
+    const socket = connect({ host: "127.0.0.1", port });
+    socket.once("connect", () => (socket.destroy(), resolve(true)));
+    socket.once("error", () => resolve(false));
+  });
+
+// An explicit E2E_PORT is used as given. Otherwise the first free port from
+// 3100, so a server left running by someone else cannot stop the run. Workers
+// load this file again and inherit the choice through the variable.
+if (!process.env.E2E_PORT) {
+  let candidate = 3100;
+  while (await listening(candidate)) candidate += 1;
+  process.env.E2E_PORT = String(candidate);
+}
+const port = Number(process.env.E2E_PORT);
 const baseURL = `http://127.0.0.1:${port}`;
 
 // Workers load this file again and inherit the variables, so the names stay
@@ -12,6 +32,21 @@ process.env.E2E_DATABASE_URL ??= databaseUrl(
   process.env.E2E_CONFIGURED_DATABASE_URL,
   randomDatabaseName("e2e"),
 );
+
+// Uploads of a run go to its own temporary directory, removed at the end.
+process.env.E2E_FILE_STORAGE_DIR ??= join(
+  tmpdir(),
+  `opentask-e2e-files-${randomBytes(6).toString("hex")}`,
+);
+
+// The job-runner route's bearer secret for this run; start-server.ts gives it to
+// the server as CRON_SECRET and e2e/job-runner.spec.ts sends it.
+process.env.E2E_CRON_SECRET ??= randomBytes(24).toString("hex");
+
+// The approval-link secret for this run (at least 32 characters): the server
+// hashes link tokens with it, so e2e/client-work-db.ts can seed a link whose
+// token it knows (S44).
+process.env.E2E_APPROVAL_LINK_SECRET ??= randomBytes(24).toString("hex");
 
 const chromium = devices["Desktop Chrome"];
 

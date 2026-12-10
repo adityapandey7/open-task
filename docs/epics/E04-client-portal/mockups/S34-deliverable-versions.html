@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S34 Deliverable version history - mockup</title>
+<style>
+/* ---- App styles: src/app/globals.css (tokens from the approved S08 mockup), unchanged ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .account {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-5);color:var(--color-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.group{grid-column:1/-1;font-size:var(--text-lg);margin:var(--space-5) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h2{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden}
+.screen .auth{min-height:100%}
+.screen.phone{width:100%;max-width:390px}
+.card h3,.main h3,.dialog h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.rolegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3);padding:var(--space-4)}
+.rolecol{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3)}
+.rolecol h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.matrix{padding:0 var(--space-4) var(--space-4);overflow-x:auto}
+.matrix table{width:100%;border-collapse:collapse;background:var(--color-surface);font-size:var(--text-sm)}
+.matrix th,.matrix td{border:1px solid var(--color-border);padding:var(--space-2);text-align:left;vertical-align:top}
+.mails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4)}
+.mail{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mail h3{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.mail dl{margin:0 0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border)}
+.mail dt{color:var(--color-text-muted)}
+.mail dd{margin:0 0 var(--space-2);font-weight:600}
+.mail p{margin:0 0 var(--space-3)}
+.mail p:last-child{margin:0}
+
+/* ---- New app styles proposed by S10: shell and navigation ---- */
+.shell{position:relative;display:flex;flex-direction:column;min-height:440px;min-width:0}
+.shellbar{justify-content:flex-start}
+.shellbar .wsname{flex:1}
+.wsname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted)}
+.shellbar .brand+.wsname{border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.menubtn{display:none;flex:none;width:var(--control-height);height:var(--control-height);place-items:center;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer;padding:0}
+.menubtn.show{display:grid}
+.menubtn svg{width:22px;height:22px}
+.shellbody{flex:1;display:flex;align-items:stretch;min-width:0}
+.sidenav{flex:none;width:224px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.shellbody>.main{flex:1;min-width:0}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.navlink{display:flex;align-items:center;gap:var(--space-3);min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.navlink svg{flex:none;width:20px;height:20px;color:var(--color-text-muted)}
+.navlink:hover,.navlink.is-hover{background:var(--color-bg)}
+.navlink[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.navlink[aria-current="page"] svg{color:var(--color-accent)}
+.rolechip{margin:auto 0 0;padding:0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.skiplink{position:absolute;left:var(--space-3);top:var(--space-3);z-index:2;background:var(--color-surface);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.stack>*{grid-area:1/1;min-width:0}
+.screen>.stack,.screen>.shell{height:100%}
+.scrim{background:rgba(28,40,38,.45);z-index:3;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.drawer-scrim{justify-content:flex-start;align-items:stretch;padding:0}
+.drawer{width:min(300px,85%);background:var(--color-surface);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.drawerhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.draweraccount{margin-top:auto;border-top:1px solid var(--color-border);padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.draweraccount .who{text-align:left}
+.empty{max-width:480px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-6);margin-top:var(--space-5)}
+.empty h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.empty .btn{margin-top:var(--space-4)}
+.skel{display:block;height:12px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.row{height:32px;margin:0}
+.main .actions{margin-top:var(--space-4);display:flex;flex-wrap:wrap;gap:var(--space-3)}
+
+/* ---- New app styles proposed by S11: people list, dialogs, role choice ---- */
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-5)}
+.main > .alert + .phead{margin-top:0}
+.plist{max-width:880px;margin-top:var(--space-5)}
+.plist h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.count{color:var(--color-text-muted);font-weight:400}
+.plist ul{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.person{display:grid;grid-template-columns:minmax(0,1fr) 90px 250px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.person+.person{border-top:1px solid var(--color-border)}
+.pid{min-width:0;display:flex;flex-direction:column;font-size:var(--text-sm)}
+.pid strong{font-size:var(--text-base);overflow-wrap:anywhere}
+.pid span{color:var(--color-text-muted);overflow-wrap:anywhere}
+.pid .you{font-weight:400}
+.pid .flag{color:var(--color-danger);font-weight:600}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600}
+.pact{display:flex;justify-content:flex-end;gap:var(--space-2)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.main .why{grid-column:1/-1;font-size:var(--text-sm)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-accent)}
+.btn-danger:disabled,.btn-primary:disabled{cursor:progress}
+.dialog{width:100%;max-width:460px;background:var(--color-surface);color:var(--color-text);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text);overflow-wrap:anywhere}
+.dialog .error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.dialog > .alert{margin:0 0 var(--space-4)}
+.dialog > fieldset + .alert{margin:var(--space-4) 0 0}
+.dialog input[type="email"]+fieldset,.dialog .error-text+fieldset{margin-top:var(--space-4)}
+.scrim.solo{height:100%;min-height:240px}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-5)}
+.roles{border:0;margin:0;padding:0;min-width:0}
+.roles legend{font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-2);padding:0}
+.choice{display:flex;gap:var(--space-3);align-items:flex-start;margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-weight:400;cursor:pointer}
+.choice.on{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.choice input{width:18px;height:18px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--color-accent)}
+.choice span span{display:block;color:var(--color-text-muted)}
+.main .actions .btn{text-decoration:none}
+.empty{max-width:880px}
+
+
+@media (max-width:760px){
+.page{padding:var(--space-5) var(--space-3) var(--space-6)}
+.grid,.mails{grid-template-columns:minmax(0,1fr)}
+.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-3)}
+.mails{padding:var(--space-3)}
+.matrix{padding:0 var(--space-3) var(--space-3)}
+.matrix th,.matrix td{padding:var(--space-1);font-size:0.62rem;overflow-wrap:anywhere}
+.matrix th,.matrix td{padding:2px}
+.matrix code{font-size:0.58rem}
+.shell{min-height:560px}
+.menubtn{display:grid}
+.sidenav{display:none}
+.shellbar{padding:var(--space-3);gap:var(--space-3)}
+.shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.shellbar .brand+.wsname{border-left:0;padding-left:0}
+.shellbar .account{display:none}
+.main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.empty{padding:var(--space-5)}
+.phead{flex-direction:column}
+.phead .btn{width:100%}
+.person{grid-template-columns:minmax(0,1fr) auto}
+.prole{align-self:start}
+.pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.dialog{padding:var(--space-4)}
+.dfoot{flex-direction:column-reverse}
+}
+/* Mockup only: show the same mobile rules inside narrow frames on the desktop sheet. */
+.phone .shell{min-height:560px}
+.phone .menubtn{display:grid}
+.phone .sidenav{display:none}
+.phone .shellbar{padding:var(--space-3);gap:var(--space-3)}
+.phone .shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phone .shellbar .brand+.wsname{border-left:0;padding-left:0}
+.phone .shellbar .account{display:none}
+.phone .main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.phone .empty{padding:var(--space-5)}
+.phone .phead{flex-direction:column}
+.phone .phead .btn{width:100%}
+.phone .person{grid-template-columns:minmax(0,1fr) auto}
+.phone .prole{align-self:start}
+.phone .pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.phone .scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.phone .dialog{padding:var(--space-4)}
+.phone .dfoot{flex-direction:column-reverse}
+
+
+/* ---- New app styles proposed by E02 (clients, projects, tasks) ---- */
+select,textarea{width:100%;font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm)}
+select{height:var(--control-height);padding:0 var(--space-2)}
+textarea{min-height:104px;padding:var(--space-2) var(--space-3);resize:vertical}
+select:disabled,input:disabled,textarea:disabled{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+select[aria-invalid="true"],textarea[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.main p.error-text,.dialog p.error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.main p.hint,.dialog p.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.opt{font-weight:400;color:var(--color-text-muted)}
+.form{max-width:720px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.form>.alert:first-child{margin:0 0 var(--space-3)}
+.field{min-width:0}
+.field label{margin:var(--space-4) 0 var(--space-2)}
+.form>.field:first-child label{margin-top:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-4)}
+.static{min-height:var(--control-height);display:flex;align-items:center;padding:0 var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);overflow-wrap:anywhere}
+.flabel{display:block;font-weight:600;font-size:var(--text-sm);margin:var(--space-4) 0 var(--space-2)}
+.form .roles{margin-top:var(--space-4)}
+.formfoot{display:flex;gap:var(--space-3);margin-top:var(--space-5)}
+.dialog label:first-of-type{margin-top:var(--space-3)}
+.dialog h3+.alert{margin-top:var(--space-3)}
+.screen>.main{max-width:928px}
+.form.part{box-shadow:none}
+.dialog fieldset{margin-top:var(--space-4)}
+.dialog .choice{margin:0 0 var(--space-2)}
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-2)}
+.main .crumb{margin:0 0 var(--space-2)}
+.phead h3{overflow-wrap:anywhere}
+.phead>div{min-width:0}
+.phead>.btn{flex:none}
+.rows{list-style:none;margin:0;padding:0;max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 110px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.row+.row{border-top:1px solid var(--color-border)}
+.row>*{min-width:0;overflow-wrap:anywhere}
+.row a{text-decoration:none}
+.row .meta{font-size:var(--text-sm);color:var(--color-text-muted)}
+.section{max-width:880px;margin-top:var(--space-5)}
+.section h4{margin:0;font-size:var(--text-base)}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3);min-height:var(--control-height)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);max-width:880px;margin:0;padding:var(--space-4);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md)}
+.facts dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:var(--text-sm);font-weight:600;border:1px solid var(--color-border-input);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.pill.active{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.pill.waiting{border-color:var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.pill.done{border-color:var(--color-accent-hover);background:var(--color-accent-hover);color:var(--color-on-accent)}
+.pill.parked{border-style:dashed;color:var(--color-text-muted)}
+.urgent{color:var(--color-danger);font-weight:700}
+.tid{font-variant-numeric:tabular-nums;color:var(--color-text-muted);font-size:var(--text-sm);white-space:nowrap}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--space-4);max-width:880px;align-items:start}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4)}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.main .panel p{color:var(--color-text);white-space:pre-line;overflow-wrap:anywhere}
+.main .panel p.muted{color:var(--color-text-muted)}
+.panel dl{margin:0}
+.panel dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.panel dd{margin:0 0 var(--space-3);font-weight:600;overflow-wrap:anywhere}
+.panel dd:last-child{margin:0}
+.flag{color:var(--color-danger)}
+.taskwrap{max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);overflow:hidden}
+.tasks{width:100%;border-collapse:collapse;font-size:var(--text-sm);table-layout:fixed}
+.tasks th{text-align:left;font-weight:600;color:var(--color-text-muted);padding:var(--space-2);border-bottom:1px solid var(--color-border);vertical-align:middle}
+.tasks td{padding:var(--space-3) var(--space-2);border-bottom:1px solid var(--color-border);vertical-align:top;overflow-wrap:anywhere}
+.tasks th:first-child,.tasks td:first-child{padding-left:var(--space-4)}
+.tasks tr:last-child td{border-bottom:0}
+.tasks a{text-decoration:none;color:var(--color-text)}
+.tasks .sub{display:block;color:var(--color-text-muted)}
+.tasks .pill{white-space:normal;font-size:0.8125rem;line-height:1.35}
+.tasks .c-id{width:72px}.tasks .c-client{width:132px}.tasks .c-owner{width:108px}.tasks .c-status{width:140px}.tasks .c-pri{width:76px}.tasks .c-due{width:104px}
+.sortbtn{font:inherit;font-weight:700;color:var(--color-text);background:none;border:0;padding:0;min-height:32px;cursor:pointer;white-space:nowrap}
+.mobilesort{display:none}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);max-width:880px;margin-top:var(--space-4);font-size:var(--text-sm);flex-wrap:wrap}
+.pager div{display:flex;gap:var(--space-2)}
+.busy{opacity:.55}
+.options{padding:var(--space-4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.listbox{background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-2);font-size:var(--text-sm);min-width:0}
+.listbox h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.listbox ul{list-style:none;margin:0;padding:0}
+.listbox li{padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm)}
+.listbox li.sel{background:var(--color-accent-soft);font-weight:600}
+.listbox p{margin:var(--space-2) var(--space-2) 0;color:var(--color-text-muted)}
+@media (max-width:760px){
+.form{padding:var(--space-4)}
+.two,.detail,.facts,.options{grid-template-columns:minmax(0,1fr)}
+.formfoot{flex-direction:column-reverse}
+.row{grid-template-columns:minmax(0,1fr)}
+.row{gap:var(--space-1)}
+.sechead{flex-wrap:wrap}
+.mobilesort{display:flex;margin-bottom:var(--space-3)}
+.mobilesort .btn{width:100%}
+.taskwrap{background:none;border:0;box-shadow:none;overflow:visible}
+.tasks,.tasks tbody,.tasks tr,.tasks td{display:block;width:auto}
+.tasks thead{display:none}
+.tasks tr{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3)}
+.tasks td,.tasks td:first-child{border:0;padding:2px 0}
+.tasks td[data-l]{display:flex;gap:var(--space-2)}
+.tasks td[data-l]::before{content:attr(data-l);flex:none;width:72px;color:var(--color-text-muted)}
+.tasks .sub{display:inline}
+.tasks .sub::before{content:" / "}
+.tasks .title{font-size:var(--text-base)}
+}
+
+/* ---- New app styles proposed by S18-S20, S22-S24 ---- */
+.detail.task{grid-template-rows:auto auto 1fr}
+.detail.task>.side{grid-column:2;grid-row:1/span 3}
+.detail.task>:not(.side){grid-column:1}
+.side{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.col{display:flex;flex-direction:column;gap:var(--space-4);max-width:560px;min-width:0}
+.chips{list-style:none;margin:0 0 var(--space-3);padding:0;display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.chip{display:inline-flex;align-items:center;gap:var(--space-1);max-width:100%;padding:0 0 0 var(--space-3);border:1px solid var(--color-border-input);border-radius:999px;background:var(--color-surface);font-size:var(--text-sm);overflow-wrap:anywhere;min-height:32px}
+.chip.ro{padding-right:var(--space-3)}
+.chip button{font:inherit;font-size:1.1rem;line-height:1;width:32px;height:32px;border:0;background:none;color:var(--color-text-muted);cursor:pointer;border-radius:999px;flex:none}
+.addrow{display:flex;gap:var(--space-2);align-items:stretch}
+.addrow>select,.addrow>input{flex:1;min-width:0}
+.addrow>.btn{flex:none}
+.panel label{margin:0 0 var(--space-2)}
+.panel p.muted+label,.panel p.muted+form{margin-top:var(--space-3)}
+.dialog select+.alert{margin:var(--space-3) 0 0}
+.panel .listbox{margin-top:var(--space-2)}
+.main .panel p.hint{white-space:normal;margin:var(--space-2) 0 0;color:var(--color-text-muted)}
+.main .panel p.error-text{white-space:normal;color:var(--color-danger)}
+.main .panel p.muted,.main .panel p.ok{white-space:normal}
+.main .panel p.ok{font-size:var(--text-sm);color:var(--color-accent-hover);font-weight:600;margin:var(--space-2) 0 0}
+.panel .alert{margin:0 0 var(--space-3)}
+.panel .actions{margin-top:var(--space-3)!important}
+.badge.shared{background:var(--color-warning-soft);color:var(--color-warning)}
+.badge.plain{background:var(--color-bg);color:var(--color-text-muted);border:1px solid var(--color-border)}
+.thread{list-style:none;margin:0;padding:0}
+.comment{padding:var(--space-3) 0;border-bottom:1px solid var(--color-border)}
+.comment:first-child{padding-top:0}
+.comment .by{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center;font-size:var(--text-sm)}
+.comment .by span.when{color:var(--color-text-muted)}
+.main .panel .comment p{margin:var(--space-1) 0 0}
+.comment.is-shared{border-left:3px solid var(--color-warning);padding-left:var(--space-3)}
+.mention{font-weight:600;color:var(--color-accent-hover);background:var(--color-accent-soft);border-radius:4px;padding:0 3px;white-space:nowrap}
+.composer{margin-top:var(--space-4)}
+.composer textarea{min-height:88px}
+.vis{border:0;margin:var(--space-3) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:var(--space-2);min-width:0}
+.vis legend{font-weight:600;font-size:var(--text-sm);padding:0;margin-bottom:var(--space-2)}
+.vis .choice{margin:0;flex:1 1 200px;font-size:var(--text-sm)}
+.composer .formfoot{margin-top:var(--space-3);justify-content:flex-end}
+.tabs{display:flex;gap:var(--space-1);border-bottom:1px solid var(--color-border);margin:0 0 var(--space-4)}
+.tab{font:inherit;font-weight:600;min-height:var(--control-height);padding:0 var(--space-3);background:none;border:0;border-bottom:3px solid transparent;color:var(--color-text-muted);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--color-accent-hover);border-bottom-color:var(--color-accent)}
+.history{list-style:none;margin:0;padding:0}
+.history li{padding:var(--space-3) 0;border-bottom:1px solid var(--color-border);overflow-wrap:anywhere}
+.history li:first-child{padding-top:0}
+.history .what{display:block}
+.history .when{display:block;font-size:var(--text-sm);color:var(--color-text-muted)}
+.history details{font-size:var(--text-sm);margin-top:var(--space-1)}
+.history summary{cursor:pointer;color:var(--color-accent);font-weight:600;min-height:28px}
+.history dl{margin:var(--space-2) 0 0;padding:var(--space-3);background:var(--color-bg);border-radius:var(--radius-sm)}
+.history dd{font-weight:400;white-space:pre-line}
+.file{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;padding:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.file>div{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.file strong{display:block}
+.file span{font-size:var(--text-sm);color:var(--color-text-muted)}
+.bar{height:8px;border-radius:999px;background:var(--color-border);overflow:hidden;margin-top:var(--space-2)}
+.bar i{display:block;height:100%;background:var(--color-accent)}
+.panel .addrow+.addrow{margin-top:var(--space-2)}
+input[type="file"]{padding:var(--space-2) var(--space-3);height:auto;min-height:var(--control-height)}
+.statuses{list-style:none;margin:0;padding:0;max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.status{display:grid;grid-template-columns:minmax(0,1fr) 120px 90px auto;gap:var(--space-2) var(--space-4);align-items:center;padding:var(--space-3) var(--space-4)}
+.status+.status{border-top:1px solid var(--color-border)}
+.status>*{min-width:0;overflow-wrap:anywhere}
+.status .meta{font-size:var(--text-sm);color:var(--color-text-muted)}
+.status .acts{display:flex;gap:var(--space-2);justify-content:flex-end;flex-wrap:wrap}
+.status .acts .btn{min-width:var(--control-height)}
+.dialog ul.names{margin:0 0 var(--space-3);padding:var(--space-2) var(--space-3) var(--space-2) var(--space-6);max-height:148px;overflow:auto;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.main .alert ul{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.watching{margin-left:var(--space-1)}
+@media (max-width:760px){
+.detail.task{grid-template-rows:none}
+.detail.task>.side,.detail.task>:not(.side){grid-column:1;grid-row:auto}
+.status{grid-template-columns:minmax(0,1fr) auto}
+.status .acts{grid-column:1/-1;justify-content:flex-start}
+.file .btn{flex:1}
+}
+
+/* ---- New app styles proposed by S34: version history, decision record, add-version dialog, portal chrome ---- */
+.sechead .btn{flex:none}
+.vers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-3)}
+.ver{border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);min-width:0;overflow-wrap:anywhere}
+.ver.is-current{border:2px solid var(--color-accent);background:var(--color-accent-soft);padding:calc(var(--space-3) - 1px)}
+.ver .vhead{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2);margin-bottom:var(--space-1)}
+.ver h5{margin:0;font-size:var(--text-base)}
+.ver .vfile{display:block;font-weight:600}
+.main .panel .ver p{white-space:normal}
+.ver .vmeta{margin:var(--space-1) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.main .panel .ver p.vmeta{color:var(--color-text-muted)}
+.ver.is-current .vmeta{color:var(--color-text)}
+.main .panel .ver.is-current p.vmeta{color:var(--color-text)}
+.ver .vacts{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
+.ver .vwhy{margin:var(--space-3) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.main .panel .ver p.vwhy{color:var(--color-text-muted)}
+.decision{margin-top:var(--space-3);padding:var(--space-2) var(--space-3);border-left:4px solid var(--color-border-input);background:var(--color-surface);border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-size:var(--text-sm)}
+.decision p{margin:0}
+.main .panel .decision p{color:var(--color-text);white-space:normal}
+.decision .tag{display:inline-block;font-weight:700;margin-right:var(--space-1)}
+.decision.approved{border-left-color:var(--color-accent)}
+.decision.approved .tag{color:var(--color-accent-hover)}
+.decision.changes{border-left-color:var(--color-warning)}
+.decision.changes .tag{color:var(--color-warning)}
+.decision.pending{border-left-color:var(--color-warning);border-left-style:dashed}
+.decision.superseded{border-left-color:var(--color-border-input);color:var(--color-text-muted)}
+.main .panel .decision.superseded p{color:var(--color-text-muted)}
+.decision blockquote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-radius:var(--radius-sm);white-space:pre-line;overflow-wrap:anywhere}
+.decision .btn{margin-top:var(--space-2)}
+.ver.is-current .decision{background:var(--color-surface)}
+.records{display:flex;flex-direction:column;gap:var(--space-3)}
+.fixedlist{margin:0 0 var(--space-3);padding:0;list-style:none}
+.srcgrid{display:grid;gap:var(--space-2)}
+.dialog .selected{font-size:var(--text-sm);font-weight:600;color:var(--color-accent-hover);margin:var(--space-2) 0 0;overflow-wrap:anywhere}
+.dialog fieldset.roles{margin-top:var(--space-3)}
+.dialog label.lbl{margin:var(--space-4) 0 var(--space-2)}
+.dialog form,.dialog .alert{min-width:0}
+.rolebar{display:inline-block;font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+/* Portal chrome (S33 shell) */
+.pshell{display:flex;flex-direction:column;min-height:420px;min-width:0}
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.pbar .brand{margin:0;white-space:nowrap}
+.pbar .co{flex:1;min-width:0;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted);border-left:1px solid var(--color-border);padding-left:var(--space-4);overflow-wrap:anywhere}
+.pbar .account{margin-left:auto}
+.pnav{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:0 var(--space-5)}
+.pnav ul{list-style:none;margin:0;padding:0;display:flex;gap:var(--space-1)}
+.pnav .navlink{border-radius:0;min-height:var(--control-height);padding:0 var(--space-3);box-shadow:none;border-bottom:3px solid transparent}
+.pnav .navlink[aria-current="page"]{background:none;box-shadow:none;border-bottom-color:var(--color-accent)}
+.pshell>.main{flex:1;min-width:0}
+.who.inline{display:block}
+@media (max-width:760px){
+.pbar{padding:var(--space-3);gap:var(--space-2)}
+.pbar .co{border-left:0;padding-left:0;flex:1 1 100%;order:3}
+.pbar .brand{flex:1}
+.pbar .account{margin-left:0}
+.pbar .who{display:none}
+.pnav{padding:0 var(--space-2)}
+.pnav .navlink{padding:0 var(--space-2)}
+.sechead .btn{width:100%}
+.sechead{flex-direction:column;align-items:stretch}
+.ver .vacts .btn{flex:1 1 140px}
+}
+
+.col.wide{max-width:760px}
+.file.chosen.bad{border:2px solid var(--color-danger)}
+.dialog .file.chosen{margin:0}
+.pbar .co{flex:1 1 200px}
+.pbar .who strong{max-width:200px}
+.pbar .brand svg{flex:none}
+.pbar .brand{flex:1 1 auto}
+@media (max-width:760px){.pbar .co{flex:1 1 100%;order:3}.pbar .brand{flex:1 1 0}}
+.pbar .brand{white-space:normal;min-width:0}
+.pbar .brand span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+</style>
+</head>
+<body>
+<!-- Mockup sheet. In the app, each screen is its own page. -->
+<div class="page">
+<header><h1>S34 Deliverable version history</h1><p>Mockup, not reviewed by the user. Today is Wed 9 Dec 2026. Each framed panel is one state, showing page content only (staff inside the S10 shell, client inside the S33 portal shell). Versions append: adding a file or link makes the next version and earlier ones stay viewable. A version that has been shared with the client can never be removed by staff; an internal-only version can be removed until the first one is shared, and only the latest one. Decisions (S37) are recorded per version. Times are in the workspace time zone.</p></header>
+<main class="grid">
+<h2 class="group">A. Staff: task page with version history (Admin, assigned Manager, owner)</h2>
+<section class="state wide" id="s1" aria-labelledby="s1-l"><h2 id="s1-l">1. Full task page: latest version is internal only</h2><p class="note">Current version is highlighted and listed first, earlier versions newest first. Version 3 is the latest and has not been shared, so Remove is offered. Versions 1 and 2 were shared, so they show a reason instead of Remove. Add new version replaces the old Replace button.</p><div class="screen"><div class="main"><p class="crumb"><a href="#">Tasks</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill waiting">Waiting for client</span></p></div><button class="btn btn-secondary" type="button">Edit task</button></div><div class="detail task"><section class="panel"><h4>Description</h4><p>Three sizes for the website and two for social. Use the approved festive palette.</p></section><div class="side"><section class="panel" aria-label="Task details"><dl><dt>Owner</dt><dd>Neha Iyer</dd><dt>Assigned by</dt><dd>Priya Sharma</dd><dt>Priority</dt><dd>High</dd><dt>Due date</dt><dd>15 Dec 2026</dd><dt>Client</dt><dd><a href="#">Acme Retail</a></dd><dt>Project</dt><dd><a href="#">Diwali campaign</a></dd><dt>Visibility</dt><dd>Shared</dd></dl></section></div><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-1-3"><div class="vhead"><h5 id="h-1-3">Version 3 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Not shared with the client yet.</p><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a><button class="btn btn-secondary btn-small" type="button">Remove version 3</button></div></li><li class="ver" aria-labelledby="h-1-2"><div class="vhead"><h5 id="h-1-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-1-1"><div class="vhead"><h5 id="h-1-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s2" aria-labelledby="s2-l"><h2 id="s2-l">2. Latest version shared and approved</h2><p class="note">The decision record sits on the version it was made on. Nothing is removable, each with its reason.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-2-3"><div class="vhead"><h5 id="h-2-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail), 9 Dec 2026, 10:05</strong></p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-2-2"><div class="vhead"><h5 id="h-2-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-2-1"><div class="vhead"><h5 id="h-2-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s3" aria-labelledby="s3-l"><h2 id="s3-l">3. Latest version shared, awaiting the client; older version superseded</h2><p class="note">Version 2 was awaiting a decision when version 3 was sent, so it reads Superseded by version 3. Version 1 was approved earlier.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-3-3"><div class="vhead"><h5 id="h-3-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:55.</p><div class="decision pending"><p><strong class="tag">Awaiting decision.</strong>Sent to Acme Retail by Priya Sharma, 9 Dec 2026, 09:55</p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-3-2"><div class="vhead"><h5 id="h-3-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 3</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-3-1"><div class="vhead"><h5 id="h-3-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail), 5 Dec 2026, 12:15</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s4" aria-labelledby="s4-l"><h2 id="s4-l">4. Internal-only history</h2><p class="note">No version has been shared yet. Only the latest can be removed; the older one says why not.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">2 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-4-2"><div class="vhead"><h5 id="h-4-2">Version 2 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Not shared with the client yet.</p><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button><button class="btn btn-secondary btn-small" type="button">Remove version 2</button></div></li><li class="ver" aria-labelledby="h-4-1"><div class="vhead"><h5 id="h-4-1">Version 1</h5><span class="badge plain">Internal only</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Not shared with the client yet.</p><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. A newer version has been added.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s5" aria-labelledby="s5-l"><h2 id="s5-l">5. One version only</h2><p class="note">The first version, not yet shared: removable. Removing it returns the task to the empty state.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">1 version</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-5-1"><div class="vhead"><h5 id="h-5-1">Version 1 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Not shared with the client yet.</p><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button><button class="btn btn-secondary btn-small" type="button">Remove version 1</button></div></li></ol></section></div></div></div></section>
+<section class="state" id="s6" aria-labelledby="s6-l"><h2 id="s6-l">6. New version added while the current one awaits a decision</h2><p class="note">Version 2 stays Awaiting decision until version 3 is sent to the client (S35); at that point it becomes Superseded. The client cannot see version 3 until then.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-6-3"><div class="vhead"><h5 id="h-6-3">Version 3 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Not shared with the client yet.</p><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a><button class="btn btn-secondary btn-small" type="button">Remove version 3</button></div></li><li class="ver" aria-labelledby="h-6-2"><div class="vhead"><h5 id="h-6-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision pending"><p><strong class="tag">Awaiting decision.</strong>Sent to Acme Retail by Priya Sharma, 9 Dec 2026, 09:55</p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-6-1"><div class="vhead"><h5 id="h-6-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<h2 class="group">B. Staff: removing a version</h2>
+<section class="state" id="s7" aria-labelledby="s7-l"><h2 id="s7-l">7. Confirm remove</h2><p class="note">Opens from Remove on the latest internal-only version. Cancel is focused first.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rm7"><h3 id="rm7">Remove version 3?</h3><p><strong>https://www.figma.com/file/8Qk2/festive-sale-banners</strong> will be removed from T-245. It was never shared with Acme Retail. Version 2 becomes the current version, and the next one you add will be version 3.</p><div class="dfoot"><button class="btn btn-secondary" type="button" data-autofocus>Cancel</button><button class="btn btn-danger" type="button" >Remove version 3</button></div></div></div></div></section>
+<section class="state" id="s8" aria-labelledby="s8-l"><h2 id="s8-l">8. Removing</h2><p class="note">Buttons disabled while the request runs.</p><div class="screen"><div class="scrim solo"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rm8"><h3 id="rm8">Remove version 3?</h3><p><strong>https://www.figma.com/file/8Qk2/festive-sale-banners</strong> will be removed from T-245.</p><div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-danger" type="button" disabled><span class="spinner" aria-hidden="true"></span>Removing...</button></div></div></div></div></section>
+<section class="state" id="s9" aria-labelledby="s9-l"><h2 id="s9-l">9. Removed</h2><p class="note">The history now starts at version 2.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">2 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><p class="ok" role="status">Version 3 removed.</p><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-9-2"><div class="vhead"><h5 id="h-9-2">Version 2 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-9-1"><div class="vhead"><h5 id="h-9-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s10" aria-labelledby="s10-l"><h2 id="s10-l">10. Remove did not work</h2><p class="note">The version is still in the list.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><div class="alert alert-danger" role="alert"><strong>Version 3 was not removed.</strong> Please try again.</div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-10-3"><div class="vhead"><h5 id="h-10-3">Version 3 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Not shared with the client yet.</p><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a><button class="btn btn-secondary btn-small" type="button">Remove version 3</button></div></li><li class="ver" aria-labelledby="h-10-2"><div class="vhead"><h5 id="h-10-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s11" aria-labelledby="s11-l"><h2 id="s11-l">11. Remove refused: it was shared meanwhile</h2><p class="note">Someone sent version 3 to the client while this page was open. The server refuses and the list refreshes.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><div class="alert alert-warning" role="alert"><strong>Version 3 was not removed.</strong> It has just been shared with Acme Retail, so it can no longer be removed.</div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-11-3"><div class="vhead"><h5 id="h-11-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 10:12.</p><div class="decision pending"><p><strong class="tag">Awaiting decision.</strong>Sent to Acme Retail by Priya Sharma, 9 Dec 2026, 09:55</p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-11-2"><div class="vhead"><h5 id="h-11-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<h2 class="group">C. Decision record against a version (staff wording)</h2>
+<section class="state" id="s12" aria-labelledby="s12-l"><h2 id="s12-l">12. Approved</h2><p class="note">Who (with client company), date and time. Shown only on the version it was decided on.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable</h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-12-3"><div class="vhead"><h5 id="h-12-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail), 9 Dec 2026, 10:05</strong></p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s13" aria-labelledby="s13-l"><h2 id="s13-l">13. Changes requested, with the note</h2><p class="note">The note is shown in full, line breaks kept.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable</h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-13-2"><div class="vhead"><h5 id="h-13-2">Version 2 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s14" aria-labelledby="s14-l"><h2 id="s14-l">14. Awaiting decision</h2><p class="note">Sent by and when. No decision yet.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable</h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-14-3"><div class="vhead"><h5 id="h-14-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:55.</p><div class="decision pending"><p><strong class="tag">Awaiting decision.</strong>Sent to Acme Retail by Priya Sharma, 9 Dec 2026, 09:55</p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s15" aria-labelledby="s15-l"><h2 id="s15-l">15. Superseded</h2><p class="note">Replaced by a newer version before anyone decided. Names the version that replaced it.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable</h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver" aria-labelledby="h-15-2"><div class="vhead"><h5 id="h-15-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 3</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s16" aria-labelledby="s16-l"><h2 id="s16-l">16. Approved with a comment</h2><p class="note">If the client added a note with the approval, it appears under the line.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable</h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-16-3"><div class="vhead"><h5 id="h-16-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail), 9 Dec 2026, 10:05</strong></p><blockquote>Looks great. Please go live on Friday morning.</blockquote></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<h2 class="group">D. Add new version dialog</h2>
+<section class="state" id="s17" aria-labelledby="s17-l"><h2 id="s17-l">17. Opened: file</h2><p class="note">Opens from Add new version. File is the default; a link is the other choice. No Replace wording anywhere.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d16-1-h" novalidate><h3 id="d16-1-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d16-1-s" checked><span>A file</span></label><label class="choice"><input type="radio" name="d16-1-s"><span>A link</span></label></fieldset><label class="lbl" for="d16-1-f">File</label><input id="d16-1-f" type="file"><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s18" aria-labelledby="s18-l"><h2 id="s18-l">18. File chosen</h2><p class="note">The chosen name and size are repeated under the field before saving.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d17-2-h" novalidate><h3 id="d17-2-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d17-2-s" checked><span>A file</span></label><label class="choice"><input type="radio" name="d17-2-s"><span>A link</span></label></fieldset><span class="flabel" id="d17-2-f-lbl">File</span><div class="file chosen" role="group" aria-labelledby="d17-2-f-lbl"><div><strong>festive-banners-v3.pdf</strong><span>PDF, 3.8 MB</span></div><button class="btn btn-secondary btn-small" type="button">Choose a different file</button></div><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s19" aria-labelledby="s19-l"><h2 id="s19-l">19. Link entered</h2><p class="note">The host is what the history will show.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d18-3-h" novalidate><h3 id="d18-3-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice"><input type="radio" name="d18-3-s"><span>A file</span></label><label class="choice on"><input type="radio" name="d18-3-s" checked><span>A link</span></label></fieldset><label class="lbl" for="d18-3-l">Link</label><input id="d18-3-l" type="url" value="https://www.figma.com/file/8Qk2/festive-sale-banners" placeholder="https://"><p class="hint">Starts with http:// or https://. We do not open or preview it.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s20" aria-labelledby="s20-l"><h2 id="s20-l">20. Current version awaiting a decision</h2><p class="note">Only shown when the current version is pending. Warns what will happen; no extra confirmation.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d19-4-h" novalidate><h3 id="d19-4-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><div class="alert alert-warning" role="note">Version 2 is still awaiting Acme Retail's decision. It stays that way until you send this version to the client, then it is marked Superseded.</div><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d19-4-s" checked><span>A file</span></label><label class="choice"><input type="radio" name="d19-4-s"><span>A link</span></label></fieldset><span class="flabel" id="d19-4-f-lbl">File</span><div class="file chosen" role="group" aria-labelledby="d19-4-f-lbl"><div><strong>festive-banners-v3.pdf</strong><span>PDF, 3.8 MB</span></div><button class="btn btn-secondary btn-small" type="button">Choose a different file</button></div><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s21" aria-labelledby="s21-l"><h2 id="s21-l">21. Error: no file chosen</h2><p class="note">Add version pressed with nothing chosen.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d20-5-h" novalidate><h3 id="d20-5-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d20-5-s" checked><span>A file</span></label><label class="choice"><input type="radio" name="d20-5-s"><span>A link</span></label></fieldset><label class="lbl" for="d20-5-f">File</label><input id="d20-5-f" type="file" aria-invalid="true" aria-describedby="d20-5-e"><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><p class="error-text" id="d20-5-e" role="alert">Choose a file to add, or add a link instead.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s22" aria-labelledby="s22-l"><h2 id="s22-l">22. Error: no link</h2><p class="note">Add version pressed with an empty link.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d21-6-h" novalidate><h3 id="d21-6-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice"><input type="radio" name="d21-6-s"><span>A file</span></label><label class="choice on"><input type="radio" name="d21-6-s" checked><span>A link</span></label></fieldset><label class="lbl" for="d21-6-l">Link</label><input id="d21-6-l" type="url" value="" placeholder="https://" aria-invalid="true" aria-describedby="d21-6-e"><p class="hint">Starts with http:// or https://. We do not open or preview it.</p><p class="error-text" id="d21-6-e" role="alert">Enter a link.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s23" aria-labelledby="s23-l"><h2 id="s23-l">23. Error: not a valid link</h2><p class="note">Also for javascript:, data:, file:, ftp:, a user name in the address, no host, over 2,000 characters. Checked on the server too.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d22-7-h" novalidate><h3 id="d22-7-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice"><input type="radio" name="d22-7-s"><span>A file</span></label><label class="choice on"><input type="radio" name="d22-7-s" checked><span>A link</span></label></fieldset><label class="lbl" for="d22-7-l">Link</label><input id="d22-7-l" type="url" value="www.figma.com/file/8Qk2" placeholder="https://" aria-invalid="true" aria-describedby="d22-7-e"><p class="hint">Starts with http:// or https://. We do not open or preview it.</p><p class="error-text" id="d22-7-e" role="alert">Enter a full web address that starts with http:// or https://.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s24" aria-labelledby="s24-l"><h2 id="s24-l">24. Error: file too large</h2><p class="note">Checked before upload and by the server.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d23-8-h" novalidate><h3 id="d23-8-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d23-8-s" checked><span>A file</span></label><label class="choice"><input type="radio" name="d23-8-s"><span>A link</span></label></fieldset><span class="flabel" id="d23-8-f-lbl">File</span><div class="file chosen bad" role="group" aria-labelledby="d23-8-f-lbl"><div><strong>festive-banners-all-sizes.mp4</strong><span>MP4, 61 MB</span></div><button class="btn btn-secondary btn-small" type="button">Choose a different file</button></div><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><p class="error-text" id="d23-8-e" role="alert">That file is 61 MB. The limit is 25 MB. Add a link instead.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s25" aria-labelledby="s25-l"><h2 id="s25-l">25. Error: file type not allowed</h2><p class="note">Also an empty file or contents that do not match the type.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d24-9-h" novalidate><h3 id="d24-9-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d24-9-s" checked><span>A file</span></label><label class="choice"><input type="radio" name="d24-9-s"><span>A link</span></label></fieldset><span class="flabel" id="d24-9-f-lbl">File</span><div class="file chosen bad" role="group" aria-labelledby="d24-9-f-lbl"><div><strong>banners.exe</strong><span>1.2 MB</span></div><button class="btn btn-secondary btn-small" type="button">Choose a different file</button></div><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><p class="error-text" id="d24-9-e" role="alert">That type of file is not allowed.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s26" aria-labelledby="s26-l"><h2 id="s26-l">26. Saving</h2><p class="note">Everything disabled while it runs.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d25-10-h" novalidate><h3 id="d25-10-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice on"><input type="radio" name="d25-10-s" checked disabled><span>A file</span></label><label class="choice"><input type="radio" name="d25-10-s" disabled><span>A link</span></label></fieldset><span class="flabel" id="d25-10-f-lbl">File</span><div class="file chosen" role="group" aria-labelledby="d25-10-f-lbl"><div><strong>festive-banners-v3.pdf</strong><span>PDF, 3.8 MB</span></div><button class="btn btn-secondary btn-small" type="button" disabled>Choose a different file</button></div><p class="hint">One file, up to 25 MB. PDF, PNG, JPG, GIF, WebP, Word, Excel, PowerPoint, CSV, text or MP4.</p><div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Adding...</button></div></form></div></div></section>
+<section class="state" id="s27" aria-labelledby="s27-l"><h2 id="s27-l">27. Did not save</h2><p class="note">The current version is unchanged; the chosen file or link stays filled in so Try again needs no re-entry.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d26-11-h" novalidate><h3 id="d26-11-h">Add new version</h3><p>This will be <strong>version 3</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice"><input type="radio" name="d26-11-s"><span>A file</span></label><label class="choice on"><input type="radio" name="d26-11-s" checked><span>A link</span></label></fieldset><label class="lbl" for="d26-11-l">Link</label><input id="d26-11-l" type="url" value="https://www.figma.com/file/8Qk2/festive-sale-banners" placeholder="https://"><p class="hint">Starts with http:// or https://. We do not open or preview it.</p><div class="alert alert-danger" role="alert"><strong>Version 3 was not added.</strong> Version 2 is still the current version. Please try again.</div><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s28" aria-labelledby="s28-l"><h2 id="s28-l">28. Someone else added a version first</h2><p class="note">Another person added version 3 while this dialog was open, so this one becomes version 4. Shown before saving, on the next attempt.</p><div class="screen"><div class="scrim solo"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="d27-12-h" novalidate><h3 id="d27-12-h">Add new version</h3><div class="alert alert-warning" role="alert"><strong>Version 3 was just added by Priya Sharma.</strong> Yours will be added as version 4.</div><p>This will be <strong>version 4</strong> of T-245. Versions 1 and 2 stay in the history. It is internal only until you send it to the client.</p><fieldset class="roles"><legend>Add as</legend><label class="choice"><input type="radio" name="d27-12-s"><span>A file</span></label><label class="choice on"><input type="radio" name="d27-12-s" checked><span>A link</span></label></fieldset><label class="lbl" for="d27-12-l">Link</label><input id="d27-12-l" type="url" value="https://www.figma.com/file/8Qk2/festive-sale-banners" placeholder="https://"><p class="hint">Starts with http:// or https://. We do not open or preview it.</p><div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Add version</button></div></form></div></div></section>
+<section class="state" id="s29" aria-labelledby="s29-l"><h2 id="s29-l">29. Success</h2><p class="note">Dialog closes, the new version is first and current, and focus returns to its heading.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><p class="ok" role="status">Version 3 added.</p><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-29-3"><div class="vhead"><h5 id="h-29-3">Version 3 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Not shared with the client yet.</p><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a><button class="btn btn-secondary btn-small" type="button">Remove version 3</button></div></li><li class="ver" aria-labelledby="h-29-2"><div class="vhead"><h5 id="h-29-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-29-1"><div class="vhead"><h5 id="h-29-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<h2 class="group">E. Empty, loading, error and long values (staff)</h2>
+<section class="state" id="s30" aria-labelledby="s30-l"><h2 id="s30-l">30. Empty: no deliverable yet</h2><p class="note">Same two choices as today, now labelled for version 1.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><h4>Deliverable</h4><p class="muted">No deliverable yet.</p><div class="actions"><button class="btn btn-primary" type="button">Add a file</button><button class="btn btn-secondary" type="button">Add a link</button></div></section></div></div></div></section>
+<section class="state" id="s31" aria-labelledby="s31-l"><h2 id="s31-l">31. Empty: read only</h2><p class="note">Anyone who cannot add versions.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><h4>Deliverable</h4><p class="muted">No deliverable yet.</p></section></div></div></div></section>
+<section class="state" id="s32" aria-labelledby="s32-l"><h2 id="s32-l">32. Loading</h2><p class="note">Loads with the task.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable" aria-busy="true"><h4>Deliverable</h4><div aria-hidden="true"><span class="skel row"></span><span class="skel" style="width:60%"></span><span class="skel row" style="margin-top:12px"></span><span class="skel" style="width:40%"></span></div><p class="muted" role="status">Loading versions...</p></section></div></div></div></section>
+<section class="state" id="s33" aria-labelledby="s33-l"><h2 id="s33-l">33. Error: could not load</h2><p class="note">The rest of the task page still shows.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><h4>Deliverable</h4><div class="alert alert-danger" role="alert"><strong>We could not load the versions.</strong> Please try again.</div><div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div></section></div></div></div></section>
+<section class="state" id="s34" aria-labelledby="s34-l"><h2 id="s34-l">34. Long unbroken names</h2><p class="note">File names, addresses, people and notes wrap and never push buttons off screen.</p><div class="screen"><div class="main"><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">2 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-34-2"><div class="vhead"><h5 id="h-34-2">Version 2 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2Zt9Xw0LmNpRsTuVwXyZ/Acme-Retail-Festive-Sale-Banners-Final-Round-Three-For-Print-And-Web?node-id=1204%3A5567&t=aBcDeFgHiJkLmNoP-1</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Venkataraghavan-Subramaniam-Krishnamurthy, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anandalakshmi-Venkataraghavan-Subramaniam (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>PleaseChangeTheHeadlineToTheApprovedWordingFromTheBrandGuideAndResendBeforeTheFridayPrintDeadlineThankYou</blockquote></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-34-1"><div class="vhead"><h5 id="h-34-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">FestiveSaleBanners_FINAL_final_v3_approved_by_client_for_print_and_web_AcmeRetail_Diwali2026_0912_REVISED_with_bleed_marks.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<h2 class="group">F. Other roles on the staff task page</h2>
+<section class="state" id="s35" aria-labelledby="s35-l"><h2 id="s35-l">35. Member who owns the task</h2><p class="note">May add versions on their own task, and remove the latest internal-only one, as with the deliverable today. A shared version shows the same reason; no role can remove it.</p><div class="screen"><div class="main"><div class="col wide"><span class="rolebar">Signed in as Neha Iyer, Member, owner of T-245</span><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-35-3"><div class="vhead"><h5 id="h-35-3">Version 3 (current)</h5><span class="badge plain">Internal only</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Not shared with the client yet.</p><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a><button class="btn btn-secondary btn-small" type="button">Remove version 3</button></div></li><li class="ver" aria-labelledby="h-35-2"><div class="vhead"><h5 id="h-35-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-35-1"><div class="vhead"><h5 id="h-35-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 4 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<section class="state" id="s36" aria-labelledby="s36-l"><h2 id="s36-l">36. Guest, or anyone only watching</h2><p class="note">Can see and download versions and decisions. No Add, no Remove, no reason lines (nothing to explain).</p><div class="screen"><div class="main"><div class="col wide"><span class="rolebar">Signed in as Rohan Mehta, Guest, watching T-245</span><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-36-3"><div class="vhead"><h5 id="h-36-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail), 9 Dec 2026, 10:05</strong></p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div></li><li class="ver" aria-labelledby="h-36-2"><div class="vhead"><h5 id="h-36-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li><li class="ver" aria-labelledby="h-36-1"><div class="vhead"><h5 id="h-36-1">Version 1</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Added by Neha Iyer, 3 Dec 2026, 15:20. Shared with Acme Retail, 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></section>
+<section class="state" id="s37" aria-labelledby="s37-l"><h2 id="s37-l">37. Admin: still no removal of a shared version</h2><p class="note">Admins cannot remove a shared version either; the reason is the same.</p><div class="screen"><div class="main"><div class="col wide"><span class="rolebar">Signed in as Priya Sharma, Admin</span><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">2 versions</span></h4><button class="btn btn-primary btn-small" type="button">Add new version</button></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-37-3"><div class="vhead"><h5 id="h-37-3">Version 3 (current)</h5><span class="badge shared">Shared with client</span></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Added by Neha Iyer, 9 Dec 2026, 09:40. Shared with Acme Retail, 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (Acme Retail), 9 Dec 2026, 10:05</strong></p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 9 Dec 2026, so it stays in the history.</p></li><li class="ver" aria-labelledby="h-37-2"><div class="vhead"><h5 id="h-37-2">Version 2</h5><span class="badge shared">Shared with client</span></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Added by Neha Iyer, 7 Dec 2026, 14:12. Shared with Acme Retail, 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (Acme Retail), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div><p class="vwhy">Cannot be removed. It was shared with Acme Retail on 8 Dec 2026, so it stays in the history.</p></li></ol></section></div></div></div></section>
+<h2 class="group">G. Client portal: the same history as a client sees it (S33 shell)</h2>
+<section class="state wide" id="s38" aria-labelledby="s38-l"><h2 id="s38-l">38. Changes requested; internal version hidden</h2><p class="note">Version 3 exists but is internal only, so the client sees versions 1 and 2 and version 2 is current. Client wording: Shared by (not Added by), no Internal only or Shared badges, no staff emails, no remove or add actions. Viewer is Anita Rao; her own decisions read (you).</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill waiting">Changes requested</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">2 versions</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-38-2"><div class="vhead"><h5 id="h-38-2">Version 2 (current)</h5></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Shared by Neha Iyer on 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (you), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li><li class="ver" aria-labelledby="h-38-1"><div class="vhead"><h5 id="h-38-1">Version 1</h5></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Shared by Neha Iyer on 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="s39" aria-labelledby="s39-l"><h2 id="s39-l">39. Awaiting your approval</h2><p class="note">Version 3 was sent. The older pending version reads Superseded by version 3. The decision itself is S37; here the button only links to it.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill waiting">Awaiting your approval</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-39-3"><div class="vhead"><h5 id="h-39-3">Version 3 (current)</h5></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Shared by Neha Iyer on 9 Dec 2026, 09:55.</p><div class="decision pending"><p><strong class="tag">Awaiting your approval.</strong>Sent 9 Dec 2026, 09:55</p><a class="btn btn-primary btn-small" href="#">Review and decide</a></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div></li><li class="ver" aria-labelledby="h-39-2"><div class="vhead"><h5 id="h-39-2">Version 2</h5></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Shared by Neha Iyer on 8 Dec 2026, 11:30.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 3</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li><li class="ver" aria-labelledby="h-39-1"><div class="vhead"><h5 id="h-39-1">Version 1</h5></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Shared by Neha Iyer on 4 Dec 2026, 11:00.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (you), 5 Dec 2026, 12:15</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="s40" aria-labelledby="s40-l"><h2 id="s40-l">40. Approved by you</h2><p class="note">Approved version is current and the decision record shows who and when.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill done">Approved</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-40-3"><div class="vhead"><h5 id="h-40-3">Version 3 (current)</h5></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Shared by Neha Iyer on 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Anita Rao (you), 9 Dec 2026, 10:05</strong></p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div></li><li class="ver" aria-labelledby="h-40-2"><div class="vhead"><h5 id="h-40-2">Version 2</h5></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Shared by Neha Iyer on 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (you), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="s41" aria-labelledby="s41-l"><h2 id="s41-l">41. Decision by a colleague</h2><p class="note">A colleague at the same company decided. Their name shows without (you). Only colleagues of the same client company are ever named.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill done">Approved</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">1 version</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-41-3"><div class="vhead"><h5 id="h-41-3">Version 3 (current)</h5></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2/festive-sale-banners</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Shared by Neha Iyer on 9 Dec 2026, 09:58.</p><div class="decision approved"><p><strong class="tag">Approved by Vikram Nair, 9 Dec 2026, 10:05</strong></p></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="s42" aria-labelledby="s42-l"><h2 id="s42-l">42. Gap in numbering</h2><p class="note">Version 3 was never shared, then version 4 was. The client sees 1, 2 and 4 and nothing about 3. Open question in the report.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill waiting">Awaiting your approval</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">3 versions</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-42-4"><div class="vhead"><h5 id="h-42-4">Version 4 (current)</h5></div><strong class="vfile">festive-banners-v4.pdf</strong><p class="vmeta">PDF, 3.9 MB. Shared by Neha Iyer on 10 Dec 2026, 09:00.</p><div class="decision pending"><p><strong class="tag">Awaiting your approval.</strong>Sent 10 Dec 2026, 09:00</p><a class="btn btn-primary btn-small" href="#">Review and decide</a></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li><li class="ver" aria-labelledby="h-42-2"><div class="vhead"><h5 id="h-42-2">Version 2</h5></div><strong class="vfile">festive-banners-v2.pdf</strong><p class="vmeta">PDF, 4.2 MB. Shared by Neha Iyer on 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anita Rao (you), 8 Dec 2026, 16:20</strong></p><blockquote>The headline is too small on the mobile banner. Please also use the green from our brand guide, not the light green.</blockquote></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li><li class="ver" aria-labelledby="h-42-1"><div class="vhead"><h5 id="h-42-1">Version 1</h5></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Shared by Neha Iyer on 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="s43" aria-labelledby="s43-l"><h2 id="s43-l">43. One shared version, no decision</h2><p class="note">Shared but not yet sent for approval: no decision line at all.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill active">In progress</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">1 version</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-43-1"><div class="vhead"><h5 id="h-43-1">Version 1 (current)</h5></div><strong class="vfile">festive-banners-v1.pdf</strong><p class="vmeta">PDF, 3.1 MB. Shared by Neha Iyer on 4 Dec 2026, 11:00.</p><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="s44" aria-labelledby="s44-l"><h2 id="s44-l">44. Empty: nothing shared yet</h2><p class="note">A shared task with no deliverable shared. Internal-only versions are not mentioned or counted.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill active">In progress</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><h4>Deliverable</h4><p class="muted">Nothing has been shared on this task yet.</p></section></div></div></div></div></section>
+<section class="state" id="s45" aria-labelledby="s45-l"><h2 id="s45-l">45. Loading</h2><p class="note">Skeleton in the panel while the task view loads.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill active">In progress</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable" aria-busy="true"><h4>Deliverable</h4><div aria-hidden="true"><span class="skel row"></span><span class="skel" style="width:60%"></span><span class="skel row" style="margin-top:12px"></span></div><p class="muted" role="status">Loading...</p></section></div></div></div></div></section>
+<section class="state" id="s46" aria-labelledby="s46-l"><h2 id="s46-l">46. Error: could not load</h2><p class="note">No technical detail for clients.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Studio</span></p><p class="co">Acme Retail</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill active">In progress</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><h4>Deliverable</h4><div class="alert alert-danger" role="alert"><strong>We could not load the versions.</strong> Please try again.</div><div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div></section></div></div></div></div></section>
+<section class="state" id="s47" aria-labelledby="s47-l"><h2 id="s47-l">47. Long unbroken names and long company names</h2><p class="note">Header company name, file names, addresses and people wrap.</p><div class="screen"><div class="pshell"><header class="pbar"><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/></svg><span>Brightside Creative Studio and Associates</span></p><p class="co">Anandalakshmi-Venkataraghavan Retail And Distribution Private Limited</p><div class="account"><div class="who"><strong>Anita Rao</strong></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><nav class="pnav" aria-label="Portal"><ul><li><a class="navlink" href="#">Home</a></li><li><a class="navlink" href="#" aria-current="page">Projects</a></li><li><a class="navlink" href="#">Approvals</a></li><li><a class="navlink" href="#">Activity</a></li></ul></nav><div class="main"><p class="crumb"><a href="#">Projects</a> / <a href="#">Diwali campaign</a></p><div class="phead"><div><h3>Festive sale banner set</h3><p><span class="tid">T-245</span> &nbsp; <span class="pill waiting">Changes requested</span></p></div></div><div class="col wide"><section class="panel" aria-label="Deliverable"><div class="sechead"><h4>Deliverable <span class="count">2 versions</span></h4></div><ol class="vers" aria-label="Versions, newest first"><li class="ver is-current" aria-labelledby="h-47-2"><div class="vhead"><h5 id="h-47-2">Version 2 (current)</h5></div><strong class="vfile"><a href="#" rel="noopener noreferrer">https://www.figma.com/file/8Qk2Zt9Xw0LmNpRsTuVwXyZ/Acme-Retail-Festive-Sale-Banners-Final-Round-Three-For-Print-And-Web?node-id=1204%3A5567&t=aBcDeFgHiJkLmNoP-1</a></strong><p class="vmeta">Link on www.figma.com. Opens in a new tab. Shared by Venkataraghavan-Subramaniam-Krishnamurthy on 8 Dec 2026, 11:30.</p><div class="decision changes"><p><strong class="tag">Changes requested by Anandalakshmi-Venkataraghavan-Subramaniam, 8 Dec 2026, 16:20</strong></p><blockquote>PleaseChangeTheHeadlineToTheApprovedWordingFromTheBrandGuideAndResendBeforeTheFridayPrintDeadlineThankYou</blockquote></div><div class="vacts"><a class="btn btn-secondary btn-small" href="#" rel="noopener noreferrer">Open</a></div></li><li class="ver" aria-labelledby="h-47-1"><div class="vhead"><h5 id="h-47-1">Version 1</h5></div><strong class="vfile">FestiveSaleBanners_FINAL_final_v3_approved_by_client_for_print_and_web_AcmeRetail_Diwali2026_0912_REVISED_with_bleed_marks.pdf</strong><p class="vmeta">PDF, 3.1 MB. Shared by Neha Iyer on 4 Dec 2026, 11:00.</p><div class="decision superseded"><p><strong class="tag">Superseded by version 2</strong></p></div><div class="vacts"><button class="btn btn-secondary btn-small" type="button">Download</button></div></li></ol></section></div></div></div></div></section>
+</main>
+</div>
+</body>
+</html>

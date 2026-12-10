@@ -19,8 +19,17 @@ const env = {
   ...process.env,
   DATABASE_URL: url,
   EMAIL_PROVIDER: "fake",
+  FILE_STORAGE: "local",
+  FILE_STORAGE_DIR: process.env.E2E_FILE_STORAGE_DIR,
   AUTH_URL: `http://127.0.0.1:${port}`,
   AUTH_SECRET: randomBytes(32).toString("hex"),
+  // Authorises POST /api/jobs/run; playwright.config.ts chose the value.
+  CRON_SECRET: process.env.E2E_CRON_SECRET,
+  // Lets e2e seed approval links with a token it knows; playwright.config.ts chose it.
+  APPROVAL_LINK_SECRET: process.env.E2E_APPROVAL_LINK_SECRET,
+  // The test clock: lets a request set "now" for the job runner (and registers
+  // the e2e-only job handlers). Never set outside e2e; see src/server/jobs/test-clock.ts.
+  E2E_TEST_CLOCK: "1",
 };
 
 // Build first so that a failed build leaves no database behind.

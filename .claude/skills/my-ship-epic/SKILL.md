@@ -19,8 +19,9 @@ Delegate to `planner`: explore the repo and the epic; propose 2–3 approaches w
 `planner` orders stories by `depends_on`, lists architecture/data/API decisions and test strategy. Append to `plan.md`. Show it and get user approval before any code.
 
 ## 3. Per story (in order; repeat until all done)
-a. **Mockup — only if `ui: true`**: set status `mockup-pending`. `mockup-designer` builds the HTML mockup + desktop/mobile screenshots per `.claude/skills/_shared/mockup-guidelines.md`. **STOP and ask the user** (AskUserQuestion: approve / request changes, with file paths). Iterate on feedback. Do not write any implementation until approved; then set `mockup-approved` and record `mockup:` path.
-b. **Implement**: set `in-progress`; `implementer` builds code + tests against acceptance criteria and mockup.
+a. **Mockup — only if `ui: true`**: set status `mockup-pending`. `mockup-designer` builds the HTML mockup + desktop/mobile screenshots per `.claude/skills/_shared/mockup-guidelines.md`. Check the designer's list of states it did not check, and look at those yourself; do not approve on overall structure alone. **STOP and ask the user** (AskUserQuestion: approve / request changes, with file paths). Iterate on feedback. Do not write any implementation until approved; then set `mockup-approved` and record `mockup:` path. Mockup work for the next UI stories may run in the background (a `mockup-designer` agent) while the current story is built, but approval still comes before that story's implementation starts.
+b. **Implement**: set `in-progress`; `implementer` builds code + tests against acceptance criteria and mockup. Keep a `## Progress` note in the story file (built / still missing) so a new session can resume without rediscovery.
+   Agents that run at the same time share one Postgres and one Playwright port: only one agent at a time runs Playwright or the full Vitest suite; the others run only the specs they touch, and the caller runs the full suite once the builders are idle.
 c. **Test**: `tester` runs `.claude/skills/_shared/verify-checklist.md` (typecheck, lint, Vitest, Playwright for UI).
 d. **Visual check — UI stories**: `visual-qa` captures screenshots at 1280px and 390px and compares with the approved mockup; fix blockers.
 e. **Fix loop**: max 3 iterations per story, then stop and ask the user how to proceed.

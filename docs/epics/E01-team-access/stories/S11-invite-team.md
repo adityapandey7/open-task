@@ -2,11 +2,11 @@
 id: S11
 epic: E01
 title: Invite and manage team members and guests
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S07, S10]
-mockup: ""
+mockup: "docs/epics/E01-team-access/mockups/S11-invite-team.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ Client users are invited in S30.
 ## Test plan
 - Unit: role changes, last-Admin guard, deactivated session.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

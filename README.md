@@ -16,9 +16,22 @@ npm run dev
 Before signing in, set `AUTH_SECRET` in `.env` (the command to generate one is in
 `.env.example`). Keep `AUTH_URL` equal to the address you open the app on.
 
+## Creating a workspace locally
+
+No email is really sent. Open http://localhost:3000/sign-up, submit the form,
+then print the confirmation link:
+
+```bash
+npm run dev:link -- you@example.test
+```
+
+An address that already has an account gets an explanatory email and no link.
+Sign-up is public and not yet rate limited (S101).
+
 ## Signing in locally
 
-Only existing users get a sign-in link, and no email is really sent.
+Only existing users get a sign-in link. Create a workspace as above, or add a
+user from the command line:
 
 ```bash
 npm run dev:user -- you@example.test "Your Name"   # once
@@ -29,6 +42,35 @@ npm run dev:link -- you@example.test               # prints the link
 Auth.js (`next-auth` 5 beta) is used from the server only; its `/api/auth`
 routes are deliberately not mounted. Protected pages, server functions and route
 handlers call `requireActor()` from `src/server/auth/session.ts`.
+
+## Scheduled jobs
+
+Reminders, digests and recurrences are rows in the `ScheduledJob` table
+(`src/server/jobs`). `runDueJobs` claims each due job with a conditional UPDATE,
+runs its handler (`src/server/jobs/handlers.ts`) and retries a failure after
+1, 2, 4 and 8 minutes, then marks it FAILED after 5 attempts. A run that dies is
+taken over when its 5-minute lease expires. Delivery is at-least-once, so a
+handler writes its side effect and a "done" marker in one transaction (or is
+idempotent on `job.dedupeKey`). `enqueueJob` is idempotent on `dedupeKey` and
+accepts a caller's transaction. Local times use `nextRunAt(zone, rule, from)`
+in `src/lib/dates.ts` (the workspace zone is Asia/Kolkata for now).
+
+- **Production trigger (not built here).** Have a scheduler call the route about
+  once a minute, for example Vercel Cron, a GitHub Actions schedule or system
+  cron:
+  `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<app>/api/jobs/run`.
+  It answers 401 without the exact `CRON_SECRET` (and always when it is unset),
+  and 200 with a JSON summary (`claimed`, `done`, `retried`, `failed`, `errors`).
+  Calling it more often than needed is harmless.
+- **Development.** Set `JOBS_POLL_MS=5000` in `.env` to run due jobs inside
+  `npm run dev` (off by default), or call the route with `curl` as above.
+- **Test clock (e2e only).** The e2e server is started with `E2E_TEST_CLOCK=1`
+  (set in `e2e/start-server.ts`; never set it elsewhere). Only then does the
+  route honour `x-test-now: <ISO time>` as "now" and `x-test-job-prefix: <key
+  prefix>` to run just one test's jobs, and the e2e-only handlers
+  `e2e.record` / `e2e.flaky` (fails its first `payload.failTimes` attempts) get
+  registered. Without the flag both headers are ignored. Later stories that
+  need a controllable "now" or a forced failure reuse this (`src/server/jobs/test-clock.ts`).
 
 ## Checks
 

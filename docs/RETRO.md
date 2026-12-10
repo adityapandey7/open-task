@@ -10,3 +10,30 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E00 | 4 | Ask the tester to exercise command-line entry points, not only exported functions; the verify script could report success without running anything. | agent (tester) | open |
 | E00 | 5 | Name `npm run verify` in the verify checklist so the manual steps and CI stay the same. | template (verify-checklist) | open |
 | E00 | 6 | Edit source files with the Edit tool, not inline scripts; an escaped newline broke a test file once. | CLAUDE.md | open |
+| E01 | 1 | Stories that grant access should state what happens when the granter loses access. | agent (requirements-analyst) | open |
+| E01 | 2 | Public forms and emailed links need rate limiting and retention criteria from the start. | agent (requirements-analyst) | open |
+| E01 | 3 | Run mockup design in the background while the previous story is built. | skill (my-ship-epic) | adopted |
+| E02 | 1 | Judge `npm run verify` by its own exit code and last line, never through a pipe; no `done` before that. | skill (my-ship), template (verify-checklist) | adopted |
+| E02 | 2 | Tester: e2e waits for the refreshed element, not only the notice, and never asserts a URL the page rewrites. | agent (tester) | adopted |
+| E02 | 3 | When a story changes a shared screen or control, update existing specs that expect it in the same story. | agent (implementer) | adopted |
+| E02 | 4 | Keep a Progress note in an in-progress story file so a new session can resume. | skill (my-ship-epic) | adopted |
+| E02 | 5 | Remove duplicated blocks in globals.css; add a check for repeated top-level selectors. | code | open |
+| E03 | 1 | E2E locators must be scoped; implementer runs the whole e2e suite once before reporting. | agent (implementer), tests | adopted |
+| E03 | 2 | Mockup designers check every state at both widths and list any not checked. | agent (mockup-designer), skill (my-ship-epic) | adopted |
+| E03 | 3 | Playwright picks a free port when 3100 is busy. | code (playwright.config.ts, e2e/start-server.ts) | adopted |
+| E03 | 4 | Triage the two flaky specs (S113) before E04. | tests (backlog S113) | adopted |
+| E03 | 5 | Implementers use Edit, not scripts, and no Prettier over untouched files (repeat of E00 #6). | CLAUDE.md | adopted |
+| E03 | 6 | State which rule wins when a state is reachable by two routes (S112). | agent (requirements-analyst) | adopted |
+| E04 | 1 | Put the "Edit tool only; no scripts, sed or heredoc appends" rule in the implementer and tester agent prompts themselves (repeat of E00 #6, E03 #5). | agent (implementer, tester) | adopted |
+| E04 | 2 | A flaky-test story cannot be `done` without a root cause or a written decision to accept it (S113 came back). | skill (my-ship), template (verify-checklist) | adopted |
+| E04 | 3 | Run new or changed e2e specs with `--repeat-each=3` before reporting. | agent (implementer, tester), template (verify-checklist) | adopted |
+| E04 | 4 | Shared portal loading skeletons keep heading, lead text and tabs; say so in the mockup guidelines. | code (portal-states), template (mockup-guidelines) | open |
+| E04 | 5 | Add a test-only way to force a server read to fail so failed-read states can be tested (S118). | code, tests | open |
+| E04 | 6 | Implementers open every screenshot they produce, or list the ones they did not. | agent (implementer) | adopted |
+| E05 | 1 | Only one agent at a time runs Playwright or the full Vitest suite; parallel agents run only the specs they touch and use `--maxWorkers=4` or fewer on connection errors. | skill (my-ship-epic), agent (implementer) | adopted |
+| E05 | 2 | Integration tests share one database and run in parallel: scope assertions to rows the test created or its own workspace, never a whole-table read before and after. | agent (implementer, tester) | adopted |
+| E05 | 3 | A screenshot must show the state its name says (right tab, dialog open); implementers check each one's content. | agent (implementer) | adopted |
+| E05 | 4 | A new migration folder must sort after the last existing folder; rename after `migrate dev` if needed. | CLAUDE.md | adopted |
+| E05 | 5 | Mockup designers save per-state or cropped PNGs (none taller than about 4,000px) so visual QA can compare against the image. | template (mockup-guidelines), agent (mockup-designer) | adopted |
+| E05 | 6 | (carried from E04 #3) New or changed e2e specs run with `--repeat-each=3` before reporting. | agent (implementer, tester), template (verify-checklist) | adopted |
+| E05 | 7 | (carried from E04 #6) Implementers open every screenshot they produce, or list the ones they did not open. | agent (implementer) | adopted |

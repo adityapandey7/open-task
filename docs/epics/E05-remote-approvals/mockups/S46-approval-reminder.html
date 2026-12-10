@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S46 Approval reminder and account manager alert - mockup</title>
+<style>
+/* Tokens: identical to src/app/globals.css (approved S08 mockup), as reused by S40. */
+:root{--color-bg:#f6f7f5;--color-surface:#fff;--color-text:#1c2826;--color-text-muted:#52605c;--color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;--color-accent-soft:#e6f1ed;--color-on-accent:#fff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;--color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--radius-sm:6px;--radius-md:12px;--shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);--control-height:44px}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ece9;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2);overflow-wrap:anywhere}
+a{color:var(--color-accent);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);font:inherit;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.alert{border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4);font-size:var(--text-sm);border:1px solid;overflow-wrap:anywhere}
+.alert-danger{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert .actions{margin-top:var(--space-3)}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.skel{display:block;height:12px;margin:6px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:.8125rem;line-height:1.35;font-weight:600;border:1px solid var(--color-border-input);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.pill.ok{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.pill.warn{border-color:var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.pill.bad{border-color:var(--color-danger);background:var(--color-danger-soft);color:var(--color-danger)}
+.badge{display:inline-block;padding:1px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:.8125rem;font-weight:600}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.badge.quiet{background:var(--color-bg);color:var(--color-text-muted);border:1px solid var(--color-border)}
+
+.screen{container-type:inline-size;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;min-width:0}
+.screen.phone{max-width:390px}
+.skiplink{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.menubtn{display:none;flex:none;width:var(--control-height);height:var(--control-height);place-items:center;padding:0;border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input)}
+.menubtn svg{width:22px;height:22px}
+.who{text-align:right;font-size:var(--text-sm);line-height:1.3;min-width:0}
+.who strong,.who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.who span{color:var(--color-text-muted)}
+.sshell{display:flex;flex-direction:column;min-height:420px}
+.appbar{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.brand{display:flex;align-items:center;gap:var(--space-2);margin:0;white-space:nowrap;font-weight:700;font-size:var(--text-lg)}
+.brand svg{width:28px;height:28px;color:var(--color-accent)}
+.wsname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted);border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.account{display:flex;align-items:center;gap:var(--space-3);min-width:0}
+.shellbody{flex:1;display:flex;align-items:stretch;min-width:0}
+.sidenav{flex:none;width:200px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-4) var(--space-3)}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.navlink{display:flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.navlink[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.main{flex:1;min-width:0;padding:var(--space-5)}
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-2)}
+.titlerow{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-5);color:var(--color-text-muted);font-size:var(--text-sm)}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--space-4);align-items:start}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4);min-width:0}
+.card h2{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.tabs{display:flex;gap:var(--space-4);border-bottom:1px solid var(--color-border);margin:0 0 var(--space-3)}
+.tabs span{padding:var(--space-2) 0;font-weight:600;color:var(--color-text-muted)}
+.tabs span.on{color:var(--color-accent-hover);border-bottom:3px solid var(--color-accent);margin-bottom:-1px}
+.history{list-style:none;margin:0;padding:0}
+.history li{padding:var(--space-3) 0;border-bottom:1px solid var(--color-border);overflow-wrap:anywhere}
+.history li:first-child{padding-top:0}
+.history .what{display:block}
+.history .when{display:block;font-size:var(--text-sm);color:var(--color-text-muted)}
+.history .more{display:block;font-size:var(--text-sm);margin-top:var(--space-1);color:var(--color-text)}
+.history li.sys .what::before{content:"Automatic";display:inline-block;margin-right:var(--space-2);font-size:.75rem;font-weight:700;padding:0 6px;border-radius:4px;background:var(--color-bg);border:1px solid var(--color-border-input);color:var(--color-text-muted);vertical-align:1px}
+.history li.fail .what{color:var(--color-danger)}
+.approval{border-left:4px solid var(--color-warning)}
+.approval.past{border-left-color:var(--color-border-input)}
+.approval h3{margin:0 0 var(--space-2);font-size:var(--text-base);display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.approval dl{margin:0}
+.approval dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.approval dd{margin:0 0 var(--space-3);font-weight:600;overflow-wrap:anywhere}
+.approval .srow{margin-top:var(--space-3)}
+.rem{border-top:1px solid var(--color-border);margin-top:var(--space-3);padding-top:var(--space-3)}
+.rem h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.rem p{margin:0 0 var(--space-2);font-size:var(--text-sm)}
+.rem p.muted{color:var(--color-text-muted)}
+.rl{list-style:none;margin:0 0 var(--space-2);padding:0;font-size:var(--text-sm)}
+.rl li{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);align-items:center;justify-content:space-between;padding:var(--space-2) 0;border-bottom:1px solid var(--color-border)}
+.rl li:last-child{border-bottom:0}
+.rl .to{min-width:0;overflow-wrap:anywhere}
+.rl .to small{display:block;color:var(--color-text-muted);font-size:.8125rem}
+.rl .grp{display:block;font-weight:700;border-bottom:1px solid var(--color-border-input);padding:var(--space-2) 0 var(--space-1);margin-top:var(--space-2)}
+.rl .grp:first-child{margin-top:0}
+
+@container (max-width:760px){
+.menubtn{display:grid}
+.account,.sidenav{display:none}
+.appbar{padding:var(--space-3);gap:var(--space-3)}
+.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wsname{border-left:0;padding-left:0}
+.main{padding:var(--space-4)}
+.tgrid{grid-template-columns:minmax(0,1fr)}
+.tgrid .col-panel{order:-1}
+}
+
+/* Message previews */
+.mail{background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;min-width:0}
+.mail.phone{max-width:390px}
+.mhead{padding:var(--space-3) var(--space-4);background:var(--color-bg);border-bottom:1px solid var(--color-border);font-size:var(--text-sm)}
+.mhead div{display:flex;gap:var(--space-3)}
+.mhead b{flex:none;width:56px;color:var(--color-text-muted);font-weight:600}
+.mhead span{min-width:0;overflow-wrap:anywhere}
+.mhead .subj{font-weight:700;font-size:var(--text-base)}
+.mbody{padding:var(--space-5);max-width:600px;margin:0 auto}
+.mbody p{margin:0 0 var(--space-4)}
+.mbody .brandline{font-weight:700;color:var(--color-accent-hover);margin-bottom:var(--space-4)}
+.mbody .cta{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-5);background:var(--color-accent);color:#fff;border-radius:var(--radius-sm);font-weight:700;text-decoration:none}
+.mbody .raw{font-size:.8125rem;color:var(--color-text-muted);overflow-wrap:anywhere}
+.mbody .fine{font-size:.8125rem;color:var(--color-text-muted)}
+.mbody .box{background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4)}
+.mbody .box div{display:flex;gap:var(--space-3);font-size:var(--text-sm);padding:2px 0}
+.mbody .box b{flex:none;width:110px;color:var(--color-text-muted);font-weight:600}
+.mbody .box span{min-width:0;overflow-wrap:anywhere}
+.mbody .noteline{border-left:3px solid var(--color-warning);background:var(--color-warning-soft);padding:var(--space-2) var(--space-3);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+@container (max-width:520px){.mbody{padding:var(--space-4)}.mbody .box div{flex-direction:column;gap:0}.mbody .box b{width:auto}.mhead div{flex-direction:column;gap:0}.mhead b{width:auto}}
+.wa{background:#e8e1d5;border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;min-width:0}
+.wa.phone{max-width:390px}
+.wabar{background:#1f6b58;color:#fff;padding:var(--space-3) var(--space-4);font-weight:700;display:flex;gap:var(--space-3);align-items:baseline}
+.wabar small{font-weight:400;opacity:.85}
+.wabody{padding:var(--space-4);min-height:260px}
+.bubble{background:#fff;border-radius:2px var(--radius-md) var(--radius-md) var(--radius-md);padding:var(--space-3) var(--space-4);max-width:420px;box-shadow:0 1px 1px rgba(0,0,0,.12);font-size:.9375rem;overflow-wrap:anywhere}
+.bubble p{margin:0 0 var(--space-2)}
+.bubble .t{display:block;text-align:right;font-size:.75rem;color:var(--color-text-muted);margin:0}
+.bubble .lnk{color:#1a5fd0;font-weight:400;word-break:break-all}
+.bubble .tmpl{display:block;font-size:.75rem;color:var(--color-text-muted);margin-bottom:var(--space-2)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:var(--text-sm);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-border)}
+.tbl th{background:var(--color-bg);font-weight:700}
+.tbl .no{color:var(--color-danger);font-weight:700}
+.tbl .yes{color:var(--color-accent-hover);font-weight:700}
+
+/* Sheet only */
+.page{max-width:1240px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.legend{font-size:var(--text-sm);background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-5)}
+.legend ul{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.legend li{margin-bottom:var(--space-1)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{margin:0 0 var(--space-6)}
+.state>h3{font-size:var(--text-base);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:var(--space-5);align-items:start}
+.pair.stack{grid-template-columns:minmax(0,1fr)}
+.frame{margin:0;min-width:0}
+.frame figcaption{font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-1)}
+@media (max-width:860px){
+.page{padding:var(--space-5) var(--space-3) var(--space-6)}
+.pair{grid-template-columns:minmax(0,1fr)}
+.frame.deskframe{display:none}
+.frame figcaption{display:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<h1>S46 Approval reminder and account manager alert</h1>
+<p>Epic E05 Remote approvals. Mockup, not yet approved. Sample: Brightlane Studio asked Acme Retail (client users Anita Rao, Karan Malhotra, Meera Pillai) to approve version 3 (homepage-round2-v3.pdf) of task T-48 "Homepage redesign round 2" on Wed 9 Dec 2026, 05:00 UTC (10:30 am India). The one reminder is due Fri 11 Dec 2026, 05:00 UTC. Rahul Verma is the Manager assigned to Acme Retail; Priya Sharma is Admin. Staff times are UTC, as in S20 (S106 covers local time).</p>
+<div class="legend">
+<strong>How to read this sheet.</strong> Section A shows the three messages (nothing here is a page of the app). Sections B to D show the existing task page: the History tab (S20) and the Client approval panel (S35) gain new rows; nothing else on the page changes. Each state shows a desktop frame (1280px layout) and a phone frame (390px layout); on a 390px screen only the phone frame is shown. Container queries at 760px, as in S40. Frames are drawn by a few lines of script at the bottom of this file; the app implements them in its own components.
+<ul>
+<li><strong>One reminder only.</strong> 2 days (48 hours) after the request, then no more. The 2 days is a constant, not a setting, so there is no screen to change it.</li>
+<li><strong>Who gets what.</strong> Every active client user of Acme Retail gets the reminder by email, and also on WhatsApp if that person opted in (S40). The account manager (assigned active Manager, else the Admin) gets an alert by email only, never on WhatsApp.</li>
+<li><strong>Nothing internal reaches the client.</strong> No internal comment, internal status, owner, tags, other clients, or staff email addresses. The link is a fresh private link per person (S43), in the URL path.</li>
+<li><strong>Stops silently.</strong> If the approval is decided, withdrawn or superseded before the job runs, nothing is sent and no history row is written (the decision, withdrawal or replacement already has its own row). The Client approval panel says why no reminder was sent.</li>
+</ul>
+</div>
+</header>
+<main id="sheet"></main>
+</div>
+
+<script>
+/* Mockup sheet renderer only. Not application code. */
+var ICON={
+menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+logo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg>'
+};
+var NAV=['Home','Tasks','Projects','Clients','People','Settings'];
+var n=0;
+function state(title,note,body){n++;return '<section class="state" id="s'+n+'" aria-labelledby="s'+n+'-l"><h3 id="s'+n+'-l">'+n+'. '+title+'</h3><p class="note">'+note+'</p>'+body+'</section>';}
+
+/* ---------- message frames ---------- */
+function mailFrame(m,phone){
+ return '<div class="mail'+(phone?' phone':'')+'"><div class="mhead"><div><b>From</b><span>Brightlane Studio via Open Task</span></div><div><b>To</b><span>'+m.to+'</span></div><div><b>Subject</b><span class="subj">'+m.subj+'</span></div></div><div class="mbody">'+m.body+'</div></div>';
+}
+function wa(m,phone){
+ return '<div class="wa'+(phone?' phone':'')+'"><div class="wabar">Brightlane Studio <small>business account</small></div><div class="wabody"><div class="bubble"><span class="tmpl">Template: '+m.tmpl+'</span>'+m.body+'<span class="t">'+m.time+'</span></div></div></div>';
+}
+function msgPair(fn,m){
+ return '<div class="pair"><figure class="frame deskframe"><figcaption>Desktop, 1280px</figcaption>'+fn(m,false)+'</figure><figure class="frame"><figcaption>Phone, 390px</figcaption>'+fn(m,true)+'</figure></div>';
+}
+var LINK='https://app.brightlane.example/approve/9f2c7e41b0d8a35c6e19d4f07a2b8c53e61d90f4a7b2c8e3d5f1a60b9c47e82d';
+var CLIENT_MAIL={to:'Anita Rao &lt;anita.rao@acmeretail.example&gt;',subj:'Reminder: version 3 of "Homepage redesign round 2" is waiting for your approval',body:
+ '<p class="brandline">Brightlane Studio</p>'+
+ '<p>Hello Anita,</p>'+
+ '<p>This is a reminder. On Wed 9 Dec 2026 Brightlane Studio asked you to approve a file, and we have not heard back yet.</p>'+
+ '<div class="box"><div><b>Task</b><span>T-48 Homepage redesign round 2</span></div><div><b>File</b><span>homepage-round2-v3.pdf (version 3)</span></div><div><b>Asked on</b><span>Wed 9 Dec 2026</span></div></div>'+
+ '<p>You can approve it, or ask for changes, in a minute. You do not need to sign in.</p>'+
+ '<p><a class="cta" href="#">Review and decide</a></p>'+
+ '<p class="raw">If the button does not work, copy this address into your browser:<br>'+LINK+'</p>'+
+ '<p class="fine">This link is only for you, Anita Rao of Acme Retail. Anyone who has it can decide in your name, so please do not forward it. It works until Wed 23 Dec 2026, or until the request is decided or withdrawn. This is the only reminder we will send.</p>'+
+ '<p class="fine">Brightlane Studio, sent through Open Task.</p>'};
+var MGR_MAIL={to:'Rahul Verma &lt;rahul@brightlane.in&gt;',subj:'No reply yet: Acme Retail has not decided T-48 (waiting 2 days)',body:
+ '<p class="brandline">Open Task</p>'+
+ '<p>Hello Rahul,</p>'+
+ '<p>Acme Retail has not answered an approval request for 2 days. We sent the client a reminder today.</p>'+
+ '<div class="box"><div><b>Client</b><span>Acme Retail</span></div><div><b>Task</b><span>T-48 Homepage redesign round 2</span></div><div><b>Waiting on</b><span>Version 3, homepage-round2-v3.pdf</span></div><div><b>Requested</b><span>Wed 9 Dec 2026 by Arjun Mehta</span></div><div><b>Reminder sent</b><span>Fri 11 Dec 2026 to Anita Rao, Karan Malhotra and Meera Pillai</span></div></div>'+
+ '<p><a class="cta" href="#">Open the task</a></p>'+
+ '<p class="raw">https://app.brightlane.example/tasks/T-48</p>'+
+ '<p class="noteline">You must sign in to open the task. This email has no approval link in it, so it cannot be used to decide for the client.</p>'+
+ '<p class="fine">You get this because you are the Manager assigned to Acme Retail. No more reminders are planned; follow up with the client directly if the work is urgent.</p>'};
+var ADMIN_MAIL={to:'Priya Sharma &lt;priya@brightlane.in&gt;',subj:'No reply yet: Acme Retail has not decided T-48 (waiting 2 days)',body:
+ '<p class="brandline">Open Task</p>'+
+ '<p>Hello Priya,</p>'+
+ '<p>Acme Retail has not answered an approval request for 2 days. We sent the client a reminder today.</p>'+
+ '<div class="box"><div><b>Client</b><span>Acme Retail</span></div><div><b>Task</b><span>T-48 Homepage redesign round 2</span></div><div><b>Waiting on</b><span>Version 3, homepage-round2-v3.pdf</span></div><div><b>Requested</b><span>Wed 9 Dec 2026 by Arjun Mehta</span></div><div><b>Reminder sent</b><span>Fri 11 Dec 2026 to Anita Rao and Karan Malhotra</span></div></div>'+
+ '<p><a class="cta" href="#">Open the task</a></p>'+
+ '<p class="raw">https://app.brightlane.example/tasks/T-48</p>'+
+ '<p class="noteline">You must sign in to open the task. This email has no approval link in it.</p>'+
+ '<p class="fine">You get this because no Manager is assigned to Acme Retail, so every Admin is told instead. Assign a Manager on the client page to send these to them.</p>'};
+var WA_MSG={tmpl:'approval_reminder (pre-approved template)',time:'Fri 11 Dec, 10:30 am',body:
+ '<p><strong>Reminder from Brightlane Studio</strong></p>'+
+ '<p>Hello Anita, version 3 of "Homepage redesign round 2" (homepage-round2-v3.pdf) is still waiting for your approval. You can decide here without signing in:</p>'+
+ '<p class="lnk">'+LINK+'</p>'+
+ '<p>This link is only for you; please do not forward it. It works until Wed 23 Dec 2026. This is the only reminder.</p>'};
+
+/* ---------- staff task page frames ---------- */
+function frame(inner,phone,opt){
+ opt=opt||{};
+ var nav=NAV.map(function(x){return '<li><a class="navlink" href="#"'+(x==='Tasks'?' aria-current="page"':'')+'>'+x+'</a></li>';}).join('');
+ return '<div class="screen'+(phone?' phone':'')+'"><div class="sshell"><a class="skiplink" href="#main">Skip to content</a><header class="appbar"><button class="menubtn" type="button" aria-label="Open menu">'+ICON.menu+'</button><p class="brand">'+ICON.logo+'<span>Open Task</span></p><span class="wsname">Brightlane Studio</span><div class="account"><div class="who"><strong>'+(opt.who||'Rahul Verma')+'</strong><span>'+(opt.email||'rahul@brightlane.in')+'</span></div><button class="btn btn-secondary btn-small" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist">'+nav+'</ul></nav><main class="main" id="main" tabindex="-1">'+inner+'</main></div></div></div>';
+}
+function pair(inner,opt){
+ return '<div class="pair stack"><figure class="frame deskframe"><figcaption>Desktop, 1280px</figcaption>'+frame(inner,false,opt)+'</figure><figure class="frame"><figcaption>Mobile, 390px</figcaption>'+frame(inner,true,opt)+'</figure></div>';
+}
+function page(historyHtml,panelHtml,tabs){
+ return '<p class="crumb"><a href="#">Tasks</a></p><h1>Homepage redesign round 2</h1><p class="titlerow"><span>T-48</span><span class="badge '+(window.TB?window.TB[0]:'warn')+'">'+(window.TB?window.TB[1]:'Waiting for client')+'</span><span>Acme Retail</span></p>'+
+ '<div class="tgrid"><div class="card"><div class="tabs"><span>Comments</span><span class="on">History</span></div>'+historyHtml+'</div><div class="col-panel">'+panelHtml+'</div></div>';
+}
+function hist(rows){return '<ul class="history">'+rows.join('')+'</ul>';}
+function row(what,when,cls,more){return '<li'+(cls?' class="'+cls+'"':'')+'><span class="what">'+what+'</span><span class="when">'+when+'</span>'+(more?'<span class="more">'+more+'</span>':'')+'</li>';}
+
+var T_SENT=row('<strong>Arjun Mehta</strong> sent version 3 to the client for approval','9 Dec 2026, 05:00 UTC · via App');
+var T_EARLY=row('<strong>Neha Iyer</strong> changed status from <strong>In progress</strong> to <strong>Under review</strong>','8 Dec 2026, 11:40 UTC · via App');
+var T_REM=row('<strong>Reminder sent</strong> to Anita Rao, Karan Malhotra and Meera Pillai by email, and to Anita Rao on WhatsApp','11 Dec 2026, 05:00 UTC · via automatic reminder','sys');
+var T_ALERT=row('<strong>Account manager alerted</strong>: Rahul Verma, by email','11 Dec 2026, 05:00 UTC · via automatic reminder','sys');
+
+function panel(o){
+ var TS={'Approved':['','Completed'],'Changes requested':['quiet','Changes requested'],'Withdrawn':['quiet','Under review']};
+ window.TB=TS[o.badge]||['warn','Waiting for client'];
+ var h='<section class="card approval'+(o.past?' past':'')+'" aria-labelledby="ap-h"><h3 id="ap-h">Client approval <span class="badge '+(o.past?(o.badge==='Approved'?'':'quiet'):'warn')+'">'+o.badge+'</span></h3><dl>';
+ h+='<dt>Status</dt><dd>'+o.status+'</dd><dt>Version sent</dt><dd>Version 3 (homepage-round2-v3.pdf)</dd><dt>Sent by</dt><dd>Arjun Mehta, Wed 9 Dec</dd></dl>';
+ if(o.withdraw) h+='<div class="srow"><button class="btn btn-secondary" type="button" aria-haspopup="dialog">Withdraw request</button></div>';
+ h+='<div class="rem"><h4>Reminder</h4>'+o.rem+'</div></section>';
+ return h;
+}
+function remList(items){return '<ul class="rl">'+items.join('')+'</ul>';}
+function ri(to,sub,pillCls,pillTxt){return '<li><span class="to">'+to+(sub?'<small>'+sub+'</small>':'')+'</span><span class="pill '+pillCls+'">'+pillTxt+'</span></li>';}
+var GRP_C='<li><span class="grp">Client users</span></li>';
+var GRP_M='<li><span class="grp">Account manager (email only)</span></li>';
+var NOMORE='<p class="muted">No more reminders will be sent.</p>';
+
+var R_DUE='<p>One reminder is planned for <strong>Fri 11 Dec 2026</strong>, 2 days after the request, if nobody has decided by then.</p><p class="muted">It goes to every active client user at Acme Retail. Rahul Verma, the assigned Manager, is alerted by email at the same time.</p>';
+var R_SENT=remList([GRP_C,ri('Anita Rao','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Anita Rao','WhatsApp, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Karan Malhotra','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Meera Pillai','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),GRP_M,ri('Rahul Verma','Manager, Fri 11 Dec 05:00 UTC','ok','Sent')])+NOMORE;
+var R_ADMIN=remList([GRP_C,ri('Anita Rao','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Karan Malhotra','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),'<li><span class="grp">Account manager (email only)</span></li>',ri('Priya Sharma','Admin, Fri 11 Dec 05:00 UTC','ok','Sent')])+'<p class="muted">No Manager is assigned to Acme Retail, so the Admin was alerted instead.</p>'+NOMORE;
+
+var h='';
+n=0;
+h+='<h2 class="group">A. The messages</h2>';
+h+=state('Client reminder email','Sent once, 2 days after the request, to every active client user of the company, each with a link of their own (fresh token, 14-day limit counted from the request, so this one works until Wed 23 Dec). Wording says it is a reminder and the only one. Contains the task title, file name and version, the date asked, and the link. Does not contain: internal status, comments, owner or sender, other tasks, other people at the company, staff emails.',msgPair(mailFrame,CLIENT_MAIL));
+h+=state('Client reminder on WhatsApp','Only for client users who opted in (S40) and have a number; others get the email only and nothing records or shows that they were skipped. Uses the pre-approved template approval_reminder, same facts as the email, shorter. No staff names, no internal data.',msgPair(wa,WA_MSG));
+h+=state('Account manager alert email','To each assigned, active Manager of the client; email only, never WhatsApp. For staff, so it may name the task, client, sender and who was reminded. It has no approval link and no token: "Open the task" goes to the normal task page and needs sign-in. It does not list phone numbers or who opted in to WhatsApp.',msgPair(mailFrame,MGR_MAIL));
+h+=state('Alert email when no Manager is assigned (Admin)','The client has no active Manager, so every active Admin gets this instead; the last paragraph says why and how to change it. Same content otherwise. Here Meera Pillai had already been removed from the client, so only two people were reminded.',msgPair(mailFrame,ADMIN_MAIL));
+h+=state('What each audience receives','Summary of the rules the sheet draws.','<table class="tbl"><thead><tr><th>Content</th><th>Client reminder (email, WhatsApp)</th><th>Manager or Admin alert (email)</th></tr></thead><tbody>'+
+ '<tr><td>Approval link with token</td><td class="yes">Yes, fresh per person</td><td class="no">Never</td></tr>'+
+ '<tr><td>Task title, file name, version</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>'+
+ '<tr><td>Internal comments, internal status, owner</td><td class="no">Never</td><td>Not included either</td></tr>'+
+ '<tr><td>Who sent the request</td><td class="no">Not named</td><td class="yes">Yes</td></tr>'+
+ '<tr><td>Who was reminded</td><td class="no">No</td><td class="yes">Names only, no phone numbers or consent</td></tr>'+
+ '<tr><td>Link to the task page</td><td class="no">No</td><td class="yes">Yes, needs sign-in</td></tr>'+
+ '<tr><td>Channels</td><td>Email; WhatsApp if opted in</td><td>Email only</td></tr></tbody></table>');
+
+h+='<h2 class="group">B. Task page while an approval waits (Manager Rahul Verma viewing)</h2>';
+h+=state('Waiting, reminder not due yet (Thu 10 Dec)','Today. The Client approval panel gets a "Reminder" block saying when the one reminder will go and who gets it. Nothing in History yet. Withdraw request is the existing S35 button.',pair(page(hist([T_SENT,T_EARLY]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:R_DUE}))));
+h+=state('Reminder sent and manager alerted (Fri 11 Dec)','The job ran at 05:00 UTC. History gets two automatic rows, newest first: "Reminder sent" naming each person and channel, and "Account manager alerted". Both are labelled Automatic and read "via automatic reminder" in the source slot (a new source label next to App, Import, Email, WhatsApp). The panel lists each delivery with a text status. The approval itself is still waiting and Withdraw request remains.',pair(page(hist([T_ALERT,T_REM,T_SENT,T_EARLY]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:R_SENT}))));
+h+=state('No assigned Manager: Admin alerted','Acme Retail has no active Manager, so Priya Sharma (Admin) is alerted. Shown as seen by Priya. The History row names her and says why. With two Admins both would be listed in the same row.',pair(page(hist([row('<strong>Account manager alerted</strong>: Priya Sharma (Admin), by email. No Manager is assigned to Acme Retail.','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),row('<strong>Reminder sent</strong> to Anita Rao and Karan Malhotra by email','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:R_ADMIN})),{who:'Priya Sharma',email:'priya@brightlane.in'}));
+
+h+='<h2 class="group">C. Failed sends</h2>';
+var R_RETRY=remList([GRP_C,ri('Anita Rao','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Karan Malhotra','Email: the email service did not accept it. Attempt 2 of 5, next try about 05:30 UTC','warn','Failed, retrying'),ri('Meera Pillai','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),GRP_M,ri('Rahul Verma','Manager, Fri 11 Dec 05:00 UTC','ok','Sent')])+'<p class="muted">The system retries by itself. A retry does not send a second reminder to people it already reached.</p>';
+h+=state('A delivery failed and is being retried','One person\'s email failed; the others went out. The panel shows the failed row with text and amber, and History shows a failure row in red text (not colour alone: the words "could not be sent"). Retries are automatic (up to 5 attempts, as the job runner S45 does); there is no manual button on this panel.',pair(page(hist([row('Reminder email to <strong>Karan Malhotra</strong> could not be sent (attempt 2 of 5). Trying again.','11 Dec 2026, 05:02 UTC · via automatic reminder','sys fail'),T_ALERT,row('<strong>Reminder sent</strong> to Anita Rao and Meera Pillai by email, and to Anita Rao on WhatsApp','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:R_RETRY}))));
+var R_FINAL=remList([GRP_C,ri('Anita Rao','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Karan Malhotra','Email: could not be delivered after 5 attempts','bad','Not delivered'),ri('Meera Pillai','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),GRP_M,ri('Rahul Verma','Manager: could not be delivered after 5 attempts','bad','Not delivered')])+'<p class="muted"><strong>No more attempts.</strong> Contact Karan Malhotra another way, or ask an Admin to check the address. If the alert failed too, nobody on the team was told by email: check this task yourself.</p>';
+h+=state('Gave up after 5 attempts (client email and manager alert)','Final failure. Both rows say "Not delivered" and that no more attempts will be made, and the panel says what a person can do. A failed alert is recorded in History too, so the team can see that the Manager was never told. A failed WhatsApp message is treated the same way (row says "WhatsApp").',pair(page(hist([row('<strong>Account manager alert</strong> to Rahul Verma could not be delivered after 5 attempts','11 Dec 2026, 07:10 UTC · via automatic reminder','sys fail'),row('Reminder email to <strong>Karan Malhotra</strong> could not be delivered after 5 attempts','11 Dec 2026, 07:10 UTC · via automatic reminder','sys fail'),row('<strong>Reminder sent</strong> to Anita Rao and Meera Pillai by email','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:R_FINAL}))));
+
+h+='<h2 class="group">D. When reminders stop</h2>';
+h+=state('Decided before the reminder was due','Anita approved on Thu 10 Dec. The job runs on 11 Dec, finds a decided approval and sends nothing (acceptance criterion 2). No History row is written for the skipped reminder; the approval row already exists. The panel is the past style (grey edge, no Withdraw) and the Reminder block says none was sent and why.',pair(page(hist([row('<strong>Anita Rao</strong> approved version 3 (by link)','10 Dec 2026, 09:12 UTC · via Email link'),T_SENT]),panel({past:true,badgeCls:'',badge:'Approved',status:'Approved by Anita Rao on Thu 10 Dec (by link)',rem:'<p>No reminder was sent: the request was decided before it was due.</p>'+NOMORE}))));
+h+=state('Decided after the reminder (changes requested)','The reminder went out, then Karan asked for changes. History keeps both facts. The Reminder block lists what was sent and states there are no more.',pair(page(hist([row('<strong>Karan Malhotra</strong> requested changes on version 3','11 Dec 2026, 08:44 UTC · via portal'),T_ALERT,T_REM,T_SENT]),panel({past:true,badgeCls:'',badge:'Changes requested',status:'Changes requested by Karan Malhotra on Fri 11 Dec',rem:R_SENT}))));
+h+=state('Withdrawn before the reminder','A Manager withdrew the request on Thu 10 Dec. Nothing is sent on 11 Dec, and no client user or Manager gets a reminder or alert about a request that no longer exists.',pair(page(hist([row('<strong>Rahul Verma</strong> withdrew the approval request for version 3','10 Dec 2026, 07:30 UTC · via App'),T_SENT]),panel({past:true,badgeCls:'',badge:'Withdrawn',status:'Withdrawn by Rahul Verma on Thu 10 Dec',rem:'<p>No reminder was sent: the request was withdrawn.</p>'+NOMORE}))));
+h+=state('Superseded by a newer version','Version 4 was sent on Thu 10 Dec, which replaced the version 3 request. Reminder jobs are tied to one approval, so version 3\'s reminder is dropped. Version 4 has its own request, and its own reminder due Sat 12 Dec (shown in the new panel, not drawn again here).',pair(page(hist([row('<strong>Arjun Mehta</strong> sent version 4 to the client for approval; the request for version 3 was replaced','10 Dec 2026, 10:15 UTC · via App'),T_SENT]),panel({past:true,badgeCls:'',badge:'Replaced',status:'Replaced by the request for version 4',rem:'<p>No reminder was sent for version 3: it was replaced by version 4. Version 4 has its own reminder, due Sat 12 Dec 2026.</p>'}))));
+var R_DEACT=remList([GRP_C,ri('Anita Rao','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Karan Malhotra','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Meera Pillai','Deactivated before the reminder. Nothing sent.','','Skipped'),GRP_M,ri('Rahul Verma','Manager, Fri 11 Dec 05:00 UTC','ok','Sent')])+NOMORE;
+h+=state('One recipient deactivated','Meera Pillai was deactivated on Thu 10 Dec (S30). The job re-checks each person: she gets nothing and her old link is already revoked (S43). The others are reminded. A History row records the skip for staff, since a missing recipient would otherwise look like a bug.',pair(page(hist([T_ALERT,row('<strong>Reminder sent</strong> to Anita Rao and Karan Malhotra by email','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),row('Reminder not sent to <strong>Meera Pillai</strong>: her access was deactivated','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:R_DEACT}))));
+h+=state('Every recipient deactivated (or task no longer shared)','No active client user is left, so there is nobody to remind. No reminder and no manager alert is sent (the alert says "the client was reminded", which would be untrue). The panel says so and suggests the useful action. Same text if the task was un-shared in the meantime. Open question below.',pair(page(hist([row('Reminder not sent: <strong>no active client user</strong> is left at Acme Retail','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:'<p><strong>No reminder was sent.</strong> Everyone at Acme Retail who could decide has been deactivated.</p><p class="muted">Withdraw this request, or ask an Admin to invite a client user (S30) and send the version again.</p>'}))));
+
+h+='<h2 class="group">E. Empty, loading, error and edge cases</h2>';
+h+=state('Empty: no approval requested','The task has no pending or past approval, so the Client approval panel is not drawn at all (as in S35) and there is nothing to add. History shows its S20 empty state ("No history recorded for this task."; the frame\'s sentence is a sheet note, not app copy). The Reminder block only exists inside the panel.',pair('<p class="crumb"><a href="#">Tasks</a></p><h1>Homepage redesign round 2</h1><p class="titlerow"><span>T-48</span><span class="badge quiet">In progress</span><span>Acme Retail</span></p><div class="tgrid"><div class="card"><div class="tabs"><span>Comments</span><span class="on">History</span></div><p>No reminder rows or approval rows: this task was never sent to the client.</p></div><div class="col-panel"></div></div>'));
+h+=state('Loading the reminder block','The panel header, status and version load with the task; only the Reminder block loads separately (it reads delivery records), so skeletons stand in for it and are announced as "Loading reminder details". History uses its S20 loading state.',pair(page(hist([T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:'<p role="status" class="muted">Loading reminder details...</p><span class="skel" style="width:70%"></span><span class="skel" style="width:90%"></span><span class="skel" style="width:55%"></span>'}))));
+h+=state('Reminder block did not load','Only this block fails; the task, History and Withdraw request stay usable. Try again reloads the block.',pair(page(hist([T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail since 9 Dec',withdraw:true,rem:'<div class="alert alert-danger" role="alert"><strong>We could not load the reminder details.</strong> The request itself is unaffected.<div class="actions"><button class="btn btn-secondary btn-small" type="button">Try again</button></div></div>'}))));
+h+=state('Long names','Long client-user and company names wrap inside the History row and the panel list; the header ellipsizes. Nothing overflows at 390px.',pair(page(hist([row('<strong>Reminder sent</strong> to Anita Rao-Venkataraghavan Iyer-Subramaniam, Karan Malhotra-Krishnamurthy and Meera Pillai-Raghunathan by email','11 Dec 2026, 05:00 UTC · via automatic reminder','sys'),T_SENT]),panel({badge:'Waiting',status:'Waiting for Acme Retail Holdings International Private Limited since 9 Dec',withdraw:true,rem:remList([GRP_C,ri('Anita Rao-Venkataraghavan Iyer-Subramaniam','Email, Fri 11 Dec 05:00 UTC','ok','Sent'),ri('Karan Malhotra-Krishnamurthy','Email, Fri 11 Dec 05:00 UTC','ok','Sent')])+NOMORE})),{who:'Rahul Verma-Subramanian Iyer-Chandrasekaran',email:'rahul.verma.subramanian@brightlane-studio-and-partners.example'}));
+h+=state('Not drawn on purpose','The client portal (S36, S39) gets no new screen, row or badge from S46: the reminder reaches the client only as a message, and portal activity does not list reminders. Members, Guests and Managers of other clients cannot see this task or panel at all, as before. There is no setting for the 2 days and no manual "send reminder now" button.','<p class="hint">Nothing to render.</p>');
+document.getElementById('sheet').innerHTML=h;
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import {
   sessionCount,
   type TestUser,
 } from "./auth-db";
+import { openAccount } from "./helpers";
 import { saveScreenshot } from "./screenshot";
 
 const heading = (page: Page, name: string) =>
@@ -46,11 +47,12 @@ test("a failed sign-out says so, keeps the session and can be retried", async ({
   const user = await createUser();
   await openLink(page, user);
   await button(page, "Sign in").click();
-  await expect(heading(page, "You are signed in")).toBeVisible();
+  await expect(heading(page, "My Work")).toBeVisible();
   await page.waitForLoadState("networkidle");
   const allow = await refuseSessionDeletes(user.userId);
 
   try {
+    await openAccount(page);
     await button(page, "Sign out").click();
 
     await expect(page.locator("main").getByRole("alert")).toHaveText(
@@ -58,20 +60,22 @@ test("a failed sign-out says so, keeps the session and can be retried", async ({
     );
     await expect(page.getByText("You have signed out.")).toHaveCount(0);
     await expect(page).toHaveURL("/home");
+    expect(await sessionCount(user.userId)).toBe(1);
+    await saveScreenshot(page, "S08", "sign-out-failed");
+    await openAccount(page);
     await expect(button(page, "Sign out")).not.toHaveAttribute(
       "aria-disabled",
       "true",
     );
-    expect(await sessionCount(user.userId)).toBe(1);
-    await saveScreenshot(page, "S08", "sign-out-failed");
     // The cookie is kept too, so the user can try again.
     await page.reload();
-    await expect(heading(page, "You are signed in")).toBeVisible();
+    await expect(heading(page, "My Work")).toBeVisible();
     await page.waitForLoadState("networkidle");
   } finally {
     await allow();
   }
 
+  await openAccount(page);
   await button(page, "Sign out").click();
   await expect(page.getByRole("status")).toHaveText("You have signed out.");
   expect(await sessionCount(user.userId)).toBe(0);

@@ -2,11 +2,11 @@
 id: S12
 epic: E02
 title: Client companies and team assignment
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S11]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S12-clients.html"
 ---
 
 ## User story
@@ -23,3 +23,6 @@ Admin creating clients is an assumption.
 ## Test plan
 - Unit: scoping by assignment and role.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

@@ -2,11 +2,11 @@
 id: S25
 epic: E03
 title: 'My Work: Today and Upcoming'
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S17]
-mockup: ""
+mockup: "docs/epics/E03-my-work/mockups/S25-my-work-today-upcoming.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ MW-1. Dates use the workspace time zone (assumed Asia/Kolkata).
 ## Test plan
 - Unit: date bucketing around midnight in the workspace time zone.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

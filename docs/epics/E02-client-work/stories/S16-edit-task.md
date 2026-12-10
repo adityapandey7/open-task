@@ -2,11 +2,11 @@
 id: S16
 epic: E02
 title: Task detail, edit and reassign
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S15]
-mockup: ""
+mockup: "docs/epics/E02-client-work/mockups/S16-edit-task.html"
 ---
 
 ## User story
@@ -24,3 +24,6 @@ TM-1, TM-2. Task deletion is not in scope (open question).
 ## Test plan
 - Unit: field-level permissions and date validation.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

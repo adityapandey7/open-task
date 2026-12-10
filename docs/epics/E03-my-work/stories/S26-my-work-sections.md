@@ -2,11 +2,11 @@
 id: S26
 epic: E03
 title: 'My Work: Waiting, To review, Assigned by me'
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S25]
-mockup: ""
+mockup: "docs/epics/E03-my-work/mockups/S26-my-work-sections.html"
 ---
 
 ## User story
@@ -23,3 +23,6 @@ MW-1. Match on status category, not name. "Suggested updates" is excluded (V2).
 ## Test plan
 - Unit: section queries per role.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Approval (2026-12-09)
+Mockup approved by delegation, not reviewed by the user. Choices: docs/DELEGATED-DECISIONS.md.

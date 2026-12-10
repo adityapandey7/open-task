@@ -2,7 +2,7 @@
 id: E04
 slug: client-portal
 title: Client portal
-status: ready   # ready | in-progress | done
+status: done
 ---
 
 ## Outcome
@@ -22,7 +22,7 @@ Clients see their shared work and approve it.
 ## Out of scope
 - Reports and Requests (V2); clients cannot create tasks in MVP
 - Screenshot markup (V2)
-- Removing client users (no story; see open questions)
+- Removing client users permanently; deactivate and reactivate is in S30 (user decision 2026-12-09)
 - Approval emails, WhatsApp and magic links (E05)
 
 ## Stories
@@ -47,3 +47,8 @@ Clients see their shared work and approve it.
 - Can any client user invite colleagues, or only a designated client admin?
 - Who removes client users? No story covers removal.
 - CP-5 to CP-8 are absent from the requirements. Are they V2 or left out by mistake?
+
+## Decisions (user, 2026-12-09)
+- Any client user may invite colleagues, always into their own company. One email belongs to one client company only.
+- Clients see staff names, never emails. Portal activity starts when a task was first shared. Client comments are plain text on any shared task, with no edit or delete.
+- Approval design: see plan.md.

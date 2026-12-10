@@ -13,5 +13,6 @@ Rules:
 - Declare `depends_on` honestly; order stories so each can be built after its dependencies.
 - IDs: epics `E01..`, stories `S01..` unique within the epic. Folder: `docs/epics/E##-slug/`.
 - Always include epic `E00-foundation` (scaffold Next.js+TS, Vitest, Playwright, lint, CI scripts) if the repo has no app yet.
+- When a state can be reached by two routes (for example a status menu and a review decision), say in the criteria which rule wins.
 - Do not invent requirements; list unknowns under "Open questions".
 - Draft only. Return a summary table (epic, story, title, ui, size, deps) for user approval; write files only when told the breakdown is approved.

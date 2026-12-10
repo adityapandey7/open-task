@@ -19,29 +19,47 @@ import {
 const EXPECTED: [Action, string][] = [
   // See clients/projects/tasks
   ["client.view", "A C O S -"],
+  // Who may change them: the E02 delegated decisions
+  ["client.manage", "A - - - -"],
   ["project.view", "A C O S -"],
-  ["task.view", "A C O S O"],
+  ["project.manage", "A C - - -"],
+  ["task.view", "A C W S W"],
   // Create/assign tasks (client requests are V2)
   ["task.create", "A C O - -"],
   ["task.assign", "A C O - -"],
+  // Title, description, priority, visibility: the E02 delegated decisions
+  ["task.editDetails", "A C - - -"],
   // Edit status/dates
   ["task.editStatus", "A C O - O"],
   ["task.editDates", "A C O - O"],
+  // Watchers, tags, history and posting: the E02 delegated decisions
+  ["task.editWatchersTags", "A C - - -"],
+  ["task.viewHistory", "A C W - -"],
+  // Attach, replace, remove: a Guest who owns the task may too
+  ["task.editDeliverable", "A C O - O"],
+  // A client user may comment on their company's shared tasks (S33).
+  ["comment.post", "A C W S -"],
   // Approve/request changes
   ["approval.decide", "A C - S -"],
+  // Send to the client, withdraw the request: an Admin or an assigned Manager,
+  // owner or not (S35)
+  ["approval.send", "A C - - -"],
   // See internal comments
-  ["comment.viewInternal", "A C O - -"],
+  ["comment.viewInternal", "A C W - -"],
   // Manage users/settings
   ["users.manage", "A - - - -"],
   ["settings.manage", "A - - - -"],
   // Invite client users
   ["clientUser.invite", "A C - K -"],
+  // Deactivate and reactivate them, resend and cancel their invitations (S30)
+  ["clientUser.manage", "A C - - -"],
 ];
 
 const COLUMNS: Role[] = ["ADMIN", "MANAGER", "MEMBER", "CLIENT", "GUEST"];
 const FACT_NAMES = [
   "inAssignedClient",
   "isTaskOwner",
+  "isWatcher",
   "ownCompany",
   "sharedWithClient",
 ] as const;
@@ -51,11 +69,13 @@ const NEEDS: Record<string, readonly (typeof FACT_NAMES)[number][] | null> = {
   O: ["isTaskOwner"],
   S: ["ownCompany", "sharedWithClient"],
   K: ["ownCompany"],
+  // Owner or watcher: handled below, as either is enough.
+  W: ["isTaskOwner", "isWatcher"],
   "-": null,
 };
 
-// All 16 combinations of the four facts.
-const COMBINATIONS: Facts[] = Array.from({ length: 16 }, (_, bits) =>
+// All 32 combinations of the five facts.
+const COMBINATIONS: Facts[] = Array.from({ length: 32 }, (_, bits) =>
   Object.fromEntries(
     FACT_NAMES.map((name, i) => [name, Boolean(bits & (1 << i))]),
   ),
@@ -69,7 +89,7 @@ describe("permission matrix", () => {
   it("covers every role and action", () => {
     expect([...ROLES]).toEqual(COLUMNS);
     expect(EXPECTED.map(([action]) => action)).toEqual([...ACTIONS]);
-    expect(cases).toHaveLength(60);
+    expect(cases).toHaveLength(105);
   });
 
   it("uses the same roles as the database", () => {
@@ -79,7 +99,11 @@ describe("permission matrix", () => {
   it.each(cases)("$role $action is $code", ({ role, action, code }) => {
     const needs = NEEDS[code];
     for (const facts of COMBINATIONS) {
-      const expected = needs !== null && needs.every((name) => facts[name]);
+      const expected =
+        needs !== null &&
+        (code === "W"
+          ? needs.some((name) => facts[name])
+          : needs.every((name) => facts[name]));
       expect(can({ role }, action, facts), JSON.stringify(facts)).toBe(expected);
     }
     expect(can({ role }, action)).toBe(code === "A");
@@ -91,6 +115,7 @@ describe("denied by default", () => {
   const everything: Facts = {
     inAssignedClient: true,
     isTaskOwner: true,
+    isWatcher: true,
     ownCompany: true,
     sharedWithClient: true,
   };
