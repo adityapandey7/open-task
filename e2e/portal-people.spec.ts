@@ -31,7 +31,7 @@ import { weekdayDay } from "../src/lib/dates";
 const DAY = 24 * 60 * 60 * 1000;
 const baseURL = () => test.info().project.use.baseURL!;
 const address = (name: string) =>
-  `${name}-${randomUUID().slice(0, 6)}@acmeretail.example`;
+  `${name}-${randomUUID().slice(0, 12)}@acmeretail.example`;
 
 const team = (page: Page) =>
   page.locator('main section[aria-labelledby="team-h"]');

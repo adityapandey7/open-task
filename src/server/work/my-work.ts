@@ -1,7 +1,16 @@
 // My Work (S25): the actor's own tasks that are due. No Next.js imports; the
 // clock is passed in.
 import { day, weekdayDay } from "../../lib/dates";
+import { forSurface } from "../../lib/saved-views";
 import { taskKey } from "../../lib/task";
+import type { FilterOptions } from "../../lib/task-filters";
+import {
+  hasFilters,
+  ignoredFilters,
+  parseTaskQuery,
+  type RawQuery,
+  type TaskQuery,
+} from "../../lib/task-query";
 import { sectionsFor, type WorkSectionId } from "../../lib/work-sections";
 import {
   addDays,
@@ -19,6 +28,7 @@ import {
 import { logFailure } from "../log";
 import { type Db, type WorkActor } from "./actor";
 import { workspaceStatuses } from "./statuses";
+import { filterOptions, usableConditions } from "./task-query";
 import { couldDecideReview, toChoice, type StatusChoice } from "./task-status";
 import { listFilter } from "./tasks";
 
@@ -51,7 +61,29 @@ export interface WorkDay {
   rows: WorkRow[];
 }
 
-export interface MyWork {
+/** One heading of My Work grouped by client, project or status (S52). */
+export interface WorkGroup {
+  label: string;
+  rows: WorkRow[];
+}
+
+/** What the address asked of My Work (S52), once the viewer's options are known. */
+export interface MyWorkAsk {
+  /** As parsed and cleaned for My Work (no assignee, groups of its own). */
+  query: TaskQuery;
+  /** Null when the address was not read (callers that pass no query). */
+  options: FilterOptions | null;
+  /** A filter asked only for values the viewer may not use. */
+  forcedEmpty: boolean;
+  ignored: string[];
+  asOf: string;
+  /** Tasks in the base list, whatever the filters; only counted when filtered. */
+  everything: number;
+  /** Rows by the chosen grouping, when it is client, project or status. */
+  groups: WorkGroup[] | null;
+}
+
+export interface MyWork extends MyWorkAsk {
   /** False for a Guest. */
   showClient: boolean;
   today: WorkRow[];
@@ -61,6 +93,78 @@ export interface MyWork {
   horizon: string;
   /** Every status, for the menu on each row; empty if they could not be read. */
   choices: StatusChoice[];
+}
+
+/**
+ * The user's conditions ANDed with a section's fixed ones. Where both set the
+ * same field the two are combined (categories intersect, excluded categories
+ * add up, dates intersect), never replaced, so a filter only ever narrows.
+ */
+function narrowed(user: TaskFilter, fixed: TaskFilter): TaskFilter {
+  const out: TaskFilter = { ...user, ...fixed };
+  if (user.notCategories || fixed.notCategories) {
+    out.notCategories = [
+      ...new Set([...(user.notCategories ?? []), ...(fixed.notCategories ?? [])]),
+    ];
+  }
+  if (user.categories && fixed.categories) {
+    out.categories = user.categories.filter((c) => fixed.categories!.includes(c));
+  } else if (user.categories) {
+    out.categories = user.categories;
+  }
+  if (user.statusRole && fixed.statusRole && user.statusRole !== fixed.statusRole) {
+    // Two different roles at once: nothing has both.
+    out.categories = [];
+  } else if (user.statusRole) {
+    out.statusRole = user.statusRole;
+  }
+  if (user.due && fixed.due) {
+    const froms = [user.due.from, fixed.due.from].filter((d): d is Date => !!d);
+    const tos = [user.due.to, fixed.due.to].filter((d): d is Date => !!d);
+    out.due = {
+      ...(froms.length && { from: new Date(Math.max(...froms.map(Number))) }),
+      ...(tos.length && { to: new Date(Math.min(...tos.map(Number))) }),
+    };
+  } else if (user.due) {
+    out.due = user.due;
+  }
+  return out;
+}
+
+/** The query of the address as My Work reads it. */
+const myWorkQuery = (raw: RawQuery | undefined, showClient: boolean): TaskQuery => {
+  const query = forSurface("MY_WORK", parseTaskQuery(raw));
+  // A Guest is not shown client or project names, so cannot group by them.
+  return showClient || (query.group !== "client" && query.group !== "project")
+    ? query
+    : { ...query, group: null };
+};
+
+/** The user's conditions of the address for this viewer, with the options read. */
+async function ask(
+  actor: WorkActor,
+  raw: RawQuery | undefined,
+  now: Date,
+  db?: Db,
+  /** The page also draws the filter bar, so it needs the options even unfiltered. */
+  forBar = false,
+) {
+  const query = myWorkQuery(raw, actor.role !== "GUEST");
+  if (raw === undefined || (!forBar && !hasFilters(query))) {
+    return { query, options: null, user: {} as TaskFilter, forcedEmpty: false };
+  }
+  // The bar is an extra: if its options cannot be read, My Work still shows
+  // the base list (with no bar) rather than failing as a whole.
+  const options = await filterOptions(actor, db).catch((error: unknown) => {
+    if (!forBar) throw error;
+    logFailure("my-work-options-failed", error);
+    return null;
+  });
+  if (!options) {
+    return { query, options, user: {} as TaskFilter, forcedEmpty: false };
+  }
+  const { conditions, forcedEmpty } = usableConditions(query, now, options);
+  return { query, options, user: conditions as TaskFilter, forcedEmpty };
 }
 
 /**
@@ -87,25 +191,41 @@ export async function getMyWork(
   actor: WorkActor,
   now: Date,
   db?: Db,
+  /** The address's query (S52): ANDed onto the base list; omitted means none. */
+  raw?: RawQuery,
 ): Promise<MyWork | null> {
   const data = forWorkspace(actor, db);
   const base = await listFilter(actor, data);
   if (!base) return null;
   const today = localToday(now);
   const horizon = addDays(today, UPCOMING_DAYS);
+  const { query, options: filterChoices, user, forcedEmpty } = await ask(
+    actor,
+    raw,
+    now,
+    db,
+    true,
+  );
   const mine: TaskFilter = {
     ...base,
     ownerId: actor.membershipId,
     notCategories: ["DONE", "PARKED"],
   };
+  const windows = [
+    { to: today },
+    { from: addDays(today, 1), to: horizon },
+  ] as const;
   const options = { latestFirst: false, skip: 0, take: SECTION_LIMIT };
-  const [choices, due, coming] = await Promise.all([
+  const filtered = hasFilters(query);
+  const [choices, due, coming, everything] = await Promise.all([
     statusChoices(data),
-    data.tasks.page({ ...mine, due: { to: today } }, options),
-    data.tasks.page(
-      { ...mine, due: { from: addDays(today, 1), to: horizon } },
-      options,
-    ),
+    data.tasks.page(narrowed(user, { ...mine, due: windows[0] }), options),
+    data.tasks.page(narrowed(user, { ...mine, due: windows[1] }), options),
+    filtered
+      ? Promise.all(
+          windows.map((window) => data.tasks.count({ ...mine, due: window })),
+        ).then(([a, b]) => a + b)
+      : null,
   ]);
 
   const showClient = actor.role !== "GUEST";
@@ -134,13 +254,79 @@ export async function getMyWork(
     if (group?.label === label) group.rows.push(row(line));
     else days.push({ label, rows: [row(line)] });
   }
+  const todayRows = due.map(row);
   return {
     showClient,
-    today: due.map(row),
+    today: todayRows,
     upcoming: days,
     horizon: weekdayDay(horizon),
     choices,
+    query,
+    options: filterChoices,
+    forcedEmpty,
+    ignored: raw === undefined ? [] : ignoredFilters(raw),
+    asOf: now.toISOString(),
+    everything: everything ?? todayRows.length + coming.length,
+    groups: grouped(query, [...todayRows, ...days.flatMap((d) => d.rows)], choices),
   };
+}
+
+/** How many tasks a query holds in My Work (the sheet's "Show N tasks"). */
+export async function countMyWork(
+  actor: WorkActor,
+  raw: RawQuery,
+  now: Date,
+  db?: Db,
+): Promise<number | null> {
+  const data = forWorkspace(actor, db);
+  const base = await listFilter(actor, data);
+  if (!base) return null;
+  const { user } = await ask(actor, raw, now, db);
+  const today = localToday(now);
+  const mine: TaskFilter = {
+    ...base,
+    ownerId: actor.membershipId,
+    notCategories: ["DONE", "PARKED"],
+  };
+  const counts = await Promise.all(
+    [{ to: today }, { from: addDays(today, 1), to: addDays(today, UPCOMING_DAYS) }].map(
+      (due) => data.tasks.count(narrowed(user, { ...mine, due })),
+    ),
+  );
+  return counts[0] + counts[1];
+}
+
+/**
+ * The rows under one heading per client, project or status (S52), headings A to
+ * Z with "none" last, statuses in workflow order; null for the Day layout.
+ */
+function grouped(
+  query: TaskQuery,
+  rows: WorkRow[],
+  choices: StatusChoice[],
+): WorkGroup[] | null {
+  const by = query.group;
+  if (by !== "client" && by !== "project" && by !== "status") return null;
+  const none = by === "client" ? "No client" : by === "project" ? "No project" : "No status";
+  const labelOf = (row: WorkRow) =>
+    (by === "client" ? row.client : by === "project" ? row.project : row.status.name) ??
+    none;
+  const found = new Map<string, WorkRow[]>();
+  for (const row of rows) {
+    const label = labelOf(row);
+    found.set(label, [...(found.get(label) ?? []), row]);
+  }
+  const position = (label: string) => {
+    const at = choices.findIndex((choice) => choice.name === label);
+    return at === -1 ? choices.length : at;
+  };
+  return [...found.entries()]
+    .sort(([a], [b]) => {
+      if (by === "status") return position(a) - position(b) || a.localeCompare(b);
+      if ((a === none) !== (b === none)) return a === none ? 1 : -1;
+      return a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
+    })
+    .map(([label, groupRows]) => ({ label, rows: groupRows }));
 }
 
 /** One line of Waiting on others, To review or Assigned by me. */
@@ -178,13 +364,16 @@ export async function getWorkSection(
   id: WorkSectionId,
   now: Date,
   db?: Db,
+  /** The address's query (S52), ANDed onto the section's own conditions. */
+  raw?: RawQuery,
 ): Promise<WorkSection | null> {
   if (!sectionsFor(actor.role).includes(id)) return null;
   const data = forWorkspace(actor, db);
   const base = await listFilter(actor, data);
   if (!base) return null;
+  const { user } = await ask(actor, raw, now, db);
   const me = actor.membershipId;
-  const filter: TaskFilter =
+  const fixed: TaskFilter =
     id === "waiting"
       ? { ...base, ownerId: me, categories: ["WAITING"] }
       : id === "review"
@@ -195,6 +384,7 @@ export async function getWorkSection(
             notOwnerId: me,
             notCategories: ["DONE"],
           };
+  const filter = narrowed(user, fixed);
   const lines = await data.tasks.page(filter, {
     latestFirst: false,
     skip: 0,

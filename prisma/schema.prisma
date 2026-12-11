@@ -42,6 +42,7 @@ model Workspace {
   approvals    Approval[]
   approvalLinks ApprovalLinkToken[]
   approvalMessages ApprovalMessage[]
+  savedViews   SavedView[]
   /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
   lastTaskNumber Int @default(0) @map("last_task_number")
   /// The status a task moves to when a client approves it (S37); null means the
@@ -151,6 +152,7 @@ model Membership {
   decidedApprovals   Approval[] @relation("ApprovalDecider")
   approvalLinks      ApprovalLinkToken[]
   approvalMessages   ApprovalMessage[]
+  savedViews         SavedView[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, clientId])
@@ -297,6 +299,15 @@ enum Priority {
   URGENT
 }
 
+/// Where a task's client approval stands: its latest approval that was not
+/// superseded (a withdrawn request is superseded). NONE if it has none.
+enum TaskApprovalState {
+  NONE
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
 enum Visibility {
   INTERNAL
   SHARED
@@ -317,6 +328,10 @@ model Task {
   /// Who last chose the owner.
   assignedById String         @map("assigned_by_id")
   statusId     String         @map("status_id")
+  /// When statusId last changed (the database sets it); new tasks: creation.
+  statusChangedAt DateTime    @default(now()) @map("status_changed_at") @db.Timestamptz(3)
+  /// The latest approval that was not superseded (the database keeps it so).
+  approvalState TaskApprovalState @default(NONE) @map("approval_state")
   priority     Priority       @default(MEDIUM)
   visibility   Visibility     @default(INTERNAL)
   startDate    DateTime?      @map("start_date") @db.Date
@@ -343,6 +358,11 @@ model Task {
   @@index([workspaceId, ownerId, dueDate, number])
   @@index([workspaceId, clientId])
   @@index([workspaceId, statusId])
+  /// For the dashboard's filters (E06).
+  @@index([workspaceId, projectId])
+  @@index([workspaceId, assignedById])
+  @@index([workspaceId, approvalState])
+  @@index([workspaceId, statusId, dueDate])
   /// For the list, soonest first (undated last, as Postgres orders by default).
   @@index([workspaceId, dueDate, number])
   /// And latest first. The migration adds NULLS LAST, which Prisma cannot say.
@@ -708,6 +728,38 @@ model ScheduledJob {
 
   @@index([status, runAt])
   @@map("scheduled_jobs")
+}
+
+enum SavedViewSurface {
+  TASKS
+  DASHBOARD
+  MY_WORK
+}
+
+/// A saved set of filters and grouping for one page (E06 S52). `query` is the
+/// canonical task-query string, validated by the same parser on save and open.
+/// `shared` ships now so that sharing (S53) needs no second migration; S52 only
+/// ever writes false, so every view is personal.
+model SavedView {
+  id          String             @id @default(uuid())
+  workspaceId String             @map("workspace_id")
+  ownerId     String             @map("owner_id")
+  surface     SavedViewSurface
+  /// As typed, trimmed.
+  name        String
+  /// The name compared ignoring case and spaces; unique per person and page.
+  nameKey     String             @map("name_key")
+  query       String
+  shared      Boolean            @default(false)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  owner       Membership         @relation(fields: [workspaceId, ownerId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, ownerId, surface, nameKey])
+  @@index([workspaceId, shared])
+  @@map("saved_views")
 }
 
 /// Infrastructure key/value table. Holds no product data.

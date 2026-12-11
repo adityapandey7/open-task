@@ -10,6 +10,6 @@ Run in order; stop at first failure and fix (max 3 loops, then report to user).
    - New or changed specs also run with `--repeat-each=3` (both projects); one pass is not evidence.
    - Screenshots at 1280px and 390px saved to `e2e/__screenshots__/<story-id>-{desktop,mobile}.png`. Open each one and check it shows the state its name says; list any you did not open.
    - Compare against approved mockup (`mockup:` in story frontmatter): layout, copy, states, spacing, responsiveness. List every difference; fix or justify.
-5. Prefer `npm run verify` for the whole run. Judge it by its own exit code and its last line (`all steps passed`), run without a pipe such as `| tail` (a pipe hides the exit code), or redirect to a file and check `$?`. Never set a story `done` before this passes.
+5. Prefer `npm run verify` for the whole run. Judge it by its own exit code and its last line (`all steps passed`), run without a pipe such as `| tail` (a pipe hides the exit code), or redirect to a file and check `$?`. In the background, write the code to a file (`npm run verify > log; echo "VERIFY_EXIT=$?" > exitfile`) and read that file: a background task's own exit code belongs to the wrapper, not to verify. Never set a story `done` before this passes.
    A story about a flaky test needs a root cause or a written decision to accept the flake; clean repeat runs alone do not close it.
 6. Report: commands run, pass/fail, screenshot paths, deviations. Do not claim success for anything not actually run.

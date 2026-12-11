@@ -25,7 +25,46 @@ export function localToday(now: Date): Date {
   return new Date(Date.UTC(found.year, found.month - 1, found.day));
 }
 
-export const addDays = (date: Date, days: number) =>
+/** The Monday (midnight UTC form) of the workspace-local week of `now`. */
+export function localWeekStart(now: Date): Date {
+  const today = localToday(now);
+  const sinceMonday = (today.getUTCDay() + 6) % 7;
+  return new Date(today.getTime() - sinceMonday * DAY_MS);
+}
+
+/**
+ * The real instant at which a workspace-local calendar day (given in the
+ * stored midnight UTC form) begins. The zone has no daylight saving, so the
+ * offset read at `now` holds for the day.
+ */
+export function localDayStart(day: Date, now: Date): Date {
+  const found = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: WORKSPACE_TZ,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    })
+      .formatToParts(now)
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  const wall = Date.UTC(
+    found.year,
+    found.month - 1,
+    found.day,
+    found.hour,
+    found.minute,
+    found.second,
+  );
+  const offset = wall - Math.floor(now.getTime() / 1000) * 1000;
+  return new Date(day.getTime() - offset);
+}
+
+export const addDays =(date: Date, days: number) =>
   new Date(date.getTime() + days * DAY_MS);
 
 /** Whole days from `from` to `to`, both midnight UTC. */

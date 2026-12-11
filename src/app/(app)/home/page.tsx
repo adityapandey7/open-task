@@ -2,12 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { withArticle } from "@/lib/invite";
+import { forSurface, MY_WORK_GROUPS, mayShareViews } from "@/lib/saved-views";
+import {
+  EMPTY_QUERY,
+  hasFilters,
+  parseTaskQuery,
+  taskQueryHref,
+} from "@/lib/task-query";
 import type { Viewer } from "@/server/auth/viewer";
-import { AREAS, ROLE_LABELS } from "@/server/policy/areas";
+import { AREAS, canOpen, ROLE_LABELS } from "@/server/policy/areas";
 import { getMyWork } from "@/server/work/my-work";
 import { AreaPage } from "../_components/area-page";
+import { FilterBar } from "../_components/filter-bar";
+import { FilterEmpty } from "../_components/filter-empty";
+import { GroupBy } from "../_components/group-by";
 import { PageNotice, PageNoticeProvider } from "../_components/page-notice";
+import { resolveView, withMarker } from "../_components/saved-view-page";
+import { SavedViews } from "../_components/saved-views";
 import { Denied } from "../_components/states";
+import { ViewToggle } from "../_components/view-toggle";
 import { MyWorkLoading } from "./loading-work";
 import { WorkSections } from "./work-sections";
 import { WorkTable } from "./work-table";
@@ -16,7 +29,8 @@ export const metadata: Metadata = {
   title: `${AREAS.home.label} - Open Task`,
 };
 
-type Props = { searchParams: Promise<{ welcome?: string | string[] }> };
+type Search = Promise<Record<string, string | string[] | undefined>>;
+type Props = { searchParams: Search };
 
 // Where accepting an invitation leads. It only repeats the viewer's own role.
 async function Welcome({
@@ -45,20 +59,37 @@ export default function HomePage({ searchParams }: Props) {
               role={ROLE_LABELS[viewer.actor.role]}
             />
           </Suspense>
-          <MyWork viewer={viewer} />
-          <WorkSections actor={viewer.actor} />
+          <MyWork viewer={viewer} searchParams={searchParams} />
+          <WorkSections actor={viewer.actor} searchParams={searchParams} />
         </>
       )}
     </AreaPage>
   );
 }
 
-async function MyWork({ viewer: { actor } }: { viewer: Viewer }) {
-  const work = await getMyWork(actor, new Date());
+async function MyWork({
+  viewer: { actor },
+  searchParams,
+}: {
+  viewer: Viewer;
+  searchParams: Search;
+}) {
+  const raw = await searchParams;
+  const view = await resolveView(
+    actor,
+    "MY_WORK",
+    forSurface("MY_WORK", parseTaskQuery(raw)),
+  );
+  const work = await getMyWork(actor, new Date(), undefined, raw);
   if (!work) return <Denied />;
-  const { showClient, today, upcoming, horizon, choices } = work;
+  const { showClient, today, upcoming, horizon, choices, options, groups } =
+    work;
+  const query = withMarker(work.query, view);
   const own = actor.role === "MEMBER" || actor.role === "GUEST";
   const nothing = today.length === 0 && upcoming.length === 0;
+  const filtered = hasFilters(query) || query.group !== null;
+  const total =
+    today.length + upcoming.reduce((sum, day) => sum + day.rows.length, 0);
   const screen = actor.membershipId;
   return (
     <PageNoticeProvider>
@@ -72,9 +103,53 @@ async function MyWork({ viewer: { actor } }: { viewer: Viewer }) {
               : "Your tasks due today, overdue, and in the next 7 days."}
           </p>
         </div>
+        {canOpen(actor.role, "dashboard") && <ViewToggle current="home" />}
       </div>
       <PageNotice />
-      {nothing ? (
+      {options && (
+        <>
+          <SavedViews
+            surface="MY_WORK"
+            viewerId={screen}
+            mayShare={mayShareViews(actor.role)}
+            asked={withMarker(forSurface("MY_WORK", parseTaskQuery(raw)), view)}
+            query={query}
+            options={options}
+            asOf={work.asOf}
+            opened={view.opened}
+            unavailable={view.unavailable}
+          >
+            <GroupBy
+              path="/home"
+              query={query}
+              choices={showClient ? MY_WORK_GROUPS : [null, "status"]}
+              noneLabel="Day"
+              noneNote="Today, then each day"
+            />
+          </SavedViews>
+          <FilterBar
+            path="/home"
+            surface="MY_WORK"
+            hidden={["assignees"]}
+            viewerId={screen}
+            query={query}
+            options={options}
+            total={total}
+            everything={work.everything}
+            forcedEmpty={work.forcedEmpty}
+            ignored={work.ignored}
+            asOf={work.asOf}
+            groupTotal={groups?.length ?? null}
+          />
+        </>
+      )}
+      {nothing && filtered ? (
+        <FilterEmpty
+          forced={work.forcedEmpty}
+          fromSharedView={view.opened !== null && !view.opened.mine}
+          clearHref={taskQueryHref("/home", EMPTY_QUERY)}
+        />
+      ) : nothing ? (
         <div className="empty">
           <h2>Nothing due in the next 7 days</h2>
           <p>
@@ -84,6 +159,28 @@ async function MyWork({ viewer: { actor } }: { viewer: Viewer }) {
             Go to all your tasks
           </Link>
         </div>
+      ) : groups ? (
+        <section className="wsec" aria-labelledby="mw-groups">
+          <h2 id="mw-groups">
+            Tasks
+            <span className="count"> ({total})</span>
+          </h2>
+          {groups.map((group) => (
+            <div className="day" key={group.label}>
+              <h3>
+                {group.label}
+                <span className="count"> ({group.rows.length})</span>
+              </h3>
+              <WorkTable
+                rows={group.rows}
+                showClient={showClient}
+                caption={`Tasks in ${group.label}`}
+                screen={screen}
+                choices={choices}
+              />
+            </div>
+          ))}
+        </section>
       ) : (
         <>
           <section className="wsec" aria-labelledby="today">

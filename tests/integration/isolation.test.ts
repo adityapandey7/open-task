@@ -178,6 +178,7 @@ describe("workspace isolation", () => {
       "members",
       "outbox",
       "projects",
+      "savedViews",
       "statuses",
       "tags",
       "tasks",

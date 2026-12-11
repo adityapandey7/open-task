@@ -552,13 +552,17 @@ describe("the task list", () => {
     expect(first.rows[0]).toEqual({
       key: "T-1",
       title: "Task 1",
+      version: 0,
       client: "Acme Retail",
       project: null,
       owner: expect.any(String),
+      assignedBy: expect.any(String),
       status: { name: "Not started", category: "NOT_STARTED" },
       priority: "MEDIUM",
       due: "1 Dec",
       watching: false,
+      approval: "NONE",
+      tags: [],
     });
     expect(keys(await listTasks(w.admin, { page: 2 }, db))).toEqual(
       range(26, 50),

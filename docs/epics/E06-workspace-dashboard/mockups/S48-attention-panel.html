@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S48 Dashboard attention panel - mockup</title>
+<style>
+/* ---- App styles: src/app/globals.css (tokens from the approved S08 mockup), unchanged ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .account {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}
+
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1200px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-5);color:var(--color-text-muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+.group{grid-column:1/-1;font-size:var(--text-lg);margin:var(--space-5) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{min-width:0;display:flex;flex-direction:column}
+.state.wide{grid-column:1/-1}
+.state>h2{font-size:var(--text-sm);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{flex:1;background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden}
+.screen .auth{min-height:100%}
+.screen.phone{width:100%;max-width:390px}
+.card h3,.main h3,.dialog h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.rolegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3);padding:var(--space-4)}
+.rolecol{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3)}
+.rolecol h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.matrix{padding:0 var(--space-4) var(--space-4);overflow-x:auto}
+.matrix table{width:100%;border-collapse:collapse;background:var(--color-surface);font-size:var(--text-sm)}
+.matrix th,.matrix td{border:1px solid var(--color-border);padding:var(--space-2);text-align:left;vertical-align:top}
+.mails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4)}
+.mail{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mail h3{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.mail dl{margin:0 0 var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border)}
+.mail dt{color:var(--color-text-muted)}
+.mail dd{margin:0 0 var(--space-2);font-weight:600}
+.mail p{margin:0 0 var(--space-3)}
+.mail p:last-child{margin:0}
+
+/* ---- New app styles proposed by S10: shell and navigation ---- */
+.shell{position:relative;display:flex;flex-direction:column;min-height:440px;min-width:0}
+.shellbar{justify-content:flex-start}
+.shellbar .wsname{flex:1}
+.wsname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted)}
+.shellbar .brand+.wsname{border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.menubtn{display:none;flex:none;width:var(--control-height);height:var(--control-height);place-items:center;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer;padding:0}
+.menubtn.show{display:grid}
+.menubtn svg{width:22px;height:22px}
+.shellbody{flex:1;display:flex;align-items:stretch;min-width:0}
+.sidenav{flex:none;width:224px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.shellbody>.main{flex:1;min-width:0}
+.navlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
+.navlink{display:flex;align-items:center;gap:var(--space-3);min-height:var(--control-height);padding:0 var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-weight:600}
+.navlink svg{flex:none;width:20px;height:20px;color:var(--color-text-muted)}
+.navlink:hover,.navlink.is-hover{background:var(--color-bg)}
+.navlink[aria-current="page"]{background:var(--color-accent-soft);color:var(--color-accent-hover);box-shadow:inset 3px 0 0 var(--color-accent)}
+.navlink[aria-current="page"] svg{color:var(--color-accent)}
+.rolechip{margin:auto 0 0;padding:0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.skiplink{position:absolute;left:var(--space-3);top:var(--space-3);z-index:2;background:var(--color-surface);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.stack>*{grid-area:1/1;min-width:0}
+.screen>.stack,.screen>.shell{height:100%}
+.scrim{background:rgba(28,40,38,.45);z-index:3;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.drawer-scrim{justify-content:flex-start;align-items:stretch;padding:0}
+.drawer{width:min(300px,85%);background:var(--color-surface);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-4)}
+.drawerhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.draweraccount{margin-top:auto;border-top:1px solid var(--color-border);padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.draweraccount .who{text-align:left}
+.empty{max-width:480px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-6);margin-top:var(--space-5)}
+.empty h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.empty .btn{margin-top:var(--space-4)}
+.skel{display:block;height:12px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.row{height:32px;margin:0}
+.main .actions{margin-top:var(--space-4);display:flex;flex-wrap:wrap;gap:var(--space-3)}
+
+/* ---- New app styles proposed by S11: people list, dialogs, role choice ---- */
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-5)}
+.main > .alert + .phead{margin-top:0}
+.plist{max-width:880px;margin-top:var(--space-5)}
+.plist h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.count{color:var(--color-text-muted);font-weight:400}
+.plist ul{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.person{display:grid;grid-template-columns:minmax(0,1fr) 90px 250px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.person+.person{border-top:1px solid var(--color-border)}
+.pid{min-width:0;display:flex;flex-direction:column;font-size:var(--text-sm)}
+.pid strong{font-size:var(--text-base);overflow-wrap:anywhere}
+.pid span{color:var(--color-text-muted);overflow-wrap:anywhere}
+.pid .you{font-weight:400}
+.pid .flag{color:var(--color-danger);font-weight:600}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600}
+.pact{display:flex;justify-content:flex-end;gap:var(--space-2)}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.main .why{grid-column:1/-1;font-size:var(--text-sm)}
+.btn-danger{background:var(--color-danger);color:var(--color-on-accent)}
+.btn-danger:disabled,.btn-primary:disabled{cursor:progress}
+.dialog{width:100%;max-width:460px;background:var(--color-surface);color:var(--color-text);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text);overflow-wrap:anywhere}
+.dialog .error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.dialog > .alert{margin:0 0 var(--space-4)}
+.dialog > fieldset + .alert{margin:var(--space-4) 0 0}
+.dialog input[type="email"]+fieldset,.dialog .error-text+fieldset{margin-top:var(--space-4)}
+.scrim.solo{height:100%;min-height:240px}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-5)}
+.roles{border:0;margin:0;padding:0;min-width:0}
+.roles legend{font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-2);padding:0}
+.choice{display:flex;gap:var(--space-3);align-items:flex-start;margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-weight:400;cursor:pointer}
+.choice.on{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.choice input{width:18px;height:18px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--color-accent)}
+.choice span span{display:block;color:var(--color-text-muted)}
+.main .actions .btn{text-decoration:none}
+.empty{max-width:880px}
+
+
+@media (max-width:760px){
+.page{padding:var(--space-5) var(--space-3) var(--space-6)}
+.grid,.mails{grid-template-columns:minmax(0,1fr)}
+.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-3)}
+.mails{padding:var(--space-3)}
+.matrix{padding:0 var(--space-3) var(--space-3)}
+.matrix th,.matrix td{padding:var(--space-1);font-size:0.62rem;overflow-wrap:anywhere}
+.matrix th,.matrix td{padding:2px}
+.matrix code{font-size:0.58rem}
+.shell{min-height:560px}
+.menubtn{display:grid}
+.sidenav{display:none}
+.shellbar{padding:var(--space-3);gap:var(--space-3)}
+.shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.shellbar .brand+.wsname{border-left:0;padding-left:0}
+.shellbar .account{display:none}
+.main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.empty{padding:var(--space-5)}
+.phead{flex-direction:column}
+.phead .btn{width:100%}
+.person{grid-template-columns:minmax(0,1fr) auto}
+.prole{align-self:start}
+.pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.dialog{padding:var(--space-4)}
+.dfoot{flex-direction:column-reverse}
+}
+/* Mockup only: show the same mobile rules inside narrow frames on the desktop sheet. */
+.phone .shell{min-height:560px}
+.phone .menubtn{display:grid}
+.phone .sidenav{display:none}
+.phone .shellbar{padding:var(--space-3);gap:var(--space-3)}
+.phone .shellbar .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.phone .shellbar .brand+.wsname{border-left:0;padding-left:0}
+.phone .shellbar .account{display:none}
+.phone .main{padding:var(--space-5) var(--space-4) var(--space-6)}
+.phone .empty{padding:var(--space-5)}
+.phone .phead{flex-direction:column}
+.phone .phead .btn{width:100%}
+.phone .person{grid-template-columns:minmax(0,1fr) auto}
+.phone .prole{align-self:start}
+.phone .pact{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.phone .scrim:not(.drawer-scrim){align-items:flex-start;padding:var(--space-3)}
+.phone .dialog{padding:var(--space-4)}
+.phone .dfoot{flex-direction:column-reverse}
+
+
+/* ---- New app styles proposed by E02 (clients, projects, tasks) ---- */
+select,textarea{width:100%;font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm)}
+select{height:var(--control-height);padding:0 var(--space-2)}
+textarea{min-height:104px;padding:var(--space-2) var(--space-3);resize:vertical}
+select:disabled,input:disabled,textarea:disabled{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+select[aria-invalid="true"],textarea[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.main p.error-text,.dialog p.error-text{color:var(--color-danger);margin:var(--space-2) 0 0}
+.main p.hint,.dialog p.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.opt{font-weight:400;color:var(--color-text-muted)}
+.form{max-width:720px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.form>.alert:first-child{margin:0 0 var(--space-3)}
+.field{min-width:0}
+.field label{margin:var(--space-4) 0 var(--space-2)}
+.form>.field:first-child label{margin-top:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-4)}
+.static{min-height:var(--control-height);display:flex;align-items:center;padding:0 var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);overflow-wrap:anywhere}
+.flabel{display:block;font-weight:600;font-size:var(--text-sm);margin:var(--space-4) 0 var(--space-2)}
+.form .roles{margin-top:var(--space-4)}
+.formfoot{display:flex;gap:var(--space-3);margin-top:var(--space-5)}
+.dialog label:first-of-type{margin-top:var(--space-3)}
+.dialog h3+.alert{margin-top:var(--space-3)}
+.screen>.main{max-width:928px}
+.form.part{box-shadow:none}
+.dialog fieldset{margin-top:var(--space-4)}
+.dialog .choice{margin:0 0 var(--space-2)}
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-2)}
+.main .crumb{margin:0 0 var(--space-2)}
+.phead h3{overflow-wrap:anywhere}
+.phead>div{min-width:0}
+.phead>.btn{flex:none}
+.rows{list-style:none;margin:0;padding:0;max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 110px;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4)}
+.row+.row{border-top:1px solid var(--color-border)}
+.row>*{min-width:0;overflow-wrap:anywhere}
+.row a{text-decoration:none}
+.row .meta{font-size:var(--text-sm);color:var(--color-text-muted)}
+.section{max-width:880px;margin-top:var(--space-5)}
+.section h4{margin:0;font-size:var(--text-base)}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3);min-height:var(--control-height)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);max-width:880px;margin:0;padding:var(--space-4);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md)}
+.facts dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:var(--text-sm);font-weight:600;border:1px solid var(--color-border-input);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.pill.active{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.pill.waiting{border-color:var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.pill.done{border-color:var(--color-accent-hover);background:var(--color-accent-hover);color:var(--color-on-accent)}
+.pill.parked{border-style:dashed;color:var(--color-text-muted)}
+.urgent{color:var(--color-danger);font-weight:700}
+.tid{font-variant-numeric:tabular-nums;color:var(--color-text-muted);font-size:var(--text-sm);white-space:nowrap}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--space-4);max-width:880px;align-items:start}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4)}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.main .panel p{color:var(--color-text);white-space:pre-line;overflow-wrap:anywhere}
+.main .panel p.muted{color:var(--color-text-muted)}
+.panel dl{margin:0}
+.panel dt{font-size:var(--text-sm);color:var(--color-text-muted)}
+.panel dd{margin:0 0 var(--space-3);font-weight:600;overflow-wrap:anywhere}
+.panel dd:last-child{margin:0}
+.flag{color:var(--color-danger)}
+.taskwrap{max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);overflow:hidden}
+.tasks{width:100%;border-collapse:collapse;font-size:var(--text-sm);table-layout:fixed}
+.tasks th{text-align:left;font-weight:600;color:var(--color-text-muted);padding:var(--space-2);border-bottom:1px solid var(--color-border);vertical-align:middle}
+.tasks td{padding:var(--space-3) var(--space-2);border-bottom:1px solid var(--color-border);vertical-align:top;overflow-wrap:anywhere}
+.tasks th:first-child,.tasks td:first-child{padding-left:var(--space-4)}
+.tasks tr:last-child td{border-bottom:0}
+.tasks a{text-decoration:none;color:var(--color-text)}
+.tasks .sub{display:block;color:var(--color-text-muted)}
+.tasks .pill{white-space:normal;font-size:0.8125rem;line-height:1.35}
+.tasks .c-id{width:72px}.tasks .c-client{width:132px}.tasks .c-owner{width:108px}.tasks .c-status{width:140px}.tasks .c-pri{width:76px}.tasks .c-due{width:104px}
+.sortbtn{font:inherit;font-weight:700;color:var(--color-text);background:none;border:0;padding:0;min-height:32px;cursor:pointer;white-space:nowrap}
+.mobilesort{display:none}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);max-width:880px;margin-top:var(--space-4);font-size:var(--text-sm);flex-wrap:wrap}
+.pager div{display:flex;gap:var(--space-2)}
+.busy{opacity:.55}
+.options{padding:var(--space-4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.listbox{background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-2);font-size:var(--text-sm);min-width:0}
+.listbox h3{font-size:var(--text-sm);margin:0 0 var(--space-2);padding:0 var(--space-2)}
+.listbox ul{list-style:none;margin:0;padding:0}
+.listbox li{padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm)}
+.listbox li.sel{background:var(--color-accent-soft);font-weight:600}
+.listbox p{margin:var(--space-2) var(--space-2) 0;color:var(--color-text-muted)}
+@media (max-width:760px){
+.form{padding:var(--space-4)}
+.two,.detail,.facts,.options{grid-template-columns:minmax(0,1fr)}
+.formfoot{flex-direction:column-reverse}
+.row{grid-template-columns:minmax(0,1fr)}
+.row{gap:var(--space-1)}
+.sechead{flex-wrap:wrap}
+.mobilesort{display:flex;margin-bottom:var(--space-3)}
+.mobilesort .btn{width:100%}
+.taskwrap{background:none;border:0;box-shadow:none;overflow:visible}
+.tasks,.tasks tbody,.tasks tr,.tasks td{display:block;width:auto}
+.tasks thead{display:none}
+.tasks tr{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3)}
+.tasks td,.tasks td:first-child{border:0;padding:2px 0}
+.tasks td[data-l]{display:flex;gap:var(--space-2)}
+.tasks td[data-l]::before{content:attr(data-l);flex:none;width:72px;color:var(--color-text-muted)}
+.tasks .sub{display:inline}
+.tasks .sub::before{content:" / "}
+.tasks .title{font-size:var(--text-base)}
+}
+
+
+/* ---- New app styles proposed by E06 (dashboard): view toggle, summary bar, filter chip ---- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.seg{display:inline-flex;flex:none;background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);overflow:hidden}
+.seg a{display:inline-flex;align-items:center;justify-content:center;min-height:var(--control-height);padding:0 var(--space-4);color:var(--color-text);text-decoration:none;font-weight:600}
+.seg a+a{border-left:1px solid var(--color-border-input)}
+.seg a[aria-current="page"]{background:var(--color-accent);color:var(--color-on-accent)}
+.seg a:hover:not([aria-current="page"]){background:var(--color-bg)}
+.seg a.is-focus{outline-offset:-3px}
+.stats{list-style:none;margin:0 0 var(--space-5);padding:0;max-width:880px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3)}
+.stats>li{min-width:0;display:flex}
+.stat{flex:1;display:flex;flex-direction:column;gap:2px;padding:var(--space-3) var(--space-4);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);color:var(--color-text);text-decoration:none;min-width:0}
+.stat:hover{border-color:var(--color-accent)}
+.stat .num{font-size:1.75rem;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .lbl{font-size:var(--text-sm);font-weight:600}
+.stat .sub{font-size:0.8125rem;color:var(--color-text-muted)}
+.stat.over .num{color:var(--color-danger)}
+.stat.wait .num{color:var(--color-warning)}
+.stat.zero .num{color:var(--color-text-muted)}
+.stat[aria-current="true"]{border:2px solid var(--color-accent);background:var(--color-accent-soft);padding:calc(var(--space-3) - 1px) calc(var(--space-4) - 1px)}
+.stat[aria-current="true"] .sub{color:var(--color-accent-hover);font-weight:600}
+.stat.is-focus{outline-offset:2px}
+.stats.busy .stat:not([aria-current="true"]){opacity:.7}
+.stat.sk{gap:var(--space-2);min-height:96px}
+.filterbar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3);max-width:880px;margin:0 0 var(--space-3)}
+.fchip{display:inline-flex;align-items:center;gap:var(--space-2);padding:0 2px 0 var(--space-3);border:1px solid var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover);border-radius:999px;font-size:var(--text-sm);font-weight:600}
+.fchip button{font:inherit;font-weight:600;color:var(--color-accent-hover);background:none;border:0;min-height:36px;padding:0 var(--space-3);cursor:pointer;text-decoration:underline}
+.ph-list{max-width:880px;border:2px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-5) 0 0}
+.ph-list strong{color:var(--color-text)}
+.mw-ph{max-width:880px;border:2px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-5)}
+.mw-ph strong{color:var(--color-text)}
+.main .status-note{font-size:var(--text-sm)}
+.pbar{display:flex;align-items:center;gap:var(--space-4);justify-content:space-between;padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.pnav{display:flex;gap:var(--space-4);padding:var(--space-2) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.pnav a{text-decoration:none;color:var(--color-text);font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+.pnav a[aria-current="page"]{color:var(--color-accent-hover);box-shadow:inset 0 -3px 0 var(--color-accent)}
+.ptag{color:var(--color-text-muted);font-size:var(--text-sm);margin-left:var(--space-2)}
+.pmain{padding:var(--space-6) var(--space-5) var(--space-7)}
+.pmain p{color:var(--color-text-muted);margin:0 0 var(--space-3)}
+@media (max-width:760px){
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats>li:last-child{grid-column:1/-1}
+.seg{width:100%}
+.seg a{flex:1}
+.pbar,.pnav,.pmain{padding-left:var(--space-4);padding-right:var(--space-4)}
+.pbar .who{display:none}
+}
+
+
+/* ---- New app styles proposed by S48: attention panel ---- */
+.attn{max-width:880px;margin:0 0 var(--space-5)}
+.attn .sechead{margin-bottom:var(--space-1);min-height:0}
+.attn .sechead h4{font-size:var(--text-lg)}
+.attn-lead{margin:0 0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.aggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+.aggrid.one{grid-template-columns:minmax(0,1fr)}
+.ag{min-width:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4);display:flex;flex-direction:column}
+.ag>header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.ag h5{margin:0;font-size:var(--text-base);line-height:1.3}
+.agcount{flex:none;min-width:32px;text-align:center;padding:2px var(--space-2);border-radius:999px;font-weight:700;font-size:var(--text-sm);font-variant-numeric:tabular-nums;background:var(--color-warning-soft);border:1px solid var(--color-warning);color:var(--color-warning)}
+.agcount.z{background:var(--color-bg);border-color:var(--color-border);color:var(--color-text-muted)}
+.aghint{margin:var(--space-1) 0 var(--space-3);font-size:0.8125rem;color:var(--color-text-muted)}
+.aglist{list-style:none;margin:0;padding:0;flex:1}
+.agrow{display:flex;flex-direction:column;gap:2px;padding:var(--space-3) 0;border-top:1px solid var(--color-border);min-width:0}
+.agrow>*{overflow-wrap:anywhere}
+.agtitle{font-weight:600;color:var(--color-text);text-decoration:none}
+.agtitle:hover{text-decoration:underline}
+.agmeta{font-size:var(--text-sm);color:var(--color-text-muted)}
+.agwhy{font-size:var(--text-sm);font-weight:600}
+.agwhy.urgent{color:var(--color-danger)}
+.agfoot{border-top:1px solid var(--color-border);padding-top:var(--space-2);margin-top:auto}
+.agfoot a{display:inline-flex;align-items:center;min-height:var(--control-height)}
+.agzero{margin:0;padding:var(--space-3) 0;border-top:1px solid var(--color-border);color:var(--color-text-muted);font-size:var(--text-sm)}
+.ag .alert{margin:0}
+.ag .actions{margin-top:var(--space-3)}
+.allclear{background:var(--color-accent-soft);border:1px solid var(--color-accent);color:var(--color-accent-hover);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5)}
+.cmpr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4) 0}
+.cmpr .state{display:block}
+@media (max-width:760px){.aggrid,.cmpr{grid-template-columns:minmax(0,1fr)}}
+
+</style>
+</head>
+<body>
+<!-- Mockup sheet. In the app, each screen is its own page and its h3 title is that page's h1. -->
+<div class="page">
+<header><h1>S48 Dashboard attention panel</h1><p>Mockup, not yet approved. Attention panel on /dashboard (Admin and Manager only, Manager limited to assigned clients; denied for others exactly as in S47). Sits under the S47 summary bar and above the task list. Four groups: overdue, in review for more than 3 days (72 hours), pending client approval, not updated in 7 days (task edits only; a comment does not count). Each group shows its count, the 5 worst rows and a "View all" link that filters the list. Completed tasks appear in none. Each framed panel is a separate state. Today is Fri 11 Dec 2026.</p></header>
+<main class="grid">
+<h2 class="group">Default</h2>
+<section class="state wide" id="admin-default" aria-labelledby="admin-default-l"><h2 id="admin-default-l">1. Default: Admin, all four groups</h2><p class="note">Placed on /dashboard between the S47 summary bar and the task list. Four groups, each with its count, up to 5 rows and a "View all" link; in a 2 by 2 grid on desktop, stacked on a phone. Counts match the bar (Overdue 7, Pending client approval 6) because both use the same filters. Rows show the id and title (opens the task), client / project, owner, and one line giving the reason with real elapsed time, in red for overdue. "View all N tasks" goes to the task list filtered the same way (/dashboard?preset=...), whose total equals N. In review shows 4 rows because the group has only 4. Order: the worst first (longest overdue, longest in review, oldest request, least recently updated). Today is Fri 11 Dec 2026.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section aria-labelledby="sum-h"><h4 class="vh" id="sum-h">Summary of permitted tasks</h4><ul class="stats"><li><a href="#" class="stat "><span class="num">41</span><span class="lbl">Open</span><span class="sub">Not completed or parked</span></a></li><li><a href="#" class="stat "><span class="num">5</span><span class="lbl">Due today</span><span class="sub">Due Fri 11 Dec</span></a></li><li><a href="#" class="stat over"><span class="num">7</span><span class="lbl">Overdue</span><span class="sub">Due before today</span></a></li><li><a href="#" class="stat wait"><span class="num">6</span><span class="lbl">Waiting for client approval</span><span class="sub">Sent, no decision yet</span></a></li><li><a href="#" class="stat "><span class="num">9</span><span class="lbl">Completed this week</span><span class="sub">Since Mon 7 Dec</span></a></li></ul></section><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><p class="attn-lead">Tasks that may slip. A task can appear in more than one group. Completed tasks are never listed. Showing the 5 worst in each group.</p><div class="aggrid"><section class="ag" aria-labelledby="ag-over"><header><h5 id="ag-over">Overdue</h5><span class="agcount" aria-label="7 tasks">7</span></header><p class="aghint">Due before today and not completed.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-233</span> Update menu board artwork</a><span class="agmeta">Tidal Fitness / Menu refresh &middot; Rahul Verma</span><span class="agwhy urgent">Due 2 Dec, 9 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy urgent">Due 4 Dec, 7 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy urgent">Due 5 Dec, 6 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-241</span> Fix price errors on the store launch flyer</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy urgent">Due 8 Dec, 3 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-239</span> Reel script for winter sale</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy urgent">Due 9 Dec, 2 days overdue</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=overdue">View all 7 tasks<span class="vh"> in Overdue</span></a></div></section><section class="ag" aria-labelledby="ag-review"><header><h5 id="ag-review">In review for more than 3 days</h5><span class="agcount" aria-label="4 tasks">4</span></header><p class="aghint">Under review for over 72 hours, counted from the last status change.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy">In review for 7 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-237</span> Q4 results deck</a><span class="agmeta">Tidal Fitness / Reporting &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-229</span> Clinic brochure print proof</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-249</span> Landing page copy review</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy">In review for 3 days 5 hours</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=in-review-3d">View all 4 tasks<span class="vh"> in In review for more than 3 days</span></a></div></section><section class="ag" aria-labelledby="ag-appr"><header><h5 id="ag-appr">Pending client approval</h5><span class="agcount" aria-label="6 tasks">6</span></header><p class="aghint">Sent to the client, no decision yet. Oldest first.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy">Sent Tue 1 Dec, waiting 10 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-234</span> Store signage final artwork</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy">Sent Thu 3 Dec, waiting 8 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-246</span> Clinic waiting room poster</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">Sent Mon 7 Dec, waiting 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-248</span> Newsletter template, version 2</a><span class="agmeta">GreenLeaf Foods / Monthly social media &middot; Arjun Mehta</span><span class="agwhy">Sent Tue 8 Dec, waiting 3 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-250</span> Logo usage guide</a><span class="agmeta">Tidal Fitness / Brand refresh &middot; Priya Sharma</span><span class="agwhy">Sent Wed 9 Dec, waiting 2 days</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=waiting">View all 6 tasks<span class="vh"> in Pending client approval</span></a></div></section><section class="ag" aria-labelledby="ag-stale"><header><h5 id="ag-stale">Not updated in 7 days</h5><span class="agcount" aria-label="9 tasks">9</span></header><p class="aghint">No edit to the task in 7 days. Comments do not count.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-211</span> Update brand guidelines PDF</a><span class="agmeta">Northstar Clinics / Brand refresh &middot; Neha Iyer</span><span class="agwhy">Last updated 13 days ago (Sat 28 Nov)</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-214</span> Clinic FAQ page copy</a><span class="agmeta">Northstar Clinics / Website &middot; Rahul Verma</span><span class="agwhy">Last updated 11 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-216</span> Pitch deck for spring promo</a><span class="agmeta">Tidal Fitness / Spring promo &middot; Priya Sharma</span><span class="agwhy">Last updated 10 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-219</span> Competitor audit summary</a><span class="agmeta">GreenLeaf Foods / Packaging refresh &middot; Arjun Mehta</span><span class="agwhy">Last updated 9 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-222</span> Vendor onboarding checklist</a><span class="agmeta">No client &middot; Priya Sharma</span><span class="agwhy">Last updated 8 days ago</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=stale-7d">View all 9 tasks<span class="vh"> in Not updated in 7 days</span></a></div></section></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="manager-scope" aria-labelledby="manager-scope-l"><h2 id="manager-scope-l">2. Manager: only permitted tasks</h2><p class="note">Arjun Mehta sees only Acme Retail and GreenLeaf Foods tasks, so counts are smaller and no other client's task title can appear. The counts agree with his summary bar (Overdue 3, Waiting 4).</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health for your assigned clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><p class="attn-lead">Tasks that may slip. A task can appear in more than one group. Completed tasks are never listed. Showing the 5 worst in each group.</p><div class="aggrid"><section class="ag" aria-labelledby="ag-over"><header><h5 id="ag-over">Overdue</h5><span class="agcount" aria-label="3 tasks">3</span></header><p class="aghint">Due before today and not completed.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy urgent">Due 4 Dec, 7 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-241</span> Fix price errors on the store launch flyer</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy urgent">Due 8 Dec, 3 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-239</span> Reel script for winter sale</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy urgent">Due 9 Dec, 2 days overdue</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=overdue">View all 3 tasks<span class="vh"> in Overdue</span></a></div></section><section class="ag" aria-labelledby="ag-review"><header><h5 id="ag-review">In review for more than 3 days</h5><span class="agcount" aria-label="1 task">1</span></header><p class="aghint">Under review for over 72 hours, counted from the last status change.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-249</span> Landing page copy review</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy">In review for 3 days 5 hours</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=in-review-3d">View all 1 task<span class="vh"> in In review for more than 3 days</span></a></div></section><section class="ag" aria-labelledby="ag-appr"><header><h5 id="ag-appr">Pending client approval</h5><span class="agcount" aria-label="4 tasks">4</span></header><p class="aghint">Sent to the client, no decision yet. Oldest first.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy">Sent Tue 1 Dec, waiting 10 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-234</span> Store signage final artwork</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy">Sent Thu 3 Dec, waiting 8 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-248</span> Newsletter template, version 2</a><span class="agmeta">GreenLeaf Foods / Monthly social media &middot; Arjun Mehta</span><span class="agwhy">Sent Tue 8 Dec, waiting 3 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-253</span> Seasonal menu insert</a><span class="agmeta">GreenLeaf Foods / Packaging refresh &middot; Neha Iyer</span><span class="agwhy">Sent Thu 10 Dec, waiting 1 day</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=waiting">View all 4 tasks<span class="vh"> in Pending client approval</span></a></div></section><section class="ag" aria-labelledby="ag-stale"><header><h5 id="ag-stale">Not updated in 7 days</h5><span class="agcount" aria-label="2 tasks">2</span></header><p class="aghint">No edit to the task in 7 days. Comments do not count.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-219</span> Competitor audit summary</a><span class="agmeta">GreenLeaf Foods / Packaging refresh &middot; Arjun Mehta</span><span class="agwhy">Last updated 9 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-221</span> Retailer FAQ document</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy">Last updated 8 days ago</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=stale-7d">View all 2 tasks<span class="vh"> in Not updated in 7 days</span></a></div></section></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="mixed" aria-labelledby="mixed-l"><h2 id="mixed-l">3. Some groups empty, keyboard focus</h2><p class="note">A group with 0 stays on the panel with a plain sentence, so the manager can see it was checked (no count link, no rows). Keyboard focus on a "View all" link is shown with the app focus ring. The group count carries an accessible name ("4 tasks").</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><p class="attn-lead">Tasks that may slip. A task can appear in more than one group. Completed tasks are never listed. Showing the 5 worst in each group.</p><div class="aggrid"><section class="ag" aria-labelledby="ag-over"><header><h5 id="ag-over">Overdue</h5><span class="agcount z" aria-label="0 tasks">0</span></header><p class="aghint">Due before today and not completed.</p><p class="agzero">Nothing is overdue.</p></section><section class="ag" aria-labelledby="ag-review"><header><h5 id="ag-review">In review for more than 3 days</h5><span class="agcount" aria-label="4 tasks">4</span></header><p class="aghint">Under review for over 72 hours, counted from the last status change.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy">In review for 7 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-237</span> Q4 results deck</a><span class="agmeta">Tidal Fitness / Reporting &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-229</span> Clinic brochure print proof</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-249</span> Landing page copy review</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy">In review for 3 days 5 hours</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=in-review-3d" class="is-focus">View all 4 tasks<span class="vh"> in In review for more than 3 days</span></a></div></section><section class="ag" aria-labelledby="ag-appr"><header><h5 id="ag-appr">Pending client approval</h5><span class="agcount" aria-label="1 task">1</span></header><p class="aghint">Sent to the client, no decision yet. Oldest first.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-250</span> Logo usage guide</a><span class="agmeta">Tidal Fitness / Brand refresh &middot; Priya Sharma</span><span class="agwhy">Sent Wed 9 Dec, waiting 2 days</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=waiting">View all 1 task<span class="vh"> in Pending client approval</span></a></div></section><section class="ag" aria-labelledby="ag-stale"><header><h5 id="ag-stale">Not updated in 7 days</h5><span class="agcount z" aria-label="0 tasks">0</span></header><p class="aghint">No edit to the task in 7 days. Comments do not count.</p><p class="agzero">Everything was updated in the last 7 days.</p></section></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="large-counts" aria-labelledby="large-counts-l"><h2 id="large-counts-l">4. Large counts</h2><p class="note">Only 5 rows ever show, so the panel keeps its height; the count and the link carry the size. Numbers use thousands separators and never clip.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><p class="attn-lead">Tasks that may slip. A task can appear in more than one group. Completed tasks are never listed. Showing the 5 worst in each group.</p><div class="aggrid"><section class="ag" aria-labelledby="ag-over"><header><h5 id="ag-over">Overdue</h5><span class="agcount" aria-label="1,306 tasks">1,306</span></header><p class="aghint">Due before today and not completed.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-233</span> Update menu board artwork</a><span class="agmeta">Tidal Fitness / Menu refresh &middot; Rahul Verma</span><span class="agwhy urgent">Due 2 Dec, 9 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy urgent">Due 4 Dec, 7 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy urgent">Due 5 Dec, 6 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-241</span> Fix price errors on the store launch flyer</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy urgent">Due 8 Dec, 3 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-239</span> Reel script for winter sale</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy urgent">Due 9 Dec, 2 days overdue</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=overdue">View all 1,306 tasks<span class="vh"> in Overdue</span></a></div></section><section class="ag" aria-labelledby="ag-review"><header><h5 id="ag-review">In review for more than 3 days</h5><span class="agcount" aria-label="412 tasks">412</span></header><p class="aghint">Under review for over 72 hours, counted from the last status change.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy">In review for 7 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-237</span> Q4 results deck</a><span class="agmeta">Tidal Fitness / Reporting &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-229</span> Clinic brochure print proof</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-249</span> Landing page copy review</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy">In review for 3 days 5 hours</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-233</span> Update menu board artwork</a><span class="agmeta">Tidal Fitness / Menu refresh &middot; Rahul Verma</span><span class="agwhy">In review for 3 days 2 hours</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=in-review-3d">View all 412 tasks<span class="vh"> in In review for more than 3 days</span></a></div></section><section class="ag" aria-labelledby="ag-appr"><header><h5 id="ag-appr">Pending client approval</h5><span class="agcount" aria-label="1,097 tasks">1,097</span></header><p class="aghint">Sent to the client, no decision yet. Oldest first.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy">Sent Tue 1 Dec, waiting 10 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-234</span> Store signage final artwork</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy">Sent Thu 3 Dec, waiting 8 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-246</span> Clinic waiting room poster</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">Sent Mon 7 Dec, waiting 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-248</span> Newsletter template, version 2</a><span class="agmeta">GreenLeaf Foods / Monthly social media &middot; Arjun Mehta</span><span class="agwhy">Sent Tue 8 Dec, waiting 3 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-250</span> Logo usage guide</a><span class="agmeta">Tidal Fitness / Brand refresh &middot; Priya Sharma</span><span class="agwhy">Sent Wed 9 Dec, waiting 2 days</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=waiting">View all 1,097 tasks<span class="vh"> in Pending client approval</span></a></div></section><section class="ag" aria-labelledby="ag-stale"><header><h5 id="ag-stale">Not updated in 7 days</h5><span class="agcount" aria-label="2,204 tasks">2,204</span></header><p class="aghint">No edit to the task in 7 days. Comments do not count.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-211</span> Update brand guidelines PDF</a><span class="agmeta">Northstar Clinics / Brand refresh &middot; Neha Iyer</span><span class="agwhy">Last updated 13 days ago (Sat 28 Nov)</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-214</span> Clinic FAQ page copy</a><span class="agmeta">Northstar Clinics / Website &middot; Rahul Verma</span><span class="agwhy">Last updated 11 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-216</span> Pitch deck for spring promo</a><span class="agmeta">Tidal Fitness / Spring promo &middot; Priya Sharma</span><span class="agwhy">Last updated 10 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-219</span> Competitor audit summary</a><span class="agmeta">GreenLeaf Foods / Packaging refresh &middot; Arjun Mehta</span><span class="agwhy">Last updated 9 days ago</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-222</span> Vendor onboarding checklist</a><span class="agmeta">No client &middot; Priya Sharma</span><span class="agwhy">Last updated 8 days ago</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=stale-7d">View all 2,204 tasks<span class="vh"> in Not updated in 7 days</span></a></div></section></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<h2 class="group">Empty and all clear</h2>
+<section class="state wide" id="all-clear" aria-labelledby="all-clear-l"><h2 id="all-clear-l">5. All clear: tasks exist, nothing needs attention</h2><p class="note">Counts are 0 in all four groups. One calm message replaces the four groups so the panel does not shout. Not an error and not an empty workspace.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><div class="allclear" role="status"><strong>All clear.</strong> No tasks are overdue, stuck in review, waiting on a client or untouched for a week.</div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="empty-workspace" aria-labelledby="empty-workspace-l"><h2 id="empty-workspace-l">6. Empty: no tasks in the workspace yet</h2><p class="note">Nothing to flag because there is no work. Points to the first step instead of claiming all is well.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><div class="empty" style="margin-top:0"><h4>No tasks yet</h4><p>Once tasks are created, anything overdue, stuck in review, waiting on a client or not updated for a week shows here.</p><button class="btn btn-primary" type="button">New task</button></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="empty-manager" aria-labelledby="empty-manager-l"><h2 id="empty-manager-l">7. Empty: Manager with no assigned clients</h2><p class="note">No New task button (a Manager with no clients cannot create yet), matching S47 and S17.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Manager</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health for your assigned clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><div class="empty" style="margin-top:0"><h4>No tasks to show</h4><p>A workspace Admin needs to assign you to a client.</p></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<h2 class="group">Loading and error</h2>
+<section class="state wide" id="loading" aria-labelledby="loading-l"><h2 id="loading-l">8. Loading</h2><p class="note">Four group shells with placeholder rows; headings stay real so the layout does not move.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><p role="status" class="vh">Loading tasks that need attention...</p><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><p class="attn-lead">Tasks that may slip. A task can appear in more than one group. Completed tasks are never listed. Showing the 5 worst in each group.</p><div class="aggrid"><section class="ag" aria-labelledby="ag-over"><header><h5 id="ag-over">Overdue</h5></header><p class="aghint">Due before today and not completed.</p><div aria-hidden="true"><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div></div></section><section class="ag" aria-labelledby="ag-review"><header><h5 id="ag-review">In review for more than 3 days</h5></header><p class="aghint">Under review for over 72 hours, counted from the last status change.</p><div aria-hidden="true"><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div></div></section><section class="ag" aria-labelledby="ag-appr"><header><h5 id="ag-appr">Pending client approval</h5></header><p class="aghint">Sent to the client, no decision yet. Oldest first.</p><div aria-hidden="true"><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div></div></section><section class="ag" aria-labelledby="ag-stale"><header><h5 id="ag-stale">Not updated in 7 days</h5></header><p class="aghint">No edit to the task in 7 days. Comments do not count.</p><div aria-hidden="true"><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div><div class="agrow"><span class="skel" style="width:75%"></span><span class="skel" style="width:55%"></span><span class="skel" style="width:35%"></span></div></div></section></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="error-panel" aria-labelledby="error-panel-l"><h2 id="error-panel-l">9. Error: panel did not load</h2><p class="note">The summary bar and list are separate queries and keep working. No zeros are drawn on failure: a 0 would read as "all clear".</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section aria-labelledby="sum-h"><h4 class="vh" id="sum-h">Summary of permitted tasks</h4><ul class="stats"><li><a href="#" class="stat "><span class="num">41</span><span class="lbl">Open</span><span class="sub">Not completed or parked</span></a></li><li><a href="#" class="stat "><span class="num">5</span><span class="lbl">Due today</span><span class="sub">Due Fri 11 Dec</span></a></li><li><a href="#" class="stat over"><span class="num">7</span><span class="lbl">Overdue</span><span class="sub">Due before today</span></a></li><li><a href="#" class="stat wait"><span class="num">6</span><span class="lbl">Waiting for client approval</span><span class="sub">Sent, no decision yet</span></a></li><li><a href="#" class="stat "><span class="num">9</span><span class="lbl">Completed this week</span><span class="sub">Since Mon 7 Dec</span></a></li></ul></section><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><div class="alert alert-danger" role="alert" style="margin:0 0 var(--space-3)"><strong>We could not load the tasks that need attention.</strong> The counts above and the task list are not affected.</div><div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<section class="state wide" id="error-group" aria-labelledby="error-group-l"><h2 id="error-group-l">10. Error: one group did not load</h2><p class="note">Only the failed group shows the message and its own Try again; the other three keep their data.</p><div class="screen"><div class="shell"><header class="appbar shellbar">
+<button class="menubtn" type="button" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>
+<span class="wsname">Brightlane Studio</span>
+<div class="account"><div class="who"><strong>Priya Sharma</strong><span>priya@brightlane.in</span></div><button class="btn btn-secondary signout" type="button">Sign out</button></div>
+</header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></a></li><li><a href="#" class="navlink" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Dashboard</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a6 6 0 0 1 4 6.5"/></svg><span>People</span></a></li><li><a href="#" class="navlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Settings</span></a></li></ul><p class="rolechip">Your role: <strong>Admin</strong></p></nav><div class="main"><div class="phead"><div><h3>Dashboard</h3><p>Workspace health across all clients. Friday 11 Dec 2026.</p></div><nav class="seg" aria-label="Switch between My Work and Dashboard"><a href="#">My Work</a><a href="#" aria-current="page">Dashboard</a></nav></div><section class="attn" aria-labelledby="attn-h"><div class="sechead"><h4 id="attn-h">Needs attention</h4></div><p class="attn-lead">Tasks that may slip. A task can appear in more than one group. Completed tasks are never listed. Showing the 5 worst in each group.</p><div class="aggrid"><section class="ag" aria-labelledby="ag-over"><header><h5 id="ag-over">Overdue</h5><span class="agcount" aria-label="7 tasks">7</span></header><p class="aghint">Due before today and not completed.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-233</span> Update menu board artwork</a><span class="agmeta">Tidal Fitness / Menu refresh &middot; Rahul Verma</span><span class="agwhy urgent">Due 2 Dec, 9 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy urgent">Due 4 Dec, 7 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy urgent">Due 5 Dec, 6 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-241</span> Fix price errors on the store launch flyer</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy urgent">Due 8 Dec, 3 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-239</span> Reel script for winter sale</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy urgent">Due 9 Dec, 2 days overdue</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=overdue">View all 7 tasks<span class="vh"> in Overdue</span></a></div></section><section class="ag" aria-labelledby="ag-review"><header><h5 id="ag-review">In review for more than 3 days</h5><span class="agcount" aria-label="4 tasks">4</span></header><p class="aghint">Under review for over 72 hours, counted from the last status change.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy">In review for 7 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-237</span> Q4 results deck</a><span class="agmeta">Tidal Fitness / Reporting &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-229</span> Clinic brochure print proof</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">In review for 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-249</span> Landing page copy review</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy">In review for 3 days 5 hours</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=in-review-3d">View all 4 tasks<span class="vh"> in In review for more than 3 days</span></a></div></section><section class="ag" aria-labelledby="ag-appr"><header><h5 id="ag-appr">Pending client approval</h5><span class="agcount" aria-label="6 tasks">6</span></header><p class="aghint">Sent to the client, no decision yet. Oldest first.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy">Sent Tue 1 Dec, waiting 10 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-234</span> Store signage final artwork</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy">Sent Thu 3 Dec, waiting 8 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-246</span> Clinic waiting room poster</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy">Sent Mon 7 Dec, waiting 4 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-248</span> Newsletter template, version 2</a><span class="agmeta">GreenLeaf Foods / Monthly social media &middot; Arjun Mehta</span><span class="agwhy">Sent Tue 8 Dec, waiting 3 days</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-250</span> Logo usage guide</a><span class="agmeta">Tidal Fitness / Brand refresh &middot; Priya Sharma</span><span class="agwhy">Sent Wed 9 Dec, waiting 2 days</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=waiting">View all 6 tasks<span class="vh"> in Pending client approval</span></a></div></section><section class="ag" aria-labelledby="ag-stale"><header><h5 id="ag-stale">Not updated in 7 days</h5></header><p class="aghint">No edit to the task in 7 days. Comments do not count.</p><div class="alert alert-danger" role="alert"><strong>We could not load this group.</strong> The other groups are fine.</div><div class="actions"><button class="btn btn-secondary btn-small" type="button">Try again</button></div></section></div></section><div class="ph-list"><strong>Task list (S47)</strong> continues below the panel.</div></div></div></div></div></section>
+<h2 class="group">Completed tasks are never listed</h2>
+<section class="state wide" id="completed" aria-labelledby="completed-l"><h2 id="completed-l">11. A completed task leaves every group</h2><p class="note">Example: T-233 is overdue and not updated for days. After a team member marks it Completed on Fri 11 Dec, it disappears from Overdue (count 7 to 6) and would from the other groups too; it also stays out of the list for Overdue. Parked tasks are excluded as well (the S47 "Open" rule), noted as an open question.</p><div class="screen"><div class="main"><div class="cmpr"><div class="state" style="min-width:0"><h3 style="font-size:var(--text-sm);margin:0 0 var(--space-2)">Before: T-233 is In progress</h3><div class="aggrid one"><section class="ag" aria-labelledby="ag-over-28"><header><h5 id="ag-over-28">Overdue</h5><span class="agcount" aria-label="7 tasks">7</span></header><p class="aghint">Due before today and not completed.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-233</span> Update menu board artwork</a><span class="agmeta">Tidal Fitness / Menu refresh &middot; Rahul Verma</span><span class="agwhy urgent">Due 2 Dec, 9 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy urgent">Due 4 Dec, 7 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy urgent">Due 5 Dec, 6 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-241</span> Fix price errors on the store launch flyer</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy urgent">Due 8 Dec, 3 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-239</span> Reel script for winter sale</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy urgent">Due 9 Dec, 2 days overdue</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=overdue">View all 7 tasks<span class="vh"> in Overdue</span></a></div></section></div></div><div class="state" style="min-width:0"><h3 style="font-size:var(--text-sm);margin:0 0 var(--space-2)">After: T-233 marked Completed</h3><div class="aggrid one"><section class="ag" aria-labelledby="ag-over-29"><header><h5 id="ag-over-29">Overdue</h5><span class="agcount" aria-label="6 tasks">6</span></header><p class="aghint">Due before today and not completed.</p><ul class="aglist"><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-238</span> Send December content calendar</a><span class="agmeta">Acme Retail &middot; Neha Iyer</span><span class="agwhy urgent">Due 4 Dec, 7 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-225</span> Approve influencer contract draft</a><span class="agmeta">Northstar Clinics / Awareness campaign &middot; Priya Sharma</span><span class="agwhy urgent">Due 5 Dec, 6 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-241</span> Fix price errors on the store launch flyer</a><span class="agmeta">Acme Retail / Store launch, Pune &middot; Farah Khan</span><span class="agwhy urgent">Due 8 Dec, 3 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-239</span> Reel script for winter sale</a><span class="agmeta">Acme Retail / Winter sale &middot; Neha Iyer</span><span class="agwhy urgent">Due 9 Dec, 2 days overdue</span></li><li class="agrow"><a class="agtitle" href="#"><span class="tid">T-229</span> Clinic brochure print proof</a><span class="agmeta">Northstar Clinics / Annual health camp &middot; Rahul Verma</span><span class="agwhy urgent">Due 10 Dec, 1 day overdue</span></li></ul><div class="agfoot"><a href="#" data-href="/dashboard?preset=overdue">View all 6 tasks<span class="vh"> in Overdue</span></a></div></section></div></div></div></div></div></section>
+
+</main>
+</div>
+</body>
+</html>

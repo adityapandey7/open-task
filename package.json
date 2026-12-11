@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:perf": "node scripts/perf.mjs",
     "verify": "node scripts/verify.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",

@@ -11,81 +11,87 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { PRIORITY_LABELS } from "@/lib/task";
+import { pageSummary } from "@/lib/task-list";
 import {
-  listHref,
-  pageSummary,
-  parseListQuery,
-  type ListQuery,
-} from "@/lib/task-list";
+  parseTaskQuery,
+  serialiseTaskQuery,
+  taskQueryHref,
+  type TaskQuery,
+} from "@/lib/task-query";
 import type { TaskList as List } from "@/server/work/tasks";
 import { loadTasks } from "./actions";
-import { StatusPill } from "./pill";
+import { TaskTable } from "./task-table";
 
-// A repeated name is unusable, as it is to the server, which gets an array.
-const only = (search: URLSearchParams, name: string) => {
-  const values = search.getAll(name);
-  return values.length === 1 ? values[0] : undefined;
-};
+const hrefOf = (query: TaskQuery) => taskQueryHref("/tasks", query);
 
-const queryOf = (search: URLSearchParams) =>
-  parseListQuery({
-    page: only(search, "page"),
-    order: only(search, "order"),
-  });
+/** Which tasks, whatever page and order they are listed in. */
+const filtersOf = (query: TaskQuery) =>
+  serialiseTaskQuery({ ...query, page: 1, order: "soonest" });
 
 export function TaskList({
   viewerId,
   initial,
+  query,
   subtitle,
   canCreate,
+  bar,
   empty,
 }: {
   viewerId: string;
   /** As the server rendered it. A newer one replaces whatever was paged to. */
   initial: List;
+  /** What the address asked for when the server rendered `initial`. */
+  query: TaskQuery;
   subtitle: string;
   canCreate: boolean;
+  /** The filter bar, drawn by the page. */
+  bar: ReactNode;
   empty: ReactNode;
 }) {
-  const [fetched, setFetched] = useState<{ from: List; list: List } | null>(
-    null,
-  );
+  const [fetched, setFetched] = useState<{
+    from: List;
+    list: List;
+    query: TaskQuery;
+  } | null>(null);
   const list = fetched?.from === initial ? fetched.list : initial;
-  const [loading, setLoading] = useState<ListQuery | null>(null);
-  const [failed, setFailed] = useState<ListQuery | null>(null);
+  const shown = fetched?.from === initial ? fetched.query : query;
+  const [loading, setLoading] = useState<TaskQuery | null>(null);
+  const [failed, setFailed] = useState<TaskQuery | null>(null);
   // Only the newest request may change anything.
   const latest = useRef(0);
 
-  async function load(query: ListQuery) {
+  async function load(next: TaskQuery) {
     const turn = ++latest.current;
-    setLoading(query);
+    setLoading(next);
     setFailed(null);
     try {
-      const result = await loadTasks(viewerId, query);
+      const result = await loadTasks(viewerId, serialiseTaskQuery(next));
       if (turn !== latest.current) return;
       if (result.status === "stale") return window.location.reload();
-      if (result.status === "failed") setFailed(query);
+      if (result.status === "failed") setFailed(next);
       else {
-        setFetched({ from: initial, list: result.list });
-        const href = listHref(query);
+        setFetched({ from: initial, list: result.list, query: next });
+        const href = hrefOf(next);
         const here = window.location.pathname + window.location.search;
         if (here !== href) window.history.pushState(null, "", href);
       }
     } catch (error) {
       unstable_rethrow(error); // The redirect to sign in.
       if (turn !== latest.current) return;
-      setFailed(query);
+      setFailed(next);
     }
     setLoading(null);
   }
 
-  // Back and Forward change the address without asking for rows.
-  const address = listHref(queryOf(useSearchParams()));
+  // Back and Forward change the address without asking for rows. A change of
+  // filters is the page's own navigation: the server sends the new list.
+  const address = hrefOf(
+    parseTaskQuery(new URLSearchParams(useSearchParams().toString())),
+  );
   const follow = useEffectEvent((href: string) => {
-    if (href !== listHref(list.asked)) {
-      void load(queryOf(new URLSearchParams(href.split("?")[1])));
-    }
+    if (href === hrefOf(shown)) return;
+    const wanted = parseTaskQuery(new URLSearchParams(href.split("?")[1]));
+    if (filtersOf(wanted) === filtersOf(shown)) void load(wanted);
   });
   useEffect(() => {
     // After this render is done with, not in the middle of it.
@@ -105,12 +111,16 @@ export function TaskList({
 
   if (list.total === 0) return empty;
 
-  const { order } = list.asked;
+  const { order } = shown;
   const busy = loading !== null;
   const arrow = order === "soonest" ? "↑" : "↓";
   const flip = () => {
     if (!busy) {
-      void load({ page: 1, order: order === "soonest" ? "latest" : "soonest" });
+      void load({
+        ...shown,
+        page: 1,
+        order: order === "soonest" ? "latest" : "soonest",
+      });
     }
   };
   const turner = (label: string, page: number) => {
@@ -121,7 +131,7 @@ export function TaskList({
         type="button"
         aria-disabled={!possible}
         onClick={() => {
-          if (possible) void load({ page, order });
+          if (possible) void load({ ...shown, page });
         }}
       >
         {label}
@@ -142,6 +152,7 @@ export function TaskList({
           </Link>
         )}
       </div>
+      {bar}
       {failed && (
         <div className="listfail">
           <div className="alert alert-danger" role="alert">
@@ -165,75 +176,15 @@ export function TaskList({
         </button>
       </div>
       <div className={busy ? "taskwrap busy" : "taskwrap"} aria-busy={busy}>
-        <table className="tasks">
-          <thead>
-            <tr>
-              <th scope="col" className="c-id">
-                ID
-              </th>
-              <th scope="col">Title</th>
-              <th scope="col" className="c-client">
-                Client
-              </th>
-              <th scope="col" className="c-owner">
-                Owner
-              </th>
-              <th scope="col" className="c-status">
-                Status
-              </th>
-              <th scope="col" className="c-pri">
-                Priority
-              </th>
-              <th
-                scope="col"
-                className="c-due"
-                aria-sort={order === "soonest" ? "ascending" : "descending"}
-              >
-                <button className="sortbtn" type="button" onClick={flip}>
-                  Due date {arrow}
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.rows.map((task) => (
-              <tr key={task.key}>
-                <td className="tid">{task.key}</td>
-                <td className="title">
-                  <Link href={`/tasks/${task.key}`}>{task.title}</Link>
-                  {task.watching && (
-                    <>
-                      {" "}
-                      <span className="badge plain watching">Watching</span>
-                    </>
-                  )}
-                </td>
-                <td data-l="Client">
-                  <div>
-                    {task.client ?? "No client"}
-                    {task.project && (
-                      <span className="sub">{task.project}</span>
-                    )}
-                  </div>
-                </td>
-                <td data-l="Owner">{task.owner}</td>
-                <td data-l="Status">
-                  <div>
-                    <StatusPill status={task.status} />
-                  </div>
-                </td>
-                <td data-l="Priority">
-                  <span
-                    className={task.priority === "URGENT" ? "urgent" : undefined}
-                  >
-                    {PRIORITY_LABELS[task.priority]}
-                  </span>
-                </td>
-                <td data-l="Due">{task.due ?? "No date"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TaskTable
+          list={list}
+          order={order}
+          dueSort={
+            <button className="sortbtn" type="button" onClick={flip}>
+              Due date {arrow}
+            </button>
+          }
+        />
       </div>
       <nav className="pager" aria-label="Pages">
         <span role="status">

@@ -59,6 +59,7 @@ describe("migrations", () => {
       "outbound_emails",
       "outbound_whatsapp",
       "projects",
+      "saved_views",
       "scheduled_jobs",
       "sessions",
       "sign_up_requests",

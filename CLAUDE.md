@@ -14,7 +14,8 @@ Scaffolded by epic `E00-foundation`.
 - Lint: `npm run lint`
 - Unit + integration: `npx vitest run` (one project: `--project unit` or `--project integration`; integration needs the database)
 - E2E: `npx playwright test` (needs the database; serves a production build on port 3100, override with `E2E_PORT`)
-- Verify all (typecheck, lint, Vitest, Playwright; stops at first failure): `npm run verify`
+- Performance budget (server timing tests run serially, then the Playwright `perf` project at 5,000 tasks): `npm run test:perf`. The timing tests are not part of a plain `npx vitest run`.
+- Verify all (typecheck, lint, Vitest, Playwright, performance budget; stops at first failure): `npm run verify`
 - New migration: `npx prisma migrate dev --name <name>`, then `npx prisma generate`. The new folder must sort after the last one in `prisma/migrations/`; `migrate dev` names it with today's date, so rename it before applying if it would sort earlier.
 - Screenshots: `e2e/__screenshots__/` and `test-results/`
 

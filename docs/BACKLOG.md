@@ -48,17 +48,18 @@
 | E05 | S44 | Approve from a link without login | true | S | done |
 | E05 | S45 | Scheduled job runner | false | S | done |
 | E05 | S46 | Approval reminder and account manager alert | true | S | done |
-| E06 | S47 | Dashboard summary bar and My Work toggle | true | M | ready |
-| E06 | S48 | Attention panel | true | S | ready |
-| E06 | S49 | Core combinable filters | true | M | ready |
-| E06 | S50 | Due range, approval state and tag filters | true | S | ready |
-| E06 | S51 | Group tasks | true | S | ready |
-| E06 | S52 | Personal saved views | true | M | ready |
-| E06 | S53 | Share saved views with the team | true | S | ready |
-| E06 | S54 | Bulk edit status, assignee, dates | true | M | ready |
-| E06 | S55 | Kanban view | true | M | ready |
-| E06 | S56 | Calendar view | true | M | ready |
-| E06 | S57 | Performance budget at 5,000 tasks | false | M | ready |
+| E06 | S121 | Dashboard query core | false | M | done |
+| E06 | S47 | Dashboard summary bar and My Work toggle | true | M | done |
+| E06 | S48 | Attention panel | true | S | done |
+| E06 | S49 | Core combinable filters | true | M | done |
+| E06 | S50 | Due range, approval state and tag filters | true | S | done |
+| E06 | S51 | Group tasks | true | S | done |
+| E06 | S52 | Personal saved views | true | M | done |
+| E06 | S53 | Share saved views with the team | true | S | done |
+| E06 | S54 | Bulk edit status, assignee, dates | true | M | done |
+| E06 | S55 | Kanban view | true | M | done |
+| E06 | S56 | Calendar view | true | M | done |
+| E06 | S57 | Performance budget at 5,000 tasks | false | M | done |
 | E07 | S58 | In-app notifications | true | M | ready |
 | E07 | S59 | Notification preferences | true | M | ready |
 | E07 | S60 | Instant email and WhatsApp alerts | true | M | ready |
@@ -122,3 +123,5 @@
 | E00 | S119 | Find the root cause of the flaky tasks.spec "a choice that is no longer allowed creates nothing" (mobile) | false | S | draft |
 | E04 | S118 | Test the failed-read states (S37 states 6 and 42) and let the post-approval setting load on its own without unlocking Remove | true | S | draft |
 | E05 | S120 | Polish small differences from the mockups on the approval link page and the sent list | true | S | draft |
+| E06 | S122 | Match the E06 mockups on small content gaps (S47-S56 visual QA nits) | true | S | draft |
+| E06 | S123 | Rule out a double-send race in the approval reminder and fix the remaining load-only test failures | false | S | draft |

@@ -44,7 +44,14 @@ const WHAT: Record<WorkSectionId, string> = {
   assigned: "tasks you assigned",
 };
 
-export function WorkSections({ actor }: { actor: WorkActor }) {
+export function WorkSections({
+  actor,
+  searchParams,
+}: {
+  actor: WorkActor;
+  /** The page's filters (S52) apply to each section too. */
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const ids = sectionsFor(actor.role);
   if (ids.length === 0) return null;
   return (
@@ -59,7 +66,7 @@ export function WorkSections({ actor }: { actor: WorkActor }) {
           <Suspense
             fallback={<SectionSkeleton id={id} announce={index === 0} />}
           >
-            <Section actor={actor} id={id} />
+            <Section actor={actor} id={id} searchParams={searchParams} />
           </Suspense>
         </SectionBoundary>
       ))}
@@ -104,11 +111,19 @@ function SectionSkeleton({
 async function Section({
   actor,
   id,
+  searchParams,
 }: {
   actor: WorkActor;
   id: WorkSectionId;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const section = await getWorkSection(actor, id, new Date());
+  const section = await getWorkSection(
+    actor,
+    id,
+    new Date(),
+    undefined,
+    await searchParams,
+  );
   if (!section) return null;
   const { rows } = section;
   const empty = EMPTY[id];

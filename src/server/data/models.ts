@@ -44,6 +44,9 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   ApprovalLinkToken: tenant,
   // What was sent for a request; the messages themselves are in the outbox.
   ApprovalMessage: tenant,
+  // A person's saved filters and grouping for one page (E06 S52); renamed,
+  // updated and deleted by the person who made it.
+  SavedView: tenant,
   ActivityEntry: { ...tenant, appendOnly: true },
   TaskWatcher: tenant,
   Tag: tenant,

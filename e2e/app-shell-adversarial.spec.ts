@@ -296,7 +296,8 @@ test("the menu works by keyboard, with history and on a short screen", async ({
   await opener.click();
   await page.goBack();
   await expect(heading(page, "My Work")).toBeVisible();
-  await expect(page.locator("dialog")).toHaveCount(0);
+  // My Work now holds closed filter and group sheets (S52); none may be open.
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 320 });
   await opener.click();

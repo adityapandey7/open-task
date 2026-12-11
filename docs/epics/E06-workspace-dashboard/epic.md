@@ -2,7 +2,7 @@
 id: E06
 slug: workspace-dashboard
 title: Workspace dashboard
-status: ready   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome
@@ -22,6 +22,7 @@ Managers spot problems and slice all work.
 - Export (WD-7 is in E09)
 
 ## Stories
+- S121 — Dashboard query core (no UI, M; added by the plan, built first)
 - S47 — Dashboard summary bar and My Work toggle (UI, M)
 - S48 — Attention panel (UI, S)
 - S49 — Core combinable filters (UI, M)
@@ -38,6 +39,8 @@ Managers spot problems and slice all work.
 - Workspace time zone is Asia/Kolkata (shown to the user); weeks start Monday.
 - Approval state values are none, pending, approved, changes requested.
 
+- Performance budget (S57; default under the standing delegation, not confirmed by the user): per workspace (5,000 tasks in one workspace, another workspace's rows present), measured on the production build on the local port against Docker Postgres, desktop Chromium 1280x800, no throttling, one warm-up request first. Dashboard load is the median of 3 (navigation start until the summary and first rows are visible, under 2s); a filter change is the median of 5 (input until rows are updated, under 500ms). Budgets live in `src/lib/perf-budget.ts`; `npm run test:perf` runs them and `npm run verify` has it as its own step after e2e. Real network and device numbers wait for deployment (S94).
+
 ## Open questions
-- Does the 5,000-task budget apply per workspace, and on what network and device?
+- Does the 5,000-task budget apply per workspace, and on what network and device? (Answered by default in the assumption above; real-network numbers wait for S94.)
 - WD-5 and WD-6 are absent from the requirements. Are they V2 or left out by mistake?

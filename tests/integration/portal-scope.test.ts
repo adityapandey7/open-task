@@ -37,6 +37,7 @@ import { openPortalFile } from "../../src/server/portal/files";
 import { postPortalComment } from "../../src/server/portal/write";
 import { localStorage } from "../../src/server/storage";
 import type { WorkActor } from "../../src/server/work/actor";
+import * as bulk from "../../src/server/work/bulk";
 import * as approvalMessages from "../../src/server/work/approval-messages";
 import * as approvalReminder from "../../src/server/work/approval-reminder";
 import * as clientApproval from "../../src/server/work/client-approval";
@@ -44,14 +45,20 @@ import * as clients from "../../src/server/work/clients";
 import * as comments from "../../src/server/work/comments";
 import * as deliverables from "../../src/server/work/deliverables";
 import * as history from "../../src/server/work/history";
+import * as calendar from "../../src/server/work/calendar";
+import * as kanban from "../../src/server/work/kanban";
 import * as myWork from "../../src/server/work/my-work";
 import * as projects from "../../src/server/work/projects";
 import * as quickAdd from "../../src/server/work/quick-add";
+import * as savedViews from "../../src/server/work/saved-views";
 import * as split from "../../src/server/work/split";
 import * as statusSettings from "../../src/server/work/status-settings";
 import * as taskPanels from "../../src/server/work/task-panels";
 import * as taskStatus from "../../src/server/work/task-status";
 import * as tasks from "../../src/server/work/tasks";
+import * as dashboard from "../../src/server/work/dashboard";
+import * as taskQuery from "../../src/server/work/task-query";
+import { parseTaskQuery } from "../../src/lib/task-query";
 import * as watchersTags from "../../src/server/work/watchers-tags";
 import {
   createMigratedDatabase,
@@ -112,6 +119,8 @@ interface Company {
 interface Site {
   workspaceId: string;
   admin: WorkActor;
+  /** A saved view shared with the team (S53). */
+  viewId: string;
   x: Company;
   y: Company;
 }
@@ -276,9 +285,22 @@ async function site(label: string, fillers: number): Promise<Site> {
       invitationId: invitation.id,
     };
   };
+  // A view the Admin shared with the whole team (S53): no client user's to see.
+  const view = await db.savedView.create({
+    data: {
+      workspaceId,
+      ownerId: admin.membershipId,
+      surface: "TASKS",
+      name: "Shared with everyone",
+      nameKey: "shared with everyone",
+      query: "group=client",
+      shared: true,
+    },
+  });
   const made = {
     workspaceId,
     admin,
+    viewId: view.id,
     x: await company(x.id, "file"),
     y: await company(y.id, "file"),
   };
@@ -1178,7 +1200,14 @@ describe("the existing file download path", () => {
 /** The functions a probe table covers; see below. */
 type Probe = (
   actor: WorkActor,
-  x: { key: string; id: string; commentId: string; fileId: string },
+  x: {
+    key: string;
+    id: string;
+    commentId: string;
+    fileId: string;
+    /** A saved view shared with the team (S53), in the target's workspace. */
+    viewId: string;
+  },
 ) => Promise<unknown>;
 
 const NOW = new Date("2026-12-10T10:00:00Z");
@@ -1235,6 +1264,32 @@ const staffProbes: Record<string, Probe> = {
     review: await myWork.getWorkSection(u, "review", NOW, db),
     assigned: await myWork.getWorkSection(u, "assigned", NOW, db),
   }),
+  // S52: My Work with filters and grouping gives a client user nothing either
+  countMyWork: (u, x) =>
+    myWork.countMyWork(
+      u,
+      new URLSearchParams(`client=${x.id}&tag=${x.id}&approval=pending&due=overdue`),
+      NOW,
+      db,
+    ),
+  // saved-views.ts (S52): a client user keeps, lists and opens no views
+  listSavedViews: async (u) => ({
+    tasks: await savedViews.listSavedViews(u, "TASKS", db),
+    dashboard: await savedViews.listSavedViews(u, "DASHBOARD", db),
+    myWork: await savedViews.listSavedViews(u, "MY_WORK", db),
+  }),
+  // S53: a view shared with the whole team is still not a client user's to see
+  getSavedView: (u, x) => savedViews.getSavedView(u, "TASKS", x.viewId, db),
+  saveView: async (u) => ({
+    plain: await savedViews.saveView(u, "TASKS", "Hostile", "client=x&group=client", db),
+    shared: await savedViews.saveView(u, "TASKS", "Hostile", "client=x&group=client", db, true),
+  }),
+  saveCopy: (u, x) => savedViews.saveCopy(u, x.viewId, "Hostile", db),
+  renameView: (u, x) => savedViews.renameView(u, x.viewId, "Hostile", db),
+  updateView: (u, x) => savedViews.updateView(u, x.viewId, "group=client", db),
+  deleteView: (u, x) => savedViews.deleteView(u, x.viewId, db),
+  shareView: (u, x) => savedViews.shareView(u, x.viewId, db),
+  unshareView: (u, x) => savedViews.unshareView(u, x.viewId, db),
   // projects.ts
   listProjects: (u) => projects.listProjects(u, db),
   getProject: (u, x) => projects.getProject(u, x.id, db),
@@ -1301,6 +1356,143 @@ const staffProbes: Record<string, Probe> = {
   updateTask: (u, x) => tasks.updateTask(u, x.key, 0, { title: "Hostile" }, db),
   listFilter: (u) => tasks.listFilter(u, forWorkspace(u, db)),
   listTasks: (u) => tasks.listTasks(u, {}, db),
+  // task-query.ts: no staff filter for a client user, however it is asked
+  permittedFilter: (u) => taskQuery.permittedFilter(u, {}, forWorkspace(u, db)),
+  taskQueryFilter: (u) =>
+    taskQuery.taskQueryFilter(
+      u,
+      parseTaskQuery(new URLSearchParams("")),
+      new Date(),
+      forWorkspace(u, db),
+    ),
+  taskFilterFromUrl: (u, x) =>
+    taskQuery.taskFilterFromUrl(
+      u,
+      new URLSearchParams(`client=${x.id}`),
+      new Date(),
+      forWorkspace(u, db),
+    ),
+  // task-query.ts (S49): no filter options, no filtered list, no count
+  filterOptions: (u) => taskQuery.filterOptions(u, db),
+  filteredTasks: (u, x) =>
+    taskQuery.filteredTasks(
+      u,
+      // S50: the tag, approval and due filters give a client user nothing either
+      // S51: and grouped, a client user gets no headings either
+      new URLSearchParams(`client=${x.id}&tag=${x.id}&approval=pending&due=this-week&group=client`),
+      new Date(),
+      db,
+    ),
+  countMatching: (u, x) =>
+    taskQuery.countMatching(
+      u,
+      new URLSearchParams(`client=${x.id}&tag=${x.id}&approval=pending&due=this-week`),
+      new Date(),
+      db,
+    ),
+  // dashboard.ts (S47): no counts and no list for a client user
+  getDashboardSummary: (u) => dashboard.getDashboardSummary(u, new Date(), db),
+  getAttention: (u) => dashboard.getAttention(u, new Date(), db),
+  getDashboardList: (u, x) =>
+    dashboard.getDashboardList(
+      u,
+      new URLSearchParams(`client=${x.id}&tag=${x.id}&approval=pending&due=overdue&group=assignee`),
+      new Date(),
+      db,
+    ),
+  // bulk.ts (S54): a client user may not edit in bulk, whichever task they name
+  mayBulkEdit: async (u) => bulk.mayBulkEdit(u),
+  bulkUpdate: async (u, x) => ({
+    forStatus: await bulk.bulkUpdate(
+      u,
+      [{ key: x.key, version: 0 }],
+      { kind: "status", statusId: randomUUID() },
+      { confirmCompleted: true },
+      db,
+    ),
+    forAssignee: await bulk.bulkUpdate(
+      u,
+      [{ key: x.key, version: 0 }],
+      { kind: "assignee", ownerId: u.membershipId },
+      { confirmCompleted: true },
+      db,
+    ),
+    forDates: await bulk.bulkUpdate(
+      u,
+      [{ key: x.key, version: 0 }],
+      { kind: "dates", dueDate: "2026-12-18" },
+      { confirmCompleted: true },
+      db,
+    ),
+  }),
+  getBulkOptions: (u) => bulk.getBulkOptions(u, db),
+  // kanban.ts and dashboard.ts (S55): no board, no column, however it is asked
+  kanbanBoard: (u, x) =>
+    kanban.kanbanBoard(
+      u,
+      new URLSearchParams(`view=kanban&client=${x.id}&tag=${x.id}&approval=pending&due=overdue`),
+      new Date(),
+      db,
+    ),
+  kanbanColumn: async (u, x) => {
+    const statuses = await forWorkspace(u, db).statuses.list();
+    return {
+      first: await kanban.kanbanColumn(
+        u,
+        new URLSearchParams(`view=kanban&client=${x.id}`),
+        statuses[0]?.id ?? randomUUID(),
+        0,
+        new Date(),
+        db,
+      ),
+      later: await kanban.kanbanColumn(
+        u,
+        new URLSearchParams("view=kanban"),
+        statuses[statuses.length - 1]?.id ?? randomUUID(),
+        50,
+        new Date(),
+        db,
+      ),
+    };
+  },
+  getDashboardBoard: (u, x) =>
+    dashboard.getDashboardBoard(
+      u,
+      new URLSearchParams(`view=kanban&client=${x.id}&group=client`),
+      new Date(),
+      db,
+    ),
+  // calendar.ts and dashboard.ts (S56): no month, no day, however it is asked
+  calendarMonth: (u, x) =>
+    calendar.calendarMonth(
+      u,
+      new URLSearchParams(`view=calendar&client=${x.id}&tag=${x.id}&due=overdue`),
+      new Date(),
+      db,
+    ),
+  calendarDay: async (u, x) => ({
+    today: await calendar.calendarDay(
+      u,
+      new URLSearchParams(`view=calendar&client=${x.id}`),
+      new Date().toISOString().slice(0, 10),
+      new Date(),
+      db,
+    ),
+    any: await calendar.calendarDay(
+      u,
+      new URLSearchParams("view=calendar"),
+      "2026-12-18",
+      new Date(),
+      db,
+    ),
+  }),
+  getDashboardCalendar: (u, x) =>
+    dashboard.getDashboardCalendar(
+      u,
+      new URLSearchParams(`view=calendar&month=2026-12&client=${x.id}`),
+      new Date(),
+      db,
+    ),
   // watchers-tags.ts
   addWatcher: (u, x) => watchersTags.addWatcher(u, x.key, u.membershipId, db),
   removeWatcher: (u, x) =>
@@ -1314,6 +1506,8 @@ const NOT_FOR_ACTORS = [
   "assignment", // fact helper
   "changesBetween",
   "recordChanges", // takes a transaction from its caller
+  "usableConditions", // pure: takes the viewer's options and a parsed query (My Work, scopedFilter)
+  "taskPage", // takes a filter built from the viewer's scope (listTasks, getDashboardList)
   "maySee", // pure
   "insertComment", // takes a transaction from its caller
   "settleApproval", // takes a held task from its caller (decideApproval, decidePortalApproval)
@@ -1334,6 +1528,11 @@ const NOT_FOR_ACTORS = [
   "returnStatus", // pure
   "toChoice",
   "NO_NOTE",
+  "applyFields", // takes a held task from its caller (updateTask, bulkUpdate)
+  "applyStatus", // takes a held task from its caller (setStatus, bulkUpdate)
+  "mayBeGiven", // takes a transaction from its caller
+  "listRow", // pure: shapes a line its caller has read (taskPage, kanbanBoard)
+  "mayMoveCard", // pure: the role table on a line its caller has read (kanbanBoard)
 ];
 
 const workDir = join(__dirname, "..", "..", "src", "server", "work");
@@ -1369,6 +1568,7 @@ describe("every staff function, called directly as a client user", () => {
       watchers: await db.taskWatcher.count({ where: { workspaceId: a.workspaceId } }),
       tags: await db.tag.count({ where: { workspaceId: a.workspaceId } }),
       members: await db.membership.count({ where: { workspaceId: a.workspaceId } }),
+      savedViews: await db.savedView.count({ where: { workspaceId: a.workspaceId } }),
     });
     const before = await count();
     const dir = await readdir(directory);
@@ -1378,6 +1578,7 @@ describe("every staff function, called directly as a client user", () => {
       id: a.x.id,
       commentId: a.x.shared.sharedCommentId!,
       fileId: a.x.shared.deliverableId!,
+      viewId: a.viewId,
     };
     const answers: Record<string, unknown> = {};
     for (const [name, probe] of Object.entries(staffProbes)) {
@@ -1397,6 +1598,7 @@ describe("every staff function, called directly as a client user", () => {
         id: record === b.x.shared ? b.x.id : a.y.id,
         commentId: record.internalCommentId,
         fileId: record.deliverableId ?? "",
+        viewId: record === b.x.shared ? b.viewId : a.viewId,
       };
       for (const [name, probe] of Object.entries(staffProbes)) {
         const answer = await probe(a.x.user, target);

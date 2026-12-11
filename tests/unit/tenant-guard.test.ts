@@ -14,6 +14,11 @@ describe("assertTenantScoped", () => {
     ["Workspace", "findUnique", { where: { id: "w" } }],
     ["Invitation", "deleteMany", { where: { workspaceId: "w" } }],
     ["Workspace", "update", { where: { id: "w" }, data: { name: "n" } }],
+    // Saved views (S52): a tenant model that may be changed and deleted.
+    ["SavedView", "findMany", { where: { workspaceId: "w", ownerId: "m" } }],
+    ["SavedView", "create", { data: { workspaceId: "w", ownerId: "m", name: "n" } }],
+    ["SavedView", "update", { where: { workspaceId: "w", id: "v" }, data: { name: "n" } }],
+    ["SavedView", "deleteMany", { where: { workspaceId: "w", id: "v" } }],
     // The outbox and the job queue: add only, naming the workspace (S42).
     ["OutboundEmail", "create", { data: { workspaceId: "w", to: "a@b.c" } }],
     ["OutboundWhatsApp", "create", { data: { workspaceId: "w", params: { a: "b" } } }],
@@ -23,6 +28,9 @@ describe("assertTenantScoped", () => {
   });
 
   it.each([
+    ["a saved view with no workspace", "SavedView", "findMany", { where: { ownerId: "m" } }],
+    ["a saved view moved elsewhere", "SavedView", "update", { where: { workspaceId: "w", id: "v" }, data: { workspaceId: "x" } }],
+    ["a saved view relation write", "SavedView", "create", { data: { workspaceId: "w", owner: { connect: { id: "m" } } } }],
     ["unscoped invitation", "Invitation", "findUnique", { where: { tokenHash: "h" } }],
     ["no args", "Membership", "findMany", undefined],
     ["no workspaceId", "Membership", "findMany", { where: { id: "m" } }],

@@ -57,16 +57,32 @@ export default defineConfig({
   reporter: "list",
   globalTeardown: "./e2e/global-teardown.ts",
   use: { baseURL, trace: "retain-on-failure" },
-  projects: [
-    {
-      name: "desktop",
-      use: { ...chromium, viewport: { width: 1280, height: 800 } },
-    },
-    {
-      name: "mobile",
-      use: { ...chromium, viewport: { width: 390, height: 844 } },
-    },
-  ],
+  // The performance budget (S57) needs 5,000 seeded tasks and an idle machine, so
+  // it is its own run: `npm run test:perf` sets E2E_PERF and only that project
+  // exists then. A plain `npx playwright test` never sees it.
+  projects: process.env.E2E_PERF
+    ? [
+        {
+          name: "perf",
+          testMatch: "perf/*.spec.ts",
+          // One worker, no parallel specs: timings must not compete for the machine.
+          fullyParallel: false,
+          use: { ...chromium, viewport: { width: 1280, height: 800 } },
+        },
+      ]
+    : [
+        {
+          name: "desktop",
+          testIgnore: "perf/**",
+          use: { ...chromium, viewport: { width: 1280, height: 800 } },
+        },
+        {
+          name: "mobile",
+          testIgnore: "perf/**",
+          use: { ...chromium, viewport: { width: 390, height: 844 } },
+        },
+      ],
+  workers: process.env.E2E_PERF ? 1 : undefined,
   webServer: {
     // Builds, creates and migrates the E2E database, then starts the server.
     command: `node e2e/start-server.ts ${port}`,

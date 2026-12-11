@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import { Component, startTransition, type ReactNode } from "react";
 
-class Catch extends Component<
+export class Catch extends Component<
   { children: ReactNode; failed: (retry: () => void) => ReactNode },
   { failed: boolean }
 > {

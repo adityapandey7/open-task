@@ -46,14 +46,18 @@ export function pageOf(total: number, asked: number) {
 }
 
 /** "26 to 50 of 63 tasks. Page 2 of 3." */
-export function pageSummary(list: {
-  page: number;
-  pages: number;
-  total: number;
-  rows: unknown[];
-}): string {
+export function pageSummary(
+  list: {
+    page: number;
+    pages: number;
+    total: number;
+    rows: unknown[];
+  },
+  /** How a number is written; plain digits unless a page asks otherwise. */
+  format: (count: number) => string = String,
+): string {
   const first = (list.page - 1) * PAGE_SIZE + 1;
   const last = first + list.rows.length - 1;
   const noun = list.total === 1 ? "task" : "tasks";
-  return `${first} to ${last} of ${list.total} ${noun}. Page ${list.page} of ${list.pages}.`;
+  return `${format(first)} to ${format(last)} of ${format(list.total)} ${noun}. Page ${format(list.page)} of ${format(list.pages)}.`;
 }

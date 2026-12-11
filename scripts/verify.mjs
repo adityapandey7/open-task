@@ -8,6 +8,8 @@ export const STEPS = [
   { name: "lint", command: "npm run lint" },
   { name: "unit and integration tests", command: "npx vitest run" },
   { name: "e2e tests", command: "npx playwright test" },
+  // Its own step, after the e2e run: it seeds 5,000 tasks and needs a quiet machine.
+  { name: "performance budget", command: "npm run test:perf" },
 ];
 
 /** Returns 0 when every step passes, else the first failing step's exit code. */

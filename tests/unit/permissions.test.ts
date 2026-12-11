@@ -53,6 +53,8 @@ const EXPECTED: [Action, string][] = [
   ["clientUser.invite", "A C - K -"],
   // Deactivate and reactivate them, resend and cancel their invitations (S30)
   ["clientUser.manage", "A C - - -"],
+  // The workspace dashboard: Admin, and a Manager for assigned clients (S47)
+  ["dashboard.view", "A C - - -"],
 ];
 
 const COLUMNS: Role[] = ["ADMIN", "MANAGER", "MEMBER", "CLIENT", "GUEST"];
@@ -89,7 +91,7 @@ describe("permission matrix", () => {
   it("covers every role and action", () => {
     expect([...ROLES]).toEqual(COLUMNS);
     expect(EXPECTED.map(([action]) => action)).toEqual([...ACTIONS]);
-    expect(cases).toHaveLength(105);
+    expect(cases).toHaveLength(110);
   });
 
   it("uses the same roles as the database", () => {

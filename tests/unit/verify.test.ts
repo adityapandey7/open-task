@@ -24,12 +24,13 @@ function step(name: string, code = 0) {
 const silent = () => {};
 
 describe("verify", () => {
-  it("runs typecheck, lint, Vitest and Playwright in order", () => {
+  it("runs typecheck, lint, Vitest, Playwright and the performance budget in order", () => {
     expect(STEPS.map((s) => s.command)).toEqual([
       "npx tsc --noEmit",
       "npm run lint",
       "npx vitest run",
       "npx playwright test",
+      "npm run test:perf",
     ]);
   });
 

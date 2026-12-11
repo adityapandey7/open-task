@@ -16,7 +16,7 @@ import { changesBetween, recordChanges, type Change } from "./activity";
 import type { Db, WorkActor } from "./actor";
 import { insertComment } from "./comments";
 import { statusWithRole, workspaceStatuses } from "./statuses";
-import { findVisibleTask, holdVisibleTask } from "./tasks";
+import { findVisibleTask, holdVisibleTask, type HeldTask } from "./tasks";
 
 /** A status someone may move a task to. */
 export interface StatusChoice {
@@ -136,38 +136,52 @@ export async function setStatus(
   return forWorkspace(actor, db).transaction(
     async (tx): Promise<StatusOutcome> => {
       const held = await holdVisibleTask(actor, number, tx);
-      if (!held || !can(actor, "task.editStatus", held.facts)) {
-        return { status: "denied" };
-      }
-      const { task } = held;
-      if (task.version !== seen) return { status: "changed" };
-      const statuses = await workspaceStatuses(tx);
-      const to = statuses.find((status) => status.id === statusId);
-      if (!to) return { status: "changed" };
-      const from = statuses.find((status) => status.id === task.statusId);
-      // Already there: nothing to write or log.
-      if (to.id === task.statusId) return { status: "ok", name: to.name };
-      // Completing a task under review is the reviewer's decision.
-      if (
-        from?.role === "REVIEW" &&
-        to.category === "DONE" &&
-        !couldDecideReview(actor, held.facts)
-      ) {
-        return { status: "review-pending" };
-      }
-      const sending = to.role === "REVIEW";
-      if (sending && !(await tx.deliverables.find(task.id))) {
-        return { status: "needs-deliverable" };
-      }
-      const saved = await move(actor, tx, {
-        task,
-        to,
-        from,
-        reason: sending ? "sent" : undefined,
-      });
-      return saved ? { status: "ok", name: to.name } : { status: "changed" };
+      if (!held) return { status: "denied" };
+      return applyStatus(actor, held, statusId, seen, tx);
     },
   );
+}
+
+/**
+ * The rest of a status change, once the task is held inside a transaction (the
+ * one-tap change and the bulk edit both end here, so they cannot disagree on
+ * who may, on the review rules or on the deliverable rule).
+ */
+export async function applyStatus(
+  actor: WorkActor,
+  held: HeldTask,
+  statusId: string,
+  seen: number,
+  tx: ScopedData,
+): Promise<StatusOutcome> {
+  if (!can(actor, "task.editStatus", held.facts)) return { status: "denied" };
+  const { task } = held;
+  if (task.version !== seen) return { status: "changed" };
+  const statuses = await workspaceStatuses(tx);
+  const to = statuses.find((status) => status.id === statusId);
+  if (!to) return { status: "changed" };
+  const from = statuses.find((status) => status.id === task.statusId);
+  // Already there: nothing to write or log.
+  if (to.id === task.statusId) return { status: "ok", name: to.name };
+  // Completing a task under review is the reviewer's decision.
+  if (
+    from?.role === "REVIEW" &&
+    to.category === "DONE" &&
+    !couldDecideReview(actor, held.facts)
+  ) {
+    return { status: "review-pending" };
+  }
+  const sending = to.role === "REVIEW";
+  if (sending && !(await tx.deliverables.find(task.id))) {
+    return { status: "needs-deliverable" };
+  }
+  const saved = await move(actor, tx, {
+    task,
+    to,
+    from,
+    reason: sending ? "sent" : undefined,
+  });
+  return saved ? { status: "ok", name: to.name } : { status: "changed" };
 }
 
 /** Moves the task to the review status. Only with a deliverable. */

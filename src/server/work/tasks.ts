@@ -20,6 +20,8 @@ import {
   parseListQuery,
   type ListQuery,
 } from "../../lib/task-list";
+import { groupName, orderGroups, sliceGroups } from "../../lib/task-groups";
+import type { GroupBy } from "../../lib/task-query";
 import {
   forWorkspace,
   NotFoundError,
@@ -28,6 +30,7 @@ import {
   type ProjectRecord,
   type ScopedData,
   type TaskFilter,
+  type TaskLine,
   type TaskRecord,
   type TaskRow,
   type TaskUpdate,
@@ -677,13 +680,13 @@ export async function updateTask(
       }
       if (task.version !== version) return { status: "conflict" };
       if (checked.status === "invalid") return checked;
-      return write(actor, task, checked.changes, tx);
+      return applyFields(actor, task, checked.changes, tx);
     },
   );
 }
 
 /** What an owner must be to be given this task; locked until the end. */
-async function mayBeGiven(
+export async function mayBeGiven(
   tx: ScopedData,
   ownerId: string,
   clientId: string | null,
@@ -696,8 +699,11 @@ async function mayBeGiven(
   );
 }
 
-/** The rest of an update, once the actor is known to be allowed. */
-async function write(
+/**
+ * The rest of an update, once the actor is known to be allowed and the task is
+ * held (the single edit and the bulk edit both end here).
+ */
+export async function applyFields(
   actor: WorkActor,
   task: TaskRow,
   changes: Partial<TaskUpdate>,
@@ -763,15 +769,36 @@ async function write(
 export interface TaskListRow {
   key: string;
   title: string;
+  /** What a bulk change (S54) is checked against. */
+  version: number;
   client: string | null;
   project: string | null;
   owner: string;
+  /** Who assigned it (shown instead of the owner when grouped by assignee). */
+  assignedBy: string;
   status: { name: string; category: TaskRecord["status"]["category"] };
   priority: TaskRecord["priority"];
   /** "15 Dec", or null without a due date. */
   due: string | null;
   /** A Member or Guest watches it. */
   watching: boolean;
+  approval: TaskLine["approvalState"];
+  /** Tag names, in the order they were added. */
+  tags: string[];
+}
+
+/** One heading of a grouped page and the rows of it that are on this page. */
+export interface GroupSection {
+  key: string | null;
+  /** The heading, "No client" and the like included. */
+  name: string;
+  /** A project's client. */
+  sub: string | null;
+  /** The whole group's size after every filter, not just this page's part. */
+  count: number;
+  /** How many of its tasks are on earlier pages (more than 0: "continued"). */
+  before: number;
+  rows: TaskListRow[];
 }
 
 export interface TaskList {
@@ -780,7 +807,10 @@ export interface TaskList {
   page: number;
   pages: number;
   total: number;
+  /** In group order when grouped. */
   rows: TaskListRow[];
+  /** Set when grouped: the sections of `rows`, and how many groups in all. */
+  grouping?: { by: GroupBy; sections: GroupSection[]; groups: number };
 }
 
 /** Which tasks the actor's list holds; null for a role with no list. */
@@ -813,7 +843,20 @@ export async function listTasks(
   const data = forWorkspace(actor, db);
   const filter = await listFilter(actor, data);
   if (!filter) return null;
-  const asked = parseListQuery(query);
+  return taskPage(data, filter, parseListQuery(query));
+}
+
+/**
+ * One page of the tasks a filter holds. The filter comes from the caller, who
+ * has built it from the viewer's own scope (listFilter, permittedFilter).
+ */
+export async function taskPage(
+  data: Pick<ScopedData, "tasks">,
+  filter: TaskFilter,
+  asked: ListQuery,
+  group: GroupBy | null = null,
+): Promise<TaskList> {
+  if (group) return groupedPage(data, filter, asked, group);
   const total = await data.tasks.count(filter);
   const { page, pages, skip } = pageOf(total, asked.page);
   const lines = await data.tasks.page(filter, {
@@ -822,21 +865,81 @@ export async function listTasks(
     take: PAGE_SIZE,
     watcherId: filter.involving,
   });
+  return { asked, page, pages, total, rows: lines.map(listRow) };
+}
+
+/** One line as a list row shows it (also the base of a Kanban card, S55). */
+export const listRow = (line: TaskLine): TaskListRow => ({
+  key: taskKey(line.number),
+  title: line.title,
+  version: line.version,
+  client: line.client?.name ?? null,
+  project: line.project?.name ?? null,
+  owner: named(line.owner),
+  assignedBy: named(line.assignedBy),
+  status: { name: line.status.name, category: line.status.category },
+  priority: line.priority,
+  due: line.dueDate && shortDay(line.dueDate),
+  watching: line.watching,
+  approval: line.approvalState,
+  tags: line.tags,
+});
+
+/**
+ * One page of a grouped list (S51): the groups ordered by key, a task's place
+ * inside its group by due date, 25 rows a page, so a group may continue across
+ * pages. The heading counts come from one groupBy on the same filter as the
+ * rows; if they do not add up to the filter's total, or a group yields fewer
+ * rows than it should, this throws rather than draw a list whose headings and
+ * rows disagree.
+ */
+async function groupedPage(
+  data: Pick<ScopedData, "tasks">,
+  filter: TaskFilter,
+  asked: ListQuery,
+  by: GroupBy,
+): Promise<TaskList> {
+  const [total, counted] = await Promise.all([
+    data.tasks.count(filter),
+    data.tasks.groupCounts(filter, by),
+  ]);
+  const ordered = orderGroups(by, counted);
+  if (ordered.reduce((sum, group) => sum + group.count, 0) !== total) {
+    throw new Error("The group counts do not add up to the task count.");
+  }
+  const { page, pages, skip } = pageOf(total, asked.page);
+  const sections = await Promise.all(
+    sliceGroups(ordered, skip, PAGE_SIZE).map(
+      async ({ group, before, take }): Promise<GroupSection> => {
+        const lines = await data.tasks.page(
+          { ...filter, inGroup: { by, key: group.key } },
+          {
+            latestFirst: asked.order === "latest",
+            skip: before,
+            take,
+            watcherId: filter.involving,
+          },
+        );
+        if (lines.length !== take) {
+          throw new Error("A group holds fewer tasks than it was counted with.");
+        }
+        return {
+          key: group.key,
+          name: groupName(by, group),
+          sub: group.sub,
+          count: group.count,
+          before,
+          rows: lines.map(listRow),
+        };
+      },
+    ),
+  );
   return {
     asked,
     page,
     pages,
     total,
-    rows: lines.map((line) => ({
-      key: taskKey(line.number),
-      title: line.title,
-      client: line.client?.name ?? null,
-      project: line.project?.name ?? null,
-      owner: named(line.owner),
-      status: { name: line.status.name, category: line.status.category },
-      priority: line.priority,
-      due: line.dueDate && shortDay(line.dueDate),
-      watching: line.watching,
-    })),
+    rows: sections.flatMap((section) => section.rows),
+    grouping: { by, sections, groups: ordered.length },
   };
 }

@@ -17,7 +17,7 @@ export interface Member extends TestUser {
 }
 
 const address = (name: string) =>
-  `${name.split(" ")[0].toLowerCase()}-${randomUUID().slice(0, 6)}@brightlane.in`;
+  `${name.split(" ")[0].toLowerCase()}-${randomUUID().slice(0, 12)}@brightlane.in`;
 
 async function withIds(user: TestUser): Promise<Member> {
   const [found] = await query<{ id: string; workspace_id: string }>(
@@ -120,6 +120,9 @@ export async function studio() {
 }
 
 export async function signIn(page: Page, user: TestUser) {
+  // Park the page first: a late request from the previous page would otherwise
+  // be redirected to sign-in once the cookies are gone and interrupt the next goto.
+  if (page.url() !== "about:blank") await page.goto("about:blank");
   await page.context().clearCookies();
   await page
     .context()
@@ -197,6 +200,10 @@ export interface SeedTask {
   due?: string;
   /** Internal if not said. */
   visibility?: "INTERNAL" | "SHARED";
+  /** Tag names, made in the workspace if they do not exist. */
+  tags?: string[];
+  /** The stored approval state of the task; none if not said. */
+  approval?: "PENDING" | "APPROVED" | "CHANGES_REQUESTED";
 }
 
 const STATUSES = [
@@ -367,6 +374,7 @@ export async function addTasks(
        WHERE id = $1 RETURNING last_task_number AS number`,
       [admin.workspaceId],
     );
+    const id = randomUUID();
     await query(
       `INSERT INTO tasks (id, workspace_id, number, title, description,
          client_id, project_id, owner_id, assigned_by_id, status_id, priority,
@@ -374,7 +382,7 @@ export async function addTasks(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
          $14::"Visibility", now())`,
       [
-        randomUUID(),
+        id,
         admin.workspaceId,
         number,
         task.title,
@@ -390,6 +398,24 @@ export async function addTasks(
         task.visibility ?? "INTERNAL",
       ],
     );
+    if (task.approval) {
+      await query(
+        `UPDATE tasks SET approval_state = $2::"TaskApprovalState" WHERE id = $1`,
+        [id, task.approval],
+      );
+    }
+    for (const name of task.tags ?? []) {
+      await query(
+        `INSERT INTO tags (id, workspace_id, name)
+         VALUES ($1, $2, $3) ON CONFLICT (workspace_id, name) DO NOTHING`,
+        [randomUUID(), admin.workspaceId, name],
+      );
+      await query(
+        `INSERT INTO task_tags (id, workspace_id, task_id, tag_id)
+         SELECT $1, $2, $3, id FROM tags WHERE workspace_id = $2 AND name = $4`,
+        [randomUUID(), admin.workspaceId, id, name],
+      );
+    }
     keys.push(`T-${number}`);
   }
   return keys;
@@ -476,4 +502,67 @@ export async function addComment(
       Number(taskKey.slice(2)),
     ],
   );
+}
+
+/** A saved view straight into the database (S52); returns its id. */
+export async function addSavedView(
+  owner: Member,
+  surface: "TASKS" | "DASHBOARD" | "MY_WORK",
+  name: string,
+  search: string,
+  /** Shared with the team (S53). */
+  shared = false,
+): Promise<string> {
+  const id = randomUUID();
+  await query(
+    `INSERT INTO saved_views
+       (id, workspace_id, owner_id, surface, name, name_key, query, shared, updated_at)
+     VALUES ($1, $2, $3, $4::"SavedViewSurface", $5, $6, $7, $8, now())`,
+    [
+      id,
+      owner.workspaceId,
+      owner.membershipId,
+      surface,
+      name,
+      name.toLowerCase().replace(/\s+/g, " ").trim(),
+      search,
+      shared,
+    ],
+  );
+  return id;
+}
+
+/** Whether a saved view exists and is shared: null if it does not exist (S53). */
+export async function savedViewShared(id: string): Promise<boolean | null> {
+  const [row] = await query<{ shared: boolean }>(
+    "SELECT shared FROM saved_views WHERE id = $1",
+    [id],
+  );
+  return row ? row.shared : null;
+}
+
+/** The names of a person's saved views on a page, A to Z (S52). */
+export async function savedViewNames(
+  owner: Member,
+  surface: "TASKS" | "DASHBOARD" | "MY_WORK",
+): Promise<string[]> {
+  const rows = await query<{ name: string }>(
+    `SELECT name FROM saved_views
+     WHERE workspace_id = $1 AND owner_id = $2 AND surface = $3::"SavedViewSurface"
+     ORDER BY name_key`,
+    [owner.workspaceId, owner.membershipId, surface],
+  );
+  return rows.map((row) => row.name);
+}
+
+/** The stored query of a person's view of that name (S52). */
+export async function savedViewQuery(
+  owner: Member,
+  name: string,
+): Promise<string | undefined> {
+  const [row] = await query<{ query: string }>(
+    "SELECT query FROM saved_views WHERE workspace_id = $1 AND owner_id = $2 AND name = $3",
+    [owner.workspaceId, owner.membershipId, name],
+  );
+  return row?.query;
 }

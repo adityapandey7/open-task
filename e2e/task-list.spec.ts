@@ -124,6 +124,7 @@ test("an Admin sees all tasks with their details", async ({ page }) => {
     "Changes requested",
     "Urgent",
     "8 Dec",
+    "None",
   ]);
   await expect(rows(page).last().locator("td")).toHaveText([
     "T-7",
@@ -133,6 +134,7 @@ test("an Admin sees all tasks with their details", async ({ page }) => {
     "Not started",
     "Medium",
     "No date",
+    "None",
   ]);
   await expect(summary(page)).toHaveText("1 to 7 of 7 tasks. Page 1 of 1.");
   await expect(next(page)).toHaveAttribute("aria-disabled", "true");

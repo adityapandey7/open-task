@@ -7,10 +7,14 @@ import {
   type Priority,
   type PrismaClient,
   type Role,
+  type SavedViewSurface,
   type StatusCategory,
+  type TaskApprovalState,
   type Visibility,
   type Workspace,
 } from "../../generated/prisma/client";
+import type { GroupCount } from "../../lib/task-groups";
+import type { GroupBy } from "../../lib/task-query";
 import { mayWhatsApp } from "../../lib/whatsapp-consent";
 import { defaultDbClient } from "../db";
 import {
@@ -36,10 +40,35 @@ export type {
   Membership,
   Priority,
   Role,
+  SavedViewSurface,
   StatusCategory,
+  TaskApprovalState,
   Visibility,
   Workspace,
 };
+
+/** A saved view as the data layer returns it (S52). */
+export interface SavedViewRecord {
+  id: string;
+  ownerId: string;
+  surface: SavedViewSurface;
+  name: string;
+  nameKey: string;
+  query: string;
+  shared: boolean;
+  /** Who made it (S53); null when that person never gave a name. */
+  ownerName: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface NewSavedView {
+  ownerId: string;
+  surface: SavedViewSurface;
+  name: string;
+  nameKey: string;
+  query: string;
+}
 
 export interface WorkspaceContext {
   workspaceId: string;
@@ -260,6 +289,39 @@ export interface TaskFilter {
   categories?: StatusCategory[];
   /** Only tasks whose status is in none of these categories. */
   notCategories?: StatusCategory[];
+  // The dashboard's user filters (E06). Each list is "any of" within itself,
+  // an empty list matches nothing, and all of them (and the times below) are
+  // ANDed with every field above, so the viewer's own scope (`clientIds`,
+  // `involving`) is never widened by what a user asks for.
+  inClients?: string[];
+  inProjects?: string[];
+  inOwners?: string[];
+  inAssignedBy?: string[];
+  inStatuses?: string[];
+  inPriorities?: Priority[];
+  inApprovalStates?: TaskApprovalState[];
+  /** Tasks with at least one of these tags. */
+  inTags?: string[];
+  /** Became their current status at or after this instant. */
+  statusChangedFrom?: Date;
+  /** Became their current status before this instant. */
+  statusChangedBefore?: Date;
+  /** Last updated before this instant. */
+  updatedBefore?: Date;
+  /**
+   * Only the tasks of one group (S51): this client, project, owner or status;
+   * a null key is "no client" or "no project". ANDed like the rest.
+   */
+  inGroup?: { by: GroupBy; key: string | null };
+  /** Only these task numbers (the Calendar's chips, S56). ANDed like the rest. */
+  inNumbers?: number[];
+}
+
+/** How many of a filter's tasks are due on one day (S56). */
+export interface DueCount {
+  /** The day, midnight UTC. */
+  day: Date;
+  count: number;
 }
 
 /** What one line of a task list shows. */
@@ -270,13 +332,40 @@ export interface TaskLine {
   dueDate: Date | null;
   /** What a one-tap change is checked against. */
   version: number;
+  approvalState: TaskApprovalState;
+  /** Tag names, in the order they were added. */
+  tags: string[];
   hasDeliverable: boolean;
+  /** The owner's membership id: who may move it on the board (S55). */
+  ownerId: string;
   owner: { name: string | null; email: string };
+  assignedBy: { name: string | null; email: string };
   status: { id: string; name: string; category: StatusCategory };
   client: { name: string } | null;
   project: { name: string } | null;
   /** False unless a watcher was asked about. */
   watching: boolean;
+}
+
+/** How the attention panel puts the worst task of a group first. */
+export type WorstOrder =
+  | "due"
+  | "status-changed"
+  | "updated"
+  | "approval-requested";
+
+/** What one row of the attention panel shows (S48). */
+export interface AttentionLine {
+  number: number;
+  title: string;
+  dueDate: Date | null;
+  statusChangedAt: Date;
+  updatedAt: Date;
+  /** When the waiting request was sent; only for "approval-requested". */
+  requestedAt: Date | null;
+  owner: { name: string | null; email: string };
+  client: { name: string } | null;
+  project: { name: string } | null;
 }
 
 /** What the client portal's project list needs of a Shared task. */
@@ -716,6 +805,41 @@ export interface ScopedData {
     /** Without relations, so that it is safe inside a transaction. */
     find(number: number): Promise<TaskRow | null>;
     count(filter: TaskFilter): Promise<number>;
+    /**
+     * How many of the tasks a filter holds fall in each group: one groupBy on
+     * the filtered set, then the names of those groups only (each id comes from
+     * a task the filter holds, so no name outside the viewer's scope is read).
+     * Unordered; groups with no task are not listed.
+     */
+    groupCounts(filter: TaskFilter, by: GroupBy): Promise<GroupCount[]>;
+    /**
+     * How many of the tasks a filter holds are due on each day (one groupBy).
+     * Unordered; undated tasks and days with no task are not listed.
+     */
+    dueCounts(filter: TaskFilter): Promise<DueCount[]>;
+    /**
+     * The number and due date of the first `take` dated tasks a filter holds,
+     * by due date then number: where the Calendar's chips come from (S56).
+     */
+    dueNumbers(
+      filter: TaskFilter,
+      take: number,
+    ): Promise<{ number: number; dueDate: Date }[]>;
+    /** Membership ids that own, and that assigned, the tasks a filter holds. */
+    peopleOf(filter: TaskFilter): Promise<{
+      owners: string[];
+      assigners: string[];
+    }>;
+    /**
+     * The first `take` tasks a filter holds, worst first: longest overdue,
+     * longest in its status, least recently updated, or oldest request; ties
+     * by number.
+     */
+    worst(
+      filter: TaskFilter,
+      order: WorstOrder,
+      take: number,
+    ): Promise<AttentionLine[]>;
     /** By due date, undated last either way; then by number, same direction. */
     page(
       filter: TaskFilter,
@@ -758,9 +882,41 @@ export interface ScopedData {
     /** False if they were not watching. */
     remove(taskId: string, membershipId: string): Promise<boolean>;
   };
+  /**
+   * Saved views (S52). Reads and writes are by id or by owner; who may use or
+   * change a row is decided by src/server/work/saved-views.ts.
+   */
+  savedViews: {
+    /** One person's views of one page, A to Z. */
+    listOwn(ownerId: string, surface: SavedViewSurface): Promise<SavedViewRecord[]>;
+    /** Views of one page that people other than `exceptOwnerId` have shared, A to Z. */
+    listShared(
+      exceptOwnerId: string,
+      surface: SavedViewSurface,
+    ): Promise<SavedViewRecord[]>;
+    /** Null for an id of no view in this workspace. */
+    get(id: string): Promise<SavedViewRecord | null>;
+    countOwn(ownerId: string, surface: SavedViewSurface): Promise<number>;
+    /** Throws NameTakenError for a name that person already has on that page. */
+    create(view: NewSavedView & { shared?: boolean }): Promise<SavedViewRecord>;
+    /** Throws NotFoundError, or NameTakenError for a rename onto another view. */
+    update(
+      id: string,
+      changes: {
+        name?: string;
+        nameKey?: string;
+        query?: string;
+        shared?: boolean;
+      },
+    ): Promise<SavedViewRecord>;
+    /** False if there was no such view. */
+    delete(id: string): Promise<boolean>;
+  };
   tags: {
     /** Every tag of the workspace, A to Z. */
     list(): Promise<TagRecord[]>;
+    /** The tags that at least one task a filter holds carries, A to Z. */
+    onTasksOf(filter: TaskFilter): Promise<TagRecord[]>;
     /** Without relations, so that it is safe inside a transaction. */
     onTask(taskId: string): Promise<TagRecord[]>;
     /** The tag of that name ignoring case, made if there is none. */
@@ -978,6 +1134,7 @@ type Delegates = Pick<
   | "activityEntry"
   | "taskWatcher"
   | "tag"
+  | "savedView"
   | "taskTag"
   | "comment"
   | "commentMention"
@@ -1243,14 +1400,33 @@ const TASK_ROW = {
   dueDate: true,
 } satisfies Prisma.TaskSelect;
 
+const SAVED_VIEW_OWNER = {
+  owner: { select: { user: { select: { name: true } } } },
+} satisfies Prisma.SavedViewInclude;
+
+/** A saved view row as the data layer returns it: the owner's name flattened. */
+function savedViewRecord(
+  row: Prisma.SavedViewGetPayload<{ include: typeof SAVED_VIEW_OWNER }>,
+): SavedViewRecord {
+  const { owner, ...rest } = row;
+  return { ...rest, ownerName: owner.user.name };
+}
+
 const TASK_LINE = {
   number: true,
   title: true,
   priority: true,
   dueDate: true,
   version: true,
+  approvalState: true,
+  tags: {
+    select: { tag: { select: { name: true } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  },
   deliverables: { select: { id: true }, take: 1 },
+  ownerId: true,
   owner: { select: { user: { select: { name: true, email: true } } } },
+  assignedBy: { select: { user: { select: { name: true, email: true } } } },
   status: { select: { id: true, name: true, category: true } },
   client: { select: { name: true } },
   project: { select: { name: true } },
@@ -1352,6 +1528,94 @@ function requireId(id: unknown): string {
 function requireIds(ids: unknown): string[] {
   if (!Array.isArray(ids)) throw new TypeError("An array of ids is needed.");
   return Array.from(ids, requireId);
+}
+
+type UserConditions = Pick<
+  TaskFilter,
+  | "inClients"
+  | "inProjects"
+  | "inOwners"
+  | "inAssignedBy"
+  | "inStatuses"
+  | "inPriorities"
+  | "inApprovalStates"
+  | "inTags"
+  | "statusChangedFrom"
+  | "statusChangedBefore"
+  | "updatedBefore"
+  | "inGroup"
+  | "inNumbers"
+>;
+
+const GROUP_COLUMN = {
+  client: "clientId",
+  project: "projectId",
+  assignee: "ownerId",
+  status: "statusId",
+} as const;
+
+const hasUserConditions = (user: UserConditions) =>
+  Object.values(user).some((value) => value !== undefined);
+
+// The dashboard's user filters, one entry each for AND. A date that is not a
+// date is refused rather than dropped, which would widen the query.
+function userConditions(user: UserConditions): Prisma.TaskWhereInput[] {
+  const and: Prisma.TaskWhereInput[] = [];
+  const time = (value: Date) => {
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+      throw new TypeError("Not a time.");
+    }
+    return value;
+  };
+  if (user.inClients !== undefined) {
+    and.push({ clientId: { in: requireIds(user.inClients) } });
+  }
+  if (user.inProjects !== undefined) {
+    and.push({ projectId: { in: requireIds(user.inProjects) } });
+  }
+  if (user.inOwners !== undefined) {
+    and.push({ ownerId: { in: requireIds(user.inOwners) } });
+  }
+  if (user.inAssignedBy !== undefined) {
+    and.push({ assignedById: { in: requireIds(user.inAssignedBy) } });
+  }
+  if (user.inStatuses !== undefined) {
+    and.push({ statusId: { in: requireIds(user.inStatuses) } });
+  }
+  if (user.inPriorities !== undefined) {
+    and.push({ priority: { in: user.inPriorities } });
+  }
+  if (user.inApprovalStates !== undefined) {
+    and.push({ approvalState: { in: user.inApprovalStates } });
+  }
+  if (user.inTags !== undefined) {
+    and.push({ tags: { some: { tagId: { in: requireIds(user.inTags) } } } });
+  }
+  if (user.inGroup !== undefined) {
+    const { by, key } = user.inGroup;
+    if (!Object.hasOwn(GROUP_COLUMN, by)) throw new TypeError("Not a grouping.");
+    const column = GROUP_COLUMN[by];
+    and.push({ [column]: key === null ? null : requireId(key) });
+  }
+  if (user.inNumbers !== undefined) {
+    if (
+      !Array.isArray(user.inNumbers) ||
+      !user.inNumbers.every((number) => isTaskNumber(number))
+    ) {
+      throw new TypeError("Task numbers are needed.");
+    }
+    and.push({ number: { in: [...user.inNumbers] } });
+  }
+  if (user.statusChangedFrom !== undefined) {
+    and.push({ statusChangedAt: { gte: time(user.statusChangedFrom) } });
+  }
+  if (user.statusChangedBefore !== undefined) {
+    and.push({ statusChangedAt: { lt: time(user.statusChangedBefore) } });
+  }
+  if (user.updatedBefore !== undefined) {
+    and.push({ updatedAt: { lt: time(user.updatedBefore) } });
+  }
+  return and;
 }
 
 // Prisma would drop an undefined, and refuses what is not an int4.
@@ -1569,8 +1833,12 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
     due,
     categories,
     notCategories,
+    ...user
   }: TaskFilter) => ({
     workspaceId,
+    // Under AND, so that no field here can collide with `involving`'s OR or
+    // with a base field of the same column.
+    ...(hasUserConditions(user) && { AND: userConditions(user) }),
     ...(due !== undefined && {
       dueDate: {
         ...(due.from !== undefined && { gte: due.from }),
@@ -2126,6 +2394,203 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       async count(filter) {
         return db.task.count({ where: taskWhere(filter) });
       },
+      async groupCounts(filter, by) {
+        const where = taskWhere(filter);
+        const ids = (keys: (string | null)[]) =>
+          keys.filter((key): key is string => key !== null);
+        const named = (
+          key: string | null,
+          count: number,
+          label: { name: string; sub?: string | null; position?: number } | undefined,
+        ): GroupCount[] =>
+          key === null
+            ? [{ key, name: "", sub: null, position: 0, count }]
+            : label
+              ? [
+                  {
+                    key,
+                    name: label.name,
+                    sub: label.sub ?? null,
+                    position: label.position ?? 0,
+                    count,
+                  },
+                ]
+              : [];
+        switch (by) {
+          case "client": {
+            const rows = await db.task.groupBy({
+              by: ["clientId"],
+              where,
+              _count: { _all: true },
+            });
+            const found = await db.clientCompany.findMany({
+              where: { workspaceId, id: { in: ids(rows.map((r) => r.clientId)) } },
+              select: { id: true, name: true },
+            });
+            const label = new Map(found.map((row) => [row.id, row]));
+            return rows.flatMap((row) =>
+              named(row.clientId, row._count._all, label.get(row.clientId ?? "")),
+            );
+          }
+          case "project": {
+            const rows = await db.task.groupBy({
+              by: ["projectId"],
+              where,
+              _count: { _all: true },
+            });
+            const found = await db.project.findMany({
+              where: { workspaceId, id: { in: ids(rows.map((r) => r.projectId)) } },
+              select: { id: true, name: true, client: { select: { name: true } } },
+            });
+            const label = new Map(
+              found.map((row) => [
+                row.id,
+                { name: row.name, sub: row.client.name },
+              ]),
+            );
+            return rows.flatMap((row) =>
+              named(row.projectId, row._count._all, label.get(row.projectId ?? "")),
+            );
+          }
+          case "assignee": {
+            const rows = await db.task.groupBy({
+              by: ["ownerId"],
+              where,
+              _count: { _all: true },
+            });
+            const found = await db.membership.findMany({
+              where: { workspaceId, id: { in: ids(rows.map((r) => r.ownerId)) } },
+              select: { id: true, user: { select: { name: true, email: true } } },
+            });
+            const label = new Map(
+              found.map((row) => [
+                row.id,
+                { name: row.user.name?.trim() || row.user.email },
+              ]),
+            );
+            return rows.flatMap((row) =>
+              named(row.ownerId, row._count._all, label.get(row.ownerId)),
+            );
+          }
+          case "status": {
+            const rows = await db.task.groupBy({
+              by: ["statusId"],
+              where,
+              _count: { _all: true },
+            });
+            const found = await db.taskStatus.findMany({
+              where: { workspaceId, id: { in: ids(rows.map((r) => r.statusId)) } },
+              select: { id: true, name: true, position: true },
+            });
+            const label = new Map(found.map((row) => [row.id, row]));
+            return rows.flatMap((row) =>
+              named(row.statusId, row._count._all, label.get(row.statusId)),
+            );
+          }
+          default:
+            throw new TypeError("Not a grouping.");
+        }
+      },
+      async dueCounts(filter) {
+        const rows = await db.task.groupBy({
+          by: ["dueDate"],
+          where: taskWhere(filter),
+          _count: { _all: true },
+        });
+        return rows.flatMap((row) =>
+          row.dueDate === null
+            ? []
+            : [{ day: row.dueDate, count: row._count._all }],
+        );
+      },
+      async dueNumbers(filter, take) {
+        if (!Number.isInteger(take) || take < 1) return [];
+        const where = taskWhere(filter);
+        const rows = await db.task.findMany({
+          // Dated tasks only, whatever the filter says about due dates.
+          where: { workspaceId, AND: [where, { dueDate: { not: null } }] },
+          select: { number: true, dueDate: true },
+          orderBy: [{ dueDate: "asc" }, { number: "asc" }],
+          take,
+        });
+        return rows.flatMap(({ number, dueDate }) =>
+          dueDate === null ? [] : [{ number, dueDate }],
+        );
+      },
+      async peopleOf(filter) {
+        const where = taskWhere(filter);
+        const [owners, assigners] = await Promise.all([
+          db.task.findMany({
+            where,
+            distinct: ["ownerId"],
+            select: { ownerId: true },
+          }),
+          db.task.findMany({
+            where,
+            distinct: ["assignedById"],
+            select: { assignedById: true },
+          }),
+        ]);
+        return {
+          owners: owners.map((row) => row.ownerId),
+          assigners: assigners.map((row) => row.assignedById),
+        };
+      },
+      async worst(filter, order, take) {
+        if (!Number.isInteger(take) || take < 1 || take > 100) {
+          throw new RangeError("Not a usable page size.");
+        }
+        const line = {
+          number: true,
+          title: true,
+          dueDate: true,
+          statusChangedAt: true,
+          updatedAt: true,
+          owner: { select: { user: { select: { name: true, email: true } } } },
+          client: { select: { name: true } },
+          project: { select: { name: true } },
+        } satisfies Prisma.TaskSelect;
+        const flat = ({
+          owner,
+          ...row
+        }: {
+          number: number;
+          title: string;
+          dueDate: Date | null;
+          statusChangedAt: Date;
+          updatedAt: Date;
+          owner: { user: { name: string | null; email: string } };
+          client: { name: string } | null;
+          project: { name: string } | null;
+        }) => ({ ...row, owner: owner.user });
+        const where = taskWhere(filter);
+        if (order === "approval-requested") {
+          const requests = await db.approval.findMany({
+            where: { workspaceId, status: "PENDING", task: where },
+            select: { requestedAt: true, task: { select: line } },
+            orderBy: [{ requestedAt: "asc" }, { task: { number: "asc" } }],
+            take,
+          });
+          return requests.map(({ requestedAt, task }) => ({
+            ...flat(task),
+            requestedAt,
+          }));
+        }
+        const rows = await db.task.findMany({
+          where,
+          select: line,
+          orderBy: [
+            order === "due"
+              ? { dueDate: { sort: "asc", nulls: "last" } }
+              : order === "status-changed"
+                ? { statusChangedAt: "asc" }
+                : { updatedAt: "asc" },
+            { number: "asc" },
+          ],
+          take,
+        });
+        return rows.map((row) => ({ ...flat(row), requestedAt: null }));
+      },
       async page(filter, { latestFirst, skip, take, watcherId }) {
         const direction = latestFirst ? "desc" : "asc";
         const rows = await db.task.findMany({
@@ -2148,12 +2613,16 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           skip,
           take,
         });
-        return rows.map(({ owner, watchers, deliverables, ...row }) => ({
-          ...row,
-          hasDeliverable: deliverables.length > 0,
-          owner: owner.user,
-          watching: watchers.length > 0,
-        }));
+        return rows.map(
+          ({ owner, assignedBy, watchers, deliverables, tags, ...row }) => ({
+            ...row,
+            tags: tags.map(({ tag }) => tag.name),
+            hasDeliverable: deliverables.length > 0,
+            owner: owner.user,
+            assignedBy: assignedBy.user,
+            watching: watchers.length > 0,
+          }),
+        );
       },
       // Fields are picked one by one.
       async update(id, version, next) {
@@ -2200,6 +2669,86 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         );
       },
     },
+    savedViews: {
+      async listOwn(ownerId, surface) {
+        return (
+          await db.savedView.findMany({
+            where: { workspaceId, ownerId: requireId(ownerId), surface },
+            include: SAVED_VIEW_OWNER,
+            orderBy: [{ nameKey: "asc" }, { id: "asc" }],
+          })
+        ).map(savedViewRecord);
+      },
+      async listShared(exceptOwnerId, surface) {
+        return (
+          await db.savedView.findMany({
+            where: {
+              workspaceId,
+              shared: true,
+              surface,
+              ownerId: { not: requireId(exceptOwnerId) },
+            },
+            include: SAVED_VIEW_OWNER,
+            orderBy: [{ nameKey: "asc" }, { id: "asc" }],
+            take: 200,
+          })
+        ).map(savedViewRecord);
+      },
+      async get(id) {
+        const row = await db.savedView.findUnique({
+          where: { workspaceId, id: requireId(id) },
+          include: SAVED_VIEW_OWNER,
+        });
+        return row ? savedViewRecord(row) : null;
+      },
+      async countOwn(ownerId, surface) {
+        return db.savedView.count({
+          where: { workspaceId, ownerId: requireId(ownerId), surface },
+        });
+      },
+      async create({ ownerId, surface, name, nameKey, query, shared }) {
+        return savedViewRecord(
+          await orRefused(
+            db.savedView.create({
+              data: {
+                ownerId: requireId(ownerId),
+                surface,
+                name: requireName(name),
+                nameKey: requireName(nameKey),
+                query: String(query),
+                shared: shared === true,
+                workspaceId,
+              },
+              include: SAVED_VIEW_OWNER,
+            }),
+          ),
+        );
+      },
+      async update(id, { name, nameKey, query, shared }) {
+        return savedViewRecord(
+          await orRefused(
+            db.savedView.update({
+              where: { workspaceId, id: requireId(id) },
+              data: {
+                name: name === undefined ? undefined : requireName(name),
+                nameKey:
+                  nameKey === undefined ? undefined : requireName(nameKey),
+                query: query === undefined ? undefined : String(query),
+                shared: shared === undefined ? undefined : shared === true,
+                workspaceId,
+              },
+              include: SAVED_VIEW_OWNER,
+            }),
+          ),
+        );
+      },
+      async delete(id) {
+        const { count } = await db.savedView.deleteMany({
+          where: { workspaceId, id: requireId(id) },
+        });
+        return count > 0;
+      },
+    },
     watchers: {
       async ids(taskId) {
         const rows = await db.taskWatcher.findMany({
@@ -2239,6 +2788,12 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       list: () =>
         db.tag.findMany({
           where: { workspaceId },
+          select: { id: true, name: true },
+          orderBy: BY_NAME,
+        }),
+      onTasksOf: (filter) =>
+        db.tag.findMany({
+          where: { workspaceId, tasks: { some: { task: taskWhere(filter) } } },
           select: { id: true, name: true },
           orderBy: BY_NAME,
         }),

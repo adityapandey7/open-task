@@ -12,6 +12,11 @@ interface Area {
 // In navigation order.
 export const AREAS = {
   home: { href: "/home", label: "My Work", action: null },
+  dashboard: {
+    href: "/dashboard",
+    label: "Dashboard",
+    action: "dashboard.view",
+  },
   tasks: { href: "/tasks", label: "Tasks", action: "task.view" },
   projects: { href: "/projects", label: "Projects", action: "project.view" },
   clients: { href: "/clients", label: "Clients", action: "client.view" },

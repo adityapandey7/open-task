@@ -18,5 +18,6 @@ Implement exactly the story you are given — no scope creep.
 - Run each new or changed e2e spec with `--repeat-each=3` (both projects) before reporting; one pass is not evidence.
 - Open every screenshot your specs produce and check that it shows the state its name says (the right tab open, the dialog open). List any you did not open in your report; visual QA will open them.
 - Integration tests share one database and run in parallel: assert on rows the test created or on its own workspace, never on a whole-table read before and after.
+- E2E assertions target the exact element (a heading by role and name, a status filtered by its text), never a bare `main getByRole('status')` or `getByText` that can also match streamed "Loading" text or a second copy. Random parts of test data (emails, names) use at least 12 hex characters.
 - When another agent may be running Playwright or the full Vitest suite, run only the specs you touched, and use `--maxWorkers=4` or fewer if Postgres reports too many connections.
 - A new migration folder must sort after the last existing folder; `prisma migrate dev` names it with today's date, so check the name and rename it before applying if it would sort earlier.

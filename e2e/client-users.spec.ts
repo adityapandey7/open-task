@@ -42,7 +42,7 @@ const act = (page: Page, action: string, who: string) =>
   button(page, `${action}: ${who}`);
 const emailField = (page: Page) => dialog(page).getByLabel("Email address");
 const address = (name: string) =>
-  `${name}-${randomUUID().slice(0, 6)}@acmeretail.example`;
+  `${name}-${randomUUID().slice(0, 12)}@acmeretail.example`;
 
 /** A browser of its own, not signed in. */
 async function visitor(browser: Browser) {
@@ -350,6 +350,8 @@ test("a signed-in client who opens a workspace URL goes to the portal", async ({
 
   for (const path of [
     "/home",
+    "/dashboard",
+    "/dashboard?open=1",
     "/tasks",
     "/tasks/new",
     "/projects",

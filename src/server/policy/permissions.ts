@@ -33,6 +33,8 @@ export const ACTIONS = [
   "clientUser.invite",
   /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
   "clientUser.manage",
+  /** Opening the workspace dashboard (E06): its counts and its task list. */
+  "dashboard.view",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -89,6 +91,7 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "settings.manage": "all",
     "clientUser.invite": "all",
     "clientUser.manage": "all",
+    "dashboard.view": "all",
   },
   MANAGER: {
     "client.view": "assignedClients",
@@ -109,6 +112,7 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "comment.viewInternal": "assignedClients",
     "clientUser.invite": "assignedClients",
     "clientUser.manage": "assignedClients",
+    "dashboard.view": "assignedClients",
   },
   MEMBER: {
     "client.view": "own",

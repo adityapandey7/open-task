@@ -9,8 +9,16 @@ import {
 import { ROLES, type Role } from "../../src/server/policy/permissions";
 
 const EXPECTED: Record<Role, string[]> = {
-  ADMIN: ["My Work", "Tasks", "Projects", "Clients", "People", "Settings"],
-  MANAGER: ["My Work", "Tasks", "Projects", "Clients"],
+  ADMIN: [
+    "My Work",
+    "Dashboard",
+    "Tasks",
+    "Projects",
+    "Clients",
+    "People",
+    "Settings",
+  ],
+  MANAGER: ["My Work", "Dashboard", "Tasks", "Projects", "Clients"],
   MEMBER: ["My Work", "Tasks", "Projects", "Clients"],
   // A client user has the portal instead (S30).
   CLIENT: [],
@@ -29,6 +37,16 @@ describe("navigation per role", () => {
       canOpen(role, area),
     );
     expect(navigationFor(role).map((item) => item.id)).toEqual(open);
+  });
+
+  it("opens the dashboard for Admin and Manager only, right after Home", () => {
+    expect(AREAS.dashboard.href).toBe("/dashboard");
+    expect(Object.keys(AREAS).slice(0, 2)).toEqual(["home", "dashboard"]);
+    for (const role of ROLES) {
+      expect(canOpen(role, "dashboard")).toBe(
+        role === "ADMIN" || role === "MANAGER",
+      );
+    }
   });
 
   it("denies an unknown role or area, Home included", () => {

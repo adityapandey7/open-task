@@ -43,7 +43,7 @@ const act = (page: Page, action: string, who: string) =>
 const emailField = (page: Page) => page.getByLabel("Email address");
 
 const address = (name: string, domain = "brightlane.in") =>
-  `${name}-${randomUUID().slice(0, 6)}@${domain}`;
+  `${name}-${randomUUID().slice(0, 12)}@${domain}`;
 
 async function shot(page: Page, state?: string) {
   await expectNoSidewaysScroll(page);
@@ -191,7 +191,11 @@ test("an invited person joins with the invited role", async ({
 
   for (const [role, label, areas] of [
     ["MEMBER", "Member", ["My Work", "Tasks", "Projects", "Clients"]],
-    ["MANAGER", "Manager", ["My Work", "Tasks", "Projects", "Clients"]],
+    [
+      "MANAGER",
+      "Manager",
+      ["My Work", "Dashboard", "Tasks", "Projects", "Clients"],
+    ],
     ["GUEST", "Guest", ["My Work", "Tasks"]],
   ] as const) {
     const email = address("rohan");
@@ -217,9 +221,11 @@ test("an invited person joins with the invited role", async ({
     await button(invitee, "Join workspace").click();
 
     await expect(invitee).toHaveURL("/home?welcome=1");
-    await expect(status(invitee)).toHaveText(
-      `Welcome to Brightlane Studio. You joined as a ${label}.`,
-    );
+    // My Work streams its sections, so a "Loading your sections" status can
+    // sit beside the welcome notice for a moment: look for the notice itself.
+    await expect(
+      status(invitee).filter({ hasText: "Welcome to Brightlane Studio." }),
+    ).toHaveText(`Welcome to Brightlane Studio. You joined as a ${label}.`);
     expect(await memberOf(email)).toEqual([
       { role, deactivated_at: null, workspace_id: admin.workspaceId },
     ]);

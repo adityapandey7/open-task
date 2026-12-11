@@ -1,0 +1,86 @@
+// The dashboard's performance budget at 5,000 tasks (E06 S57). Pure constants and
+// one helper, shared by the Playwright `perf` project, the server-side timing
+// test and the seed's unit test. Changing a number here changes what fails, so
+// never raise one to make a slow build pass: find the cause instead.
+
+/** The conditions the numbers below are measured under (E06 plan, open question 1). */
+export const PERF_ASSUMPTIONS = [
+  "One workspace of 5,000 tasks, with a second (noise) workspace in the same database",
+  "Production build (next build, next start) on the local port, against Docker Postgres",
+  "Desktop Chromium, 1280x800, no network or CPU throttling",
+  "One warm-up request is made before measuring, so a cold connection pool is not counted",
+  "Real network and device numbers wait for deployment (S94)",
+] as const;
+
+/** The size of the data the budgets are measured at. */
+export const PERF_SEED = {
+  /** The workspace the budgets are measured in. */
+  main: {
+    name: "Perf Studio",
+    tasks: 5000,
+    clients: 50,
+    projects: 150,
+    /** People with a login, the Admin included. */
+    members: 20,
+    managers: 3,
+    tags: 12,
+    /** Tasks with an approval request. */
+    approvals: 200,
+    seed: 5000,
+  },
+  /** Another workspace, so queries are tested with other tenants' rows present. */
+  noise: {
+    name: "Perf Noise",
+    tasks: 1000,
+    clients: 10,
+    projects: 30,
+    members: 6,
+    managers: 1,
+    tags: 5,
+    approvals: 40,
+    seed: 1000,
+  },
+} as const;
+
+/** What the browser tests fail above, in milliseconds. */
+export const PERF_BUDGET = {
+  /** Navigation start until the summary and the first rows are visible. */
+  dashboardLoadMs: 2000,
+  /** Median of this many loads. */
+  dashboardLoadSamples: 3,
+  /** A filter input until the rows are updated. */
+  filterChangeMs: 500,
+  /** Median of this many changes. */
+  filterChangeSamples: 5,
+} as const;
+
+/**
+ * What the server-side test fails above (median of `SERVER_SAMPLES` calls, one
+ * warm-up call first). Tighter than the browser budgets: they leave room for
+ * rendering and the network hop.
+ */
+export const SERVER_BUDGET_MS = {
+  summary: 100,
+  attention: 100,
+  filteredList: 100,
+  /** A grouped list: one groupBy, the names, and one page query per group on the page. */
+  groupedList: 100,
+  /** The Kanban board (S55): one groupBy, then the first 50 cards of each column. */
+  kanban: 100,
+  /**
+   * The Calendar (S56): one groupBy by due date over the visible grid, the due
+   * dates that place the chips, the chips themselves, the counts and one day.
+   */
+  calendar: 100,
+} as const;
+export const SERVER_SAMPLES = 5;
+
+/** The middle value; the mean of the two middle values for an even count. */
+export function median(values: readonly number[]): number {
+  if (values.length === 0) throw new Error("median of nothing");
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+}
