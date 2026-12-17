@@ -7,6 +7,10 @@ import { ROLE_LABELS } from "@/server/policy/areas";
 import { requireViewer } from "@/server/auth/viewer";
 import { ProfileLoading, ProfilePage } from "../../_components/profile/profile-page";
 import { SameViewer } from "../_components/shell-context";
+import {
+  NotificationsLoading,
+  NotificationsPanel,
+} from "./notifications-panel";
 
 export const metadata: Metadata = {
   title: "My profile - Open Task",
@@ -26,7 +30,7 @@ async function Profile() {
     <SameViewer identity={actor.membershipId}>
       <ProfilePage
         actor={actor}
-        lead={`Your own details at ${workspaceName}. Only you can change your phone number and WhatsApp choice. Admins and Managers cannot change them for you.`}
+        lead={`Your own details at ${workspaceName}. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.`}
         account={[
           ["Name", actor.name?.trim() || "Not set"],
           ["Email", actor.email],
@@ -34,6 +38,12 @@ async function Profile() {
           ["Role", ROLE_LABELS[actor.role]],
         ]}
         company={null}
+        workspace={workspaceName}
+        notifications={
+          <Suspense fallback={<NotificationsLoading />}>
+            <NotificationsPanel actor={actor} />
+          </Suspense>
+        }
       />
     </SameViewer>
   );

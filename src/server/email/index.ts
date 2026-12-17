@@ -117,6 +117,24 @@ export async function emailStatuses(
   return new Map(rows.map((row) => [row.id, row.status]));
 }
 
+/**
+ * Ends a PENDING or FAILED email without sending it (the person was deactivated
+ * or can no longer see the task). False if it was not claimable: already sent,
+ * skipped, or being sent by another caller.
+ */
+export async function skipEmail(
+  id: string,
+  reason: string,
+  dependencies: Pick<EmailDependencies, "db"> = {},
+): Promise<boolean> {
+  if (typeof id !== "string" || id === "" || id.includes("\0")) return false;
+  const { count } = await (dependencies.db ?? defaultDbClient()).outboundEmail.updateMany({
+    where: { id, status: { in: ["PENDING", "FAILED"] } },
+    data: { status: "SKIPPED", lastError: reason.slice(0, MAX_ERROR_LENGTH) },
+  });
+  return count > 0;
+}
+
 /** Tries a PENDING or FAILED email again. Returns null if there is nothing to do. */
 export async function retryEmail(
   id: string,

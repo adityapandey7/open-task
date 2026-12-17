@@ -13,6 +13,7 @@ import {
 } from "../../lib/approval-decision";
 import { day, moment, weekdayDay } from "../../lib/dates";
 import { sizeLabel } from "../../lib/deliverable";
+import { fileLabelOf } from "../../lib/instant-message";
 import { latestRequest } from "../../lib/deliverable-versions";
 import { taskNumber } from "../../lib/task";
 import {
@@ -23,6 +24,7 @@ import {
   type ScopedData,
   type StatusRecord,
 } from "../data";
+import { notifyDecided } from "../notify/events";
 import { can, scopeFor } from "../policy/permissions";
 import { changesBetween, recordChanges, type Change } from "./activity";
 import type { Db, WorkActor } from "./actor";
@@ -674,6 +676,18 @@ export async function settleApproval(
     { entityType: "task", entityId: task.id },
     changes,
   );
+  // The owner hears of it, whoever decided (the client, or a team member for
+  // them). A decision by the owner themselves is their own action: no notice.
+  await notifyDecided(tx, {
+    taskId: task.id,
+    ownerId: task.ownerId,
+    approvalId: request.id,
+    actorId: actor.membershipId,
+    outcome: approved ? "approved" : "changes",
+    file: fileLabelOf(sent),
+    version: sent.version,
+    note: approved ? null : checked.value,
+  });
   if (!approved && checked.value) {
     // The note is what the owner reads; Shared, by the one who decided.
     await insertComment(tx, actor, task.id, {

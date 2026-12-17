@@ -191,6 +191,23 @@ export async function whatsAppStatuses(
 }
 
 /**
+ * Ends a PENDING or FAILED message without sending it (the person was
+ * deactivated or can no longer see the task). False if it was not claimable.
+ */
+export async function skipWhatsApp(
+  id: string,
+  reason: string,
+  dependencies: Pick<WhatsAppDependencies, "db"> = {},
+): Promise<boolean> {
+  if (typeof id !== "string" || id === "" || id.includes("\0")) return false;
+  const { count } = await (dependencies.db ?? defaultDbClient()).outboundWhatsApp.updateMany({
+    where: { id, status: { in: ["PENDING", "FAILED"] } },
+    data: { status: "SKIPPED", lastError: reason.slice(0, MAX_ERROR_LENGTH) },
+  });
+  return count > 0;
+}
+
+/**
  * Tries a PENDING or FAILED message again, checking consent again. Returns null
  * if there is nothing to do.
  */

@@ -60,11 +60,12 @@
 | E06 | S55 | Kanban view | true | M | done |
 | E06 | S56 | Calendar view | true | M | done |
 | E06 | S57 | Performance budget at 5,000 tasks | false | M | done |
-| E07 | S58 | In-app notifications | true | M | ready |
-| E07 | S59 | Notification preferences | true | M | ready |
-| E07 | S60 | Instant email and WhatsApp alerts | true | M | ready |
-| E07 | S61 | Daily digest | true | M | ready |
-| E07 | S62 | Overdue escalation | true | S | ready |
+| E07 | S124 | Notification pipeline and recurring tick | false | M | done |
+| E07 | S58 | In-app notifications | true | M | done |
+| E07 | S59 | Notification preferences | true | M | done |
+| E07 | S60 | Instant email and WhatsApp alerts | true | M | done |
+| E07 | S61 | Daily digest | true | M | done |
+| E07 | S62 | Overdue escalation | true | S | done |
 | E08 | S63 | Checklists | true | S | ready |
 | E08 | S64 | Subtasks | true | M | ready |
 | E08 | S65 | Recurrence engine | false | M | ready |
@@ -125,3 +126,5 @@
 | E05 | S120 | Polish small differences from the mockups on the approval link page and the sent list | true | S | draft |
 | E06 | S122 | Match the E06 mockups on small content gaps (S47-S56 visual QA nits) | true | S | draft |
 | E06 | S123 | Rule out a double-send race in the approval reminder and fix the remaining load-only test failures | false | S | draft |
+| E07 | S125 | Close small mockup gaps in notifications | true | S | draft |
+| E07 | S126 | Explain the integration-suite timeout burst and the 4 skipped e2e tests (retro E07 #7, #8; no story file yet) | false | S | draft |

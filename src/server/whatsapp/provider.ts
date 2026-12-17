@@ -1,5 +1,18 @@
-/** The only templates that exist (S41); a real provider needs each approved. */
-export const WHATSAPP_TEMPLATES = ["approval_request", "approval_reminder"] as const;
+/**
+ * The only templates that exist (S41, the three instant staff events of S60,
+ * the daily digest of S61 and the two overdue alerts of S62); a real provider
+ * needs each approved (E11).
+ */
+export const WHATSAPP_TEMPLATES = [
+  "approval_request",
+  "approval_reminder",
+  "task_assigned",
+  "task_mentioned",
+  "approval_decided",
+  "daily_digest",
+  "overdue_owner",
+  "overdue_manager",
+] as const;
 export type WhatsAppTemplate = (typeof WHATSAPP_TEMPLATES)[number];
 
 export function isWhatsAppTemplate(value: unknown): value is WhatsAppTemplate {

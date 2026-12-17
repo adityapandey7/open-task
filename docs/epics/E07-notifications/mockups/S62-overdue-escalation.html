@@ -1,0 +1,1512 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S62 Overdue escalation - mockup</title><style>
+/* ---- App styles: copied unchanged from src/app/globals.css (tokens from the approved S08 mockup) ---- */
+/* ---- App styles: copied unchanged from src/app/globals.css (tokens from the approved S08 mockup) ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Signed-in shell and navigation (S10 mockup). */
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+}
+
+.skiplink {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 2;
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.skiplink:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.shellbar {
+  justify-content: flex-start;
+}
+
+.wsname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.shellbar .wsname {
+  flex: 1;
+}
+
+.shellbar .brand + .wsname {
+  border-left: 1px solid var(--color-border);
+  padding-left: var(--space-4);
+}
+
+.menubtn {
+  display: none;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  place-items: center;
+  padding: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.menubtn.show {
+  display: grid;
+}
+
+.menubtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.shellbody {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.shellbody > .main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Reached by the skip link; the whole page area needs no ring. */
+.shellbody > .main:focus {
+  outline: none;
+}
+
+.sidenav {
+  flex: none;
+  width: 224px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.navlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navlink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.navlink svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-muted);
+}
+
+.navlink:hover {
+  background: var(--color-bg);
+}
+
+.navlink[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.navlink[aria-current="page"] svg {
+  color: var(--color-accent);
+}
+
+.rolechip {
+  margin: auto 0 0;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* The mobile menu: a modal dialog along the left edge. */
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(300px, 85%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.drawer::backdrop {
+  background: rgba(28, 40, 38, 0.45);
+}
+
+.drawerpanel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3);
+}
+
+.drawerhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.draweraccount {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.draweraccount .who {
+  text-align: left;
+}
+
+.draweraccount .btn {
+  width: 100%;
+}
+
+.empty {
+  max-width: 480px;
+  margin-top: var(--space-5);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.empty h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.skel {
+  display: block;
+  max-width: 100%;
+  height: 12px;
+  margin: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
+.skel.row {
+  height: 32px;
+  margin: 0;
+}
+
+.main .actions {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .menubtn {
+    display: grid;
+  }
+
+  .sidenav {
+    display: none;
+  }
+
+  .shellbar {
+    gap: var(--space-3);
+  }
+
+  .shellbar .brand + .wsname {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .shellbar .account {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+
+  .empty {
+    padding: var(--space-5);
+  }
+}
+
+.phead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.btn-small {
+  font-size: var(--text-sm);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border: 1px solid var(--color-border-input);
+  color: var(--color-text);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.pill.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.pill.waiting {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.pill.done {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.pill.parked {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 880px;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  flex-wrap: wrap;
+}
+
+.pager div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pager .btn[aria-disabled="true"] {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.busy {
+  opacity: 0.55;
+}
+
+.qa {
+  max-width: 880px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  margin: 0 0 var(--space-5);
+}
+
+.qa-h {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.qa label {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.qa-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.qa-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.qa-row .btn {
+  flex: none;
+}
+
+.qa-row input {
+  width: 100%;
+}
+
+.qa .hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.qa p.error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.pshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+}
+
+.pbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.pbrand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.pname {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ptag {
+  font-size: var(--text-sm);
+  opacity: 0.85;
+  white-space: nowrap;
+  border-left: 1px solid rgba(255, 255, 255, 0.5);
+  padding-left: var(--space-3);
+}
+
+.paccount {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pbar .who span {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.pbar .who strong,
+.pbar .who span {
+  max-width: 240px;
+}
+
+.btn-onbrand {
+  background: transparent;
+  color: var(--color-on-accent);
+  border-color: #fff;
+}
+
+.btn-onbrand:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pbar .menubtn {
+  background: transparent;
+  color: #fff;
+  border-color: #fff;
+}
+
+.pnav {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pnav ul {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+  max-width: 1000px;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pnav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+
+.pnav a:hover {
+  background: var(--color-bg);
+}
+
+.pnav a[aria-current="page"] {
+  color: var(--color-accent-hover);
+  border-bottom-color: var(--color-accent);
+}
+
+.dnav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dnav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.dnav a[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+
+.alink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alink[aria-current="page"] {
+  text-decoration-thickness: 3px;
+}
+
+.dmore a {
+  gap: var(--space-3);
+}
+
+.dmore a svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.pf {
+  max-width: 640px;
+}
+
+.pf h1 {
+  overflow-wrap: anywhere;
+}
+
+.pf .lead {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pf .alert {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.pfloading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pfpanel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+
+.pfpanel h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.pfhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.pfacct {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.pfacct > div {
+  display: contents;
+}
+
+.pfacct dt {
+  color: var(--color-text-muted);
+}
+
+.pfacct dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pffield {
+  margin-bottom: var(--space-4);
+}
+
+.pffield label {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.pfhint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pf p.pferror {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.pfchoice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: 400;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.pfchoice.on {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.pfchoice.busy {
+  cursor: progress;
+}
+
+.pfchoice input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+}
+
+.pfchoice strong {
+  display: block;
+}
+
+.pfchoice small {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pfstatus {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  border-left: 3px solid var(--color-border-input);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+.pfstatus.on {
+  border-left-color: var(--color-accent);
+}
+
+.pfconsent {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.pfconsent h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.pfconsent p {
+  margin: 0 0 var(--space-2);
+}
+
+.pfconsent ul {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.pfconsent li {
+  margin-bottom: var(--space-1);
+}
+
+.pfconsent p:last-child {
+  margin: 0;
+}
+
+.pffoot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 760px) {
+  .pfpanel {
+    padding: var(--space-4);
+  }
+
+  .pfacct {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .pfacct dd {
+    margin-bottom: var(--space-2);
+  }
+
+  .pffoot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .pffoot .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px){.qa{padding:var(--space-4)}.qa-row{flex-direction:column;align-items:stretch}.qa-row .btn{width:100%}}
+/* ---- New app styles proposed by S58: bell, bell panel, notification list ---- */
+.bell{position:relative;flex:none;display:grid;place-items:center;width:var(--control-height);height:var(--control-height);padding:0;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer}
+.bell[aria-expanded="true"]{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.nlist{list-style:none;margin:0;padding:0}
+.nitem{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);align-items:start;padding:var(--space-3) var(--space-4);border-top:1px solid var(--color-border)}
+.nlist>.nitem:first-child{border-top:0}
+.nitem.unread{background:#f3f8f6;box-shadow:inset 3px 0 0 var(--color-accent)}
+.nopen{display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--space-3);color:inherit;text-decoration:none;min-width:0;border-radius:var(--radius-sm)}
+.nopen:focus-visible,.nopen.is-focus{outline:3px solid var(--color-focus);outline-offset:-3px}
+a.nopen:hover .ntext{text-decoration:underline;text-underline-offset:3px}
+.nico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-soft);color:var(--color-accent)}
+.nico.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.nico.lock{background:var(--color-bg);color:var(--color-text-muted);border:1px solid var(--color-border)}
+.nico svg{width:18px;height:18px}
+.nbody{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ntext{overflow-wrap:anywhere;color:var(--color-text-muted)}
+.nitem.unread .ntext{color:var(--color-text);font-weight:600}
+.nkey{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.ntext strong{font-weight:700}
+.nitem:not(.unread) .ntext strong{font-weight:600}
+.nmeta{font-size:var(--text-sm);color:var(--color-text-muted);overflow-wrap:anywhere}
+.nquote{margin:var(--space-1) 0 0;padding-left:var(--space-2);border-left:3px solid var(--color-border);font-size:var(--text-sm);color:var(--color-text-muted);overflow-wrap:anywhere}
+.nside{display:flex;align-items:center;gap:var(--space-3)}
+.ndot{width:10px;height:10px;border-radius:50%;background:var(--color-accent);margin-top:4px}
+.npanel .ntext{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.npanel .nquote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.npanel .nside{align-self:start}
+.npanel{position:absolute;top:72px;right:24px;z-index:4;width:420px;max-width:calc(100% - 16px);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 8px 28px rgba(28,40,38,.18);overflow:hidden}
+.nphead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-border)}
+.nphead h2{margin:0;font-size:var(--text-base)}
+.nphead .sub{display:block;font-size:var(--text-sm);font-weight:400;color:var(--color-text-muted)}
+.npfoot{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-1) var(--space-4);border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.npfoot a{display:inline-flex;align-items:center;min-height:var(--control-height)}
+.npmsg{padding:var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted);margin:0}
+.npmsg strong{color:var(--color-text);display:block;font-size:var(--text-base)}
+.npanel .alert{margin:var(--space-4)}
+.bellcount{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--color-accent-hover);color:var(--color-on-accent);font-size:12px;font-weight:700;line-height:22px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--color-surface)}
+.shellbar .wsname{flex:1}
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1240px;margin:0 auto;padding:var(--space-5) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-3);color:var(--color-text-muted);max-width:940px}
+.legend{font-size:var(--text-sm);background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-4)}
+.legend ul{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.legend li{margin-bottom:var(--space-1)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{margin:0 0 var(--space-6);padding-top:var(--space-2)}
+.state>h3{font-size:var(--text-base);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3);max-width:940px}
+.state>.note strong{color:var(--color-text)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:var(--space-5);align-items:start}
+.pair.stack{grid-template-columns:minmax(0,1fr)}
+.pair.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.col{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.frame{margin:0;min-width:0}
+.frame figcaption{font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-1)}
+.frame.wide{max-width:900px}
+
+/* Message previews: same look as the approved S42 and S46 mockups */
+.mail{background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;min-width:0}
+.mhead{padding:var(--space-3) var(--space-4);background:var(--color-bg);border-bottom:1px solid var(--color-border);font-size:var(--text-sm)}
+.mhead div{display:flex;gap:var(--space-3)}
+.mhead b{flex:none;width:56px;color:var(--color-text-muted);font-weight:600}
+.mhead span{min-width:0;overflow-wrap:anywhere}
+.mhead .subj{font-weight:700;font-size:var(--text-base)}
+.mbody{padding:var(--space-5);max-width:600px;margin:0 auto}
+.mbody p{margin:0 0 var(--space-4)}
+.mbody .brandline{font-weight:700;color:var(--color-accent-hover);margin-bottom:var(--space-4)}
+.mbody .cta{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-5);background:var(--color-accent);color:#fff;border-radius:var(--radius-sm);font-weight:700;text-decoration:none}
+.mbody .raw{font-size:.8125rem;color:var(--color-text-muted);overflow-wrap:anywhere}
+.mbody .fine{font-size:.8125rem;color:var(--color-text-muted)}
+.mbody .box{background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4)}
+.mbody .box div{display:flex;gap:var(--space-3);font-size:var(--text-sm);padding:2px 0}
+.mbody .box b{flex:none;width:110px;color:var(--color-text-muted);font-weight:600}
+.mbody .box span{min-width:0;overflow-wrap:anywhere}
+.mbody .noteline{border-left:3px solid var(--color-warning);background:var(--color-warning-soft);padding:var(--space-2) var(--space-3);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.mbody .quote{border-left:3px solid var(--color-border-input);padding:var(--space-1) var(--space-3);margin:0 0 var(--space-4);color:var(--color-text);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mbody .quote small{display:block;color:var(--color-text-muted);margin-top:2px}
+/* digest lists */
+.mbody h4.sec{margin:var(--space-5) 0 var(--space-1);font-size:var(--text-base);padding-bottom:var(--space-1);border-bottom:2px solid var(--color-border)}
+.mbody h4.sec:first-of-type{margin-top:0}
+.mbody h4.sec span{font-weight:400;color:var(--color-text-muted);font-size:var(--text-sm)}
+.dlist{list-style:none;margin:0 0 var(--space-3);padding:0}
+.dlist li{padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm);overflow-wrap:anywhere}
+.dlist li:first-child{border-top:0}
+.dlist .k{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:var(--space-1)}
+.dlist .m{display:block;color:var(--color-text-muted)}
+.dlist .late{font-weight:700;color:var(--color-danger)}
+.dlist .more{font-weight:600}
+.mbody .gap{margin-bottom:var(--space-3)}
+@container (max-width:520px){.mbody{padding:var(--space-4)}.mbody .box div{flex-direction:column;gap:0}.mbody .box b{width:auto}.mhead div{flex-direction:column;gap:0}.mhead b{width:auto}}
+.wa{background:#e8e1d5;border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;min-width:0}
+.wabar{background:#1f6b58;color:#fff;padding:var(--space-3) var(--space-4);font-weight:700;display:flex;gap:var(--space-3);align-items:baseline;flex-wrap:wrap}
+.wabar small{font-weight:400;opacity:.9}
+.wabody{padding:var(--space-4)}
+.bubble{background:#fff;border-radius:2px var(--radius-md) var(--radius-md) var(--radius-md);padding:var(--space-3) var(--space-4);max-width:420px;box-shadow:0 1px 1px rgba(0,0,0,.12);font-size:.9375rem;overflow-wrap:anywhere}
+.bubble p{margin:0 0 var(--space-2)}
+.bubble .t{display:block;text-align:right;font-size:.75rem;color:var(--color-text-muted);margin:0}
+.bubble .lnk{color:#1a5fd0;font-weight:400;word-break:break-all}
+.bubble .tmpl{display:block;font-size:.75rem;color:var(--color-text-muted);margin-bottom:var(--space-2)}
+.slots{font-size:.8125rem;color:var(--color-text-muted);margin:var(--space-2) 0 0}
+.slots code{font-size:.8125rem;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px}
+.nowa{background:var(--color-surface);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted)}
+.nowa strong{color:var(--color-text);display:block;margin-bottom:var(--space-1)}
+
+/* tables and cases */
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:var(--text-sm);background:var(--color-surface);border:1px solid var(--color-border)}
+.tbl caption{text-align:left;font-weight:700;padding:var(--space-2) 0;font-size:var(--text-base)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-border)}
+.tbl thead th{background:var(--color-bg);font-weight:700;white-space:nowrap}
+.tbl tbody th{font-weight:600;min-width:200px}
+.tbl tbody th small{display:block;font-weight:400;color:var(--color-text-muted)}
+.tbl .no{color:var(--color-text-muted);font-weight:600}
+.tbl .yes{color:var(--color-accent-hover);font-weight:700}
+.tbl td.c{white-space:nowrap}
+.chip{display:inline-block;padding:0 8px;border-radius:999px;font-size:.8125rem;font-weight:700;border:1px solid}
+.chip.y{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.chip.n{background:var(--color-bg);border-color:var(--color-border-input);color:var(--color-text-muted)}
+.chip.w{background:var(--color-warning-soft);border-color:var(--color-warning);color:var(--color-warning)}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);max-width:1000px}
+.case{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);font-size:var(--text-sm)}
+.case h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.case p{margin:0 0 var(--space-2)}
+.case p:last-child{margin:0}
+.case .res{font-weight:600}
+.oq{background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);font-size:var(--text-sm);max-width:940px}
+.oq ol{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.oq li{margin-bottom:var(--space-3)}
+.oq li:last-child{margin-bottom:0}
+.oq .rec{display:block;color:var(--color-accent-hover);font-weight:600}
+.skipped{border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-4);max-width:640px}
+.panelbox{position:static;width:100%;max-width:420px;border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);background:var(--color-surface);overflow:hidden}
+.panelbox .nphead{background:var(--color-surface)}
+.screen{position:relative;background:var(--color-bg);border:1px solid #aab2ac;overflow:hidden;border-radius:var(--radius-sm)}
+.screen .shell{min-height:0}
+.screen .skiplink{display:none}
+.shellbar .wsname{flex:1}
+.shellbar .bell{margin-right:var(--space-3)}
+@media (max-width:860px){
+.page{padding:var(--space-4) var(--space-3) var(--space-6)}
+.pair,.pair.even{grid-template-columns:minmax(0,1fr)}
+.cases{grid-template-columns:minmax(0,1fr)}
+.oq{padding:var(--space-4)}
+}
+@media (max-width:760px){
+.screen .sidenav{display:none}
+.screen .menubtn{display:grid}
+.screen .appbar .alink,.screen .appbar .who{display:none}
+}
+
+@media (max-width:760px){
+.tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tbl,.tbl tbody,.tbl tr,.tbl th,.tbl td{display:block}
+.tbl tbody tr{padding:var(--space-2) 0;border-bottom:3px solid var(--color-border-input)}
+.tbl th,.tbl td{border:0;padding:2px var(--space-3)}
+.tbl tbody th{min-width:0;font-size:var(--text-base)}
+.tbl td::before{content:attr(data-label) ": ";font-weight:600;color:var(--color-text-muted)}
+.tbl td.long::before{display:block;font-size:.8125rem}
+.tbl td.c{white-space:normal}
+.tbl caption{display:block;width:auto;padding:var(--space-2) var(--space-3)}
+}
+</style></head><body><div class="page"><header>
+<h1>S62 Overdue escalation</h1><p>Epic E07 Notifications. Mockup, not yet approved. Two scheduled alerts about one overdue task, each by email, WhatsApp and in the app: first to the task owner, then, if it is still overdue 2 calendar days after its due date, to the manager. Sample: task T-233 owned by Neha Iyer, due Thu 10 Dec 2026, client Kapoor Interiors.</p><div class="legend"><strong>Decisions already made.</strong><ul><li>Overdue means due before the workspace's today (as in My Work). The check runs at 8:00 am India time each day.</li><li><strong>N = 2 calendar days</strong>, weekends count. The interval is not a setting.</li><li><strong>Manager</strong> = the client's assigned Manager, else every Admin.</li><li>Each alert is sent <strong>once</strong> for a due date; completing or re-dating the task stops it.</li><li>Clients are never told. These are scheduled messages, not instant events.</li><li>Layout: messages on the left, the other channels on the right (stacked on phones, 390px). Tables become one card per row on phones.</li></ul></div></header><main id="sheet"></main></div>
+<script>
+/* Mockup sheet renderer only. Not application code. */
+var BASE='https://app.brightlane.example';
+var IC={
+ assign:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+ mention:'<path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm0 0v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/>',
+ ok:'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6"/>',
+ warn:'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5h.01"/>',
+ cal:'<path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4"/>',
+ flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
+};
+function svg(p,s){s=s||18;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
+var n=0;
+function G(t){return '<h2 class="group">'+t+'</h2>';}
+function S(slug,title,notes,body){
+ n++;
+ var nn=(typeof notes==='string')?[notes]:notes;
+ return '<section class="state" id="s'+n+'" data-slug="'+slug+'" aria-labelledby="s'+n+'-l"><h3 id="s'+n+'-l">'+n+'. '+title+'</h3>'+nn.map(function(x){return '<p class="note">'+x+'</p>';}).join('')+body+'</section>';
+}
+/* ---- message frames ---- */
+function mail(m){
+ return '<div class="mail"><div class="mhead"><div><b>From</b><span>Open Task for Brightlane Studio (no-reply)</span></div><div><b>To</b><span>'+m.to+'</span></div><div><b>Subject</b><span class="subj">'+m.subj+'</span></div></div><div class="mbody"><p class="brandline">Open Task</p>'+m.body+'</div></div>';
+}
+function wa(m){
+ return '<div class="wa"><div class="wabar">Brightlane Studio <small>business account</small></div><div class="wabody"><div class="bubble"><span class="tmpl">Template: '+m.tmpl+'</span>'+m.body+'<span class="t">'+m.time+'</span></div></div></div>'+(m.slots?'<p class="slots">Fills in: '+m.slots+'</p>':'');
+}
+function fig(cap,html,cls){return '<figure class="frame'+(cls?' '+cls:'')+'"><figcaption>'+cap+'</figcaption>'+html+'</figure>';}
+function pair(left,right,cls){return '<div class="pair'+(cls?' '+cls:'')+'">'+left+'<div class="col">'+right+'</div></div>';}
+function box(rows){return '<div class="box">'+rows.map(function(r){return '<div><b>'+r[0]+'</b><span>'+r[1]+'</span></div>';}).join('')+'</div>';}
+function cta(label,url){return '<p><a class="cta" href="#">'+label+'</a></p><p class="raw">If the button does not work, copy this address into your browser:<br>'+url+'</p>';}
+function fine(t){return '<p class="fine">'+t+'</p>';}
+function note(t){return '<p class="noteline">'+t+'</p>';}
+var PREFS=BASE+'/profile#notifications';
+var NOREPLY='Replies to this email are not read.';
+var WANOREPLY='Replies to this message are not read.';
+function nothing(who,why){return '<div class="nowa"><strong>'+who+'</strong>'+why+'</div>';}
+/* ---- in-app rows (S58 look) ---- */
+function nrow(o){
+ return '<li class="nitem'+(o.unread?' unread':'')+'"><a class="nopen" href="#"><span class="nico'+(o.warn?' warn':'')+'">'+svg(o.icon)+'</span><span class="nbody"><span class="ntext">'+(o.unread?'<span class="sr">Unread. </span>':'')+o.text+'</span><span class="nmeta">'+o.meta+'</span></span></a><span class="nside">'+(o.unread?'<span class="ndot" aria-hidden="true"></span>':'')+'</span></li>';
+}
+function npanel(rows,sub){
+ return '<div class="panelbox"><div class="nphead"><h2>Notifications<span class="sub">'+sub+'</span></h2></div><ul class="nlist">'+rows.map(nrow).join('')+'</ul><div class="npfoot"><a href="#">See all notifications</a><a href="#">Notification settings</a></div></div>';
+}
+/* ---- app shell (for the profile page) ---- */
+function shell(inner,who,email,role,bell){
+ var nav=[['My Work','<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],['Tasks','<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'],['Projects','<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],['Clients','<path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/>']].map(function(x){return '<li><a class="navlink" href="#">'+svg(x[1],20)+'<span>'+x[0]+'</span></a></li>';}).join('');
+ return '<div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-label="Open menu">'+svg('<path d="M4 6h16M4 12h16M4 18h16"/>',22)+'</button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><button class="bell" type="button" aria-label="Notifications, '+bell+' unread">'+svg('<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/>',22)+(bell?'<span class="bellcount" aria-hidden="true">'+bell+'</span>':'')+'</button><div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>'+who+'</strong><span>'+email+'</span></div><button class="btn btn-secondary" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist">'+nav+'</ul><p class="rolechip">Your role: <strong>'+role+'</strong></p></nav><main class="main" id="content" tabindex="-1">'+inner+'</main></div></div></div>';
+}
+function render(html){
+ document.getElementById('sheet').innerHTML=html;
+ /* phones: each table row becomes a card; the column heading is repeated in front of each cell */
+ document.querySelectorAll('table.tbl').forEach(function(t){
+  var heads=[].map.call(t.querySelectorAll('thead th'),function(th){return th.textContent;});
+  t.querySelectorAll('tbody tr').forEach(function(tr){
+   [].forEach.call(tr.children,function(c,i){if(c.tagName==='TD'&&heads[i]){c.setAttribute('data-label',heads[i]);if(heads[i].length>18)c.className+=' long';}});
+  });
+ });
+}
+var NEHA='Neha Iyer &lt;neha@brightlane.in&gt;';
+var RAHUL='Rahul Verma &lt;rahul@brightlane.in&gt;';
+var PRIYA='Priya Sharma &lt;priya@brightlane.in&gt;';
+var h='';
+var T='Update GST details on the Kapoor Interiors site';
+var Y=function(t){return '<span class="chip y">'+(t||'Sent')+'</span>';},N=function(t){return '<span class="chip n">'+(t||'Nothing')+'</span>';};
+
+function ownerMail(){return mail({to:NEHA,subj:'[#T-233] Overdue: '+T,body:
+ '<p>Hello Neha,</p><p>T-233 was due on Thu 10 Dec 2026 and is not done yet.</p>'+
+ box([['Task','T-233 '+T],['Client','Kapoor Interiors'],['Due','Thu 10 Dec 2026 (1 day ago)'],['Status','In progress'],['Owner','You']])+
+ '<p>Finish it, or change the due date if the plan has changed. Once it is done or has a new due date, no more alerts are sent for it.</p>'+
+ cta('Open the task',BASE+'/tasks/T-233')+
+ note('You must sign in to open the task. This email has no approval link in it.')+
+ fine('You get this because you own T-233. This is the only alert you will get for this due date. If it is still overdue on Sat 12 Dec, Rahul Verma, the Manager for Kapoor Interiors, will be told. '+NOREPLY)});}
+function ownerWa(){return wa({tmpl:'overdue_owner (new template)',time:'Fri 11 Dec, 8:00 am',
+ body:'<p><strong>Brightlane Studio</strong></p><p>Hello Neha, T-233 "'+T+'" (Kapoor Interiors) was due Thu 10 Dec and is not done.</p><p>Sign in to open it:</p><p class="lnk">'+BASE+'/tasks/T-233</p><p>'+WANOREPLY+'</p>',
+ slots:'<code>name</code> <code>key</code> <code>title</code> <code>client</code> <code>due</code> <code>link</code>'});}
+function mgrMail(o){o=o||{};return mail({to:o.to||RAHUL,subj:'[#T-233] Still overdue after 2 days: '+T,body:
+ '<p>Hello '+(o.first||'Rahul')+',</p><p>T-233 for Kapoor Interiors has been overdue for 2 days. '+(o.owner===false?'Nobody is assigned to it.':'Neha Iyer owns it and was alerted on Fri 11 Dec.')+'</p>'+
+ box([['Client','Kapoor Interiors'],['Task','T-233 '+T],['Owner',o.owner===false?'Nobody is assigned':'Neha Iyer'],['Due','Thu 10 Dec 2026 (2 days overdue)'],['Status','In progress'],['Owner alerted',o.owner===false?'Not applicable':'Fri 11 Dec 2026']])+
+ cta('Open the task',BASE+'/tasks/T-233')+
+ note('You must sign in to open the task. This email has no approval link in it.')+
+ fine(o.admin?'You get this because no Manager is assigned to Kapoor Interiors, so every Admin is told instead. Assign a Manager on the client page to send these to them. This is the only escalation for this due date. '+NOREPLY:'You get this because you are the Manager assigned to Kapoor Interiors. This is the only escalation for this due date; no more are planned, so follow up with the owner if it is urgent. '+NOREPLY)});}
+function mgrWa(first,noowner){return wa({tmpl:'overdue_manager (new template)',time:'Sat 12 Dec, 8:00 am',
+ body:'<p><strong>Brightlane Studio</strong></p><p>Hello '+first+', T-233 "'+T+'" (Kapoor Interiors), '+(noowner?'which nobody owns,':'owned by Neha Iyer,')+' has been overdue for 2 days.</p><p>Sign in to open it:</p><p class="lnk">'+BASE+'/tasks/T-233</p><p>'+WANOREPLY+'</p>',
+ slots:'<code>name</code> <code>key</code> <code>title</code> <code>client</code> <code>owner</code> <code>days</code> <code>link</code>'});}
+
+h+=G('A. Stage 1: the owner is told');
+h+=S('owner','Owner alert: email, WhatsApp and in-app',
+['T-233 was due Thursday 10 Dec and is still open. At 8:00 am on Friday 11 Dec the job finds it overdue (due before today) and tells Neha, the owner, once. Subject: <strong>[#T-233]</strong> then "Overdue:" and the title. The email says what to do and, in the last paragraph, who will be told next and when, so the escalation is never a surprise.',
+ 'Email goes to the owner always; the bell entry always; WhatsApp only if the owner opted in. Overdue alerts are not rows in the S59 table (the interval and the alerts are fixed in MVP); see open question 1. The consent text on My profile (S60) names this message.'],
+ pair(
+  fig('Email, Fri 11 Dec 8:00 am',ownerMail(),'wide'),
+  fig('WhatsApp (only if opted in)',ownerWa())+
+  fig('In the app',npanel([{unread:1,warn:1,icon:IC.warn,text:'<span class="nkey">T-233</span> '+T+' is overdue',meta:'Kapoor Interiors &middot; was due Thu 10 Dec &middot; Fri 11 Dec'}],'System alert: no actor'))
+ ));
+
+h+=G('B. Stage 2: the manager is told');
+h+=S('manager','Manager alert: the client\'s Manager',
+['Two calendar days after the due date, Saturday 12 Dec at 8:00 am, T-233 is still overdue, so the Manager assigned to Kapoor Interiors (Rahul) is told once. Weekends count. The email names the owner and the date the owner was alerted, and the owner stays the person who acts. Subject: <strong>[#T-233] Still overdue after 2 days:</strong> and the title.'],
+ pair(
+  fig('Email, Sat 12 Dec 8:00 am',mgrMail(),'wide'),
+  fig('WhatsApp (only if opted in)',mgrWa('Rahul'))+
+  fig('In the app',npanel([{unread:1,warn:1,icon:IC.flag,text:'<span class="nkey">T-233</span> '+T+' is still overdue after 2 days. Owner: Neha Iyer',meta:'Kapoor Interiors &middot; was due Thu 10 Dec &middot; Sat 12 Dec'}],'System alert: no actor'))
+ ));
+
+h+=S('admin','Manager alert when no Manager is assigned',
+['If the client has no assigned Manager (or the task has no client), every active Admin gets the manager alert instead, as the S46 approval alert does. The footer says why and how to change it. Shown for Priya (Admin).'],
+ pair(
+  fig('Email to an Admin',mgrMail({to:PRIYA,first:'Priya',admin:true}),'wide'),
+  fig('WhatsApp (only if opted in)',mgrWa('Priya'))
+ ));
+
+h+=S('unowned','Manager alert when the task has no owner',
+['A task can be overdue with nobody assigned. There is no owner to alert, so stage 1 sends nothing; stage 2 still goes to the manager at 2 days, and says nobody is assigned, so the one person who can assign it knows.'],
+ pair(
+  fig('Email to the Manager',mgrMail({owner:false}),'wide'),
+  fig('WhatsApp (only if opted in)',mgrWa('Rahul',true))
+ ));
+
+h+=G('C. Timing, stopping and who is skipped');
+h+=S('timeline','When each alert is sent',
+['A task due on Thursday 10 Dec, left overdue for ten days. Exactly two alerts in its life: the owner on the first morning it is overdue, the manager two calendar days after the due date. Nothing on any later day. The job runs at 8:00 am India time every day, weekends included.'],
+ '<div class="tblwrap"><table class="tbl"><caption>T-233, due Thu 10 Dec, never done and never re-dated</caption><thead><tr><th scope="col">Day</th><th scope="col">Owner (Neha)</th><th scope="col">Manager (Rahul)</th><th scope="col">Why</th></tr></thead><tbody>'+
+ '<tr><th scope="row">Thu 10 Dec 8:00 am</th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Due today, not overdue yet. The daily digest lists it under Due today.</td></tr>'+
+ '<tr><th scope="row">Fri 11 Dec 8:00 am</th><td class="c">'+Y('Alert 1')+'</td><td class="c">'+N()+'</td><td>Overdue for the first time (day 1).</td></tr>'+
+ '<tr><th scope="row">Sat 12 Dec 8:00 am</th><td class="c">'+N('Not again')+'</td><td class="c">'+Y('Alert 2')+'</td><td>Overdue 2 calendar days (N = 2). A Saturday counts.</td></tr>'+
+ '<tr><th scope="row">Sun 13 Dec and every later day</th><td class="c">'+N('Not again')+'</td><td class="c">'+N('Not again')+'</td><td>Once only. The digest keeps listing it under Overdue, which is not an escalation.</td></tr>'+
+ '</tbody></table></div>');
+
+h+=S('stops','Completed or re-dated: escalation stops',
+['Before sending, the job re-reads the task. If it is Done, Parked, deleted or no longer overdue, nothing is sent and nothing is recorded. A new due date starts a new cycle: both alerts can be sent again for the new date, once each. A task that was never overdue never alerts.'],
+ '<div class="tblwrap"><table class="tbl"><caption>What happens to T-233 (due Thu 10 Dec)</caption><thead><tr><th scope="col">What happens</th><th scope="col">Owner alert</th><th scope="col">Manager alert</th><th scope="col">Why</th></tr></thead><tbody>'+
+ '<tr><th scope="row">Marked Done on Thu 10 Dec, in time</th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Never overdue.</td></tr>'+
+ '<tr><th scope="row">Marked Done on Fri 11 Dec at 2 pm</th><td class="c">'+Y('Sent Fri 8:00')+'</td><td class="c">'+N()+'</td><td>Owner was told that morning; the job sees Done on Saturday and stops.</td></tr>'+
+ '<tr><th scope="row">Re-dated to Wed 16 Dec on Fri 11 Dec</th><td class="c">'+Y('Sent Fri 8:00')+'</td><td class="c">'+N()+'</td><td>No longer overdue on Saturday, so stage 2 is not sent. If still open: owner Thu 17 Dec, manager Fri 18 Dec (a new cycle for the new date).</td></tr>'+
+ '<tr><th scope="row">Re-dated to a date that is still past</th><td class="c">'+Y('New cycle')+'</td><td class="c">'+Y('New cycle')+'</td><td>The key includes the due date, so a new date is a new cycle, even if it is also past. Each is still once.</td></tr>'+
+ '<tr><th scope="row">Parked or deleted</th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Not live work. Nothing is sent even if the due date has passed.</td></tr>'+
+ '<tr><th scope="row">Due Fri 11 Dec (a weekend follows)</th><td class="c">'+Y('Sat 12 Dec')+'</td><td class="c">'+Y('Sun 13 Dec')+'</td><td>Calendar days, so weekends count. Manager gets it on a Sunday at 8:00 am.</td></tr>'+
+ '<tr><th scope="row">Created already overdue (due date in the past)</th><td class="c">'+Y('Next 8:00 am')+'</td><td class="c">'+Y('When 2 days old')+'</td><td>At the next 8:00 am run for the owner; the manager once the due date is 2 days past (the same morning if it already is).</td></tr>'+
+ '</tbody></table></div>');
+
+h+=S('skipped','When an alert is skipped',
+['Cases where the person who would be told is not told. Each is silent: no message, no placeholder. Where the case needs a decision it is a numbered open question below.'],
+ '<div class="cases">'+
+ '<div class="case"><h4>Owner deactivated or cannot see the task</h4><p>Stage 1 is skipped. Stage 2 still goes to the manager at 2 days, as an unowned task would.</p></div>'+
+ '<div class="case"><h4>Owner is also the Manager</h4><p>Rahul owns T-236 and is its client\'s Manager. He already had stage 1.</p><p class="res">Stage 2 goes to every Admin instead, so a second person hears about it (open question 2).</p></div>'+
+ '<div class="case"><h4>Owner has turned things off</h4><p>Overdue alerts are not a setting. Email and in-app always go; WhatsApp only with consent (open question 1).</p></div>'+
+ '<div class="case"><h4>Clients</h4><p>A client user never gets an escalation, even for a task shared with them. They keep their approval emails (E05).</p></div>'+
+ '<div class="case"><h4>Manager deactivated</h4><p>The client\'s assigned Manager is looked up when the job runs. A deactivated Manager does not count as assigned, so Admins are told.</p></div>'+
+ '<div class="case"><h4>Access lost after queuing</h4><p>Checked again at delivery. No title, client or key is sent to someone who can no longer see the task.</p></div></div>');
+
+h+=G('D. In-app list and states without a screen');
+h+=S('inapp','In the bell and on the notifications page',
+['Both alerts appear in the same list as the other events (S58), with the warning icon the "asked for changes" entry already uses. There is no actor, so the text starts with the task. Opening one marks it read and goes to the task; the access check from S58 applies, so someone who lost access sees the "not available" notice and no title. Shown: Neha\'s list on Friday and Rahul\'s on Saturday.'],
+ pair(
+  fig('Neha, Fri 11 Dec',npanel([{unread:1,warn:1,icon:IC.warn,text:'<span class="nkey">T-233</span> '+T+' is overdue',meta:'Kapoor Interiors &middot; was due Thu 10 Dec &middot; Fri 11 Dec'},{icon:IC.assign,text:'<strong>Priya Sharma</strong> assigned you <span class="nkey">T-245</span> Acme homepage review',meta:'Acme Retail &middot; Yesterday'}],'1 unread')),
+  fig('Rahul, Sat 12 Dec',npanel([{unread:1,warn:1,icon:IC.flag,text:'<span class="nkey">T-233</span> '+T+' is still overdue after 2 days. Owner: Neha Iyer',meta:'Kapoor Interiors &middot; was due Thu 10 Dec &middot; Sat 12 Dec'}],'1 unread')),'even'
+ ));
+
+h+=S('no-screen','Loading, empty, error and success',
+['These are scheduled messages, so the page states map as follows.'],
+ '<div class="cases">'+
+ '<div class="case"><h4>Success</h4><p>The messages above. Nobody is told that nobody was told.</p></div>'+
+ '<div class="case"><h4>Empty</h4><p>Nothing overdue, or everything already alerted: no message, no record.</p></div>'+
+ '<div class="case"><h4>Loading</h4><p>None. If the runner is late, the message goes out when it runs; wording uses dates, not "yesterday", so a late send is still true.</p></div>'+
+ '<div class="case"><h4>Error</h4><p>A failed delivery is retried and logged once; it is never sent twice, even if two runners start at once. The person sees nothing.</p></div></div>');
+
+h+=G('Open design questions');
+h+='<div class="oq"><ol>'+
+ '<li><strong>Do overdue alerts follow the S59 preferences?</strong> They are not in the table, so a person cannot turn them off.<span class="rec">Recommended: no setting in MVP. Email and in-app always; WhatsApp only with consent. A Manager who turns every channel off would otherwise silence the escalation that exists to reach them. The consent text on My profile (S60) names the alerts.</span></li>'+
+ '<li><strong>The owner is also the client\'s Manager.</strong> Stage 2 would be a second alert to the same person.<span class="rec">Recommended: send stage 2 to the Admins instead, so a second person is told. Alternative: skip stage 2.</span></li>'+
+ '<li><strong>No owner.</strong> Skip stage 1, still send stage 2 saying nobody is assigned.<span class="rec">Recommended: as shown.</span></li>'+
+ '<li><strong>Re-dating to another past date</strong> starts a new cycle, so alerts can repeat for the new date.<span class="rec">Recommended: as shown. A deliberate new date is a new commitment; the alternative (never alert again) lets a task stay late indefinitely.</span></li>'+
+ '<li><strong>Same morning as the digest.</strong> Both land about 8:00.<span class="rec">Recommended: keep separate (see S61 question 5).</span></li>'+
+ '<li><strong>Templates.</strong> overdue_owner and overdue_manager need provider approval in E11; only fakes in E07.<span class="rec">Recommended: add them to the E11 approval pack with the other new templates.</span></li></ol></div>';
+render(h);
+</script></body></html>

@@ -14,6 +14,7 @@ import {
   type ScopedData,
   type Visibility,
 } from "../data";
+import { notifyMentioned } from "../notify/events";
 import { can, type Facts, type Role } from "../policy/permissions";
 import { recordChanges } from "./activity";
 import type { Db, WorkActor } from "./actor";
@@ -141,6 +142,18 @@ export async function insertComment(
     { entityType: "task", entityId: taskId },
     [{ field: "comment", oldValue: null, newValue: comment.visibility }],
   );
+  // Only a mention tells anyone; a plain comment notifies nobody. The pipeline
+  // leaves out the author, Clients, the deactivated and those who may not read it.
+  if (comment.mentionIds.length > 0) {
+    await notifyMentioned(tx, {
+      taskId,
+      commentId: id,
+      actorId: actor.membershipId,
+      mentionIds: comment.mentionIds,
+      visibility: comment.visibility,
+      body: comment.body,
+    });
+  }
   return id;
 }
 

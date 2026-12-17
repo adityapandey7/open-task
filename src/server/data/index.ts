@@ -4,6 +4,9 @@ import {
   type ChangeSource,
   type Invitation,
   type Membership,
+  type NotificationChannel,
+  type NotificationEvent,
+  type NotificationPreferenceEvent,
   type Priority,
   type PrismaClient,
   type Role,
@@ -38,6 +41,7 @@ export type {
   ChangeSource,
   Invitation,
   Membership,
+  NotificationEvent,
   Priority,
   Role,
   SavedViewSurface,
@@ -46,6 +50,82 @@ export type {
   Visibility,
   Workspace,
 };
+
+/** A notification to store (E07 S124). */
+export interface NewNotification {
+  recipientId: string;
+  event: NotificationEvent;
+  taskId: string;
+  /** Null for a scheduled event. */
+  actorId: string | null;
+  /** The source of the event; unique per recipient. */
+  dedupeKey: string;
+  /** Whether it shows in the inbox (the recipient's in-app choice); yes if unsaid. */
+  inApp?: boolean;
+}
+
+/** One stored notification choice (E07 S59). */
+export interface NotificationPreferenceRecord {
+  membershipId: string;
+  event: NotificationPreferenceEvent;
+  channel: NotificationChannel;
+  enabled: boolean;
+}
+
+/** A task as the overdue escalation (E07 S62) reads it. */
+export interface EscalationTask {
+  id: string;
+  number: number;
+  title: string;
+  dueDate: Date | null;
+  ownerId: string;
+  clientId: string | null;
+  clientName: string | null;
+  statusName: string;
+  category: StatusCategory;
+}
+
+/** What decides who may see a task, without any relation to read. */
+export interface TaskAccess {
+  ownerId: string;
+  clientId: string | null;
+}
+
+/**
+ * One notification as its recipient's inbox reads it (E07 S58): the row, who
+ * caused it and the task it is about, as they are now. The caller decides, with
+ * the role table, whether the recipient may still see the task before it shows
+ * any of this.
+ */
+export interface NotificationLine {
+  id: string;
+  event: NotificationEvent;
+  dedupeKey: string;
+  createdAt: Date;
+  readAt: Date | null;
+  actor: {
+    name: string | null;
+    email: string;
+    role: Role;
+    /** A client user's company. */
+    company: string | null;
+  } | null;
+  task: {
+    id: string;
+    number: number;
+    title: string;
+    ownerId: string;
+    clientId: string | null;
+    clientName: string | null;
+    watcherIds: string[];
+    /** The owner's name; null once they are deactivated (nobody is assigned). */
+    ownerName: string | null;
+  };
+  /** MENTIONED: the comment as written, if it can be found. */
+  comment: { body: string; visibility: Visibility } | null;
+  /** APPROVAL_DECIDED: how the request was decided, if it can be found. */
+  decision: "APPROVED" | "CHANGES_REQUESTED" | null;
+}
 
 /** A saved view as the data layer returns it (S52). */
 export interface SavedViewRecord {
@@ -711,6 +791,12 @@ export interface ScopedData {
      * with whether WhatsApp may be used (never the number).
      */
     requestRecipients(clientId: string): Promise<RequestRecipient[]>;
+    /**
+     * These people as an instant message needs them (E07 S60): where to send it
+     * and whether they may be sent WhatsApp. Never the number. Unknown ids are
+     * left out.
+     */
+    contacts(ids: string[]): Promise<RequestRecipient[]>;
   };
   invitations: {
     /** Newest first, accepted ones included. */
@@ -912,6 +998,78 @@ export interface ScopedData {
     /** False if there was no such view. */
     delete(id: string): Promise<boolean>;
   };
+  notifications: {
+    /** Null for an id of no task in this workspace. */
+    taskAccess(taskId: string): Promise<TaskAccess | null>;
+    /**
+     * Stores each notification unless the recipient already has one with its
+     * key (ON CONFLICT DO NOTHING, so a repeat or a race stores one and does not
+     * abort the caller's transaction). Returns the rows it stored, so that a
+     * repeat returns none.
+     */
+    insertMany(
+      rows: NewNotification[],
+      createdAt: Date,
+    ): Promise<{ id: string; recipientId: string }[]>;
+    /**
+     * What an instant message says about a task. Null for an id of no task in
+     * this workspace. The client's name is read here, so a message names only
+     * what the task says now.
+     */
+    taskFacts(taskId: string): Promise<{
+      number: number;
+      title: string;
+      dueDate: Date | null;
+      clientName: string | null;
+    } | null>;
+    /**
+     * The open (not Done, not Parked) tasks due before `today`, by task number,
+     * the first `take` after number `after` (E07 S62).
+     */
+    overdueTasks(
+      today: Date,
+      after: number,
+      take: number,
+    ): Promise<EscalationTask[]>;
+    /** One task as the escalation reads it, now. Null for an id of no task here. */
+    escalationTask(taskId: string): Promise<EscalationTask | null>;
+    /** The stored notifications under these once-only keys, whoever they are for. */
+    keyed(
+      dedupeKeys: string[],
+    ): Promise<{ recipientId: string; dedupeKey: string; createdAt: Date }[]>;
+    /**
+     * The reads and marks below are the inbox: they leave out rows stored with
+     * `inApp` false.
+     */
+    /** One person's notifications, newest first. */
+    list(
+      recipientId: string,
+      page: { skip: number; take: number },
+    ): Promise<NotificationLine[]>;
+    /** One of the person's own; null for anyone else's or an unknown id. */
+    find(recipientId: string, id: string): Promise<NotificationLine | null>;
+    /** `unread` stops counting at `ceiling` (more than that is all anyone shows). */
+    counts(
+      recipientId: string,
+      ceiling: number,
+    ): Promise<{ unread: number; total: number }>;
+    /** Marks one of the person's own as read. False if they have no such one. */
+    markRead(recipientId: string, id: string, now: Date): Promise<boolean>;
+    /** Marks all of the person's own unread ones as read; how many changed. */
+    markAllRead(recipientId: string, now: Date): Promise<number>;
+  };
+  notificationPreferences: {
+    /** The stored choices of these people (only what differs from the start). */
+    listFor(membershipIds: string[]): Promise<NotificationPreferenceRecord[]>;
+    /**
+     * Makes these the person's only stored choices. Call it inside a
+     * transaction that holds their membership.
+     */
+    replace(
+      membershipId: string,
+      rows: Omit<NotificationPreferenceRecord, "membershipId">[],
+    ): Promise<void>;
+  };
   tags: {
     /** Every tag of the workspace, A to Z. */
     list(): Promise<TagRecord[]>;
@@ -1084,13 +1242,16 @@ export interface ScopedData {
       template: string;
       params: Record<string, string>;
     }): Promise<string>;
-    /** Does nothing if a job with this dedupeKey exists. */
+    /**
+     * Does nothing if a job with this dedupeKey exists. True if this call
+     * created the job, false if it was already there (the once-only claim).
+     */
     job(job: {
       kind: string;
       dedupeKey: string;
       runAt: Date;
       payload?: Record<string, string>;
-    }): Promise<void>;
+    }): Promise<boolean>;
   };
   /** The activity log: entries are only ever added. */
   activity: {
@@ -1135,6 +1296,8 @@ type Delegates = Pick<
   | "taskWatcher"
   | "tag"
   | "savedView"
+  | "notification"
+  | "notificationPreference"
   | "taskTag"
   | "comment"
   | "commentMention"
@@ -1146,6 +1309,169 @@ type Delegates = Pick<
   | "outboundWhatsApp"
   | "scheduledJob"
 >;
+
+// What the overdue escalation (S62) needs of a task.
+const ESCALATION_TASK = {
+  id: true,
+  number: true,
+  title: true,
+  dueDate: true,
+  ownerId: true,
+  clientId: true,
+  client: { select: { name: true } },
+  status: { select: { name: true, category: true } },
+} as const;
+
+function escalationTaskOf(row: {
+  id: string;
+  number: number;
+  title: string;
+  dueDate: Date | null;
+  ownerId: string;
+  clientId: string | null;
+  client: { name: string } | null;
+  status: { name: string; category: StatusCategory };
+}): EscalationTask {
+  return {
+    id: row.id,
+    number: row.number,
+    title: row.title,
+    dueDate: row.dueDate,
+    ownerId: row.ownerId,
+    clientId: row.clientId,
+    clientName: row.client?.name ?? null,
+    statusName: row.status.name,
+    category: row.status.category,
+  };
+}
+
+// What an inbox row needs of the notification, its actor and its task.
+const NOTIFICATION_LINE = {
+  id: true,
+  event: true,
+  dedupeKey: true,
+  createdAt: true,
+  readAt: true,
+  actor: {
+    select: {
+      role: true,
+      user: { select: { name: true, email: true } },
+      client: { select: { name: true } },
+    },
+  },
+  task: {
+    select: {
+      id: true,
+      number: true,
+      title: true,
+      ownerId: true,
+      clientId: true,
+      client: { select: { name: true } },
+      watchers: { select: { membershipId: true } },
+      owner: {
+        select: { deactivatedAt: true, user: { select: { name: true, email: true } } },
+      },
+    },
+  },
+} as const;
+
+/**
+ * Adds what the once-only key names: the comment of a mention and the decision
+ * of an approval. Two reads for the whole page, never one per row.
+ */
+async function notificationLines(
+  db: Delegates,
+  workspaceId: string,
+  rows: {
+    id: string;
+    event: NotificationEvent;
+    dedupeKey: string;
+    createdAt: Date;
+    readAt: Date | null;
+    actor: {
+      role: Role;
+      user: { name: string | null; email: string };
+      client: { name: string } | null;
+    } | null;
+    task: {
+      id: string;
+      number: number;
+      title: string;
+      ownerId: string;
+      clientId: string | null;
+      client: { name: string } | null;
+      watchers: { membershipId: string }[];
+      owner: {
+        deactivatedAt: Date | null;
+        user: { name: string | null; email: string };
+      };
+    };
+  }[],
+): Promise<NotificationLine[]> {
+  // mention:<comment>:<recipient> and decision:<approval>
+  const idIn = (event: NotificationEvent, part: number) =>
+    rows
+      .filter((row) => row.event === event)
+      .map((row) => row.dedupeKey.split(":")[part])
+      .filter(isUsableId);
+  const commentIds = idIn("MENTIONED", 1);
+  const approvalIds = idIn("APPROVAL_DECIDED", 1);
+  const [comments, approvals] = await Promise.all([
+    commentIds.length
+      ? db.comment.findMany({
+          where: { workspaceId, id: { in: commentIds } },
+          select: { id: true, body: true, visibility: true },
+        })
+      : [],
+    approvalIds.length
+      ? db.approval.findMany({
+          where: { workspaceId, id: { in: approvalIds } },
+          select: { id: true, status: true },
+        })
+      : [],
+  ]);
+  return rows.map((row) => {
+    const source = row.dedupeKey.split(":")[1];
+    const comment =
+      row.event === "MENTIONED"
+        ? comments.find((one) => one.id === source)
+        : undefined;
+    const status =
+      row.event === "APPROVAL_DECIDED"
+        ? approvals.find((one) => one.id === source)?.status
+        : undefined;
+    return {
+      id: row.id,
+      event: row.event,
+      dedupeKey: row.dedupeKey,
+      createdAt: row.createdAt,
+      readAt: row.readAt,
+      actor: row.actor && {
+        name: row.actor.user.name,
+        email: row.actor.user.email,
+        role: row.actor.role,
+        company: row.actor.client?.name ?? null,
+      },
+      task: {
+        id: row.task.id,
+        number: row.task.number,
+        title: row.task.title,
+        ownerId: row.task.ownerId,
+        clientId: row.task.clientId,
+        clientName: row.task.client?.name ?? null,
+        watcherIds: row.task.watchers.map((watcher) => watcher.membershipId),
+        ownerName: row.task.owner.deactivatedAt
+          ? null
+          : row.task.owner.user.name?.trim() || row.task.owner.user.email,
+      },
+      comment: comment
+        ? { body: comment.body, visibility: comment.visibility }
+        : null,
+      decision:
+        status === "APPROVED" || status === "CHANGES_REQUESTED" ? status : null,
+    };
+  });
+}
 
 // A fixed selection: nothing else about a user leaves this layer.
 const PERSON = {
@@ -2001,6 +2327,33 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           whatsapp: mayWhatsApp(user),
         }));
       },
+      async contacts(ids) {
+        if (ids.length === 0) return [];
+        const rows = await db.membership.findMany({
+          where: { workspaceId, id: { in: ids.map(requireId) } },
+          select: {
+            id: true,
+            userId: true,
+            deactivatedAt: true,
+            user: {
+              select: {
+                name: true,
+                email: true,
+                phone: true,
+                whatsappOptInAt: true,
+                whatsappOptOutAt: true,
+              },
+            },
+          },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        });
+        return rows.map(({ user, ...membership }) => ({
+          ...membership,
+          name: user.name,
+          email: user.email,
+          whatsapp: mayWhatsApp(user),
+        }));
+      },
     },
     invitations: {
       async list() {
@@ -2784,6 +3137,180 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         return count > 0;
       },
     },
+    notifications: {
+      async taskAccess(taskId) {
+        return db.task.findFirst({
+          where: { workspaceId, id: requireId(taskId) },
+          select: { ownerId: true, clientId: true },
+        });
+      },
+      async insertMany(rows, createdAt) {
+        if (rows.length === 0) return [];
+        // Only the rows this call stored come back: a duplicate is skipped, so
+        // whoever sends from the result sends once per event.
+        return orRefused(
+          db.notification.createManyAndReturn({
+            data: rows.map((row) => ({
+              workspaceId,
+              recipientId: requireId(row.recipientId),
+              event: row.event,
+              taskId: requireId(row.taskId),
+              actorId: row.actorId === null ? null : requireId(row.actorId),
+              dedupeKey: requireName(row.dedupeKey),
+              inApp: row.inApp !== false,
+              createdAt,
+            })),
+            select: { id: true, recipientId: true },
+            skipDuplicates: true,
+          }),
+        );
+      },
+      async taskFacts(taskId) {
+        const task = await db.task.findFirst({
+          where: { workspaceId, id: requireId(taskId) },
+          select: {
+            number: true,
+            title: true,
+            dueDate: true,
+            client: { select: { name: true } },
+          },
+        });
+        if (!task) return null;
+        return {
+          number: task.number,
+          title: task.title,
+          dueDate: task.dueDate,
+          clientName: task.client?.name ?? null,
+        };
+      },
+      async overdueTasks(today, after, take) {
+        const rows = await db.task.findMany({
+          where: {
+            workspaceId,
+            number: { gt: after },
+            dueDate: { lt: today },
+            status: { category: { notIn: ["DONE", "PARKED"] } },
+          },
+          select: ESCALATION_TASK,
+          orderBy: { number: "asc" },
+          take,
+        });
+        return rows.map(escalationTaskOf);
+      },
+      async escalationTask(taskId) {
+        const row = await db.task.findFirst({
+          where: { workspaceId, id: requireId(taskId) },
+          select: ESCALATION_TASK,
+        });
+        return row ? escalationTaskOf(row) : null;
+      },
+      async keyed(dedupeKeys) {
+        if (dedupeKeys.length === 0) return [];
+        return db.notification.findMany({
+          where: { workspaceId, dedupeKey: { in: dedupeKeys.map(requireName) } },
+          select: { recipientId: true, dedupeKey: true, createdAt: true },
+        });
+      },
+      async list(recipientId, { skip, take }) {
+        const rows = await db.notification.findMany({
+          where: { workspaceId, recipientId: requireId(recipientId), inApp: true },
+          select: NOTIFICATION_LINE,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip,
+          take,
+        });
+        return notificationLines(db, workspaceId, rows);
+      },
+      async find(recipientId, id) {
+        const row = await db.notification.findFirst({
+          where: {
+            workspaceId,
+            recipientId: requireId(recipientId),
+            id: requireId(id),
+            inApp: true,
+          },
+          select: NOTIFICATION_LINE,
+        });
+        return row ? (await notificationLines(db, workspaceId, [row]))[0] : null;
+      },
+      async counts(recipientId, ceiling) {
+        const where = {
+          workspaceId,
+          recipientId: requireId(recipientId),
+          inApp: true,
+        };
+        const [unread, total] = await Promise.all([
+          db.notification.findMany({
+            where: { ...where, readAt: null },
+            select: { id: true },
+            take: ceiling,
+          }),
+          db.notification.count({ where }),
+        ]);
+        return { unread: unread.length, total };
+      },
+      async markRead(recipientId, id, now) {
+        const where = {
+          workspaceId,
+          recipientId: requireId(recipientId),
+          id: requireId(id),
+          inApp: true,
+        };
+        // Already read stays as it was: the first reading is the one kept.
+        await db.notification.updateMany({
+          where: { ...where, readAt: null },
+          data: { readAt: now },
+        });
+        return (await db.notification.count({ where })) > 0;
+      },
+      async markAllRead(recipientId, now) {
+        const { count } = await db.notification.updateMany({
+          where: {
+            workspaceId,
+            recipientId: requireId(recipientId),
+            inApp: true,
+            readAt: null,
+          },
+          data: { readAt: now },
+        });
+        return count;
+      },
+    },
+    notificationPreferences: {
+      async listFor(membershipIds) {
+        if (membershipIds.length === 0) return [];
+        return db.notificationPreference.findMany({
+          where: {
+            workspaceId,
+            membershipId: { in: membershipIds.map(requireId) },
+          },
+          select: {
+            membershipId: true,
+            event: true,
+            channel: true,
+            enabled: true,
+          },
+        });
+      },
+      async replace(membershipId, rows) {
+        const id = requireId(membershipId);
+        await db.notificationPreference.deleteMany({
+          where: { workspaceId, membershipId: id },
+        });
+        if (rows.length === 0) return;
+        await orRefused(
+          db.notificationPreference.createMany({
+            data: rows.map(({ event, channel, enabled }) => ({
+              workspaceId,
+              membershipId: id,
+              event,
+              channel,
+              enabled: enabled === true,
+            })),
+          }),
+        );
+      },
+    },
     tags: {
       list: () =>
         db.tag.findMany({
@@ -3388,7 +3915,7 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           throw new TypeError("Not a time.");
         }
         // ON CONFLICT DO NOTHING: a clash does not poison the transaction.
-        await db.scheduledJob.createMany({
+        const { count } = await db.scheduledJob.createMany({
           data: [
             {
               kind: requireName(kind),
@@ -3400,6 +3927,7 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           ],
           skipDuplicates: true,
         });
+        return count > 0;
       },
     },
     activity: {
@@ -3549,7 +4077,11 @@ export function forWorkspace(
   return {
     ...scopedData(db, workspaceId),
     // The transaction client of an extended client keeps the extension.
+    // In a burst of writes a transaction queues for a connection: wait longer
+    // than Prisma's 2 s default rather than fail the person's action (P2028).
     transaction: (fn) =>
-      db.$transaction((tx) => fn(scopedData(tx, workspaceId))),
+      db.$transaction((tx) => fn(scopedData(tx, workspaceId)), {
+        maxWait: 10_000,
+      }),
   };
 }

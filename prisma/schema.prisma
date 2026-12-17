@@ -43,6 +43,8 @@ model Workspace {
   approvalLinks ApprovalLinkToken[]
   approvalMessages ApprovalMessage[]
   savedViews   SavedView[]
+  notifications Notification[]
+  notificationPreferences NotificationPreference[]
   /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
   lastTaskNumber Int @default(0) @map("last_task_number")
   /// The status a task moves to when a client approves it (S37); null means the
@@ -153,6 +155,9 @@ model Membership {
   approvalLinks      ApprovalLinkToken[]
   approvalMessages   ApprovalMessage[]
   savedViews         SavedView[]
+  notifications      Notification[] @relation("NotificationRecipient")
+  notificationsCaused Notification[] @relation("NotificationActor")
+  notificationPreferences NotificationPreference[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, clientId])
@@ -351,6 +356,7 @@ model Task {
   comments     Comment[]
   deliverables Deliverable[]
   approvals    Approval[]
+  notifications Notification[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, number])
@@ -651,6 +657,8 @@ enum EmailStatus {
   SENDING
   SENT
   FAILED
+  /// Not sent: the person was deactivated or lost access to the task before delivery.
+  SKIPPED
 }
 
 /// Email outbox. System table, written only by src/server/email.
@@ -760,6 +768,78 @@ model SavedView {
   @@unique([workspaceId, ownerId, surface, nameKey])
   @@index([workspaceId, shared])
   @@map("saved_views")
+}
+
+enum NotificationEvent {
+  ASSIGNED
+  MENTIONED
+  APPROVAL_DECIDED
+  OVERDUE_OWNER
+  OVERDUE_MANAGER
+}
+
+/// One thing that happened that one person should hear about (E07 S124): the
+/// in-app inbox and the record every channel sends from. Written inside the
+/// transaction of the action that caused it, so a rolled-back action notifies
+/// nobody. `dedupeKey` names the source (for example mention:<comment>:<person>)
+/// and is unique per recipient, so the same event is stored once. Never changed
+/// except `readAt`. Staff only: a client user never has one.
+model Notification {
+  id          String            @id @default(uuid())
+  workspaceId String            @map("workspace_id")
+  recipientId String            @map("recipient_id")
+  event       NotificationEvent
+  taskId      String            @map("task_id")
+  /// Who caused it; null for a scheduled event such as an escalation.
+  actorId     String?           @map("actor_id")
+  dedupeKey   String            @map("dedupe_key")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt      DateTime?         @map("read_at") @db.Timestamptz(3)
+  /// Whether it shows in the recipient's inbox, as their in-app choice was when
+  /// it was stored (S59). The row is kept either way: it is what a repeat of the
+  /// same event is checked against.
+  inApp       Boolean           @default(true) @map("in_app")
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  recipient   Membership        @relation("NotificationRecipient", fields: [workspaceId, recipientId], references: [workspaceId, id], onDelete: Restrict)
+  actor       Membership?       @relation("NotificationActor", fields: [workspaceId, actorId], references: [workspaceId, id], onDelete: Restrict)
+  task        Task              @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, recipientId, dedupeKey])
+  @@index([workspaceId, recipientId, createdAt])
+  @@map("notifications")
+}
+
+/// What someone can choose to be told about (S59). Overdue alerts cannot be
+/// turned off, so they are not here.
+enum NotificationPreferenceEvent {
+  ASSIGNED
+  MENTIONED
+  APPROVAL_DECIDED
+  DAILY_DIGEST
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  WHATSAPP
+}
+
+/// One choice of one person that differs from the starting settings (E07 S59);
+/// the starting settings are in src/lib/notification-prefs.ts, not stored.
+model NotificationPreference {
+  id           String                      @id @default(uuid())
+  workspaceId  String                      @map("workspace_id")
+  membershipId String                      @map("membership_id")
+  event        NotificationPreferenceEvent
+  channel      NotificationChannel
+  enabled      Boolean
+  workspace    Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  membership   Membership                  @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, membershipId, event, channel])
+  @@map("notification_preferences")
 }
 
 /// Infrastructure key/value table. Holds no product data.

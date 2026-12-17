@@ -32,6 +32,7 @@ import {
   type ReminderLog,
   type Words,
 } from "../../lib/approval-reminder";
+import { escalationTargets } from "../../lib/escalation-target";
 import { MAX_ATTEMPTS } from "../../lib/jobs";
 import { taskKey } from "../../lib/task";
 import { approvalLinkUrl, mintApprovalLink } from "../auth/approval-link-mint";
@@ -51,6 +52,7 @@ import {
   type EmailDependencies,
 } from "../email";
 import { jobProgress, type JobHandler } from "../jobs";
+import { resolveEscalationTargets } from "../notify/escalation-target";
 import { can } from "../policy/permissions";
 import {
   retryWhatsApp,
@@ -222,19 +224,10 @@ async function queue(
 
   // The alert: the client's assigned active Managers, else the active Admins.
   const people = await tx.members.people();
-  const managers = (await tx.clients.get(clientId)).managers.filter(
-    (manager) => manager.role === "MANAGER" && manager.deactivatedAt === null,
+  const { toAdmin, targets: alerted } = escalationTargets(
+    (await tx.clients.get(clientId)).managers,
+    people,
   );
-  const toAdmin = managers.length === 0;
-  const alerted = toAdmin
-    ? people
-        .filter((person) => person.role === "ADMIN" && person.deactivatedAt === null)
-        .map((person) => ({ id: person.id, name: person.name, email: person.email }))
-    : managers.map((manager) => ({
-        id: manager.membershipId,
-        name: manager.name,
-        email: manager.email,
-      }));
   const requester = people.find((person) => person.id === facts.requestedById);
   const taskUrl = new URL(`/tasks/${taskKey(task.number)}`, appOrigin()).toString();
   for (const person of alerted) {
@@ -498,23 +491,19 @@ async function planned(
   company: string,
 ): Promise<ReminderLine[]> {
   const due = approvalReminderRunAt(facts.requestedAt);
-  const managers = client
-    ? (await data.clients.get(client.id)).managers.filter(
-        (manager) => manager.role === "MANAGER" && manager.deactivatedAt === null,
-      )
-    : [];
+  const { toAdmin, targets } = await resolveEscalationTargets(
+    data,
+    client?.id ?? null,
+  );
   let alerted: string;
-  if (managers.length > 0) {
-    const names = managers.map((manager) => named(manager));
+  if (!toAdmin) {
+    const names = targets.map((manager) => named(manager));
     alerted =
-      managers.length === 1
+      targets.length === 1
         ? `${names[0]}, the assigned Manager, is alerted by email at the same time.`
         : `${joinNames(names)}, the assigned Managers, are alerted by email at the same time.`;
   } else {
-    const admins = (await data.members.people()).filter(
-      (person) => person.role === "ADMIN" && person.deactivatedAt === null,
-    );
-    alerted = `No Manager is assigned to ${company}, so ${admins.length === 1 ? "the Admin is" : "the Admins are"} alerted by email instead.`;
+    alerted = `No Manager is assigned to ${company}, so ${targets.length === 1 ? "the Admin is" : "the Admins are"} alerted by email instead.`;
   }
   return [
     {

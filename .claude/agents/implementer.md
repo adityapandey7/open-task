@@ -17,6 +17,8 @@ Implement exactly the story you are given — no scope creep.
 - When the story changes a shared screen or control (a dropdown option, a heading, a nav item), search `e2e/` and `tests/` for expectations on it and update them in the same story.
 - Run each new or changed e2e spec with `--repeat-each=3` (both projects) before reporting; one pass is not evidence.
 - Open every screenshot your specs produce and check that it shows the state its name says (the right tab open, the dialog open). List any you did not open in your report; visual QA will open them.
+- End your report with a table of every state and element the approved mockup shows: built, not built, or deviates, and why. Do not leave a mockup element out silently because the brief did not list it; ask or report it.
+- An e2e test that clicks a link and expects its loading screen waits for the link's prefetch (network idle) first; a test that fails once in isolation is repeated with `--repeat-each` and its trace read before it is called flaky.
 - Integration tests share one database and run in parallel: assert on rows the test created or on its own workspace, never on a whole-table read before and after.
 - E2E assertions target the exact element (a heading by role and name, a status filtered by its text), never a bare `main getByRole('status')` or `getByText` that can also match streamed "Loading" text or a second copy. Random parts of test data (emails, names) use at least 12 hex characters.
 - When another agent may be running Playwright or the full Vitest suite, run only the specs you touched, and use `--maxWorkers=4` or fewer if Postgres reports too many connections.

@@ -64,6 +64,34 @@ export async function enqueueJob(
   return { job: stored, created: count === 1 };
 }
 
+/**
+ * Adds many jobs in one statement, skipping any whose dedupeKey exists. Returns
+ * how many were created. For work that is scheduled again and again (the
+ * notification tick), where one query per job would be wasteful.
+ */
+export async function enqueueJobs(
+  jobs: EnqueueJob[],
+  store: JobStore = defaultDbClient(),
+): Promise<number> {
+  if (jobs.length === 0) return 0;
+  for (const { kind, dedupeKey, runAt } of jobs) {
+    if (!kind || !dedupeKey || !(runAt instanceof Date) || Number.isNaN(+runAt)) {
+      throw new Error("A job needs a kind, a dedupeKey and a valid runAt.");
+    }
+  }
+  const { count } = await store.scheduledJob.createMany({
+    data: jobs.map(({ kind, dedupeKey, runAt, payload = {}, workspaceId }) => ({
+      kind,
+      dedupeKey,
+      runAt,
+      payload,
+      workspaceId,
+    })),
+    skipDuplicates: true,
+  });
+  return count;
+}
+
 /** Where one job stands: for a screen that says when its next try is. */
 export interface JobProgress {
   status: ScheduledJob["status"];

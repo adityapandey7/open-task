@@ -2,7 +2,7 @@
 id: E02
 slug: client-work
 title: Client work
-status: in-progress   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome

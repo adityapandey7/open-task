@@ -44,14 +44,29 @@ describe("fake WhatsApp provider", () => {
 });
 
 describe("templates", () => {
-  it("are exactly approval_request and approval_reminder", () => {
+  it("are the two client templates, the three instant staff ones (S60), the digest (S61) and the two overdue alerts (S62)", () => {
     expect([...WHATSAPP_TEMPLATES]).toEqual([
       "approval_request",
       "approval_reminder",
+      "task_assigned",
+      "task_mentioned",
+      "approval_decided",
+      "daily_digest",
+      "overdue_owner",
+      "overdue_manager",
     ]);
   });
 
-  it.each(["approval_request", "approval_reminder"])("accepts %s", (name) => {
+  it.each([
+    "approval_request",
+    "approval_reminder",
+    "task_assigned",
+    "task_mentioned",
+    "approval_decided",
+    "daily_digest",
+    "overdue_owner",
+    "overdue_manager",
+  ])("accepts %s", (name) => {
     expect(isWhatsAppTemplate(name)).toBe(true);
   });
 

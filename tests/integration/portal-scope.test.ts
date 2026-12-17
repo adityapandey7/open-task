@@ -14,10 +14,12 @@ import {
   inject,
   it,
 } from "vitest";
+import { startingChoices } from "../../src/lib/notification-prefs";
 import { canOpen } from "../../src/server/policy/areas";
 import { forWorkspace } from "../../src/server/data";
 import { createDbClient } from "../../src/server/db";
 import { findActiveActor } from "../../src/server/identity";
+import { notify } from "../../src/server/notify";
 import { PORTAL_REGISTRY } from "../../src/server/portal/registry";
 import {
   getPortalActivity,
@@ -48,6 +50,8 @@ import * as history from "../../src/server/work/history";
 import * as calendar from "../../src/server/work/calendar";
 import * as kanban from "../../src/server/work/kanban";
 import * as myWork from "../../src/server/work/my-work";
+import * as notifications from "../../src/server/work/notifications";
+import * as preferences from "../../src/server/work/notification-preferences";
 import * as projects from "../../src/server/work/projects";
 import * as quickAdd from "../../src/server/work/quick-add";
 import * as savedViews from "../../src/server/work/saved-views";
@@ -1272,6 +1276,18 @@ const staffProbes: Record<string, Probe> = {
       NOW,
       db,
     ),
+  // notifications.ts (E07 S58): a client user has no inbox, whatever id they name
+  getUnreadCount: (u) => notifications.getUnreadCount(u, db),
+  getPanel: (u) => notifications.getPanel(u, NOW, db),
+  getNotificationPage: (u) =>
+    notifications.getNotificationPage(u, "1", NOW, db),
+  readNotification: (u, x) => notifications.readNotification(u, x.id, NOW, db),
+  readAllNotifications: (u) => notifications.readAllNotifications(u, NOW, db),
+  openNotification: (u, x) => notifications.openNotification(u, x.id, NOW, db),
+  // notification-preferences.ts (E07 S59): a client user has no choices to read or save
+  getOwnPreferences: (u) => preferences.getOwnPreferences(u, db),
+  saveOwnPreferences: (u) =>
+    preferences.saveOwnPreferences(u, startingChoices(), db),
   // saved-views.ts (S52): a client user keeps, lists and opens no views
   listSavedViews: async (u) => ({
     tasks: await savedViews.listSavedViews(u, "TASKS", db),
@@ -1569,6 +1585,10 @@ describe("every staff function, called directly as a client user", () => {
       tags: await db.tag.count({ where: { workspaceId: a.workspaceId } }),
       members: await db.membership.count({ where: { workspaceId: a.workspaceId } }),
       savedViews: await db.savedView.count({ where: { workspaceId: a.workspaceId } }),
+      notifications: await db.notification.count({ where: { workspaceId: a.workspaceId } }),
+      preferences: await db.notificationPreference.count({
+        where: { workspaceId: a.workspaceId },
+      }),
     });
     const before = await count();
     const dir = await readdir(directory);
@@ -1696,6 +1716,99 @@ describe("losing access", () => {
         tasks.holdVisibleTask(a.admin, Number(a.x.shared.key.slice(2)), tx, "client"),
       ),
     ).toBeNull();
+  });
+});
+
+// E07 S124: notifications are for staff. The portal has no inbox, and the
+// shared pipeline refuses to store one for a client user.
+describe("notifications and a client user", () => {
+  /** What src/server/notify exports, each with the reason it is not a client function. */
+  const NOTIFY_EXPORTS: Record<string, string> = {
+    notify: "takes the caller's transaction; leaves out Clients (probed below)",
+    resolveEscalationTargets: "takes scoped data; returns staff only",
+    // The three events (S58): each takes the caller's transaction and goes through notify.
+    notifyAssigned: "takes the caller's transaction; goes through notify, which leaves out Clients",
+    notifyMentioned: "takes the caller's transaction; goes through notify, which leaves out Clients",
+    notifyDecided: "takes the caller's transaction; goes through notify, which leaves out Clients",
+    // S59: takes scoped data and membership ids; reads choices only.
+    resolveChannels: "takes scoped data; reads stored choices, serves no actor",
+    // S60: the instant email and WhatsApp messages. All run inside notify's
+    // transaction or as a job; none takes an actor, and a Client is never a recipient.
+    queueInstant: "takes the caller's transaction and only the rows notify stored, which leave out Clients",
+    notifyDeliverHandler: "a job handler; sends nothing to a Client, who is skipped at delivery",
+    taskViewers: "takes scoped data; answers who may see a task, serves no actor",
+    // S61: the daily digest. Jobs, built for a staff member's own My Work; a Client has no digest.
+    digestLines: "reads My Work for a staff actor, returns null for a Client (no task list)",
+    notifyDigestHandler: "a job handler; ends without a digest for a Client",
+    notifyDigestSendHandler: "a job handler; skips a Client at delivery",
+    // S62: overdue escalation. A job and a target lookup; neither serves an actor,
+    // and notify leaves a Client out of every recipient list.
+    notifyEscalationHandler: "a job handler; goes through notify, which leaves out Clients",
+    resolveStageTwoTargets: "takes scoped data; returns staff only (Managers or Admins)",
+  };
+
+  it("exports nothing that serves an actor without being listed here", () => {
+    const dir = join(__dirname, "..", "..", "src", "server", "notify");
+    const names = readdirSync(dir)
+      .filter((file) => file.endsWith(".ts"))
+      .flatMap((file) =>
+        [...readFileSync(join(dir, file), "utf8").matchAll(EXPORTED)].map(
+          (match) => match[1],
+        ),
+      );
+    expect(names.filter((name) => !(name in NOTIFY_EXPORTS))).toEqual([]);
+    expect(Object.keys(NOTIFY_EXPORTS).filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  it("is not in the portal registry", () => {
+    expect(Object.keys(PORTAL_REGISTRY).filter((name) => /notif/i.test(name))).toEqual([]);
+  });
+
+  it("stores nothing for a client user, on their own Shared task or any other", async () => {
+    const own = (await forWorkspace(a.admin, db).tasks.findByNumber(Number(a.x.shared.key.slice(2))))!;
+    const other = (await forWorkspace(a.admin, db).tasks.findByNumber(Number(a.y.shared.key.slice(2))))!;
+    for (const task of [own, other]) {
+      const result = await forWorkspace(a.admin, db).transaction((tx) =>
+        notify(tx, {
+          event: "MENTIONED",
+          taskId: task.id,
+          actorId: a.admin.membershipId,
+          recipientIds: [a.x.user.membershipId],
+          keyFor: (id) => `mention:${randomUUID()}:${id}`,
+          now: new Date(),
+        }),
+      );
+      expect(result.stored).toBe(0);
+      expect(result.skipped).toEqual([{ id: a.x.user.membershipId, reason: "client" }]);
+    }
+    expect(
+      await db.notification.count({ where: { workspaceId: a.workspaceId, recipientId: a.x.user.membershipId } }),
+    ).toBe(0);
+  });
+
+  // E07 S58: the inbox functions refuse a client user even for a row someone
+  // wrote by hand, and they leave that row as it was.
+  it("serves a client user nothing from a row stored by hand, and does not mark it read", async () => {
+    const own = (await forWorkspace(a.admin, db).tasks.findByNumber(Number(a.x.shared.key.slice(2))))!;
+    const row = await db.notification.create({
+      data: {
+        workspaceId: a.workspaceId,
+        recipientId: a.x.user.membershipId,
+        event: "ASSIGNED",
+        taskId: own.id,
+        actorId: a.admin.membershipId,
+        dedupeKey: `assign:${randomUUID()}`,
+      },
+    });
+    const now = new Date("2026-12-12T09:00:00Z");
+    expect(await notifications.getUnreadCount(a.x.user, db)).toBeNull();
+    expect(await notifications.getPanel(a.x.user, now, db)).toBeNull();
+    expect(await notifications.getNotificationPage(a.x.user, "1", now, db)).toBeNull();
+    expect(await notifications.readNotification(a.x.user, row.id, now, db)).toBe(false);
+    expect(await notifications.readAllNotifications(a.x.user, now, db)).toBeNull();
+    expect(await notifications.openNotification(a.x.user, row.id, now, db)).toBeNull();
+    expect((await db.notification.findUniqueOrThrow({ where: { id: row.id } })).readAt).toBeNull();
+    await db.notification.delete({ where: { id: row.id } });
   });
 });
 

@@ -1,0 +1,1556 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S60 Instant email and WhatsApp alerts - mockup</title><style>
+/* ---- App styles: copied unchanged from src/app/globals.css (tokens from the approved S08 mockup) ---- */
+/* ---- App styles: copied unchanged from src/app/globals.css (tokens from the approved S08 mockup) ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Signed-in shell and navigation (S10 mockup). */
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+}
+
+.skiplink {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 2;
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.skiplink:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.shellbar {
+  justify-content: flex-start;
+}
+
+.wsname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.shellbar .wsname {
+  flex: 1;
+}
+
+.shellbar .brand + .wsname {
+  border-left: 1px solid var(--color-border);
+  padding-left: var(--space-4);
+}
+
+.menubtn {
+  display: none;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  place-items: center;
+  padding: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.menubtn.show {
+  display: grid;
+}
+
+.menubtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.shellbody {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.shellbody > .main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Reached by the skip link; the whole page area needs no ring. */
+.shellbody > .main:focus {
+  outline: none;
+}
+
+.sidenav {
+  flex: none;
+  width: 224px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.navlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navlink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.navlink svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-muted);
+}
+
+.navlink:hover {
+  background: var(--color-bg);
+}
+
+.navlink[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.navlink[aria-current="page"] svg {
+  color: var(--color-accent);
+}
+
+.rolechip {
+  margin: auto 0 0;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* The mobile menu: a modal dialog along the left edge. */
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(300px, 85%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.drawer::backdrop {
+  background: rgba(28, 40, 38, 0.45);
+}
+
+.drawerpanel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3);
+}
+
+.drawerhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.draweraccount {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.draweraccount .who {
+  text-align: left;
+}
+
+.draweraccount .btn {
+  width: 100%;
+}
+
+.empty {
+  max-width: 480px;
+  margin-top: var(--space-5);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.empty h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.skel {
+  display: block;
+  max-width: 100%;
+  height: 12px;
+  margin: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
+.skel.row {
+  height: 32px;
+  margin: 0;
+}
+
+.main .actions {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .menubtn {
+    display: grid;
+  }
+
+  .sidenav {
+    display: none;
+  }
+
+  .shellbar {
+    gap: var(--space-3);
+  }
+
+  .shellbar .brand + .wsname {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .shellbar .account {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+
+  .empty {
+    padding: var(--space-5);
+  }
+}
+
+.phead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.btn-small {
+  font-size: var(--text-sm);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border: 1px solid var(--color-border-input);
+  color: var(--color-text);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.pill.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.pill.waiting {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.pill.done {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.pill.parked {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 880px;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  flex-wrap: wrap;
+}
+
+.pager div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pager .btn[aria-disabled="true"] {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.busy {
+  opacity: 0.55;
+}
+
+.qa {
+  max-width: 880px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  margin: 0 0 var(--space-5);
+}
+
+.qa-h {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.qa label {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.qa-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.qa-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.qa-row .btn {
+  flex: none;
+}
+
+.qa-row input {
+  width: 100%;
+}
+
+.qa .hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.qa p.error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.pshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+}
+
+.pbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.pbrand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.pname {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ptag {
+  font-size: var(--text-sm);
+  opacity: 0.85;
+  white-space: nowrap;
+  border-left: 1px solid rgba(255, 255, 255, 0.5);
+  padding-left: var(--space-3);
+}
+
+.paccount {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pbar .who span {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.pbar .who strong,
+.pbar .who span {
+  max-width: 240px;
+}
+
+.btn-onbrand {
+  background: transparent;
+  color: var(--color-on-accent);
+  border-color: #fff;
+}
+
+.btn-onbrand:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pbar .menubtn {
+  background: transparent;
+  color: #fff;
+  border-color: #fff;
+}
+
+.pnav {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pnav ul {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+  max-width: 1000px;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pnav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+
+.pnav a:hover {
+  background: var(--color-bg);
+}
+
+.pnav a[aria-current="page"] {
+  color: var(--color-accent-hover);
+  border-bottom-color: var(--color-accent);
+}
+
+.dnav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dnav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.dnav a[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+
+.alink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alink[aria-current="page"] {
+  text-decoration-thickness: 3px;
+}
+
+.dmore a {
+  gap: var(--space-3);
+}
+
+.dmore a svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.pf {
+  max-width: 640px;
+}
+
+.pf h1 {
+  overflow-wrap: anywhere;
+}
+
+.pf .lead {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pf .alert {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.pfloading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pfpanel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+
+.pfpanel h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.pfhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.pfacct {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.pfacct > div {
+  display: contents;
+}
+
+.pfacct dt {
+  color: var(--color-text-muted);
+}
+
+.pfacct dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pffield {
+  margin-bottom: var(--space-4);
+}
+
+.pffield label {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.pfhint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pf p.pferror {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.pfchoice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: 400;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.pfchoice.on {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.pfchoice.busy {
+  cursor: progress;
+}
+
+.pfchoice input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+}
+
+.pfchoice strong {
+  display: block;
+}
+
+.pfchoice small {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pfstatus {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  border-left: 3px solid var(--color-border-input);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+.pfstatus.on {
+  border-left-color: var(--color-accent);
+}
+
+.pfconsent {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.pfconsent h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.pfconsent p {
+  margin: 0 0 var(--space-2);
+}
+
+.pfconsent ul {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.pfconsent li {
+  margin-bottom: var(--space-1);
+}
+
+.pfconsent p:last-child {
+  margin: 0;
+}
+
+.pffoot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 760px) {
+  .pfpanel {
+    padding: var(--space-4);
+  }
+
+  .pfacct {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .pfacct dd {
+    margin-bottom: var(--space-2);
+  }
+
+  .pffoot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .pffoot .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px){.qa{padding:var(--space-4)}.qa-row{flex-direction:column;align-items:stretch}.qa-row .btn{width:100%}}
+/* ---- New app styles proposed by S58: bell, bell panel, notification list ---- */
+.bell{position:relative;flex:none;display:grid;place-items:center;width:var(--control-height);height:var(--control-height);padding:0;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer}
+.bell[aria-expanded="true"]{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.nlist{list-style:none;margin:0;padding:0}
+.nitem{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);align-items:start;padding:var(--space-3) var(--space-4);border-top:1px solid var(--color-border)}
+.nlist>.nitem:first-child{border-top:0}
+.nitem.unread{background:#f3f8f6;box-shadow:inset 3px 0 0 var(--color-accent)}
+.nopen{display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--space-3);color:inherit;text-decoration:none;min-width:0;border-radius:var(--radius-sm)}
+.nopen:focus-visible,.nopen.is-focus{outline:3px solid var(--color-focus);outline-offset:-3px}
+a.nopen:hover .ntext{text-decoration:underline;text-underline-offset:3px}
+.nico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-soft);color:var(--color-accent)}
+.nico.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.nico.lock{background:var(--color-bg);color:var(--color-text-muted);border:1px solid var(--color-border)}
+.nico svg{width:18px;height:18px}
+.nbody{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ntext{overflow-wrap:anywhere;color:var(--color-text-muted)}
+.nitem.unread .ntext{color:var(--color-text);font-weight:600}
+.nkey{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.ntext strong{font-weight:700}
+.nitem:not(.unread) .ntext strong{font-weight:600}
+.nmeta{font-size:var(--text-sm);color:var(--color-text-muted);overflow-wrap:anywhere}
+.nquote{margin:var(--space-1) 0 0;padding-left:var(--space-2);border-left:3px solid var(--color-border);font-size:var(--text-sm);color:var(--color-text-muted);overflow-wrap:anywhere}
+.nside{display:flex;align-items:center;gap:var(--space-3)}
+.ndot{width:10px;height:10px;border-radius:50%;background:var(--color-accent);margin-top:4px}
+.npanel .ntext{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.npanel .nquote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.npanel .nside{align-self:start}
+.npanel{position:absolute;top:72px;right:24px;z-index:4;width:420px;max-width:calc(100% - 16px);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 8px 28px rgba(28,40,38,.18);overflow:hidden}
+.nphead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-border)}
+.nphead h2{margin:0;font-size:var(--text-base)}
+.nphead .sub{display:block;font-size:var(--text-sm);font-weight:400;color:var(--color-text-muted)}
+.npfoot{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-1) var(--space-4);border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.npfoot a{display:inline-flex;align-items:center;min-height:var(--control-height)}
+.npmsg{padding:var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted);margin:0}
+.npmsg strong{color:var(--color-text);display:block;font-size:var(--text-base)}
+.npanel .alert{margin:var(--space-4)}
+.bellcount{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--color-accent-hover);color:var(--color-on-accent);font-size:12px;font-weight:700;line-height:22px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--color-surface)}
+.shellbar .wsname{flex:1}
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.page{max-width:1240px;margin:0 auto;padding:var(--space-5) var(--space-5) var(--space-7)}
+.page>header h1{margin:0 0 var(--space-1)}
+.page>header p{margin:0 0 var(--space-3);color:var(--color-text-muted);max-width:940px}
+.legend{font-size:var(--text-sm);background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-4)}
+.legend ul{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.legend li{margin-bottom:var(--space-1)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{margin:0 0 var(--space-6);padding-top:var(--space-2)}
+.state>h3{font-size:var(--text-base);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3);max-width:940px}
+.state>.note strong{color:var(--color-text)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:var(--space-5);align-items:start}
+.pair.stack{grid-template-columns:minmax(0,1fr)}
+.pair.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.col{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.frame{margin:0;min-width:0}
+.frame figcaption{font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-1)}
+.frame.wide{max-width:900px}
+
+/* Message previews: same look as the approved S42 and S46 mockups */
+.mail{background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;min-width:0}
+.mhead{padding:var(--space-3) var(--space-4);background:var(--color-bg);border-bottom:1px solid var(--color-border);font-size:var(--text-sm)}
+.mhead div{display:flex;gap:var(--space-3)}
+.mhead b{flex:none;width:56px;color:var(--color-text-muted);font-weight:600}
+.mhead span{min-width:0;overflow-wrap:anywhere}
+.mhead .subj{font-weight:700;font-size:var(--text-base)}
+.mbody{padding:var(--space-5);max-width:600px;margin:0 auto}
+.mbody p{margin:0 0 var(--space-4)}
+.mbody .brandline{font-weight:700;color:var(--color-accent-hover);margin-bottom:var(--space-4)}
+.mbody .cta{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-5);background:var(--color-accent);color:#fff;border-radius:var(--radius-sm);font-weight:700;text-decoration:none}
+.mbody .raw{font-size:.8125rem;color:var(--color-text-muted);overflow-wrap:anywhere}
+.mbody .fine{font-size:.8125rem;color:var(--color-text-muted)}
+.mbody .box{background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4)}
+.mbody .box div{display:flex;gap:var(--space-3);font-size:var(--text-sm);padding:2px 0}
+.mbody .box b{flex:none;width:110px;color:var(--color-text-muted);font-weight:600}
+.mbody .box span{min-width:0;overflow-wrap:anywhere}
+.mbody .noteline{border-left:3px solid var(--color-warning);background:var(--color-warning-soft);padding:var(--space-2) var(--space-3);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.mbody .quote{border-left:3px solid var(--color-border-input);padding:var(--space-1) var(--space-3);margin:0 0 var(--space-4);color:var(--color-text);font-size:var(--text-sm);overflow-wrap:anywhere}
+.mbody .quote small{display:block;color:var(--color-text-muted);margin-top:2px}
+/* digest lists */
+.mbody h4.sec{margin:var(--space-5) 0 var(--space-1);font-size:var(--text-base);padding-bottom:var(--space-1);border-bottom:2px solid var(--color-border)}
+.mbody h4.sec:first-of-type{margin-top:0}
+.mbody h4.sec span{font-weight:400;color:var(--color-text-muted);font-size:var(--text-sm)}
+.dlist{list-style:none;margin:0 0 var(--space-3);padding:0}
+.dlist li{padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm);overflow-wrap:anywhere}
+.dlist li:first-child{border-top:0}
+.dlist .k{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:var(--space-1)}
+.dlist .m{display:block;color:var(--color-text-muted)}
+.dlist .late{font-weight:700;color:var(--color-danger)}
+.dlist .more{font-weight:600}
+.mbody .gap{margin-bottom:var(--space-3)}
+@container (max-width:520px){.mbody{padding:var(--space-4)}.mbody .box div{flex-direction:column;gap:0}.mbody .box b{width:auto}.mhead div{flex-direction:column;gap:0}.mhead b{width:auto}}
+.wa{background:#e8e1d5;border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;min-width:0}
+.wabar{background:#1f6b58;color:#fff;padding:var(--space-3) var(--space-4);font-weight:700;display:flex;gap:var(--space-3);align-items:baseline;flex-wrap:wrap}
+.wabar small{font-weight:400;opacity:.9}
+.wabody{padding:var(--space-4)}
+.bubble{background:#fff;border-radius:2px var(--radius-md) var(--radius-md) var(--radius-md);padding:var(--space-3) var(--space-4);max-width:420px;box-shadow:0 1px 1px rgba(0,0,0,.12);font-size:.9375rem;overflow-wrap:anywhere}
+.bubble p{margin:0 0 var(--space-2)}
+.bubble .t{display:block;text-align:right;font-size:.75rem;color:var(--color-text-muted);margin:0}
+.bubble .lnk{color:#1a5fd0;font-weight:400;word-break:break-all}
+.bubble .tmpl{display:block;font-size:.75rem;color:var(--color-text-muted);margin-bottom:var(--space-2)}
+.slots{font-size:.8125rem;color:var(--color-text-muted);margin:var(--space-2) 0 0}
+.slots code{font-size:.8125rem;background:rgba(255,255,255,.7);padding:0 4px;border-radius:4px}
+.nowa{background:var(--color-surface);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted)}
+.nowa strong{color:var(--color-text);display:block;margin-bottom:var(--space-1)}
+
+/* tables and cases */
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:var(--text-sm);background:var(--color-surface);border:1px solid var(--color-border)}
+.tbl caption{text-align:left;font-weight:700;padding:var(--space-2) 0;font-size:var(--text-base)}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-border)}
+.tbl thead th{background:var(--color-bg);font-weight:700;white-space:nowrap}
+.tbl tbody th{font-weight:600;min-width:200px}
+.tbl tbody th small{display:block;font-weight:400;color:var(--color-text-muted)}
+.tbl .no{color:var(--color-text-muted);font-weight:600}
+.tbl .yes{color:var(--color-accent-hover);font-weight:700}
+.tbl td.c{white-space:nowrap}
+.chip{display:inline-block;padding:0 8px;border-radius:999px;font-size:.8125rem;font-weight:700;border:1px solid}
+.chip.y{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.chip.n{background:var(--color-bg);border-color:var(--color-border-input);color:var(--color-text-muted)}
+.chip.w{background:var(--color-warning-soft);border-color:var(--color-warning);color:var(--color-warning)}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);max-width:1000px}
+.case{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);font-size:var(--text-sm)}
+.case h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.case p{margin:0 0 var(--space-2)}
+.case p:last-child{margin:0}
+.case .res{font-weight:600}
+.oq{background:var(--color-surface);border:1px solid #c8cec9;border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);font-size:var(--text-sm);max-width:940px}
+.oq ol{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.oq li{margin-bottom:var(--space-3)}
+.oq li:last-child{margin-bottom:0}
+.oq .rec{display:block;color:var(--color-accent-hover);font-weight:600}
+.skipped{border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-4);max-width:640px}
+.panelbox{position:static;width:100%;max-width:420px;border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);background:var(--color-surface);overflow:hidden}
+.panelbox .nphead{background:var(--color-surface)}
+.screen{position:relative;background:var(--color-bg);border:1px solid #aab2ac;overflow:hidden;border-radius:var(--radius-sm)}
+.screen .shell{min-height:0}
+.screen .skiplink{display:none}
+.shellbar .wsname{flex:1}
+.shellbar .bell{margin-right:var(--space-3)}
+@media (max-width:860px){
+.page{padding:var(--space-4) var(--space-3) var(--space-6)}
+.pair,.pair.even{grid-template-columns:minmax(0,1fr)}
+.cases{grid-template-columns:minmax(0,1fr)}
+.oq{padding:var(--space-4)}
+}
+@media (max-width:760px){
+.screen .sidenav{display:none}
+.screen .menubtn{display:grid}
+.screen .appbar .alink,.screen .appbar .who{display:none}
+}
+
+@media (max-width:760px){
+.tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tbl,.tbl tbody,.tbl tr,.tbl th,.tbl td{display:block}
+.tbl tbody tr{padding:var(--space-2) 0;border-bottom:3px solid var(--color-border-input)}
+.tbl th,.tbl td{border:0;padding:2px var(--space-3)}
+.tbl tbody th{min-width:0;font-size:var(--text-base)}
+.tbl td::before{content:attr(data-label) ": ";font-weight:600;color:var(--color-text-muted)}
+.tbl td.long::before{display:block;font-size:.8125rem}
+.tbl td.c{white-space:normal}
+.tbl caption{display:block;width:auto;padding:var(--space-2) var(--space-3)}
+}
+</style></head><body><div class="page"><header>
+<h1>S60 Instant email and WhatsApp alerts</h1><p>Epic E07 Notifications. Mockup, not yet approved. Nothing here is a new page: the sheet shows the messages people receive (email, WhatsApp, the bell entry that S58 already draws), who gets nothing and why, and the rewritten WhatsApp text on My profile. Samples: Brightlane Studio, recipient Neha Iyer (Member), Sat 12 Dec 2026. Email and WhatsApp wording follows the approved S42 and S46 mockups; the app shell and styles are copied from the app.</p><div class="legend"><strong>How to read this sheet.</strong><ul><li><strong>Instant means three events only:</strong> assigned to me, mentioned, approval decision. Everything else sends nothing at the time.</li><li><strong>Each channel is its own switch.</strong> In-app and email default on; WhatsApp is off until the person opts in on My profile (S40) and ticks it (S59).</li><li><strong>Staff only.</strong> Clients get none of these. No message contains a private link: you sign in to open the task.</li><li><strong>Every task email has the key first:</strong> [#T-245] in the subject, the task's own ID.</li><li>Layout: messages on the left, the other channels on the right (stacked on phones, 390px). Tables become one card per row on phones.</li></ul></div></header><main id="sheet"></main></div>
+<script>
+/* Mockup sheet renderer only. Not application code. */
+var BASE='https://app.brightlane.example';
+var IC={
+ assign:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+ mention:'<path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm0 0v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/>',
+ ok:'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6"/>',
+ warn:'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5h.01"/>',
+ cal:'<path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4"/>',
+ flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
+};
+function svg(p,s){s=s||18;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
+var n=0;
+function G(t){return '<h2 class="group">'+t+'</h2>';}
+function S(slug,title,notes,body){
+ n++;
+ var nn=(typeof notes==='string')?[notes]:notes;
+ return '<section class="state" id="s'+n+'" data-slug="'+slug+'" aria-labelledby="s'+n+'-l"><h3 id="s'+n+'-l">'+n+'. '+title+'</h3>'+nn.map(function(x){return '<p class="note">'+x+'</p>';}).join('')+body+'</section>';
+}
+/* ---- message frames ---- */
+function mail(m){
+ return '<div class="mail"><div class="mhead"><div><b>From</b><span>Open Task for Brightlane Studio (no-reply)</span></div><div><b>To</b><span>'+m.to+'</span></div><div><b>Subject</b><span class="subj">'+m.subj+'</span></div></div><div class="mbody"><p class="brandline">Open Task</p>'+m.body+'</div></div>';
+}
+function wa(m){
+ return '<div class="wa"><div class="wabar">Brightlane Studio <small>business account</small></div><div class="wabody"><div class="bubble"><span class="tmpl">Template: '+m.tmpl+'</span>'+m.body+'<span class="t">'+m.time+'</span></div></div></div>'+(m.slots?'<p class="slots">Fills in: '+m.slots+'</p>':'');
+}
+function fig(cap,html,cls){return '<figure class="frame'+(cls?' '+cls:'')+'"><figcaption>'+cap+'</figcaption>'+html+'</figure>';}
+function pair(left,right,cls){return '<div class="pair'+(cls?' '+cls:'')+'">'+left+'<div class="col">'+right+'</div></div>';}
+function box(rows){return '<div class="box">'+rows.map(function(r){return '<div><b>'+r[0]+'</b><span>'+r[1]+'</span></div>';}).join('')+'</div>';}
+function cta(label,url){return '<p><a class="cta" href="#">'+label+'</a></p><p class="raw">If the button does not work, copy this address into your browser:<br>'+url+'</p>';}
+function fine(t){return '<p class="fine">'+t+'</p>';}
+function note(t){return '<p class="noteline">'+t+'</p>';}
+var PREFS=BASE+'/profile#notifications';
+var NOREPLY='Replies to this email are not read.';
+var WANOREPLY='Replies to this message are not read.';
+function nothing(who,why){return '<div class="nowa"><strong>'+who+'</strong>'+why+'</div>';}
+/* ---- in-app rows (S58 look) ---- */
+function nrow(o){
+ return '<li class="nitem'+(o.unread?' unread':'')+'"><a class="nopen" href="#"><span class="nico'+(o.warn?' warn':'')+'">'+svg(o.icon)+'</span><span class="nbody"><span class="ntext">'+(o.unread?'<span class="sr">Unread. </span>':'')+o.text+'</span><span class="nmeta">'+o.meta+'</span></span></a><span class="nside">'+(o.unread?'<span class="ndot" aria-hidden="true"></span>':'')+'</span></li>';
+}
+function npanel(rows,sub){
+ return '<div class="panelbox"><div class="nphead"><h2>Notifications<span class="sub">'+sub+'</span></h2></div><ul class="nlist">'+rows.map(nrow).join('')+'</ul><div class="npfoot"><a href="#">See all notifications</a><a href="#">Notification settings</a></div></div>';
+}
+/* ---- app shell (for the profile page) ---- */
+function shell(inner,who,email,role,bell){
+ var nav=[['My Work','<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],['Tasks','<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'],['Projects','<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],['Clients','<path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/>']].map(function(x){return '<li><a class="navlink" href="#">'+svg(x[1],20)+'<span>'+x[0]+'</span></a></li>';}).join('');
+ return '<div class="screen"><div class="shell"><header class="appbar shellbar"><button class="menubtn" type="button" aria-label="Open menu">'+svg('<path d="M4 6h16M4 12h16M4 18h16"/>',22)+'</button><p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span><button class="bell" type="button" aria-label="Notifications, '+bell+' unread">'+svg('<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/>',22)+(bell?'<span class="bellcount" aria-hidden="true">'+bell+'</span>':'')+'</button><div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>'+who+'</strong><span>'+email+'</span></div><button class="btn btn-secondary" type="button">Sign out</button></div></header><div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist">'+nav+'</ul><p class="rolechip">Your role: <strong>'+role+'</strong></p></nav><main class="main" id="content" tabindex="-1">'+inner+'</main></div></div></div>';
+}
+function render(html){
+ document.getElementById('sheet').innerHTML=html;
+ /* phones: each table row becomes a card; the column heading is repeated in front of each cell */
+ document.querySelectorAll('table.tbl').forEach(function(t){
+  var heads=[].map.call(t.querySelectorAll('thead th'),function(th){return th.textContent;});
+  t.querySelectorAll('tbody tr').forEach(function(tr){
+   [].forEach.call(tr.children,function(c,i){if(c.tagName==='TD'&&heads[i]){c.setAttribute('data-label',heads[i]);if(heads[i].length>18)c.className+=' long';}});
+  });
+ });
+}
+var NEHA='Neha Iyer &lt;neha@brightlane.in&gt;';
+var h='';
+
+/* ---------- A. The four instant messages ---------- */
+h+=G('A. The three instant events: email and WhatsApp');
+
+h+=S('assigned','Assigned to me',
+['Priya Sharma (Manager) assigns T-245 to Neha Iyer. Neha has email on and WhatsApp on for this event, and has opted in to WhatsApp, so she gets both, and the bell entry from S58. Subject format: <strong>[#T-245]</strong> first, then who did it and the task title. Sample date: Sat 12 Dec 2026.',
+ 'Staff messages carry no private link. They say who did what and send you to sign in, the same as the S46 manager alert. Task details are limited to what the person can already see in the app.'],
+ pair(
+  fig('Email',mail({to:NEHA,subj:'[#T-245] Priya Sharma assigned you: Acme homepage review',body:
+   '<p>Hello Neha,</p><p>Priya Sharma assigned you a task.</p>'+
+   box([['Task','T-245 Acme homepage review'],['Client','Acme Retail'],['Due','Fri 18 Dec 2026'],['Assigned by','Priya Sharma']])+
+   cta('Open the task',BASE+'/tasks/T-245')+
+   note('You must sign in to open the task. This email has no approval link in it.')+
+   fine('You get this because T-245 was assigned to you and email is on for Assigned to me. Change what you get in <a href="#">My profile, Notifications</a>: '+PREFS+'. '+NOREPLY)}),'wide'),
+  fig('WhatsApp (only if opted in and ticked)',wa({tmpl:'task_assigned (new template; the provider approves it in E11)',time:'Sat 12 Dec, 10:42 am',
+   body:'<p><strong>Brightlane Studio</strong></p><p>Hello Neha, Priya Sharma assigned you T-245 "Acme homepage review" (Acme Retail), due Fri 18 Dec.</p><p>Sign in to open it:</p><p class="lnk">'+BASE+'/tasks/T-245</p><p>'+WANOREPLY+' Change these in My profile.</p>',
+   slots:'<code>name</code> <code>actor</code> <code>key</code> <code>title</code> <code>client</code> <code>due</code> <code>link</code>'}))+
+  fig('In the app (S58, unchanged)','<div class="panelbox"><ul class="nlist">'+nrow({unread:1,icon:IC.assign,text:'<strong>Priya Sharma</strong> assigned you <span class="nkey">T-245</span> Acme homepage review',meta:'Acme Retail &middot; just now'})+'</ul></div>')
+ ));
+
+h+=S('mentioned','Mentioned in a comment',
+['Priya mentions Neha in a comment on T-229. Email quotes the start of the comment (first 200 characters, then an ellipsis), because it is the whole point of the message and the recipient can already read it in the app. WhatsApp never carries comment text: a template cannot hold free text, and the number is a personal phone.',
+ 'Only people who can see the task are told. A mention of someone who cannot see it sends nothing to them.'],
+ pair(
+  fig('Email',mail({to:NEHA,subj:'[#T-229] Priya Sharma mentioned you: Clinic brochure print proof',body:
+   '<p>Hello Neha,</p><p>Priya Sharma mentioned you in a comment.</p>'+
+   '<div class="quote">Neha, can you check the bleed on page 3 before the proof goes out? The printer needs it by 4 pm.<small>Priya Sharma, Sat 12 Dec 2026</small></div>'+
+   box([['Task','T-229 Clinic brochure print proof'],['Client','Northstar Clinics'],['Due','Mon 14 Dec 2026']])+
+   cta('Open the task and reply',BASE+'/tasks/T-229')+
+   note('You must sign in to open the task. This email has no approval link in it.')+
+   fine('You get this because you were mentioned and email is on for Mentioned. Change it in <a href="#">My profile, Notifications</a>: '+PREFS+'. '+NOREPLY+' To answer Priya, reply on the task.')}),'wide'),
+  fig('WhatsApp',wa({tmpl:'task_mentioned (new template)',time:'Sat 12 Dec, 11:05 am',
+   body:'<p><strong>Brightlane Studio</strong></p><p>Hello Neha, Priya Sharma mentioned you in a comment on T-229 "Clinic brochure print proof" (Northstar Clinics).</p><p>Sign in to read it:</p><p class="lnk">'+BASE+'/tasks/T-229</p><p>'+WANOREPLY+'</p>',
+   slots:'<code>name</code> <code>actor</code> <code>key</code> <code>title</code> <code>client</code> <code>link</code>'}))+
+  fig('In the app (S58, unchanged)','<div class="panelbox"><ul class="nlist">'+nrow({unread:1,icon:IC.mention,text:'<strong>Priya Sharma</strong> mentioned you on <span class="nkey">T-229</span> Clinic brochure print proof',meta:'Northstar Clinics &middot; just now'})+'</ul></div>')
+ ));
+
+h+=S('approved','Approval decision: approved',
+['Meera Kapoor of Acme Retail approves version 2 of the menu posters, by the link in her email (S43/S44). The notice goes to the task owner, Neha. The decision is made once, whatever the route (staff, portal or link), and so is the message.'],
+ pair(
+  fig('Email',mail({to:NEHA,subj:'[#T-247] Meera Kapoor (Acme Retail) approved: Approve menu posters for the Pune launch',body:
+   '<p>Hello Neha,</p><p>Meera Kapoor of Acme Retail approved a file on a task you own.</p>'+
+   box([['Task','T-247 Approve menu posters for the Pune launch'],['Decision','Approved'],['File','menu-posters-v2.pdf (version 2)'],['Decided','Sat 12 Dec 2026, 11:30 am']])+
+   cta('Open the task',BASE+'/tasks/T-247')+
+   note('You must sign in to open the task. This email has no approval link in it.')+
+   fine('You get this because you own T-247 and email is on for Approval decision. Change it in <a href="#">My profile, Notifications</a>: '+PREFS+'. '+NOREPLY)}),'wide'),
+  fig('WhatsApp',wa({tmpl:'approval_decided (new template)',time:'Sat 12 Dec, 11:30 am',
+   body:'<p><strong>Brightlane Studio</strong></p><p>Hello Neha, Meera Kapoor (Acme Retail) <strong>approved</strong> T-247 "Approve menu posters for the Pune launch".</p><p>Sign in to open it:</p><p class="lnk">'+BASE+'/tasks/T-247</p><p>'+WANOREPLY+'</p>',
+   slots:'<code>name</code> <code>decider</code> <code>company</code> <code>outcome</code> (approved or asked for changes) <code>key</code> <code>title</code> <code>link</code>'}))+
+  fig('In the app (S58, unchanged)','<div class="panelbox"><ul class="nlist">'+nrow({unread:1,icon:IC.ok,text:'<strong>Meera Kapoor (Acme Retail)</strong> approved <span class="nkey">T-247</span> Approve menu posters for the Pune launch',meta:'Acme Retail &middot; just now'})+'</ul></div>')
+ ));
+
+h+=S('changes','Approval decision: asked for changes',
+['Same event, other outcome. The email carries the client\'s note (first 200 characters); WhatsApp says only that changes were asked for, so the note is not copied into a chat app. The subject changes from "approved" to "asked for changes"; the [#T-241] prefix does not.'],
+ pair(
+  fig('Email',mail({to:NEHA,subj:'[#T-241] Meera Kapoor (Acme Retail) asked for changes: Fix price errors on the store launch flyer',body:
+   '<p>Hello Neha,</p><p>Meera Kapoor of Acme Retail asked for changes on a task you own.</p>'+
+   '<div class="quote">The Pune price on the left panel should be Rs 1,299, not Rs 1,499. The "Offer ends" date also needs to say 31 Dec.<small>Meera Kapoor, Acme Retail, Sat 12 Dec 2026</small></div>'+
+   box([['Task','T-241 Fix price errors on the store launch flyer'],['Decision','Asked for changes'],['File','launch-flyer-v3.pdf (version 3)']])+
+   cta('Open the task',BASE+'/tasks/T-241')+
+   note('You must sign in to open the task. This email has no approval link in it.')+
+   fine('You get this because you own T-241 and email is on for Approval decision. Change it in <a href="#">My profile, Notifications</a>: '+PREFS+'. '+NOREPLY)}),'wide'),
+  fig('WhatsApp',wa({tmpl:'approval_decided (same template, other outcome)',time:'Sat 12 Dec, 9:12 am',
+   body:'<p><strong>Brightlane Studio</strong></p><p>Hello Neha, Meera Kapoor (Acme Retail) <strong>asked for changes</strong> on T-241 "Fix price errors on the store launch flyer".</p><p>Sign in to read the note:</p><p class="lnk">'+BASE+'/tasks/T-241</p><p>'+WANOREPLY+'</p>',
+   slots:'same slots as above'}))+
+  fig('In the app (S58, unchanged)','<div class="panelbox"><ul class="nlist">'+nrow({unread:1,warn:1,icon:IC.warn,text:'<strong>Meera Kapoor (Acme Retail)</strong> asked for changes on <span class="nkey">T-241</span> Fix price errors on the store launch flyer',meta:'Acme Retail &middot; just now'})+'</ul></div>')
+ ));
+
+h+=S('long-title','Long title and awkward characters',
+['A title of 130 characters. The <strong>subject</strong> keeps "[#T-318]" and the actor in full and cuts the title at a word break, 70 characters at most, with an ellipsis. The email body shows the full title. The WhatsApp message cuts it at 60 characters, again at a word break, because the template has a fixed size. Line breaks and tabs in a title are flattened to one space (as S42 and S46 do), so a title can never add lines or links to a message.'],
+ pair(
+  fig('Email',mail({to:NEHA,subj:'[#T-318] Priya Sharma assigned you: Acme Retail spring campaign: homepage hero, category banners, the three&hellip;',body:
+   '<p>Hello Neha,</p><p>Priya Sharma assigned you a task.</p>'+
+   box([['Task','T-318 Acme Retail spring campaign: homepage hero, category banners, the three email headers and every size of the festive sale social posts'],['Client','Acme Retail'],['Due','No due date'],['Assigned by','Priya Sharma']])+
+   cta('Open the task',BASE+'/tasks/T-318')+
+   fine('You get this because T-318 was assigned to you and email is on for Assigned to me. '+NOREPLY)}),'wide'),
+  fig('WhatsApp',wa({tmpl:'task_assigned',time:'Sat 12 Dec, 12:01 pm',
+   body:'<p><strong>Brightlane Studio</strong></p><p>Hello Neha, Priya Sharma assigned you T-318 "Acme Retail spring campaign: homepage hero, category&hellip;" (Acme Retail), no due date.</p><p>Sign in to open it:</p><p class="lnk">'+BASE+'/tasks/T-318</p><p>'+WANOREPLY+' Change these in My profile.</p>'}))
+ ));
+
+/* ---------- B. Who gets nothing ---------- */
+h+=G('B. Who gets nothing, and why');
+
+function chip(t,c){return '<span class="chip '+c+'">'+t+'</span>';}
+var Y=function(t){return chip(t||'Sent','y');},N=function(t){return chip(t||'Nothing','n');};
+h+=S('nothing-who','Nothing is sent: opted out, no consent, own action, no access',
+['One table covers every case where someone does <strong>not</strong> get a message. There is no screen for it, because nothing is sent and nobody is told that nothing was sent; the reason is shown here so the build and the tests agree. Where a person can look the reason up, the last column says where. The example event is "Assigned to me" unless it says otherwise.'],
+ '<div class="tblwrap"><table class="tbl"><caption>What each person gets</caption><thead><tr><th scope="col">Situation</th><th scope="col">In the app</th><th scope="col">Email</th><th scope="col">WhatsApp</th><th scope="col">Reason, and where the person can see it</th></tr></thead><tbody>'+
+ '<tr><th scope="row">Normal: email and WhatsApp on, opted in</th><td class="c">'+Y()+'</td><td class="c">'+Y()+'</td><td class="c">'+Y()+'</td><td>Per preferences and opt-in. Settings under My profile, Notifications.</td></tr>'+
+ '<tr><th scope="row">Email turned off for this event<small>Neha unticks Email for Assigned to me</small></th><td class="c">'+Y()+'</td><td class="c">'+N()+'</td><td class="c">'+Y()+'</td><td>Her choice. The Notifications table shows the empty box. S59 warns her if every channel is off.</td></tr>'+
+ '<tr><th scope="row">WhatsApp not turned on<small>No number, or the box is off in Phone and WhatsApp</small></th><td class="c">'+Y()+'</td><td class="c">'+Y()+'</td><td class="c">'+N()+'</td><td>No consent, no message. The WhatsApp column in Notifications is disabled and says <em>Not turned on</em> (S59). A tick kept from before changes nothing until she opts in again.</td></tr>'+
+ '<tr><th scope="row">WhatsApp turned off after the message was queued</th><td class="c">'+Y()+'</td><td class="c">'+Y()+'</td><td class="c">'+N()+'</td><td>Consent is checked again at delivery. The outbox row ends as <em>Skipped</em> and is logged once. Visible only in the delivery log, not to the person.</td></tr>'+
+ '<tr><th scope="row">Every channel off for this event</th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Her choice, warned about when she saved it (S59 state 4).</td></tr>'+
+ '<tr><th scope="row">Own action<small>Priya assigns T-245 to herself, or mentions herself</small></th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>You are never told about what you did yourself. Not shown anywhere.</td></tr>'+
+ '<tr><th scope="row">Cannot see the task<small>Access removed, or a Guest not on that client</small></th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Checked when the message is made and again at delivery. No title, client or key is sent.</td></tr>'+
+ '<tr><th scope="row">Deactivated person</th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Skipped at delivery too. Not shown anywhere.</td></tr>'+
+ '<tr><th scope="row">Client user<small>Anita at Acme Retail, mentioned or assigned by mistake</small></th><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td class="c">'+N()+'</td><td>Clients get no E07 events. They keep their own approval emails and WhatsApp messages (E05).</td></tr>'+
+ '</tbody></table></div>');
+
+h+=S('other-changes','Any other change sends nothing',
+['These are the changes people expect to be told about and are not, because only assigned, mentioned and approval decision are instant. Each is still written to the task History (S20); some may show up in the next daily digest (S61) if they make a task due today or overdue. There is no setting that turns any of these on, so S59 has no row for them.'],
+ '<div class="tblwrap"><table class="tbl"><caption>Changes that send no email, no WhatsApp and no bell entry</caption><thead><tr><th scope="col">What happens on a task</th><th scope="col">Instant message?</th><th scope="col">Where it shows instead</th></tr></thead><tbody>'+
+ '<tr><th scope="row">Title, description or tags edited</th><td class="c">'+N('None')+'</td><td>History</td></tr>'+
+ '<tr><th scope="row">Status changed, including Done</th><td class="c">'+N('None')+'</td><td>History; the task leaves the digest lists</td></tr>'+
+ '<tr><th scope="row">Due date or priority changed</th><td class="c">'+N('None')+'</td><td>History; next digest if it is now due today or overdue</td></tr>'+
+ '<tr><th scope="row">Plain comment, nobody mentioned</th><td class="c">'+N('None')+'</td><td>The task\'s comments</td></tr>'+
+ '<tr><th scope="row">Comment that mentions someone else</th><td class="c">'+N('None')+' for you</td><td>Only the person mentioned is told</td></tr>'+
+ '<tr><th scope="row">Task assigned to someone else, or taken off you</th><td class="c">'+N('None')+' for you</td><td>Only the new assignee is told; the old one is not</td></tr>'+
+ '<tr><th scope="row">File uploaded, or an approval requested from the client</th><td class="c">'+N('None')+' to staff</td><td>History; the client gets their own request (E05)</td></tr>'+
+ '<tr><th scope="row">Approval request is waiting for 2 days</th><td class="c">'+N('Not instant')+'</td><td>The S46 alert to the Manager or Admin stays as it is, by email only</td></tr>'+
+ '<tr><th scope="row">Task becomes overdue</th><td class="c">'+N('Not instant')+'</td><td>The scheduled S62 alert, not an instant message</td></tr>'+
+ '</tbody></table></div>');
+
+/* ---------- C. Profile consent text ---------- */
+h+=G('C. The WhatsApp text on My profile');
+var CONSENT=
+ '<div class="pfconsent" id="wa-consent"><h3>What you agree to</h3>'+
+ '<p>If you turn this on, Brightlane Studio will send WhatsApp messages to this number, and only these:</p><ul>'+
+ '<li><strong>Right away</strong>, when someone assigns you a task, mentions you in a comment, or a client approves or asks for changes on a task you own. You choose which of these under Notifications. Nothing is ticked for WhatsApp until you tick it.</li>'+
+ '<li><strong>Once a day at 8:00 am India time</strong>, a short summary with the number of tasks due today, overdue or waiting on you, if you tick WhatsApp for the daily digest. Nothing is sent on a day with nothing to report.</li>'+
+ '<li><strong>Overdue alerts:</strong> once when a task you own is overdue, and once when a task for a client you manage has been overdue for 2 days.</li></ul>'+
+ '<p>Nothing else is sent on WhatsApp: no marketing and no chat. Messages name the task and the client but never include comments or files, and the link needs you to sign in. Replies are not read. Your number is not shown to other people. You still get everything by email and in the app, as you choose under Notifications.</p>'+
+ '<p><strong>To stop:</strong> turn this off and select Save. Messages stop straight away. We keep the date and time you agreed and the date and time you stopped.</p></div>';
+function profile(on){
+ return shell('<div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p>'+
+ '<section class="pfpanel" id="phone-whatsapp" aria-labelledby="pf-ph"><div class="pfhead"><h2 id="pf-ph">Phone and WhatsApp</h2><span class="pill'+(on?' active':'')+'">'+(on?'WhatsApp on':'WhatsApp off')+'</span></div>'+
+ '<div class="pffield"><label for="ph">Mobile phone number</label><input id="ph" type="tel" value="98765 43210"><p class="pfhint">India: 10 digits, we add +91. Other countries: start with + and the country code.</p></div>'+
+ '<label class="pfchoice'+(on?' on':'')+'"><input type="checkbox"'+(on?' checked':'')+'><span><strong>Send me WhatsApp messages on this number</strong><small>Optional. Off unless you turn it on.</small></span></label>'+
+ (on?'<p class="pfstatus on"><strong>WhatsApp is on</strong> since Sat 12 Dec 2026.</p>':'')+CONSENT+
+ '<div class="pffoot"><button class="btn btn-primary" type="button">Save</button></div></section></div>','Neha Iyer','neha@brightlane.in','Member',2);
+}
+h+=S('consent','Staff WhatsApp text, rewritten',
+['The staff text on the profile page replaces <em>"Nothing is sent to staff on WhatsApp yet. If that changes, it will only be for work you are asked to act on, and only if you have turned this on."</em> It now lists exactly what is sent, because that is what the person agrees to by ticking the box. The client version of the text (approval request and one reminder) is unchanged. The box, number field, status line and Save work as in S40. The text is shown whether the box is on or off, as today.',
+ 'Because overdue alerts are not in the S59 table (they are not a setting in MVP), the text is the only place that tells a person WhatsApp may carry them. Shown here with the box off; with it on the text is identical and the status line reads <em>WhatsApp is on since ...</em>.'],
+ profile(false));
+
+h+=S('consent-on','Staff WhatsApp text, box turned on',
+['Same panel after opting in, to check the status line and pill. Nothing about the text changes.'],
+ profile(true));
+
+/* ---------- D. States with no screen ---------- */
+h+=G('D. Loading, empty, error and success');
+h+=S('no-screen','States that have no screen of their own',
+['These messages are produced by the job runner, not by a page, so the usual page states map as follows. Nothing in this list needs a new screen.'],
+ '<div class="cases">'+
+ '<div class="case"><h4>Success</h4><p>The message in section A, plus the bell entry (S58). The sender sees nothing change: no "notification sent" toast, because the actor is not told who was told.</p></div>'+
+ '<div class="case"><h4>Empty</h4><p>An event with no one to tell (own action, only Clients, everyone opted out) creates no message and no record in the outbox. Section B.</p></div>'+
+ '<div class="case"><h4>Loading</h4><p>None. Messages are queued in the same step as the change and delivered a moment after it is saved. A change that fails or is rolled back sends nothing.</p></div>'+
+ '<div class="case"><h4>Error</h4><p>A delivery that fails is tried again, then logged once as failed in the delivery log (as S46 does). The person is not shown an error; the bell entry is already there. The sender is not told.</p></div></div>');
+
+h+=G('Open design questions');
+h+='<div class="oq"><ol>'+
+ '<li><strong>Comment text in email.</strong> Mention and "asked for changes" emails quote up to 200 characters. Alternative: never quote, only link.<span class="rec">Recommended: quote in email, never in WhatsApp. Staff can already read the comment, and the quote saves a sign-in for a quick answer.</span></li>'+
+ '<li><strong>Task title and client in WhatsApp.</strong> The templates name the task and client (staff only, never a Client).<span class="rec">Recommended: keep. A bare "something was assigned to you" is not actionable. Titles are cut at 60 characters.</span></li>'+
+ '<li><strong>Telling the sender that nobody was notified</strong> (for example the assignee has everything off).<span class="rec">Recommended: no. It would reveal someone\'s settings, and the sender can always see the assignment on the task.</span></li>'+
+ '<li><strong>Subject wording.</strong> "[#T-245] Priya Sharma assigned you: Acme homepage review", "... mentioned you: ...", "... approved: ..." / "... asked for changes: ...".<span class="rec">Recommended: as shown, with the key always first so mail rules and search by key work.</span></li>'+
+ '<li><strong>New WhatsApp templates.</strong> task_assigned, task_mentioned, approval_decided need provider approval, which is E11. Only fakes exist in E07.<span class="rec">Recommended: build with the fake provider now and list the three texts in E11 as the approval pack.</span></li></ol></div>';
+
+render(h);
+</script></body></html>

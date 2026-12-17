@@ -4,7 +4,9 @@
 import { Suspense, type ReactNode } from "react";
 import { requireViewer } from "@/server/auth/viewer";
 import { navigationFor, ROLE_LABELS } from "@/server/policy/areas";
+import { logFailure } from "@/server/log";
 import { scopeFor } from "@/server/policy/permissions";
+import { getUnreadCount } from "@/server/work/notifications";
 import { AppShell } from "./_components/app-shell";
 import { ShellSkeleton } from "./_components/states";
 
@@ -18,6 +20,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 async function Shell({ children }: { children: ReactNode }) {
   const { actor, workspaceName } = await requireViewer();
+  // The bell shows no badge, and no error, if the count cannot be read.
+  const unread = await getUnreadCount(actor).catch((error) => {
+    logFailure("notification-count-failed", error);
+    return null;
+  });
   return (
     <AppShell
       identity={actor.membershipId}
@@ -27,6 +34,7 @@ async function Shell({ children }: { children: ReactNode }) {
       role={ROLE_LABELS[actor.role]}
       items={navigationFor(actor.role)}
       quickAdd={scopeFor(actor.role, "task.create") !== "none"}
+      unread={unread}
     >
       {children}
     </AppShell>

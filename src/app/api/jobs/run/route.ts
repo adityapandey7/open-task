@@ -3,6 +3,7 @@
 import { jobHandlers } from "@/server/jobs/handlers";
 import { isCronAuthorized } from "@/server/jobs/cron-auth";
 import { runDueJobs } from "@/server/jobs";
+import { seedNotifyTicks } from "@/server/jobs/notify-tick";
 import { requestNow, requestScope } from "@/server/jobs/test-clock";
 
 export async function POST(request: Request) {
@@ -13,6 +14,9 @@ export async function POST(request: Request) {
     );
   }
   const now = requestNow(request.headers);
+  // The every-minute call keeps each workspace's notification tick going.
+  // A failure here must not stop the due jobs from running.
+  await seedNotifyTicks(now).catch(() => undefined);
   const summary = await runDueJobs({
     now,
     handlers: jobHandlers(),

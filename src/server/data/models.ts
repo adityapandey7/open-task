@@ -47,6 +47,11 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // A person's saved filters and grouping for one page (E06 S52); renamed,
   // updated and deleted by the person who made it.
   SavedView: tenant,
+  // One thing someone should hear about (E07 S124); only `readAt` ever changes.
+  Notification: tenant,
+  // A person's notification choices that differ from the start (E07 S59);
+  // replaced as a whole when they save.
+  NotificationPreference: tenant,
   ActivityEntry: { ...tenant, appendOnly: true },
   TaskWatcher: tenant,
   Tag: tenant,

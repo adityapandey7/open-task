@@ -768,6 +768,9 @@ test("the list shows its own loading state", async ({ page }) => {
     await route.continue();
   });
   if (isNarrow(page)) await openAccount(page);
+  // Opening the menu makes the links visible, which starts their prefetch. The
+  // loading screen only shows once the prefetch has finished, so let it settle.
+  await page.waitForLoadState("networkidle");
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "People" })

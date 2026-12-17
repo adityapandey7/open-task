@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S59 Notification preferences - mockup</title>
+<style>
+/* ---- App styles: copied unchanged from src/app/globals.css (tokens from the approved S08 mockup) ---- */
+/* Design tokens and components from the approved S08 mockup. */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06),
+    0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+  --card-width: 400px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-5);
+}
+
+.brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--color-accent);
+}
+
+.card {
+  width: 100%;
+  max-width: var(--card-width);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.card p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+input[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-input);
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn-primary:disabled {
+  background: var(--color-accent-hover);
+}
+
+.error-text {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card .error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.alert {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  border: 1px solid;
+}
+
+.alert-danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.alert-warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-info {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.card > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon.warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.card .small {
+  font-size: var(--text-sm);
+}
+
+.card .center {
+  text-align: center;
+  margin-top: var(--space-4);
+}
+
+/* Submitted details to check before confirming (S09 mockup). */
+.details {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details dd + dt {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--color-on-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.appbar .brand {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.who strong,
+.who span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--color-text-muted);
+}
+
+.account .btn {
+  white-space: nowrap;
+}
+
+.main {
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+.main > .alert:first-child {
+  margin: 0 0 var(--space-5);
+}
+
+.main p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Signed-in shell and navigation (S10 mockup). */
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+}
+
+.skiplink {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 2;
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.skiplink:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.shellbar {
+  justify-content: flex-start;
+}
+
+.wsname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.shellbar .wsname {
+  flex: 1;
+}
+
+.shellbar .brand + .wsname {
+  border-left: 1px solid var(--color-border);
+  padding-left: var(--space-4);
+}
+
+.menubtn {
+  display: none;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  place-items: center;
+  padding: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.menubtn.show {
+  display: grid;
+}
+
+.menubtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.shellbody {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.shellbody > .main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Reached by the skip link; the whole page area needs no ring. */
+.shellbody > .main:focus {
+  outline: none;
+}
+
+.sidenav {
+  flex: none;
+  width: 224px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.navlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navlink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.navlink svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-muted);
+}
+
+.navlink:hover {
+  background: var(--color-bg);
+}
+
+.navlink[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.navlink[aria-current="page"] svg {
+  color: var(--color-accent);
+}
+
+.rolechip {
+  margin: auto 0 0;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* The mobile menu: a modal dialog along the left edge. */
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(300px, 85%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.drawer::backdrop {
+  background: rgba(28, 40, 38, 0.45);
+}
+
+.drawerpanel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3);
+}
+
+.drawerhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.draweraccount {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.draweraccount .who {
+  text-align: left;
+}
+
+.draweraccount .btn {
+  width: 100%;
+}
+
+.empty {
+  max-width: 480px;
+  margin-top: var(--space-5);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.empty h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.skel {
+  display: block;
+  max-width: 100%;
+  height: 12px;
+  margin: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
+.skel.row {
+  height: 32px;
+  margin: 0;
+}
+
+.main .actions {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .auth {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+
+  .appbar {
+    padding: var(--space-3);
+  }
+
+  .appbar .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .menubtn {
+    display: grid;
+  }
+
+  .sidenav {
+    display: none;
+  }
+
+  .shellbar {
+    gap: var(--space-3);
+  }
+
+  .shellbar .brand + .wsname {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .shellbar .account {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+
+  .empty {
+    padding: var(--space-5);
+  }
+}
+
+.phead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.btn-small {
+  font-size: var(--text-sm);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border: 1px solid var(--color-border-input);
+  color: var(--color-text);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.pill.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.pill.waiting {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.pill.done {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.pill.parked {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 880px;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  flex-wrap: wrap;
+}
+
+.pager div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pager .btn[aria-disabled="true"] {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.busy {
+  opacity: 0.55;
+}
+
+.qa {
+  max-width: 880px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  margin: 0 0 var(--space-5);
+}
+
+.qa-h {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.qa label {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.qa-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.qa-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.qa-row .btn {
+  flex: none;
+}
+
+.qa-row input {
+  width: 100%;
+}
+
+.qa .hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.qa p.error-text {
+  color: var(--color-danger);
+  margin: var(--space-2) 0 0;
+}
+
+.pshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+}
+
+.pbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.pbrand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.pname {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ptag {
+  font-size: var(--text-sm);
+  opacity: 0.85;
+  white-space: nowrap;
+  border-left: 1px solid rgba(255, 255, 255, 0.5);
+  padding-left: var(--space-3);
+}
+
+.paccount {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pbar .who span {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.pbar .who strong,
+.pbar .who span {
+  max-width: 240px;
+}
+
+.btn-onbrand {
+  background: transparent;
+  color: var(--color-on-accent);
+  border-color: #fff;
+}
+
+.btn-onbrand:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pbar .menubtn {
+  background: transparent;
+  color: #fff;
+  border-color: #fff;
+}
+
+.pnav {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pnav ul {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+  max-width: 1000px;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pnav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+
+.pnav a:hover {
+  background: var(--color-bg);
+}
+
+.pnav a[aria-current="page"] {
+  color: var(--color-accent-hover);
+  border-bottom-color: var(--color-accent);
+}
+
+.dnav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dnav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.dnav a[aria-current="page"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+
+.alink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alink[aria-current="page"] {
+  text-decoration-thickness: 3px;
+}
+
+.dmore a {
+  gap: var(--space-3);
+}
+
+.dmore a svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.pf {
+  max-width: 640px;
+}
+
+.pf h1 {
+  overflow-wrap: anywhere;
+}
+
+.pf .lead {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pf .alert {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.pfloading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pfpanel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+
+.pfpanel h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.pfhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.pfacct {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.pfacct > div {
+  display: contents;
+}
+
+.pfacct dt {
+  color: var(--color-text-muted);
+}
+
+.pfacct dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pffield {
+  margin-bottom: var(--space-4);
+}
+
+.pffield label {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.pfhint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pf p.pferror {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.pfchoice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: 400;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.pfchoice.on {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.pfchoice.busy {
+  cursor: progress;
+}
+
+.pfchoice input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--color-accent);
+}
+
+.pfchoice strong {
+  display: block;
+}
+
+.pfchoice small {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pfstatus {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  border-left: 3px solid var(--color-border-input);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+.pfstatus.on {
+  border-left-color: var(--color-accent);
+}
+
+.pfconsent {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.pfconsent h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.pfconsent p {
+  margin: 0 0 var(--space-2);
+}
+
+.pfconsent ul {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.pfconsent li {
+  margin-bottom: var(--space-1);
+}
+
+.pfconsent p:last-child {
+  margin: 0;
+}
+
+.pffoot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 760px) {
+  .pfpanel {
+    padding: var(--space-4);
+  }
+
+  .pfacct {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .pfacct dd {
+    margin-bottom: var(--space-2);
+  }
+
+  .pffoot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .pffoot .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px){.qa{padding:var(--space-4)}.qa-row{flex-direction:column;align-items:stretch}.qa-row .btn{width:100%}}
+
+
+/* ---- Mockup sheet only (not part of the app) ---- */
+body{background:#e9ece9}
+.sheet{max-width:1280px;margin:0 auto}
+.sheet>header{padding:24px 16px 8px}
+.sheet>header h1{margin:0 0 4px}
+.sheet>header p{margin:0 0 8px;color:var(--color-text-muted);max-width:900px}
+.group{font-size:var(--text-lg);margin:32px 16px 0;padding-bottom:8px;border-bottom:2px solid #c8cec9}
+.state{margin:0 0 40px;padding-top:16px}
+.state>h2{font-size:var(--text-base);margin:0 16px 4px}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 16px 12px;max-width:900px}
+.state>.note+.note{margin-top:-4px}
+.flab{margin:12px 16px 4px;font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted)}
+.screen{position:relative;background:var(--color-bg);border-top:1px solid #aab2ac;border-bottom:1px solid #aab2ac;overflow:hidden}
+.screen .shell,.screen .pshell{min-height:0}
+.screen .skiplink{display:none}
+.mobonly{display:none}
+@media (max-width:760px){.deskonly{display:none}.mobonly{display:block}.state>h2,.state>.note,.flab,.group{margin-left:12px;margin-right:12px}}
+.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+.behind h1{font-size:var(--text-xl);margin:0 0 4px}
+.behind .card2{margin-top:16px;max-width:880px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;box-shadow:var(--shadow-card);padding:16px 20px;font-size:var(--text-sm)}
+.behind .card2 div{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--color-border)}
+.behind .card2 div:first-child{border-top:0}
+.behind .card2 b{min-width:52px;color:var(--color-text-muted);font-weight:600}
+.skipped{border:1px dashed var(--color-border-input);border-radius:12px;padding:12px 16px;color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:16px;max-width:640px}
+.casebox{margin:0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1000px}
+.case{background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:16px;font-size:var(--text-sm)}
+.case h3{margin:0 0 8px;font-size:var(--text-base)}
+.case p{margin:0 0 8px;color:var(--color-text)}
+.case .res{font-weight:600}
+.case.no{border-color:var(--color-border-input)}
+@media (max-width:760px){.casebox{grid-template-columns:minmax(0,1fr);margin:0 12px}}
+.hdrstack .lab{margin:0;padding:6px 16px;font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);background:#f0f2f0;border-top:1px solid #c8cec9}
+.hdrstack .lab:first-child{border-top:0}
+
+
+/* ---- New app styles proposed by S59: notification settings matrix on /profile ---- */
+.bell{position:relative;flex:none;display:grid;place-items:center;width:var(--control-height);height:var(--control-height);padding:0;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);cursor:pointer}
+.bellcount{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--color-accent-hover);color:var(--color-on-accent);font-size:12px;font-weight:700;line-height:22px;text-align:center;box-shadow:0 0 0 2px var(--color-surface)}
+.shellbar .wsname{flex:1}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.pfpanel .pfintro{margin:0 0 var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted)}
+.nmatrix{width:100%;border-collapse:collapse;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.nmatrix caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nmatrix th,.nmatrix td{padding:var(--space-2) var(--space-1);border-top:1px solid var(--color-border);vertical-align:middle;text-align:left}
+.nmatrix thead th{border-top:0;font-weight:600;color:var(--color-text-muted);text-align:center;width:84px}
+.nmatrix thead th:first-child{text-align:left;width:auto}
+.nmatrix thead th small{display:block;font-weight:400;font-size:12px}
+.nmatrix tr.grp th{background:var(--color-bg);border-top:1px solid var(--color-border);padding:var(--space-2) var(--space-3);font-size:var(--text-sm);color:var(--color-text)}
+.nmatrix tr.grp th span{font-weight:400;color:var(--color-text-muted)}
+.nmatrix th[scope="row"]{font-weight:600;font-size:var(--text-base);padding-right:var(--space-3)}
+.nmatrix th[scope="row"] small{display:block;font-weight:400;font-size:var(--text-sm);color:var(--color-text-muted)}
+.nmatrix td{text-align:center;width:84px}
+.chan{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-width:var(--control-height);min-height:var(--control-height);margin:0;cursor:pointer;font-weight:400}
+.chan input{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--color-accent)}
+.chan input:disabled{cursor:not-allowed}
+.chan.off{cursor:not-allowed;color:var(--color-text-muted)}
+.chname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.chnote{display:none}
+.nmatrix tr.warnrow th,.nmatrix tr.warnrow td{background:var(--color-warning-soft)}
+.rowwarn{display:block;margin-top:var(--space-1);font-size:var(--text-sm);font-weight:600;color:var(--color-warning)}
+.nbusy{opacity:.55}
+@media (min-width:761px){.screen:has(>.mobonly){display:none}}
+.wanote{margin:0 0 var(--space-3)}
+.pfpanel .pffoot{justify-content:space-between}
+.pfpanel .pffoot .left{margin-right:auto}
+.fresh{margin:0 0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+@media (max-width:760px){
+ .nmatrix,.nmatrix tbody,.nmatrix tr,.nmatrix th,.nmatrix td{display:block}
+ .nmatrix thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .nmatrix tr.grp{margin:var(--space-4) 0 var(--space-2)}
+ .nmatrix tr.grp th{border:0;border-radius:var(--radius-sm)}
+ .nmatrix tr.ev{border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);margin-bottom:var(--space-3)}
+ .nmatrix tr.ev th,.nmatrix tr.ev td{border:0;padding:0;width:auto;text-align:left}
+ .nmatrix tr.ev th[scope="row"]{margin-bottom:var(--space-2)}
+ .chan{display:flex;justify-content:flex-start;width:100%;min-height:var(--control-height)}
+ .chname{position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:var(--text-base)}
+ .chnote{display:inline;font-size:var(--text-sm);color:var(--color-text-muted)}
+ .nmatrix tr.warnrow{background:var(--color-warning-soft)}
+ .pfpanel .pffoot .left{margin:0}
+ .pfpanel .pffoot .btn{width:100%}
+}
+
+</style>
+</head>
+<body>
+<div class="sheet">
+<header><h1>S59 Notification preferences</h1><p>A Notifications panel on My profile: events by channels, one Save. Real app shell and styles from src/app/globals.css; new styles for the matrix are labelled in the CSS. At 1280 each state shows the desktop layout, at 390 the phone layout (same HTML, real 760px breakpoint). Viewer: Neha Iyer, Member. Staff only: Clients have no notifications in MVP and their portal profile has no such panel.</p></header>
+<h2 class="group">Defaults and WhatsApp</h2>
+<section class="state" id="s1" data-slug="defaults" aria-labelledby="s1-l"><h2 id="s1-l">1. Default for a new user, no phone number yet</h2><p class="note">Notification settings are a new panel on My profile (the page every role can open, reached from <em>My profile</em> in the header, or from the drawer on phones), after Phone and WhatsApp, with the anchor #notifications. One table, one Save, the same pattern as the phone form: a card, a status pill, a Save at the bottom right.</p><p class="note">Rows are events, columns are channels (In-app, Email, WhatsApp). Right away has the three instant events: assigned to me, mentioned, approval decision. Once a day has the daily digest. Starting settings for a new user are exactly the acceptance criterion: the digest on and only those three events instant; in-app and email on, WhatsApp off. Nothing else (title edits, status changes, plain comments) can be turned on, so there is no row for it. A new person who has no phone number sees WhatsApp unavailable, with the reason and a link to the panel above. Restore starting settings puts the defaults back in the form; it is saved only when Save is selected.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="qa-slot"><section class="qa" aria-labelledby="qa-h"><h4 class="qa-h" id="qa-h">Quick add</h4><form novalidate><label for="qa-text">Type what needs doing</label><div class="qa-row"><div class="field"><input id="qa-text" type="text" autocomplete="off" placeholder="Acme homepage review Friday high"></div><button class="btn btn-primary" type="button">Preview</button></div><p class="hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></form></section></div><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><section class="pfpanel" aria-labelledby="pf-account"><h2 id="pf-account">Your account</h2><dl class="pfacct"><div><dt>Name</dt><dd>Neha Iyer</dd></div><div><dt>Email</dt><dd>neha@brightlane.in</dd></div><div><dt>Workspace</dt><dd>Brightlane Studio</dd></div><div><dt>Role</dt><dd>Member</dd></div></dl></section><section class="pfpanel" id="phone-whatsapp" aria-labelledby="pf-ph"><div class="pfhead"><h2 id="pf-ph">Phone and WhatsApp</h2><span class="pill">WhatsApp off</span></div><div class="pffield"><label for="ph">Mobile phone number</label><input id="ph" type="tel" placeholder="98765 43210" value=""><p class="pfhint">India: 10 digits, we add +91. Other countries: start with + and the country code.</p></div><label class="pfchoice"><input type="checkbox"><span><strong>Send me WhatsApp messages on this number</strong><small>Optional. Off unless you turn it on.</small></span></label></section><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is not available yet.</strong> Add your mobile number and turn on WhatsApp in <a href="#phone-whatsapp">Phone and WhatsApp</a> above, then come back here to choose it.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" checked><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" checked><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" checked><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<section class="state" id="s2" data-slug="wa-off" aria-labelledby="s2-l"><h2 id="s2-l">2. WhatsApp: number saved but not turned on</h2><p class="note">Same as above but the person has a number and WhatsApp off in Phone and WhatsApp. The WhatsApp column is disabled and unticked, its header says <em>Not turned on</em>, and the explanation links to the phone panel. Consent stays on the profile form only: this table never turns WhatsApp on, and a ticked box here would still not send until the person has opted in there. On phones each disabled box reads <em>WhatsApp (not turned on)</em>.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is off.</strong> We have your number, but you have not turned WhatsApp on. Turn it on in <a href="#phone-whatsapp">Phone and WhatsApp</a> above to choose it here.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" checked><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" checked><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" checked><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<section class="state" id="s3" data-slug="wa-on" aria-labelledby="s3-l"><h2 id="s3-l">3. WhatsApp turned on: choices available</h2><p class="note">After the person opts in under Phone and WhatsApp, the column is live. Ticked here: assigned to me and approval decision also go to WhatsApp, the digest does not. Turning WhatsApp off later in the phone panel disables the column again; ticks are kept and take effect again if the person turns it back on.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus on wanote" id="wa-why"><strong>WhatsApp is on</strong> for 98765 43210. Choose below what goes there. You can stop all WhatsApp in <a href="#phone-whatsapp">Phone and WhatsApp</a>.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp</th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" checked><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-2" checked><span class="chname">WhatsApp<span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-2"><span class="chname">WhatsApp<span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" checked><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" checked><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-2" checked><span class="chname">WhatsApp<span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-2"><span class="chname">WhatsApp<span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<h2 class="group">Editing and saving</h2>
+<section class="state" id="s4" data-slug="changed" aria-labelledby="s4-l"><h2 id="s4-l">4. Changed, not saved</h2><p class="note">Ticking or unticking is local until Save. When an event has no channel left, its row is highlighted with a plain warning (status, not an error): <em>Every channel is off for this. You will not be told when it happens.</em> Saving is still allowed; it is the person's choice. In-app is a channel like any other: turning it off means that event no longer reaches the bell.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Unsaved changes</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is not available yet.</strong> Add your mobile number and turn on WhatsApp in <a href="#phone-whatsapp">Phone and WhatsApp</a> above, then come back here to choose it.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1"><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev warnrow"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small><span class="rowwarn" role="status">Every channel is off for this. You will not be told when it happens.</span></th><td><label class="chan"><input type="checkbox" name="decision-0"><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1"><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<section class="state" id="s5" data-slug="saving" aria-labelledby="s5-l"><h2 id="s5-l">5. Saving</h2><p class="note">While saving, the table and buttons are disabled and dimmed, and Save shows the app's spinner and <em>Saving...</em> (as the phone form does).</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" aria-busy="true" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Saving</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is not available yet.</strong> Add your mobile number and turn on WhatsApp in <a href="#phone-whatsapp">Phone and WhatsApp</a> above, then come back here to choose it.</p>
+<table class="nmatrix nbusy"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked disabled><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" disabled><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked disabled><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked disabled><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" disabled><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" disabled><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked disabled><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked disabled><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button" disabled aria-disabled="true">Restore starting settings</button><button class="btn btn-primary" type="submit" disabled aria-disabled="true"><span class="spinner" aria-hidden="true"></span>Saving...</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<section class="state" id="s6" data-slug="saved" aria-labelledby="s6-l"><h2 id="s6-l">6. Saved</h2><p class="note">A status banner at the top of the panel, read out politely, in the app's wording. It stays until the next edit. Later messages follow the saved choices; anything already sent or already in the bell is not changed.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+<div class="alert alert-info" role="status"><strong>Saved.</strong> Your notification choices are updated. They apply to messages from now on.</div>
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is not available yet.</strong> Add your mobile number and turn on WhatsApp in <a href="#phone-whatsapp">Phone and WhatsApp</a> above, then come back here to choose it.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1"><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev warnrow"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small><span class="rowwarn" role="status">Every channel is off for this. You will not be told when it happens.</span></th><td><label class="chan"><input type="checkbox" name="decision-0"><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1"><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<section class="state" id="s7" data-slug="failed-save" aria-labelledby="s7-l"><h2 id="s7-l">7. Failed to save</h2><p class="note">Same wording as the phone form's failure. Nothing was changed, the ticks the person chose stay on screen, and Save can be selected again.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+<div class="alert alert-danger" role="alert"><strong>We could not save your changes.</strong> Nothing was changed. What you chose is still here; select Save to try again.</div>
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is not available yet.</strong> Add your mobile number and turn on WhatsApp in <a href="#phone-whatsapp">Phone and WhatsApp</a> above, then come back here to choose it.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1"><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev warnrow"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small><span class="rowwarn" role="status">Every channel is off for this. You will not be told when it happens.</span></th><td><label class="chan"><input type="checkbox" name="decision-0"><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1"><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<h2 class="group">Loading, failure and layout</h2>
+<section class="state" id="s8" data-slug="loading" aria-labelledby="s8-l"><h2 id="s8-l">8. Loading</h2><p class="note">The Notifications panel shows its title with skeleton rows and a status line while the saved choices load; the account and phone panels do not wait for it.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><section class="pfpanel" aria-busy="true"><div class="pfhead"><h2>Notifications</h2></div><p class="pfloading" role="status">Loading your notification choices...</p><div aria-hidden="true"><span class="skel row" style="margin-top:12px;height:44px"></span><span class="skel row" style="margin-top:12px;height:44px"></span><span class="skel row" style="margin-top:12px;height:44px"></span><span class="skel row" style="margin-top:12px;height:44px"></span></div></section></div></main></div>
+
+</div></div></section>
+<section class="state" id="s9" data-slug="failed-load" aria-labelledby="s9-l"><h2 id="s9-l">9. Failed to load the choices</h2><p class="note">Only the Notifications panel fails; the rest of the profile works. The message offers Try again (the app's retry button). No table is shown, so nothing can be saved over choices that were never loaded.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><section class="pfpanel"><div class="pfhead"><h2>Notifications</h2></div><div class="alert alert-danger" role="alert"><strong>We could not load your notification choices.</strong> Please try again.<div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div></div></section></div></main></div>
+
+</div></div></section>
+<section class="state" id="s10" data-slug="mobile" aria-labelledby="s10-l"><h2 id="s10-l">10. Mobile layout (390 wide)</h2><p class="note"><span class='deskonly'>This state is the 390 wide layout: see the -mobile images. At 1280 every state above uses the table.</span><span class='mobonly'>On phones the table becomes one card per event: the event name and its hint on top, then one full-width row per channel with a 44px target and the channel name beside its box. The column headings are kept for screen readers. Save is full width. The bell stays in the header; My profile is in the menu.</span></p><div class="screen" data-frame><div class="mobonly"><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is off.</strong> We have your number, but you have not turned WhatsApp on. Turn it on in <a href="#phone-whatsapp">Phone and WhatsApp</a> above to choose it here.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" checked><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1"><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" checked><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" checked><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></div></section>
+<section class="state" id="s11" data-slug="keyboard-box" aria-labelledby="s11-l"><h2 id="s11-l">11. Keyboard focus on a box</h2><p class="note">Tab order is the reading order: the phone panel, then the Notifications links (WhatsApp explanation), then the boxes row by row from left to right, then Restore starting settings and Save. Space toggles a box. Disabled WhatsApp boxes are skipped by Tab, so the reason is also in the visible note and is tied to each box with aria-describedby. The ring is the app's 3px blue ring with a 2px offset, drawn on the box. Shown: focus on Mentioned, Email; then on Save.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is off.</strong> We have your number, but you have not turned WhatsApp on. Turn it on in <a href="#phone-whatsapp">Phone and WhatsApp</a> above to choose it here.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" checked><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked class="is-focus" style="outline:3px solid var(--color-focus);outline-offset:2px"><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" checked><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" checked><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+<section class="state" id="s12" data-slug="keyboard-save" aria-labelledby="s12-l"><h2 id="s12-l">12. Keyboard focus on Save</h2><p class="note">Tab ends on Restore starting settings, then Save. Same 3px ring. Enter on any box submits nothing: only Save submits.</p><div class="screen" data-frame><div class="shell">
+<a class="skiplink" href="#content">Skip to content</a>
+<header class="appbar shellbar">
+<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p><span class="wsname">Brightlane Studio</span>
+<button class="bell" type="button" aria-label="Notifications, 3 unread" aria-haspopup="true" aria-expanded="false" aria-controls="npanel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="bellcount" aria-hidden="true">3</span></button>
+<div class="account"><a class="alink" href="#" aria-current="page">My profile</a><div class="who"><strong>Neha Iyer</strong><span>neha@brightlane.in</span></div><form><button class="btn btn-secondary" type="button">Sign out</button></form></div>
+</header>
+<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist"><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>My Work</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Tasks</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></a></li><li><a class="navlink" href="#"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/></svg><span>Clients</span></a></li></ul><p class="rolechip">Your role: <strong>Member</strong></p></nav>
+<main class="main" id="content" tabindex="-1"><div class="pf" style="max-width:720px"><h1>My profile</h1><p class="lead">Your own details at Brightlane Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.</p><div class="skipped">Your account and Phone and WhatsApp panels (unchanged) are above this panel. The page is scrolled to Notifications.</div><form class="pfpanel" id="notifications" aria-labelledby="nf-t" novalidate>
+<div class="pfhead"><h2 id="nf-t">Notifications</h2><span class="pill active">Daily digest on</span></div>
+<p class="pfintro">Choose what you are told about and where. The bell in the header is the in-app list. Changes apply to messages from now on.</p>
+
+<p class="pfstatus wanote" id="wa-why"><strong>WhatsApp is off.</strong> We have your number, but you have not turned WhatsApp on. Turn it on in <a href="#phone-whatsapp">Phone and WhatsApp</a> above to choose it here.</p>
+<table class="nmatrix"><caption>Where to be told about each event</caption><thead><tr><th scope="col">Event</th><th scope="col">In-app</th><th scope="col">Email</th><th scope="col">WhatsApp<small>Not turned on</small></th></tr></thead><tbody><tr class="grp"><th colspan="4" scope="colgroup">Right away <span>&middot; sent as soon as it happens</span></th></tr><tr class="ev"><th scope="row">Assigned to me<small>Someone gives you a task, or moves one to you.</small></th><td><label class="chan"><input type="checkbox" name="assigned-0" checked><span class="chname">In-app<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan"><input type="checkbox" name="assigned-1" checked><span class="chname">Email<span class="sr"> for Assigned to me</span></span></label></td><td><label class="chan off"><input type="checkbox" name="assigned-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Assigned to me</span></span></label></td></tr><tr class="ev"><th scope="row">Mentioned<small>Someone mentions you in a comment.</small></th><td><label class="chan"><input type="checkbox" name="mention-0" checked><span class="chname">In-app<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan"><input type="checkbox" name="mention-1" checked><span class="chname">Email<span class="sr"> for Mentioned</span></span></label></td><td><label class="chan off"><input type="checkbox" name="mention-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Mentioned</span></span></label></td></tr><tr class="ev"><th scope="row">Approval decision<small>A client approves a task of yours or asks for changes.</small></th><td><label class="chan"><input type="checkbox" name="decision-0" checked><span class="chname">In-app<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan"><input type="checkbox" name="decision-1" checked><span class="chname">Email<span class="sr"> for Approval decision</span></span></label></td><td><label class="chan off"><input type="checkbox" name="decision-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Approval decision</span></span></label></td></tr><tr class="grp"><th colspan="4" scope="colgroup">Once a day</th></tr><tr class="ev"><th scope="row">Daily digest<small>At 8:00 am, India time: what is due today, what is overdue and what is waiting on you. Nothing is sent on a day with nothing to report.</small></th><td><label class="chan"><input type="checkbox" name="digest-0" checked><span class="chname">In-app<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan"><input type="checkbox" name="digest-1" checked><span class="chname">Email<span class="sr"> for Daily digest</span></span></label></td><td><label class="chan off"><input type="checkbox" name="digest-2" disabled aria-describedby="wa-why"><span class="chname">WhatsApp <span class="chnote">(not turned on)</span><span class="sr"> for Daily digest</span></span></label></td></tr></tbody></table>
+<p class="fresh">Starting settings for everyone: the daily digest on, and the three events above sent right away in the app and by email. WhatsApp stays off until you turn it on.</p>
+<div class="pffoot"><button class="btn btn-secondary left" type="button">Restore starting settings</button><button class="btn btn-primary is-focus" type="submit">Save</button></div>
+</form></div></main></div>
+
+</div></div></section>
+</div>
+</body>
+</html>

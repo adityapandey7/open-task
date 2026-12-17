@@ -2,7 +2,7 @@
 id: E07
 slug: notifications
 title: Notifications
-status: ready   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome
@@ -22,6 +22,7 @@ People are told what matters on their chosen channel.
 - Editing the escalation interval (no story)
 
 ## Stories
+- S124 — Notification pipeline and recurring tick (no UI, M)
 - S58 — In-app notifications (UI, M)
 - S59 — Notification preferences (UI, M)
 - S60 — Instant email and WhatsApp alerts (UI, M)
@@ -37,3 +38,6 @@ People are told what matters on their chosen channel.
 
 ## Open questions
 - Digest send time, quiet hours, and whether weekends count for escalation.
+
+## Defaults chosen 2026-12-12 (user, in chat)
+Digest at 08:00 Asia/Kolkata every day; no quiet hours; escalation counts calendar days (N = 2); Clients get no E07 events.

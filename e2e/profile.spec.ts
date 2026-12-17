@@ -40,7 +40,8 @@ const SURFACES: Surface[] = [
 ];
 
 const page$ = (page: Page) => page.locator("main .pf");
-const form = (page: Page) => page$(page).locator("form");
+// The phone form only: the staff page also has the notification choices (S59).
+const form = (page: Page) => page$(page).locator("form#phone-whatsapp");
 const phoneBox = (page: Page) => form(page).getByLabel("Mobile phone number");
 const whatsappBox = (page: Page) =>
   form(page).getByLabel("Send me WhatsApp messages on this number");
@@ -125,6 +126,8 @@ for (const surface of SURFACES) {
       await expect(page$(page).getByRole("heading", { level: 2 })).toHaveText([
         "Your account",
         "Phone and WhatsApp",
+        // The team also chooses its notifications here (S59).
+        ...(surface.name === "staff" ? ["Notifications"] : []),
       ]);
       const account = page$(page).locator("section dl");
       await expect(account).toContainText(person.name);
@@ -138,7 +141,11 @@ for (const surface of SURFACES) {
         await expect(form(page)).toContainText("Acme Retail");
         await expect(account).toContainText("Acme Retail");
       } else {
-        await expect(form(page)).toContainText("Nothing is sent to staff on WhatsApp yet");
+        // S60: the staff text lists exactly what WhatsApp carries.
+        await expect(form(page)).toContainText(
+          "If you turn this on, Brightlane Studio will send WhatsApp messages to this number, and only these:",
+        );
+        await expect(form(page)).not.toContainText("Nothing is sent to staff on WhatsApp yet");
       }
       await shot(page, "S40", `${surface.name}-default`);
     });

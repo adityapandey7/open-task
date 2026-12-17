@@ -1,12 +1,14 @@
 // My profile for staff and for the portal (S40 mockup): the person's own
 // account details, then the phone and WhatsApp form. Only the signed-in person's
 // own record is ever loaded.
+import type { ReactNode } from "react";
 import { RetryButton } from "@/app/(portal)/_components/retry-button";
 import { getOwnProfile } from "@/server/auth/profile";
 import type { Actor } from "@/server/auth/session";
 import { logFailure } from "@/server/log";
 import { ProfileForm } from "./profile-form";
 import { toView } from "./view";
+import { WhatsAppStateProvider } from "./whatsapp-state";
 
 export const PROFILE_TITLE = "My profile";
 
@@ -50,12 +52,18 @@ export async function ProfilePage({
   lead,
   account,
   company,
+  workspace,
+  notifications,
 }: {
   actor: Actor;
   lead: string;
   account: AccountRow[];
   /** Set for the portal; staff pass null. */
   company: { workspace: string; name: string } | null;
+  /** The workspace's name; the staff consent wording names it. */
+  workspace: string;
+  /** Staff only: the notification choices, after the phone panel (S59). */
+  notifications?: ReactNode;
 }) {
   const view = await getOwnProfile(actor)
     .then((profile) => profile && toView(profile))
@@ -64,7 +72,7 @@ export async function ProfilePage({
       return null;
     });
   return (
-    <div className="pf">
+    <div className={notifications ? "pf pf-wide" : "pf"}>
       <h1>{PROFILE_TITLE}</h1>
       <Lead>{lead}</Lead>
       {view === null ? (
@@ -87,11 +95,15 @@ export async function ProfilePage({
               ))}
             </dl>
           </section>
-          <ProfileForm
-            screen={actor.membershipId}
-            initial={view}
-            company={company}
-          />
+          <WhatsAppStateProvider initial={{ phone: view.phone, on: view.on }}>
+            <ProfileForm
+              screen={actor.membershipId}
+              initial={view}
+              company={company}
+              workspace={workspace}
+            />
+            {notifications}
+          </WhatsAppStateProvider>
         </>
       )}
     </div>

@@ -214,7 +214,7 @@ test("sending emails each client user a personal link, WhatsApp only if opted in
   // The reminder is queued, once, 48 hours on.
   const jobs = await query<{ kind: string; dedupe_key: string; hours: number }>(
     `SELECT kind, dedupe_key, extract(epoch FROM (run_at - now())) / 3600 AS hours
-     FROM scheduled_jobs WHERE workspace_id = $1`,
+     FROM scheduled_jobs WHERE workspace_id = $1 AND kind = 'approval.reminder'`,
     [a.admin.workspaceId],
   );
   expect(jobs).toHaveLength(1);

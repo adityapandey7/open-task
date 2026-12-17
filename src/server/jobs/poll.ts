@@ -1,5 +1,6 @@
 import { runDueJobs } from "./index";
 import { jobHandlers } from "./handlers";
+import { seedNotifyTicks } from "./notify-tick";
 
 const shared = globalThis as { openTaskJobTimer?: ReturnType<typeof setInterval> };
 
@@ -18,6 +19,7 @@ export function startJobPolling(ms: number) {
     if (running) return;
     running = true;
     try {
+      await seedNotifyTicks(new Date()).catch(() => undefined);
       await runDueJobs({ handlers: jobHandlers() });
     } finally {
       running = false;

@@ -24,6 +24,7 @@ export default function PortalProfile() {
             ["Company", companyName],
           ]}
           company={{ workspace: workspaceName, name: companyName }}
+          workspace={workspaceName}
         />
       )}
     </PortalPage>

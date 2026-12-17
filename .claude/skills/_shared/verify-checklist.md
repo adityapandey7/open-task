@@ -2,6 +2,7 @@
 
 Run in order; stop at first failure and fix (max 3 loops, then report to user).
 
+0. If Docker is not running, start Docker Desktop and run `npm run db:up` (then `npm run db:migrate`) before any database test; do not skip integration or e2e.
 1. `npx tsc --noEmit`
 2. `npm run lint`
 3. `npx vitest run`

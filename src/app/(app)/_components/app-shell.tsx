@@ -20,6 +20,8 @@ import {
 import { useSignedInDocument } from "../../_components/signed-in-document";
 import { Brand } from "../../_components/ui";
 import { SignOutFailed, useSignOut } from "../../_components/use-sign-out";
+import { NotificationBell } from "./notifications/bell";
+import { UnreadProvider } from "./notifications/unread-context";
 import { QuickAdd } from "./quick-add";
 import { ShellContext } from "./shell-context";
 
@@ -146,6 +148,7 @@ export function AppShell({
   role,
   items,
   quickAdd,
+  unread,
   children,
 }: {
   identity: string;
@@ -156,6 +159,8 @@ export function AppShell({
   items: NavItem[];
   /** Admin, Manager and Member only. */
   quickAdd: boolean;
+  /** The bell's count when the page was drawn; null if it could not be read. */
+  unread: number | null;
   children: ReactNode;
 }) {
   const { busy, failed, signOut } = useSignOut();
@@ -194,6 +199,7 @@ export function AppShell({
   );
 
   return (
+    <UnreadProvider identity={identity} initial={unread}>
     <div className="shell">
       <a className="skiplink" href="#content">
         Skip to content
@@ -211,6 +217,7 @@ export function AppShell({
         </button>
         <Brand />
         <span className="wsname">{workspaceName}</span>
+        <NotificationBell identity={identity} />
         <div className="account">
           <ProfileLink className="alink" />
           <div className="who">{who}</div>
@@ -275,5 +282,6 @@ export function AppShell({
         </dialog>
       )}
     </div>
+    </UnreadProvider>
   );
 }

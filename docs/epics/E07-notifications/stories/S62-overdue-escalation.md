@@ -2,11 +2,11 @@
 id: S62
 epic: E07
 title: Overdue escalation
-status: ready
+status: done
 ui: true
 size: S
-depends_on: [S45, S60]
-mockup: ""
+depends_on: [S45, S60, S61]
+mockup: docs/epics/E07-notifications/mockups/S62-overdue-escalation.html
 ---
 
 ## User story
@@ -23,3 +23,8 @@ NT-5. N is 2 days (assumption); no story makes it editable. Manager = the client
 ## Test plan
 - Unit: escalation timing and reset.
 - E2E (Playwright): run the job and assert fake provider records.
+
+## Progress
+- 2026-12-17 built, not committed. Decisions are in docs/DELEGATED-DECISIONS.md under "E07 S62 build decisions".
+- Built: day's check (`src/server/notify/escalation.ts`, registered in `src/server/jobs/handlers.ts`), pure rules (`src/lib/escalation.ts`, `stageTwoTargets` in `src/lib/escalation-target.ts`), messages (`src/lib/overdue-message.ts`), WhatsApp templates `overdue_owner` and `overdue_manager`, data reads (`overdueTasks`, `escalationTask`, `keyed` in `src/server/data/index.ts`), bell and list wording for both alerts.
+- Tests: unit `tests/unit/escalation.test.ts`, `tests/unit/overdue-message.test.ts`, additions to `tests/unit/notification-view.test.ts`; integration `tests/integration/overdue-escalation.test.ts`; e2e `e2e/overdue-escalation.spec.ts` (screenshots `e2e/__screenshots__/S62-*`).

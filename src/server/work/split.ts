@@ -7,6 +7,7 @@ import {
   type NewTask,
   type ScopedData,
 } from "../data";
+import { notifyAssigned } from "../notify/events";
 import { can, scopeFor } from "../policy/permissions";
 import { changesBetween } from "./activity";
 import type { Db, WorkActor } from "./actor";
@@ -195,6 +196,17 @@ export async function createForAllClients(
           ),
         },
       ]);
+      // One notice per copy (each is its own task), nothing if it is theirs.
+      if (values.ownerId !== actor.membershipId) {
+        for (const task of tasks) {
+          await notifyAssigned(tx, {
+            taskId: made.get(task.number)!,
+            ownerId: values.ownerId,
+            actorId: actor.membershipId,
+            version: 0,
+          });
+        }
+      }
       return { status: "ok" };
     },
   );

@@ -1,6 +1,18 @@
 // The job handlers the app runs. Feature stories add theirs here (S46: the
-// approval reminder). The e2e handlers exist only under the test-clock flag.
+// approval reminder; S124: the notification tick and its digest and escalation
+// jobs). The e2e handlers exist only under the test-clock flag.
 import { APPROVAL_REMINDER_JOB } from "../../lib/approval-message";
+import {
+  NOTIFY_DELIVER_JOB,
+  NOTIFY_DIGEST_JOB,
+  NOTIFY_DIGEST_SEND_JOB,
+  NOTIFY_ESCALATION_JOB,
+  NOTIFY_TICK_JOB,
+} from "../../lib/notification";
+import { notifyDeliverHandler } from "../notify/deliver";
+import { notifyDigestHandler, notifyDigestSendHandler } from "../notify/digest";
+import { notifyEscalationHandler } from "../notify/escalation";
+import { notifyTickHandler } from "./notify-tick";
 import {
   approvalReminderHandler,
   type ReminderDeps,
@@ -36,6 +48,11 @@ export function jobHandlers(
 ): JobHandlers {
   const handlers: JobHandlers = {
     [APPROVAL_REMINDER_JOB]: approvalReminderHandler(delivery),
+    [NOTIFY_DELIVER_JOB]: notifyDeliverHandler(delivery),
+    [NOTIFY_TICK_JOB]: notifyTickHandler,
+    [NOTIFY_DIGEST_JOB]: notifyDigestHandler(),
+    [NOTIFY_DIGEST_SEND_JOB]: notifyDigestSendHandler(delivery),
+    [NOTIFY_ESCALATION_JOB]: notifyEscalationHandler(),
   };
   if (testClockEnabled(env)) {
     handlers["e2e.record"] = e2eRecord;

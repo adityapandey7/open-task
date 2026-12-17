@@ -62,6 +62,14 @@ in `src/lib/dates.ts` (the workspace zone is Asia/Kolkata for now).
   It answers 401 without the exact `CRON_SECRET` (and always when it is unset),
   and 200 with a JSON summary (`claimed`, `done`, `retried`, `failed`, `errors`).
   Calling it more often than needed is harmless.
+- **Notifications (E07).** The same every-minute call drives the notification
+  tick. Each call makes sure every workspace has its `notify.tick` job for the
+  current minute (`seedNotifyTicks`); a tick re-enqueues itself for the next
+  minute under the key `notify.tick:<workspace>:<minute>` and, from 08:00
+  Asia/Kolkata, schedules that day's digest job for each person and the day's
+  escalation check, each under a once-only key, so repeated or concurrent calls
+  create nothing extra. If the scheduler stops, nothing is scheduled until it
+  runs again. Finished ticks are pruned after a day.
 - **Development.** Set `JOBS_POLL_MS=5000` in `.env` to run due jobs inside
   `npm run dev` (off by default), or call the route with `curl` as above.
 - **Test clock (e2e only).** The e2e server is started with `E2E_TEST_CLOCK=1`

@@ -176,6 +176,8 @@ describe("workspace isolation", () => {
       "deliverables",
       "invitations",
       "members",
+      "notificationPreferences",
+      "notifications",
       "outbox",
       "projects",
       "savedViews",

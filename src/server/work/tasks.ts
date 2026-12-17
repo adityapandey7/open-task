@@ -35,6 +35,7 @@ import {
   type TaskRow,
   type TaskUpdate,
 } from "../data";
+import { notifyAssigned } from "../notify/events";
 import { can, scopeFor, type Facts } from "../policy/permissions";
 import { clientScope } from "../portal/scope";
 import { editableFields } from "../policy/task-fields";
@@ -262,6 +263,13 @@ export async function createTask(
         { entityType: "task", entityId: id },
         changesBetween({}, logged(task, choices.names)),
       );
+      // A new task is at version 0. Giving it to yourself tells nobody.
+      await notifyAssigned(tx, {
+        taskId: id,
+        ownerId,
+        actorId: actor.membershipId,
+        version: 0,
+      });
       return { status: "ok", key: taskKey(task.number) };
     },
   );
@@ -763,6 +771,15 @@ export async function applyFields(
     { entityType: "task", entityId: task.id },
     changed,
   );
+  // Only a new owner is told; title, status and the other fields tell nobody.
+  if (next.ownerId !== task.ownerId) {
+    await notifyAssigned(tx, {
+      taskId: task.id,
+      ownerId: next.ownerId,
+      actorId: actor.membershipId,
+      version: task.version + 1,
+    });
+  }
   return { status: "ok" };
 }
 

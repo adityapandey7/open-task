@@ -7,16 +7,20 @@ import { useAction } from "@/app/(app)/people/use-action";
 import { Busy } from "@/app/_components/ui";
 import { saveProfile } from "./actions";
 import type { ProfileView } from "./view";
+import { useWhatsAppState } from "./whatsapp-state";
 
 type Banner = "saved-on" | "saved-off" | "saved-none" | "failed" | null;
 
 function Consent({
   id,
   company,
+  workspace,
 }: {
   id: string;
   /** Set for the portal: the company whose client the person is. */
   company: { workspace: string; name: string } | null;
+  /** The workspace that sends to staff (staff only). */
+  workspace: string;
 }) {
   const stop = (
     <p>
@@ -54,10 +58,34 @@ function Consent({
     <div className="pfconsent" id={id}>
       <h3>What you agree to</h3>
       <p>
-        WhatsApp is used for approval requests and reminders that go to people
-        at client companies. Nothing is sent to staff on WhatsApp yet. If that
-        changes, it will only be for work you are asked to act on, and only if
-        you have turned this on.
+        If you turn this on, {workspace} will send WhatsApp messages to this
+        number, and only these:
+      </p>
+      <ul>
+        <li>
+          <strong>Right away</strong>, when someone assigns you a task, mentions
+          you in a comment, or a client approves or asks for changes on a task
+          you own. You choose which of these under Notifications. Nothing is
+          ticked for WhatsApp until you tick it.
+        </li>
+        <li>
+          <strong>Once a day at 8:00 am India time</strong>, a short summary with
+          the number of tasks due today, overdue or waiting on you, if you tick
+          WhatsApp for the daily digest. Nothing is sent on a day with nothing
+          to report.
+        </li>
+        <li>
+          <strong>Overdue alerts:</strong> once when a task you own is overdue,
+          and once when a task for a client you manage has been overdue for 2
+          days.
+        </li>
+      </ul>
+      <p>
+        Nothing else is sent on WhatsApp: no marketing and no chat. Messages
+        name the task and the client but never include comments or files, and
+        the link needs you to sign in. Replies are not read. Your number is not
+        shown to other people. You still get everything by email and in the app,
+        as you choose under Notifications.
       </p>
       <p>
         Only you can set your number and this choice. Admins and Managers cannot
@@ -99,14 +127,18 @@ export function ProfileForm({
   screen,
   initial,
   company,
+  workspace,
 }: {
   /** The membership the page was rendered for. */
   screen: string;
   initial: ProfileView;
   company: { workspace: string; name: string } | null;
+  /** The workspace's name, for the staff wording. */
+  workspace: string;
 }) {
   const id = useId();
   const { busy, run } = useAction();
+  const whatsappState = useWhatsAppState();
   const [saved, setSaved] = useState(initial);
   const [phone, setPhone] = useState(initial.phone ?? "");
   const [whatsapp, setWhatsapp] = useState(initial.on);
@@ -137,6 +169,7 @@ export function ProfileForm({
         }
         const { view } = result;
         setSaved(view);
+        whatsappState?.set({ phone: view.phone, on: view.on });
         setPhone(view.phone ?? "");
         setWhatsapp(view.on);
         setBannerNumber(view.phone);
@@ -150,6 +183,7 @@ export function ProfileForm({
   return (
     <form
       className="pfpanel"
+      id="phone-whatsapp"
       aria-labelledby={`${id}-t`}
       aria-busy={busy || undefined}
       noValidate
@@ -236,7 +270,7 @@ export function ProfileForm({
         </span>
       </label>
       <Status view={saved} />
-      <Consent id={`${id}-k`} company={company} />
+      <Consent id={`${id}-k`} company={company} workspace={workspace} />
       <div className="pffoot">
         {busy ? (
           <button
