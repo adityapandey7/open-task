@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S69 Fill and filter custom fields - mockup</title>
+<style>
+/* Tokens from the approved S08 mockup (same as S49 to S66), unchanged. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+code{overflow-wrap:anywhere}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+
+/* ---- Sheet scaffolding (mockup only) ---- */
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header{margin-bottom:var(--space-5)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.state{margin:0 0 var(--space-6);scroll-margin-top:var(--space-4)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1)}
+.note{margin:0 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.frame+.frame{margin-top:var(--space-4)}
+.phone{max-width:390px}
+.cols>.frame+.frame{margin-top:0}
+.flab{margin:var(--space-3) 0 var(--space-1);font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted)}
+.fbar-top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.fbar-top .brand{font-weight:700;color:var(--color-accent)}
+.fbar-top .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.fbar-top .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.main{padding:var(--space-5);min-width:0}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead h3{font-size:var(--text-xl);margin:0}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.pact{display:flex;gap:var(--space-2);flex-wrap:wrap}
+
+/* ---- Controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn.busy{cursor:progress}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.field{margin:0 0 var(--space-4);min-width:0}
+.field>label,.field>legend{display:block;font-weight:600;margin:0 0 var(--space-1);padding:0}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.input,.select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface);display:flex;align-items:center}
+input.input,select.select{display:block}
+.input[aria-invalid="true"],.select[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.input[disabled],.select[disabled]{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+.err{color:var(--color-danger);font-size:var(--text-sm);margin:var(--space-1) 0 0;font-weight:600}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--space-3)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}
+.alert p{margin:0}
+.alert>div{min-width:0;flex:1}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-error p,.alert-error li{color:var(--color-text)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert .btn{margin-top:var(--space-2)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.grey{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--space-4);background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);max-width:calc(100% - 32px);z-index:5}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.card h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.card+.card{margin-top:var(--space-4)}
+.card .sub{font-weight:400;font-size:var(--text-sm);color:var(--color-text-muted)}
+.skel{display:block;height:14px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.lg{height:44px;margin:0 0 var(--space-3)}
+.empty{max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-5);margin:var(--space-4) 0}
+.empty h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.empty p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.muted{color:var(--color-text-muted)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+
+/* ---- Custom fields panel ---- */
+.cfl{list-style:none;margin:0;padding:0}
+.cf{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:var(--space-2) var(--space-4);align-items:center;padding:var(--space-3) 0;border-top:1px solid var(--color-border)}
+.cf:first-child{border-top:0}
+.cf .n{font-weight:600;overflow-wrap:anywhere}
+.cf .n small{display:block;font-weight:400;color:var(--color-text-muted);font-size:var(--text-sm)}
+.cf .v{min-width:0;overflow-wrap:anywhere}
+.cf .v.none{color:var(--color-text-muted);font-style:italic}
+.cf .a{display:flex;gap:var(--space-2)}
+.cf.edit{align-items:start}
+.cf.edit .v{grid-column:2/4}
+.cf.edit .n{padding-top:var(--space-2)}
+.cf .row-actions{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);align-items:center}
+.count{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0;text-align:right}
+.count.bad{color:var(--color-danger);font-weight:600}
+.lb{list-style:none;margin:var(--space-1) 0 0;padding:var(--space-1);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);box-shadow:var(--shadow-card)}
+.lb li{min-height:var(--control-height);padding:0 var(--space-3);display:flex;align-items:center;justify-content:space-between;border-radius:var(--radius-sm)}
+.lb li[aria-selected="true"]{background:var(--color-accent-soft);font-weight:600}
+.lb li.gone{color:var(--color-text-muted)}
+.lock{display:inline-flex;align-items:center;gap:var(--space-1);color:var(--color-text-muted);font-size:var(--text-sm)}
+.subhead{margin:var(--space-4) 0 var(--space-2);padding-top:var(--space-3);border-top:2px solid var(--color-border);font-size:var(--text-base)}
+
+/* ---- Activity ---- */
+.act{list-style:none;margin:0;padding:0}
+.act li{display:grid;grid-template-columns:130px minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.act li:first-child{border-top:0}
+.act .w{color:var(--color-text-muted)}
+.act .old{text-decoration:line-through;color:var(--color-text-muted)}
+.act .new{font-weight:600}
+.act .lab{font-weight:600}
+
+/* ---- Filters (as S49, S52, S66) ---- */
+.toolrow{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-2)}
+.sp{flex:1}
+.fwrap{position:relative;display:inline-block}
+.fbtn{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-3);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);font-weight:600;cursor:pointer}
+.fbtn.on{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.fbtn.new{box-shadow:0 0 0 3px var(--color-warning-soft),0 0 0 4px var(--color-warning)}
+.fbar{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-2)}
+.fbar .fmob{display:none}
+.chips{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--space-3)}
+.chip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:36px;padding:0 var(--space-2) 0 var(--space-3);border-radius:999px;background:var(--color-accent-soft);border:1px solid var(--color-accent);color:var(--color-accent-hover);font-weight:600;font-size:var(--text-sm)}
+.chip.cfc{background:var(--color-surface);border-width:2px}
+.chip button{width:28px;height:28px;border-radius:50%;border:0;background:transparent;cursor:pointer;color:inherit}
+.linkbtn{background:none;border:0;color:var(--color-accent);font-weight:600;text-decoration:underline;cursor:pointer;min-height:var(--control-height);padding:0 var(--space-2)}
+.pop{position:absolute;z-index:3;top:calc(100% + 4px);left:0;width:300px;background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-3)}
+.pop.static{position:static;display:block}
+.pop h5{margin:0 0 var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted)}
+.pop .opt{display:flex;align-items:flex-start;gap:var(--space-3);min-height:var(--control-height);padding:var(--space-2);border-radius:var(--radius-sm);font-weight:600;cursor:pointer}
+.pop .opt small{display:block;font-weight:400;color:var(--color-text-muted)}
+.pop .opt:hover,.pop .opt.sel{background:var(--color-accent-soft)}
+.pop .opt input{width:20px;height:20px;margin-top:2px}
+.pop .pf{display:flex;justify-content:space-between;gap:var(--space-2);border-top:1px solid var(--color-border);padding-top:var(--space-2);margin-top:var(--space-2)}
+.pop .grp{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-sm);color:var(--color-text-muted);font-weight:600;border-top:1px solid var(--color-border);padding-top:var(--space-2)}
+.pop .type{margin-left:auto;font-weight:400;font-size:var(--text-sm);color:var(--color-text-muted);white-space:nowrap}
+.pops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);align-items:start}
+.pops .pop{width:100%}
+.rcount{margin:0 0 var(--space-2);color:var(--color-text-muted);font-size:var(--text-sm)}
+.strip{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;background:var(--color-accent-soft);border:1px solid var(--color-accent);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);font-size:var(--text-sm);margin-bottom:var(--space-3)}
+.taskwrap{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);overflow:hidden}
+table.tasks{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+.tasks th{text-align:left;background:var(--color-bg);color:var(--color-text-muted);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-border)}
+.tasks td{padding:var(--space-3);border-bottom:1px solid var(--color-border);vertical-align:top}
+.tasks tr:last-child td{border-bottom:0}
+.tasks .tid{font-weight:600;color:var(--color-text-muted);white-space:nowrap}
+.tasks .ttl{font-weight:600;font-size:var(--text-base)}
+.tasks .ttl a{color:var(--color-text)}
+.tasks .sub{display:block;color:var(--color-text-muted)}
+.urgent{color:var(--color-danger);font-weight:600}
+.vbtn{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-3);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);font-weight:600;max-width:100%}
+.urlbar{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.urlbar code{background:var(--color-surface);border:1px solid var(--color-border);padding:2px var(--space-2);border-radius:var(--radius-sm)}
+.sheet{background:var(--color-surface);border-radius:var(--radius-md) var(--radius-md) 0 0;box-shadow:var(--shadow-card);padding:var(--space-4);border-top:1px solid var(--color-border-input)}
+.sheet h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.sheet .acc{border-top:1px solid var(--color-border)}
+.sheet .acc>button{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:var(--control-height);background:none;border:0;font-weight:600;cursor:pointer;padding:0}
+.sheet .acc .body{padding:0 0 var(--space-3)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--color-border-input);margin:0 auto var(--space-3)}
+.matrix{width:100%;border-collapse:collapse;background:var(--color-surface);font-size:var(--text-sm);margin-bottom:var(--space-4)}
+.matrix th,.matrix td{border:1px solid var(--color-border);padding:var(--space-2) var(--space-3);text-align:left;vertical-align:top}
+.matrix td.no{color:var(--color-text-muted)}
+.matrix thead th{background:var(--color-bg)}
+.scrim{position:absolute;inset:0;background:rgba(28,40,38,.45);z-index:4;display:flex;align-items:flex-end;justify-content:center}
+
+/* ---- Responsive ---- */
+@media (max-width:900px){.toc ol{columns:1}.pops{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+  .main{padding:var(--space-4)}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .pops{grid-template-columns:minmax(0,1fr)}
+  .cf{grid-template-columns:minmax(0,1fr) auto}
+  .cf .n{grid-column:1/-1}
+  .cf.edit .v{grid-column:1/-1}
+  .cf.edit .n{padding-top:0}
+  .act li{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+  .fbar .fdesk{display:none}
+  .fbar .fmob{display:block}
+  .tasks thead{display:none}
+  .tasks,.tasks tbody,.tasks tr,.tasks td{display:block;width:100%}
+  .tasks tr{padding:var(--space-3);border-bottom:1px solid var(--color-border)}
+  .tasks tr:last-child{border-bottom:0}
+  .tasks td{border:0;padding:2px 0}
+  .tasks td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted)}
+  .pop{position:static;width:100%;margin-top:var(--space-2)}
+  .matrix{table-layout:fixed;font-size:.7rem}
+  .matrix th,.matrix td{padding:var(--space-1);overflow-wrap:anywhere;hyphens:auto}
+  .page{padding:var(--space-4) var(--space-3) var(--space-7)}
+  .card{padding:var(--space-4)}
+  .row2{grid-template-columns:minmax(0,1fr)}
+  .phead h3{font-size:var(--text-lg)}
+}
+@media (min-width:701px){.fbar .fmob{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-fields" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h4M7 17h6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></symbol>
+</svg>
+
+<div class="page">
+<header>
+<h1>S69 Fill and filter custom fields</h1>
+<p>Mockup, not yet approved. Today is Thursday 17 Dec 2026. Every frame is responsive: it is rendered at 1280 wide and at 390 wide from this one file. People: Priya Nair (Admin), Karan Mehta (Manager of Acme Retail), Neha Iyer and Asha Rao (Members), Mira Shah (Client contact at Acme Retail). Fields in the sample workspace, defined in S68: <strong>Brand code</strong> (text), <strong>Campaign budget (INR)</strong> (number), <strong>Go-live date</strong> (date), <strong>Channel</strong> (dropdown: Instagram, LinkedIn, Email, Print; Twitter / X is archived), and an archived text field <strong>Legacy PO number</strong>.</p>
+<p>New in S69: a Custom fields panel on the task page where anyone who can edit the task fills each field; every change is logged in the task activity with the field label and old and new value; and a Custom fields button in the shared filter bar (Tasks, Dashboard, My Work) with one filter per field type (text contains, number min to max, date range, dropdown options), stored as <code>cf.&lt;fieldId&gt;=</code> in the address, combined with all other filters, and saved in views. Decisions shown, from the E08 plan: values are typed and validated by type; archived fields keep their values and labels (read-only); in Simple mode the panel and filter button are hidden and <code>cf.*</code> filters are ignored with the usual "removed" notice while data is kept; Clients never see custom fields. There are no custom field columns in the task list and none in export in this story.</p>
+<details class="toc"><summary>States on this sheet</summary><ol>
+<li><a href="#s1">Panel: no fields defined yet</a></li><li><a href="#s2">Panel: empty values</a></li><li><a href="#s3">Panel: filled values</a></li><li><a href="#s4">Editing each type</a></li><li><a href="#s5">Validation errors per type</a></li><li><a href="#s6">Saving</a></li><li><a href="#s7">Failed save with retry</a></li><li><a href="#s8">Success: saved</a></li><li><a href="#s9">Activity entries for changes</a></li><li><a href="#s10">Read-only view (cannot edit)</a></li><li><a href="#s11">Archived field shown read-only</a></li><li><a href="#s12">Client view: panel absent</a></li><li><a href="#s13">Simple mode: panel absent</a></li><li><a href="#s14">Panel: loading and load error</a></li><li><a href="#s15">Filter menu: field list</a></li><li><a href="#s16">One filter for each type</a></li><li><a href="#s17">Filter validation errors</a></li><li><a href="#s18">Applied, combined with other filters</a></li><li><a href="#s19">Empty result</a></li><li><a href="#s20">Saved view with a field filter</a></li><li><a href="#s21">Saved view after field archived</a></li><li><a href="#s22">Saved view in Simple mode</a></li><li><a href="#s23">Filters: loading and load error</a></li><li><a href="#s24">Mobile filter sheet</a></li><li><a href="#s25">Who can do what, validation rules</a></li></ol></details>
+</header>
+<main>
+
+<h2 class="group">Filling fields on a task</h2>
+
+<section class="state" id="s1" data-slug="no-fields" aria-labelledby="s1-l">
+<h2 id="s1-l">1. Advanced mode, no fields defined yet</h2>
+<p class="note">The panel is only drawn in Advanced mode. If the Admin has not defined any field (S68), the panel shows a short explanation instead of an empty card. An Admin gets a link to Settings, Custom fields; everyone else is told whom to ask. The panel never shows for a task of a Client when viewed in the portal (state 12).</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs">Tasks / T-305</p>
+<div class="phead"><div><h3>Q1 social calendar for Acme Retail</h3><p>Acme Retail / Social &middot; Owner Neha Iyer &middot; Due Fri 18 Dec</p></div></div>
+<div class="card"><h4>Custom fields</h4>
+<p class="muted" style="margin:0 0 var(--space-3)">No custom fields yet. Define fields such as Brand code or Campaign budget and they appear here on every task.</p>
+<a class="btn" href="#">Define custom fields</a></div>
+<p class="flab">Same panel for a Member</p>
+<div class="card"><h4>Custom fields</h4><p class="muted" style="margin:0">No custom fields yet. Ask an Admin (Priya Nair) to define them.</p></div>
+</div></div>
+</section>
+
+<section class="state" id="s2" data-slug="empty-values" aria-labelledby="s2-l">
+<h2 id="s2-l">2. Default: fields defined, no values yet</h2>
+<p class="note">Acceptance criterion 1. On the task page a Custom fields panel sits under Details and Checklist. Every active field is listed in the order set in S68, with its label, a small type word (Text, Number, Date, Dropdown) and "Not set" in grey italics until it has a value. Each row has its own Edit button (44px target, named "Edit Brand code" for screen readers), so one value is saved at a time and each is logged on its own. Fields are never required on a task.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Member</span></div>
+<div class="main">
+<p class="crumbs">Tasks / T-305</p>
+<div class="phead"><div><h3>Q1 social calendar for Acme Retail</h3><p>Acme Retail / Social &middot; Owner Neha Iyer &middot; Due Fri 18 Dec</p></div></div>
+<div class="card"><h4>Custom fields</h4>
+<ul class="cfl">
+<li class="cf"><span class="n">Brand code<small>Text</small></span><span class="v none">Not set</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Brand code">Edit</button></span></li>
+<li class="cf"><span class="n">Campaign budget (INR)<small>Number</small></span><span class="v none">Not set</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Campaign budget (INR)">Edit</button></span></li>
+<li class="cf"><span class="n">Go-live date<small>Date</small></span><span class="v none">Not set</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Go-live date">Edit</button></span></li>
+<li class="cf"><span class="n">Channel<small>Dropdown</small></span><span class="v none">Not set</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Channel">Edit</button></span></li>
+</ul></div>
+</div></div>
+</section>
+
+<section class="state" id="s3" data-slug="filled" aria-labelledby="s3-l">
+<h2 id="s3-l">3. Filled values</h2>
+<p class="note">Values are shown the way their type reads: text as typed, numbers with thousands separators, dates as "Mon 4 Jan 2027" like every other date in the product, dropdown as the chosen option's label. A filled row's button reads Edit as well. The value is plain text, not a link, and long text wraps (it is never cut off).</p>
+<div class="frame">
+<div class="main">
+<div class="card"><h4>Custom fields</h4>
+<ul class="cfl">
+<li class="cf"><span class="n">Brand code<small>Text</small></span><span class="v">NOVA-AR-26</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Brand code">Edit</button></span></li>
+<li class="cf"><span class="n">Campaign budget (INR)<small>Number</small></span><span class="v">150,000</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Campaign budget (INR)">Edit</button></span></li>
+<li class="cf"><span class="n">Go-live date<small>Date</small></span><span class="v">Mon 4 Jan 2027</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Go-live date">Edit</button></span></li>
+<li class="cf"><span class="n">Channel<small>Dropdown</small></span><span class="v">Instagram</span><span class="a"><button class="btn btn-small" type="button" aria-label="Edit Channel">Edit</button></span></li>
+</ul></div>
+</div></div>
+</section>
+
+<section class="state" id="s4" data-slug="editing" aria-labelledby="s4-l">
+<h2 id="s4-l">4. Editing each type</h2>
+<p class="note">Choosing Edit turns that one row into a form: the right input for the type, Save and Cancel, and Clear value when there is a value. Focus moves into the input. Escape cancels. The other rows stay as they are and can be edited in turn. Text: single line, up to 200 characters, with a live counter. Number: plain text input with numeric keypad on phones (digits, a minus sign and up to 2 decimals; thousands separators typed by the person are accepted). Date: typed (for example 20 Dec 2026 or 2026-12-20) or picked from the calendar button. Dropdown: a select of the active options only, plus "No value".</p>
+<div class="frame"><div class="main">
+<p class="flab" style="margin-top:0">4a. Text</p>
+<div class="card"><ul class="cfl"><li class="cf edit"><span class="n"><label for="s4a">Brand code</label><small>Text</small></span><div class="v"><input class="input" id="s4a" value="NOVA-AR-26" aria-describedby="s4a-c"><p class="count" id="s4a-c">10 of 200</p><div class="row-actions"><button class="btn btn-primary btn-small" type="button">Save</button><button class="btn btn-small" type="button">Cancel</button><button class="linkbtn" type="button" style="min-height:36px">Clear value</button></div></div></li></ul></div>
+<p class="flab">4b. Number</p>
+<div class="card"><ul class="cfl"><li class="cf edit"><span class="n"><label for="s4b">Campaign budget (INR)</label><small>Number</small></span><div class="v"><input class="input" id="s4b" inputmode="decimal" value="150000" aria-describedby="s4b-h"><p class="hint" id="s4b-h">A number, for example 150000 or 1250.50. Up to 2 decimals.</p><div class="row-actions"><button class="btn btn-primary btn-small" type="button">Save</button><button class="btn btn-small" type="button">Cancel</button><button class="linkbtn" type="button" style="min-height:36px">Clear value</button></div></div></li></ul></div>
+<p class="flab">4c. Date</p>
+<div class="card"><ul class="cfl"><li class="cf edit"><span class="n"><label for="s4c">Go-live date</label><small>Date</small></span><div class="v"><div style="display:flex;gap:var(--space-2)"><input class="input" id="s4c" value="Mon 4 Jan 2027" aria-describedby="s4c-h"><button class="btn" type="button" aria-label="Open calendar" style="padding:0 var(--space-3)"><svg class="ic"><use href="#i-cal"/></svg></button></div><p class="hint" id="s4c-h">Type a date such as 4 Jan 2027, or pick it from the calendar.</p><div class="row-actions"><button class="btn btn-primary btn-small" type="button">Save</button><button class="btn btn-small" type="button">Cancel</button><button class="linkbtn" type="button" style="min-height:36px">Clear value</button></div></div></li></ul></div>
+<p class="flab">4d. Dropdown (list open)</p>
+<div class="card"><ul class="cfl"><li class="cf edit"><span class="n"><label for="s4d">Channel</label><small>Dropdown</small></span><div class="v"><div class="select" id="s4d" role="combobox" aria-expanded="true" aria-controls="s4d-l" style="justify-content:space-between">Instagram<svg class="ic"><use href="#i-chev"/></svg></div>
+<ul class="lb" id="s4d-l" role="listbox" aria-label="Channel"><li role="option" aria-selected="false">No value</li><li role="option" aria-selected="true">Instagram<span>Selected</span></li><li role="option" aria-selected="false">LinkedIn</li><li role="option" aria-selected="false">Email</li><li role="option" aria-selected="false">Print</li></ul>
+<p class="hint">Archived options such as Twitter / X are not offered.</p></div></li></ul></div>
+</div></div>
+</section>
+
+<section class="state" id="s5" data-slug="validation" aria-labelledby="s5-l">
+<h2 id="s5-l">5. Validation errors per type</h2>
+<p class="note">Acceptance criterion 1 (validates by type). Nothing is saved while a value is invalid. Each message sits under its input in words with a red border (never colour alone), the input is marked invalid, and focus stays on it. Text is trimmed; an all-spaces value is the same as empty and means "not set". The server checks again with the same rules, so a request that skips the screen gets the same refusal.</p>
+<div class="frame"><div class="main">
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Brand code was not saved.</strong> Fix it to continue. (Shown here for four fields at once to compare; on the real page only the row being saved shows its error.)</p></div></div>
+<div class="card"><ul class="cfl">
+<li class="cf edit"><span class="n"><label for="s5a">Brand code</label><small>Text</small></span><div class="v"><input class="input" id="s5a" aria-invalid="true" aria-describedby="s5a-e s5a-c" value="NOVA-AR-26 / Acme Retail spring launch social calendar, approved copy deck v3 with legal notes, story templates, carousel frames, reel cut-downs and the paid-social variants for the first four weeks after the go-live date"><p class="count bad" id="s5a-c">214 of 200</p><p class="err" id="s5a-e">Brand code must be 200 characters or fewer. Remove 14 characters.</p></div></li>
+<li class="cf edit"><span class="n"><label for="s5b">Campaign budget (INR)</label><small>Number</small></span><div class="v"><input class="input" id="s5b" aria-invalid="true" aria-describedby="s5b-e" value="1.5 lakh"><p class="err" id="s5b-e">Enter a number, for example 150000 or 1250.50. Letters and words are not allowed.</p></div></li>
+<li class="cf edit"><span class="n"><label for="s5c">Go-live date</label><small>Date</small></span><div class="v"><input class="input" id="s5c" aria-invalid="true" aria-describedby="s5c-e" value="31 Feb 2027"><p class="err" id="s5c-e">That date does not exist. Enter a date such as 4 Jan 2027.</p></div></li>
+<li class="cf edit"><span class="n"><label for="s5d">Channel</label><small>Dropdown</small></span><div class="v"><div class="select" id="s5d" aria-invalid="true" aria-describedby="s5d-e" style="justify-content:space-between">Twitter / X (archived)<svg class="ic"><use href="#i-chev"/></svg></div><p class="err" id="s5d-e">Twitter / X was archived while you were editing. Choose one of the current options.</p></div></li>
+</ul></div>
+<p class="flab">Other messages (each under its field): "Enter a number with at most 2 decimals." &middot; "That number is too large. Use at most 12 digits." &middot; "Enter the date as day month year, for example 4 Jan 2027." (unreadable text) &middot; "Choose a year from 2000 to 2099." (date out of range) &middot; "Enter a value or choose Clear value." (text of spaces only, on Save with a changed empty value).</p>
+</div></div>
+</section>
+
+<section class="state" id="s6" data-slug="saving" aria-labelledby="s6-l">
+<h2 id="s6-l">6. Saving</h2>
+<p class="note">While one row saves, its input and buttons are disabled, Save shows a spinner and the word Saving, and a status line says "Saving Campaign budget (INR)" for assistive tech. The other rows stay usable. A double click cannot save twice.</p>
+<div class="frame"><div class="main"><div class="card"><ul class="cfl">
+<li class="cf"><span class="n">Brand code<small>Text</small></span><span class="v">NOVA-AR-26</span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+<li class="cf edit"><span class="n"><label for="s6b">Campaign budget (INR)</label><small>Number</small></span><div class="v"><input class="input" id="s6b" disabled value="175000"><div class="row-actions"><button class="btn btn-primary btn-small busy" type="button" aria-disabled="true"><span class="spin"></span>Saving</button><button class="btn btn-small" type="button" aria-disabled="true">Cancel</button><span role="status" class="hint" style="margin:0">Saving Campaign budget (INR)</span></div></div></li>
+<li class="cf"><span class="n">Go-live date<small>Date</small></span><span class="v">Mon 4 Jan 2027</span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+</ul></div></div></div>
+</section>
+
+<section class="state" id="s7" data-slug="failed" aria-labelledby="s7-l">
+<h2 id="s7-l">7. Failed save with retry</h2>
+<p class="note">If the server fails or the connection drops, the row stays open with what the person typed and an alert says nothing was saved and nothing was logged. Try again sends the same change (with one request key, so a retry after a half-finished save cannot log twice). A save that is refused because rights changed (the person can no longer edit the task) shows "You can't change this field any more. Nothing was saved." with a Back to the task link, and the row becomes read-only.</p>
+<div class="frame"><div class="main"><div class="card"><ul class="cfl">
+<li class="cf edit"><span class="n"><label for="s7b">Campaign budget (INR)</label><small>Number</small></span><div class="v"><div class="alert alert-error" role="alert" style="margin-bottom:var(--space-3)"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>We couldn't save Campaign budget (INR).</strong> Nothing was changed and nothing was logged. Check your connection and try again.</p><button class="btn btn-small" type="button">Try again</button></div></div><input class="input" id="s7b" value="175000"><div class="row-actions"><button class="btn btn-primary btn-small" type="button">Save</button><button class="btn btn-small" type="button">Cancel</button></div></div></li>
+</ul></div></div></div>
+</section>
+
+<section class="state" id="s8" data-slug="success" aria-labelledby="s8-l">
+<h2 id="s8-l">8. Success: saved</h2>
+<p class="note">The row returns to its read form with the new value, a toast says "Campaign budget (INR) saved", and a polite status line announces it. The value is highlighted for a moment (a soft green background that fades, no motion if reduced motion is on). The change appears in Activity straight away (state 9).</p>
+<div class="frame" style="padding-bottom:84px"><div class="main"><div class="card"><h4>Custom fields</h4><ul class="cfl">
+<li class="cf"><span class="n">Brand code<small>Text</small></span><span class="v">NOVA-AR-26</span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+<li class="cf"><span class="n">Campaign budget (INR)<small>Number</small></span><span class="v" style="background:var(--color-accent-soft);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2)"><strong>175,000</strong></span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+<li class="cf"><span class="n">Go-live date<small>Date</small></span><span class="v">Mon 4 Jan 2027</span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+</ul></div></div>
+<div class="toast" role="status">Campaign budget (INR) saved.</div></div>
+</section>
+
+<section class="state" id="s9" data-slug="activity" aria-labelledby="s9-l">
+<h2 id="s9-l">9. Activity entries for a change</h2>
+<p class="note">Acceptance criterion 1 (logged). Each saved change adds one entry to the task's Activity, newest first, in the same list as status and due-date changes. The entry names who, the field's label, the old value (struck through) and the new value. A first value says "from empty" in words; clearing says "to empty". The label is resolved from the field record, so an archived field still shows its name (marked "archived"), and a renamed field shows its current name. Dropdown values show the option label, also when that option is archived later. Saving an unchanged value logs nothing. These entries are staff-only: the Client's activity list never shows them.</p>
+<div class="frame"><div class="main"><div class="card"><h4>Activity</h4>
+<ul class="act">
+<li><span class="w">Today, 4:12 pm</span><span><strong>Neha Iyer</strong> changed <span class="lab">Campaign budget (INR)</span> from <span class="old">150,000</span> to <span class="new">175,000</span>.</span></li>
+<li><span class="w">Today, 4:10 pm</span><span><strong>Neha Iyer</strong> set <span class="lab">Channel</span> to <span class="new">Instagram</span> (from empty).</span></li>
+<li><span class="w">Today, 11:02 am</span><span><strong>Karan Mehta</strong> cleared <span class="lab">Go-live date</span> (was <span class="old">Mon 4 Jan 2027</span>, now empty).</span></li>
+<li><span class="w">Wed 16 Dec, 5:40 pm</span><span><strong>Asha Rao</strong> changed <span class="lab">Channel</span> from <span class="old">Twitter / X (archived option)</span> to <span class="new">Email</span>.</span></li>
+<li><span class="w">Mon 14 Dec, 9:15 am</span><span><strong>Priya Nair</strong> changed <span class="lab">Legacy PO number (archived field)</span> from <span class="old">PO-2290</span> to <span class="new">PO-2291</span>.</span></li>
+<li><span class="w">Fri 11 Dec, 3:30 pm</span><span><strong>Neha Iyer</strong> changed the status from <span class="old">Open</span> to <span class="new">In progress</span>.</span></li>
+</ul>
+<p class="hint">The Legacy PO number entry is from before that field was archived; it still reads correctly.</p></div></div></div>
+</section>
+
+<section class="state" id="s10" data-slug="read-only" aria-labelledby="s10-l">
+<h2 id="s10-l">10. Read-only view: cannot edit this task</h2>
+<p class="note">Who may fill a field is simply who can edit the task (task owner, the client's Manager, Admin, as in S63 and S16). Anyone else on staff who can open the task sees the panel with values as text, no Edit buttons, and one line saying why, naming people to ask. Empty values still read "Not set". Nothing is hidden: seeing a task means seeing its fields.</p>
+<div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Member</span></div><div class="main">
+<div class="card"><h4>Custom fields</h4>
+<p class="lock" id="s10-why" style="margin:0 0 var(--space-3)"><svg class="ic"><use href="#i-lock"/></svg>You can view these fields but not change them. Ask the owner, Neha Iyer, or the Manager, Karan Mehta.</p>
+<ul class="cfl">
+<li class="cf" style="grid-template-columns:200px minmax(0,1fr)"><span class="n">Brand code<small>Text</small></span><span class="v">NOVA-AR-26</span></li>
+<li class="cf" style="grid-template-columns:200px minmax(0,1fr)"><span class="n">Campaign budget (INR)<small>Number</small></span><span class="v">150,000</span></li>
+<li class="cf" style="grid-template-columns:200px minmax(0,1fr)"><span class="n">Go-live date<small>Date</small></span><span class="v none">Not set</span></li>
+<li class="cf" style="grid-template-columns:200px minmax(0,1fr)"><span class="n">Channel<small>Dropdown</small></span><span class="v">Instagram</span></li>
+</ul></div></div></div>
+</section>
+
+<section class="state" id="s11" data-slug="archived" aria-labelledby="s11-l">
+<h2 id="s11-l">11. Archived field shown read-only</h2>
+<p class="note">An Admin archives a field in S68 (never deletes it). On tasks that already hold a value for it, the panel lists it under a small "Archived fields" heading, read-only, with a lock and the archive date. Archived fields with no value on this task are not shown at all. Nobody can edit an archived value, not even an Admin, and the field cannot be filtered with a new filter from the menu unless it is already in use (state 15). A dropdown whose current option was archived keeps showing that option, marked "archived option", until someone picks another one (state 5).</p>
+<div class="frame"><div class="main"><div class="card"><h4>Custom fields</h4>
+<ul class="cfl">
+<li class="cf"><span class="n">Brand code<small>Text</small></span><span class="v">NOVA-AR-26</span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+<li class="cf"><span class="n">Channel<small>Dropdown</small></span><span class="v">Twitter / X <span class="badge grey">archived option</span></span><span class="a"><button class="btn btn-small" type="button">Edit</button></span></li>
+</ul>
+<h5 class="subhead"><svg class="ic"><use href="#i-archive"/></svg> Archived fields</h5>
+<ul class="cfl">
+<li class="cf" style="grid-template-columns:200px minmax(0,1fr)"><span class="n">Legacy PO number<small>Text</small></span><span class="v">PO-2291<br><span class="lock"><svg class="ic"><use href="#i-lock"/></svg>Archived by Priya Nair on Thu 10 Dec 2026. The value is kept and can't be changed.</span></span></li>
+</ul></div></div></div>
+</section>
+
+<section class="state" id="s12" data-slug="client-view" aria-labelledby="s12-l">
+<h2 id="s12-l">12. Client view: panel absent</h2>
+<p class="note">Acceptance criterion 3. A Client opening a shared task in the portal sees title, status, dates, approvals and shared comments, but no Custom fields panel, no heading, no empty placeholder and no hint that fields exist. The portal reads only from its whitelisted shapes, so custom values are not in the page data either, and custom field entries are not in the portal activity list. A <code>cf.</code> address on a portal page is ignored without a notice. Staff view on the left for comparison.</p>
+<div class="cols">
+<div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Staff view</span><span class="role">Member</span></div><div class="main">
+<div class="phead"><div><h3>Q1 social calendar</h3><p>Due Fri 18 Dec</p></div></div>
+<div class="card"><h4>Custom fields</h4><ul class="cfl"><li class="cf" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span class="n">Brand code</span><span class="v">NOVA-AR-26</span></li><li class="cf" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span class="n">Campaign budget (INR)</span><span class="v">150,000</span></li></ul></div></div></div>
+<div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Acme Retail portal</span><span class="role">Client</span></div><div class="main">
+<div class="phead"><div><h3>Q1 social calendar</h3><p>Due Fri 18 Dec</p></div></div>
+<div class="card"><h4>Approval</h4><p class="muted" style="margin:0">Waiting for your approval. Mira Shah, please review the calendar.</p></div>
+<div class="card"><h4>Comments shared with you</h4><p class="muted" style="margin:0">1 comment from Neha Iyer.</p></div>
+<p class="hint">No Custom fields panel, no placeholder.</p></div></div>
+</div>
+</section>
+
+<section class="state" id="s13" data-slug="simple-mode" aria-labelledby="s13-l">
+<h2 id="s13-l">13. Simple mode: panel absent, data kept</h2>
+<p class="note">Plan decision: when an Admin switches the workspace back to Simple (S67), all custom field UI disappears: no panel on the task page, and no Custom fields button in the filter bar. Entries already logged for field changes stay in Activity, because the log is history (shown below). Values and definitions are kept untouched in the database; switching to Advanced again shows them as they were. The task page looks as it did before custom fields existed. An Admin sees the one-line reminder below the details only on the Settings page (S67), not here.</p>
+<div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio &middot; Simple mode</span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs">Tasks / T-305</p>
+<div class="phead"><div><h3>Q1 social calendar for Acme Retail</h3><p>Acme Retail / Social &middot; Owner Neha Iyer &middot; Due Fri 18 Dec</p></div></div>
+<div class="card"><h4>Details</h4><p class="muted" style="margin:0">Status In progress &middot; Priority High &middot; Tag Social</p></div>
+<div class="card"><h4>Checklist</h4><p class="muted" style="margin:0">2 of 5 done</p></div>
+<div class="card"><h4>Activity</h4><ul class="act"><li><span class="w">Today, 4:12 pm</span><span><strong>Neha Iyer</strong> changed <span class="lab">Campaign budget (INR)</span> from <span class="old">150,000</span> to <span class="new">175,000</span>.</span></li><li><span class="w">Fri 11 Dec, 3:30 pm</span><span><strong>Neha Iyer</strong> changed the status from <span class="old">Open</span> to <span class="new">In progress</span>.</span></li></ul></div>
+</div></div>
+</section>
+
+<section class="state" id="s14" data-slug="panel-loading-error" aria-labelledby="s14-l">
+<h2 id="s14-l">14. Panel: loading and load error</h2>
+<p class="note">Loading: the rest of the task page is shown at once and the panel is a skeleton with a status line "Loading custom fields". Error: only the panel shows an alert with Try again, so the rest of the task stays usable; the message says values are safe.</p>
+<div class="frame"><div class="main">
+<p class="flab" style="margin-top:0">14a. Loading</p>
+<div class="card"><h4>Custom fields</h4><div role="status" class="hint" style="margin:0 0 var(--space-2)">Loading custom fields</div><span class="skel lg"></span><span class="skel lg"></span><span class="skel lg"></span><span class="skel lg"></span></div>
+<p class="flab">14b. Load error</p>
+<div class="card"><h4>Custom fields</h4><div class="alert alert-error" role="alert" style="margin:0"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>We couldn't load the custom fields.</strong> Your values are safe. The rest of the task is shown.</p><button class="btn btn-small" type="button">Try again</button></div></div></div>
+</div></div>
+</section>
+
+<h2 class="group">Filtering by custom fields</h2>
+
+<section class="state" id="s15" data-slug="filter-menu" aria-labelledby="s15-l">
+<h2 id="s15-l">15. Filter menu: choosing a field</h2>
+<p class="note">Acceptance criterion 2. In Advanced mode a Custom fields button joins the shared filter bar on Tasks, Dashboard and My Work (after Tag; Dashboard and Tasks already share the bar, My Work lacks Assignee as before). It opens a list of the active fields with their type; choosing one opens that field's filter (state 16). Archived fields appear in a second group only if they hold values on at least one task; they remain filterable so old data can be found (see open questions). The button turns green and shows a count when any custom field filter is on.</p>
+<div class="frame"><div class="main" style="min-height:560px">
+<div class="phead"><div><h3>Tasks</h3><p>All tasks in the workspace.</p></div><button class="btn btn-primary" type="button">New task</button></div>
+<p class="urlbar">Address <code>/tasks</code></p>
+<div class="fbar" role="group" aria-label="Filters"><div class="fdesk toolrow" style="margin:0">
+<span class="fwrap"><button class="fbtn" type="button">Client <svg class="ic"><use href="#i-chev"/></svg></button></span>
+<span class="fwrap"><button class="fbtn" type="button">Assignee <svg class="ic"><use href="#i-chev"/></svg></button></span>
+<span class="fwrap"><button class="fbtn" type="button">Status <svg class="ic"><use href="#i-chev"/></svg></button></span>
+<span class="fwrap"><button class="fbtn" type="button">Priority <svg class="ic"><use href="#i-chev"/></svg></button></span>
+<span class="fwrap"><button class="fbtn" type="button">Tag <svg class="ic"><use href="#i-chev"/></svg></button></span>
+<span class="fwrap"><button class="fbtn new" type="button" aria-haspopup="menu" aria-expanded="true"><svg class="ic"><use href="#i-fields"/></svg>Custom fields <svg class="ic"><use href="#i-chev"/></svg></button>
+<div class="pop" role="menu" aria-label="Custom fields"><h5>Filter by field</h5>
+<button class="opt" role="menuitem" type="button" style="border:0;background:none;width:100%;text-align:left">Brand code<span class="type">Text</span></button>
+<button class="opt" role="menuitem" type="button" style="border:0;background:none;width:100%;text-align:left">Campaign budget (INR)<span class="type">Number</span></button>
+<button class="opt" role="menuitem" type="button" style="border:0;background:none;width:100%;text-align:left">Go-live date<span class="type">Date</span></button>
+<button class="opt" role="menuitem" type="button" style="border:0;background:none;width:100%;text-align:left">Channel<span class="type">Dropdown</span></button>
+<p class="grp">Archived fields with values</p>
+<button class="opt" role="menuitem" type="button" style="border:0;background:none;width:100%;text-align:left">Legacy PO number<span class="type">Text, archived</span></button>
+</div></span>
+</div></div>
+</div></div>
+</section>
+
+<section class="state" id="s16" data-slug="filter-types" aria-labelledby="s16-l">
+<h2 id="s16-l">16. One filter for each type</h2>
+<p class="note">Each popover has its own inputs, an Apply button (typed values apply on Apply or Enter, not on every keystroke) and Clear. Text: contains, not case sensitive, 1 to 200 characters. Number: Min and Max, either may be empty, both inclusive. Date: From and To, either may be empty, both inclusive; tasks with no value never match any bound. Dropdown: tick one or more options (matches any ticked); archived options appear in a separate small group only if some task still uses them. Address forms: text <code>cf.f1=nova</code>, number <code>cf.f2=50000..200000</code> (<code>50000..</code> and <code>..200000</code> for one bound), date <code>cf.f3=2026-12-20..2027-01-15</code>, dropdown <code>cf.f4=instagram,email</code>.</p>
+<div class="frame"><div class="main">
+<div class="pops">
+<div class="pop static" role="dialog" aria-label="Brand code"><h5>Brand code (text)</h5><div class="field" style="margin:0"><label for="s16a" style="font-weight:600">Contains</label><input class="input" id="s16a" value="nova"><p class="hint">Not case sensitive. Matches anywhere in the value.</p></div><div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+<div class="pop static" role="dialog" aria-label="Campaign budget (INR)"><h5>Campaign budget (INR) (number)</h5><div class="row2"><div class="field" style="margin:0"><label for="s16b1" style="font-weight:600">Min</label><input class="input" id="s16b1" inputmode="decimal" value="50000"></div><div class="field" style="margin:0"><label for="s16b2" style="font-weight:600">Max</label><input class="input" id="s16b2" inputmode="decimal" value="200000"></div></div><p class="hint">Both ends included. Leave one empty for no limit.</p><div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+<div class="pop static" role="dialog" aria-label="Go-live date"><h5>Go-live date (date)</h5><div class="row2"><div class="field" style="margin:0"><label for="s16c1" style="font-weight:600">From</label><input class="input" id="s16c1" value="20 Dec 2026"></div><div class="field" style="margin:0"><label for="s16c2" style="font-weight:600">To</label><input class="input" id="s16c2" value="15 Jan 2027"></div></div><p class="hint">Both days included. Leave one empty for no limit.</p><div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+<div class="pop static" role="dialog" aria-label="Channel"><h5>Channel (dropdown)</h5>
+<label class="opt sel"><input type="checkbox" checked>Instagram</label><label class="opt"><input type="checkbox">LinkedIn</label><label class="opt sel"><input type="checkbox" checked>Email</label><label class="opt"><input type="checkbox">Print</label>
+<p class="grp">Archived options in use</p><label class="opt"><input type="checkbox">Twitter / X<small>archived</small></label>
+<div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+</div></div></div>
+</section>
+
+<section class="state" id="s17" data-slug="filter-errors" aria-labelledby="s17-l">
+<h2 id="s17-l">17. Filter validation errors</h2>
+<p class="note">Apply is refused with a message in words under the field, and the popover stays open. Number: not a number, or Min larger than Max. Date: unreadable, or From after To. Text: over 200 characters. The address bar is the same: a hand-typed <code>cf.f2=abc</code> is dropped with the usual notice (state 22) and the page never errors.</p>
+<div class="frame"><div class="main"><div class="pops">
+<div class="pop static" role="dialog" aria-label="Campaign budget (INR) errors"><h5>Number: not a number</h5><div class="row2"><div class="field" style="margin:0"><label for="s17a1" style="font-weight:600">Min</label><input class="input" id="s17a1" aria-invalid="true" aria-describedby="s17a-e" value="a lot"></div><div class="field" style="margin:0"><label for="s17a2" style="font-weight:600">Max</label><input class="input" id="s17a2" value=""></div></div><p class="err" id="s17a-e">Min must be a number, for example 50000.</p><div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+<div class="pop static" role="dialog" aria-label="Campaign budget (INR) range"><h5>Number: reversed range</h5><div class="row2"><div class="field" style="margin:0"><label for="s17b1" style="font-weight:600">Min</label><input class="input" id="s17b1" aria-invalid="true" aria-describedby="s17b-e" value="200000"></div><div class="field" style="margin:0"><label for="s17b2" style="font-weight:600">Max</label><input class="input" id="s17b2" aria-invalid="true" value="50000"></div></div><p class="err" id="s17b-e">Min can't be larger than Max.</p><div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+<div class="pop static" role="dialog" aria-label="Go-live date errors"><h5>Date: reversed range</h5><div class="row2"><div class="field" style="margin:0"><label for="s17c1" style="font-weight:600">From</label><input class="input" id="s17c1" aria-invalid="true" aria-describedby="s17c-e" value="15 Jan 2027"></div><div class="field" style="margin:0"><label for="s17c2" style="font-weight:600">To</label><input class="input" id="s17c2" aria-invalid="true" value="20 Dec 2026"></div></div><p class="err" id="s17c-e">From can't be after To.</p><div class="pf"><button class="linkbtn" type="button" style="min-height:36px">Clear</button><button class="btn btn-primary btn-small" type="button">Apply</button></div></div>
+<div class="pop static" role="dialog" aria-label="Brand code errors"><h5>Date: unreadable, text too long</h5><div class="field" style="margin:0 0 var(--space-3)"><label for="s17d1" style="font-weight:600">From</label><input class="input" id="s17d1" aria-invalid="true" aria-describedby="s17d-e" value="next week"><p class="err" id="s17d-e">Enter a date such as 20 Dec 2026.</p></div><div class="field" style="margin:0"><label for="s17d2" style="font-weight:600">Brand code contains</label><input class="input" id="s17d2" aria-invalid="true" aria-describedby="s17d2-e" value="NOVA-AR-26 / Acme Retail spring launch social calendar, approved copy deck v3 with legal notes, story templates, carousel frames, reel cut-downs and the paid-social variants for four weeks"><p class="err" id="s17d2-e">Use 200 characters or fewer.</p></div></div>
+</div></div></div>
+</section>
+
+<section class="state" id="s18" data-slug="combined" aria-labelledby="s18-l">
+<h2 id="s18-l">18. Applied, combined with other filters</h2>
+<p class="note">Acceptance criterion 2. Field filters are ANDed with each other and with every other filter (client, status, assignee, dates, tags, Repeats). Within a dropdown filter the ticked options are ORed. Each field filter gets a removable chip that reads like a sentence, with a white background and a thicker border to tell it from the standard chips. The count line updates ("3 tasks"). Rows look exactly as before: there are no custom field columns in this story. Here: Client Acme Retail, Status Open or In progress, Campaign budget 50,000 to 200,000, Channel Instagram or Email, Brand code contains nova.</p>
+<div class="frame"><div class="main">
+<div class="phead"><div><h3>Tasks</h3><p>All tasks in the workspace.</p></div><button class="btn btn-primary" type="button">New task</button></div>
+<p class="urlbar">Address <code>/tasks?client=acme-retail&amp;status=open,in_progress&amp;cf.f1=nova&amp;cf.f2=50000..200000&amp;cf.f4=instagram,email</code></p>
+<div class="fbar"><div class="fdesk toolrow" style="margin:0"><span class="fwrap"><button class="fbtn on" type="button">Client <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="fwrap"><button class="fbtn" type="button">Assignee <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="fwrap"><button class="fbtn on" type="button">Status <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="fwrap"><button class="fbtn" type="button">Priority <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="fwrap"><button class="fbtn" type="button">Tag <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="fwrap"><button class="fbtn on" type="button"><svg class="ic"><use href="#i-fields"/></svg>Custom fields (3) <svg class="ic"><use href="#i-chev"/></svg></button></span></div><div class="fmob"><button class="fbtn on" type="button">Filters (5)</button></div></div>
+<div class="chips"><span class="chip">Client: Acme Retail<button type="button" aria-label="Remove Client filter">&times;</button></span><span class="chip">Status: Open, In progress<button type="button" aria-label="Remove Status filter">&times;</button></span><span class="chip cfc">Brand code contains: nova<button type="button" aria-label="Remove Brand code filter">&times;</button></span><span class="chip cfc">Campaign budget (INR): 50,000 to 200,000<button type="button" aria-label="Remove Campaign budget filter">&times;</button></span><span class="chip cfc">Channel: Instagram, Email<button type="button" aria-label="Remove Channel filter">&times;</button></span><button class="linkbtn" type="button">Clear all</button></div>
+<p class="rcount" role="status">3 tasks</p>
+<div class="taskwrap"><table class="tasks"><thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Client / project</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Due</th></tr></thead><tbody>
+<tr><td class="tid">T-305</td><td class="ttl"><a href="#">Q1 social calendar for Acme Retail</a></td><td data-l="Client">Acme Retail<span class="sub">Social</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Status">In progress</td><td data-l="Due">Fri 18 Dec</td></tr>
+<tr><td class="tid">T-312</td><td class="ttl"><a href="#">Nova spring launch newsletter</a></td><td data-l="Client">Acme Retail<span class="sub">Email</span></td><td data-l="Owner">Asha Rao</td><td data-l="Status">Open</td><td data-l="Due"><span class="urgent">Wed 16 Dec, overdue</span></td></tr>
+<tr><td class="tid">T-318</td><td class="ttl"><a href="#">Nova reel cut-downs</a></td><td data-l="Client">Acme Retail<span class="sub">Social</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Status">In progress</td><td data-l="Due">Mon 21 Dec</td></tr></tbody></table></div>
+<p class="hint">Which value matched is not shown in the row. Open the task to see its custom fields.</p>
+</div></div>
+</section>
+
+<section class="state" id="s19" data-slug="empty-result" aria-labelledby="s19-l">
+<h2 id="s19-l">19. Empty result</h2>
+<p class="note">When no task matches, the message names the field filters that are on and offers two ways out: clear only the custom field filters, or clear everything. The count line says "0 tasks" as a live status.</p>
+<div class="frame"><div class="main">
+<p class="urlbar" style="margin-top:0">Address <code>/tasks?client=acme-retail&amp;cf.f2=1000000..&amp;cf.f4=print</code></p>
+<div class="chips"><span class="chip">Client: Acme Retail<button type="button" aria-label="Remove Client filter">&times;</button></span><span class="chip cfc">Campaign budget (INR): 1,000,000 or more<button type="button" aria-label="Remove filter">&times;</button></span><span class="chip cfc">Channel: Print<button type="button" aria-label="Remove filter">&times;</button></span><button class="linkbtn" type="button">Clear all</button></div>
+<p class="rcount" role="status">0 tasks</p>
+<div class="empty"><h4>No tasks match these custom field filters</h4><p>Acme Retail has no task with a Campaign budget (INR) of 1,000,000 or more and Channel Print. Tasks without a value never match a field filter.</p><p style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin:0"><button class="btn" type="button">Clear custom field filters</button><button class="btn" type="button">Clear all filters</button></p></div>
+</div></div>
+</section>
+
+<section class="state" id="s20" data-slug="saved-view" aria-labelledby="s20-l">
+<h2 id="s20-l">20. A saved view that contains a field filter</h2>
+<p class="note">Saved views (S52) store the canonical query, so field filters are saved and restored with the other filters, for personal and shared views (S53). The save dialog's "What is saved" line lists them: "Brand code contains nova; Campaign budget (INR) 50,000 to 200,000". Changing a chip after opening does not overwrite the view silently (same rule as S52). A shared view with field filters is saved by an Admin or Manager; a Member opening it sees the tasks they may see.</p>
+<div class="frame"><div class="main">
+<div class="phead"><div><h3>Tasks</h3><p>All tasks in the workspace.</p></div><button class="btn btn-primary" type="button">New task</button></div>
+<div class="toolrow"><span class="fwrap"><button class="vbtn" type="button">Views: Nova big budgets <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="sp"></span><button class="btn" type="button" aria-disabled="true">Save view</button></div>
+<div class="strip"><span>Showing your view <strong>Nova big budgets</strong>. Filters: Client Acme Retail, Brand code contains nova, Campaign budget (INR) 50,000 to 200,000.</span> <button class="linkbtn" type="button" style="min-height:36px">Reset to saved</button></div>
+<div class="chips"><span class="chip">Client: Acme Retail<button type="button" aria-label="Remove Client filter">&times;</button></span><span class="chip cfc">Brand code contains: nova<button type="button" aria-label="Remove filter">&times;</button></span><span class="chip cfc">Campaign budget (INR): 50,000 to 200,000<button type="button" aria-label="Remove filter">&times;</button></span></div>
+<p class="rcount" role="status">3 tasks</p>
+<div class="taskwrap"><table class="tasks"><thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Client / project</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead><tbody>
+<tr><td class="tid">T-305</td><td class="ttl"><a href="#">Q1 social calendar for Acme Retail</a></td><td data-l="Client">Acme Retail<span class="sub">Social</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Due">Fri 18 Dec</td></tr>
+<tr><td class="tid">T-312</td><td class="ttl"><a href="#">Nova spring launch newsletter</a></td><td data-l="Client">Acme Retail<span class="sub">Email</span></td><td data-l="Owner">Asha Rao</td><td data-l="Due"><span class="urgent">Wed 16 Dec, overdue</span></td></tr>
+<tr><td class="tid">T-318</td><td class="ttl"><a href="#">Nova reel cut-downs</a></td><td data-l="Client">Acme Retail<span class="sub">Social</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Due">Mon 21 Dec</td></tr></tbody></table></div>
+</div></div>
+</section>
+
+<section class="state" id="s21" data-slug="view-field-archived" aria-labelledby="s21-l">
+<h2 id="s21-l">21. Saved view after its field is archived</h2>
+<p class="note">Archiving keeps values, so the view keeps working: the chip uses the field's label with "(archived)", the same results are returned, and the strip says so in words. The filter can still be removed or changed. If a dropdown option in the view was archived, the chip shows it with "(archived option)". The view is not rewritten behind the person's back. Nothing here is an error.</p>
+<div class="frame"><div class="main">
+<div class="toolrow"><span class="fwrap"><button class="vbtn" type="button">Views: Open POs <svg class="ic"><use href="#i-chev"/></svg></button></span></div>
+<div class="alert alert-info" role="status"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Legacy PO number was archived on Thu 10 Dec 2026.</strong> This view still filters on its kept values. Channel option Twitter / X is archived too and still matches the tasks that hold it.</p></div></div>
+<div class="chips"><span class="chip">Status: Open<button type="button" aria-label="Remove Status filter">&times;</button></span><span class="chip cfc"><svg class="ic" style="width:14px;height:14px"><use href="#i-archive"/></svg>Legacy PO number (archived) contains: PO-22<button type="button" aria-label="Remove filter">&times;</button></span><span class="chip cfc">Channel: Twitter / X (archived option)<button type="button" aria-label="Remove filter">&times;</button></span></div>
+<p class="rcount" role="status">2 tasks</p>
+<div class="taskwrap"><table class="tasks"><thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Client / project</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead><tbody>
+<tr><td class="tid">T-287</td><td class="ttl"><a href="#">Print run PO reconciliation</a></td><td data-l="Client">Acme Retail<span class="sub">Print</span></td><td data-l="Owner">Asha Rao</td><td data-l="Due">Tue 22 Dec</td></tr>
+<tr><td class="tid">T-271</td><td class="ttl"><a href="#">Twitter / X handle migration</a></td><td data-l="Client">Northwind Foods<span class="sub">Social</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Due">Thu 24 Dec</td></tr></tbody></table></div>
+</div></div>
+</section>
+
+<section class="state" id="s22" data-slug="view-simple-mode" aria-labelledby="s22-l">
+<h2 id="s22-l">22. Saved view after the workspace is switched to Simple</h2>
+<p class="note">Plan decision. In Simple mode <code>cf.*</code> filters are ignored and the existing "removed" notice (as in S50) says so, naming the custom field filters; the other filters in the view still apply, so the list is wider than the view's saved intent. The view itself is not changed: when an Admin switches back to Advanced, the same view returns its field filters. In Simple mode the Custom fields button and the field chips are not shown, and the Save view button is disabled with a reason so a view cannot be saved without its field filters by accident. The same notice appears for a plain address that holds <code>cf.</code> parameters.</p>
+<div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio &middot; Simple mode</span><span class="role">Member</span></div><div class="main">
+<div class="phead"><div><h3>Tasks</h3><p>All tasks in the workspace.</p></div><button class="btn btn-primary" type="button">New task</button></div>
+<div class="alert alert-info notice" role="status"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Part of this link was not a valid filter and was ignored.</strong> The custom field filters were removed because custom fields are off in Simple mode; the other filters were applied.</p></div></div>
+<p class="urlbar">Address <code>/tasks?client=acme-retail</code> (was <code>...&amp;cf.f1=nova&amp;cf.f2=50000..200000</code>)</p>
+<div class="toolrow"><span class="fwrap"><button class="vbtn" type="button">Views: Nova big budgets <svg class="ic"><use href="#i-chev"/></svg></button></span><span class="sp"></span><button class="btn" type="button" aria-disabled="true" aria-describedby="s22-why">Save view</button></div>
+<p class="hint" id="s22-why" style="margin:0 0 var(--space-3)">The view "Nova big budgets" has field filters that apply again in Advanced mode. It can't be re-saved while they are hidden.</p>
+<div class="chips"><span class="chip">Client: Acme Retail<button type="button" aria-label="Remove Client filter">&times;</button></span></div>
+<p class="rcount" role="status">11 tasks</p>
+<div class="taskwrap"><table class="tasks"><thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Client / project</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead><tbody>
+<tr><td class="tid">T-305</td><td class="ttl"><a href="#">Q1 social calendar for Acme Retail</a></td><td data-l="Client">Acme Retail<span class="sub">Social</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Due">Fri 18 Dec</td></tr>
+<tr><td class="tid">T-310</td><td class="ttl"><a href="#">Store launch hoarding artwork</a></td><td data-l="Client">Acme Retail<span class="sub">Print</span></td><td data-l="Owner">Asha Rao</td><td data-l="Due">Fri 18 Dec</td></tr></tbody></table></div>
+<p class="hint">First 2 of 11 rows shown.</p>
+</div></div>
+</section>
+
+<section class="state" id="s23" data-slug="filter-loading-error" aria-labelledby="s23-l">
+<h2 id="s23-l">23. Filters: loading and load error</h2>
+<p class="note">Loading: the Custom fields menu shows three skeleton lines and a status "Loading fields"; the results list shows its usual skeleton rows. Error: the menu shows an alert with Try again (other filters keep working); a failed results load shows the list-level alert with Try again and the chips stay so nothing the person set is lost.</p>
+<div class="frame"><div class="main" style="min-height:300px">
+<p class="flab" style="margin-top:0">23a. Menu loading</p>
+<div class="toolrow"><span class="fwrap"><button class="fbtn on" type="button" aria-expanded="true"><svg class="ic"><use href="#i-fields"/></svg>Custom fields <svg class="ic"><use href="#i-chev"/></svg></button><div class="pop" style="position:static;margin-top:var(--space-2)"><h5 role="status">Loading fields</h5><span class="skel lg"></span><span class="skel lg"></span><span class="skel lg"></span></div></span></div>
+<p class="flab">23b. Menu error</p>
+<div class="toolrow"><span class="fwrap"><button class="fbtn on" type="button" aria-expanded="true"><svg class="ic"><use href="#i-fields"/></svg>Custom fields <svg class="ic"><use href="#i-chev"/></svg></button><div class="pop" style="position:static;margin-top:var(--space-2)"><div class="alert alert-error" role="alert" style="margin:0"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>We couldn't load the fields.</strong> The other filters still work.</p><button class="btn btn-small" type="button">Try again</button></div></div></div></span></div>
+<p class="flab">23c. Results loading and error, chips kept</p>
+<div class="chips"><span class="chip cfc">Brand code contains: nova<button type="button" aria-label="Remove filter">&times;</button></span></div>
+<div role="status" class="rcount">Loading tasks</div>
+<div class="card"><span class="skel lg"></span><span class="skel lg"></span></div>
+<div class="alert alert-error" role="alert" style="margin-top:var(--space-3)"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>We couldn't load the tasks.</strong> Your filters are kept. Try again.</p><button class="btn btn-small" type="button">Try again</button></div></div>
+</div></div>
+</section>
+
+<section class="state" id="s24" data-slug="mobile-filter-sheet" aria-labelledby="s24-l">
+<h2 id="s24-l">24. Mobile filter sheet</h2>
+<p class="note">At 390 wide the bar is one Filters button with a count. It opens a bottom sheet. Custom fields appear as a section "Custom fields" under the standard filters, as one expandable row per field; opening a row reveals that field's inputs inline (same inputs as state 16, 44px targets, numeric keypad for Min and Max). Done applies and closes; Clear all resets. Shown here as a phone frame at either sheet width.</p>
+<div class="frame phone" style="min-height:760px;margin:0 auto"><div class="main" style="padding-bottom:0"><div class="phead" style="margin-bottom:var(--space-2)"><div><h3>Tasks</h3></div></div><div class="toolrow"><button class="fbtn on" type="button">Filters (4)</button></div><p class="rcount">3 tasks</p><div class="card"><span class="skel lg"></span><span class="skel lg"></span></div></div>
+<div class="scrim"><div class="sheet" role="dialog" aria-label="Filters" style="width:100%;max-height:690px;overflow:hidden"><div class="grab"></div><h4>Filters</h4>
+<div class="acc"><button type="button">Client <span class="muted">Acme Retail</span></button></div>
+<div class="acc"><button type="button">Status <span class="muted">Open, In progress</span></button></div>
+<div class="acc"><button type="button">Assignee, Priority, Tag ...</button></div>
+<p class="grp" style="margin:var(--space-3) 0 0;font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);border-top:2px solid var(--color-border);padding-top:var(--space-2)">Custom fields</p>
+<div class="acc"><button type="button" aria-expanded="true">Brand code <span class="muted">contains nova <svg class="ic"><use href="#i-chev"/></svg></span></button><div class="body"><label for="s24a" style="font-weight:600">Contains</label><input class="input" id="s24a" value="nova"></div></div>
+<div class="acc"><button type="button" aria-expanded="true">Campaign budget (INR) <span class="muted">50,000 to 200,000 <svg class="ic"><use href="#i-chev"/></svg></span></button><div class="body"><div class="row2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="s24b1" style="font-weight:600">Min</label><input class="input" id="s24b1" inputmode="decimal" value="50000"></div><div><label for="s24b2" style="font-weight:600">Max</label><input class="input" id="s24b2" inputmode="decimal" value="200000"></div></div></div></div>
+<div class="acc"><button type="button">Go-live date <svg class="ic"><use href="#i-chev"/></svg></button></div>
+<div class="acc"><button type="button">Channel <svg class="ic"><use href="#i-chev"/></svg></button></div>
+<div style="display:flex;gap:var(--space-2);margin-top:var(--space-3)"><button class="btn" type="button" style="flex:1">Clear all</button><button class="btn btn-primary" type="button" style="flex:1">Done, show 3 tasks</button></div>
+</div></div></div>
+</section>
+
+<h2 class="group">Rules and permissions</h2>
+
+<section class="state" id="s25" data-slug="rules" aria-labelledby="s25-l">
+<h2 id="s25-l">25. Who can do what, and the validation rules</h2>
+<p class="note">Fill rights follow the task: anyone who can edit the task. Filtering is open to every staff member who can use the filter bar. Clients see nothing.</p>
+<table class="matrix"><thead><tr><th>Action</th><th>Admin</th><th>Manager of the client</th><th>Task owner</th><th>Other Member / Guest</th><th>Client (portal)</th></tr></thead><tbody>
+<tr><th scope="row">Fill, change or clear a value</th><td>Yes</td><td>Yes</td><td>Yes</td><td class="no">No, read-only with reason</td><td class="no">Not visible</td></tr>
+<tr><th scope="row">See the panel and values</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td class="no">Not visible</td></tr>
+<tr><th scope="row">See field changes in Activity</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td class="no">Not visible</td></tr>
+<tr><th scope="row">Filter by a field, save in a view</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes (own views)</td><td class="no">No filter, <code>cf.</code> ignored</td></tr>
+<tr><th scope="row">Edit an archived field's value</th><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">Not visible</td></tr>
+<tr><th scope="row">In Simple mode</th><td class="no">Panel and filter hidden</td><td class="no">Hidden</td><td class="no">Hidden</td><td class="no">Hidden</td><td class="no">Not visible</td></tr></tbody></table>
+<table class="matrix"><thead><tr><th>Type</th><th>Accepted</th><th>Refused with</th><th>Filter</th></tr></thead><tbody>
+<tr><th scope="row">Text</th><td>1 to 200 characters after trimming</td><td>"Brand code must be 200 characters or fewer."</td><td>Contains, not case sensitive</td></tr>
+<tr><th scope="row">Number</th><td>Digits, optional minus, up to 2 decimals, up to 12 digits</td><td>"Enter a number, for example 150000 or 1250.50."</td><td>Min to Max, both inclusive, either optional</td></tr>
+<tr><th scope="row">Date</th><td>A real calendar day, 2000 to 2099, stored as a day (no time)</td><td>"That date does not exist."</td><td>From to To, both inclusive, either optional</td></tr>
+<tr><th scope="row">Dropdown</th><td>One active option of that field, or no value</td><td>"That option was archived. Choose one of the current options."</td><td>Any of the ticked options</td></tr></tbody></table>
+</section>
+
+</main>
+</div>
+</body>
+</html>

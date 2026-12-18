@@ -502,7 +502,13 @@ export function SavedViews({
   const changed = opened
     ? !sameAsView(surface, asked ?? query, opened.query)
     : false;
-  const saveable = canSave(query) && (!opened || changed);
+  // The opened view holds custom field filters that Simple mode hides (E08
+  // S69): it opens without them, and a save from here would lose them.
+  const holdsHidden =
+    opened !== null &&
+    options.custom === undefined &&
+    /(^|&)cf\./.test(opened.query);
+  const saveable = canSave(query) && (!opened || changed) && !holdsHidden;
 
   async function fetchList() {
     setList("loading");
@@ -745,6 +751,13 @@ export function SavedViews({
                   : `You changed the filters or grouping. Only ${opened.ownerName} or an Admin can change the shared view.`}
               </p>
             )}
+            {holdsHidden && (
+              <p className="sv-stripnote" data-testid="hidden-custom">
+                The view &quot;{opened.name}&quot; has field filters that apply
+                again in Advanced mode. It can&apos;t be re-saved while they are
+                hidden.
+              </p>
+            )}
             {updateProblem && (
               <p className="error-text" role="alert">
                 We could not update the view. Please try again.
@@ -757,7 +770,7 @@ export function SavedViews({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={update.busy}
+                disabled={update.busy || holdsHidden}
                 onClick={() => {
                   setUpdateProblem(false);
                   void update.run(

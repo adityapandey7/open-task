@@ -2,11 +2,11 @@
 id: S74
 epic: E09
 title: Upload CSV or Excel for import
-status: ready
+status: mockup-approved
 ui: true
 size: M
 depends_on: [S17, S21]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S74-import-upload.html"
 ---
 
 ## User story

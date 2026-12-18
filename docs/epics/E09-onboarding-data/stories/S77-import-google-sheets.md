@@ -2,11 +2,11 @@
 id: S77
 epic: E09
 title: Import from Google Sheets
-status: ready
+status: mockup-approved
 ui: true
 size: S
 depends_on: [S76]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S77-import-google-sheets.html"
 ---
 
 ## User story

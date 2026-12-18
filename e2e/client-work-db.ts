@@ -146,7 +146,7 @@ export const status = (page: Page) =>
   page
     .locator("main")
     .getByRole("status")
-    .filter({ hasNotText: /^Loading comments/ });
+    .filter({ hasNotText: /^Loading (comments|subtasks|checklist)/ });
 export const row = (page: Page, text: string) =>
   page.locator("main li.row").filter({ hasText: text });
 
@@ -204,6 +204,8 @@ export interface SeedTask {
   tags?: string[];
   /** The stored approval state of the task; none if not said. */
   approval?: "PENDING" | "APPROVED" | "CHANGES_REQUESTED";
+  /** The T-key of its parent task (E08 S64): this task is a subtask of it. */
+  parent?: string;
 }
 
 const STATUSES = [
@@ -378,9 +380,10 @@ export async function addTasks(
     await query(
       `INSERT INTO tasks (id, workspace_id, number, title, description,
          client_id, project_id, owner_id, assigned_by_id, status_id, priority,
-         start_date, due_date, visibility, updated_at)
+         start_date, due_date, visibility, updated_at, parent_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-         $14::"Visibility", now())`,
+         $14::"Visibility", now(),
+         (SELECT id FROM tasks WHERE workspace_id = $2 AND number = $15))`,
       [
         id,
         admin.workspaceId,
@@ -396,6 +399,7 @@ export async function addTasks(
         task.start ?? null,
         task.due ?? null,
         task.visibility ?? "INTERNAL",
+        task.parent ? Number(task.parent.slice(2)) : null,
       ],
     );
     if (task.approval) {

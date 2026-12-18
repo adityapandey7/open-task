@@ -4,6 +4,8 @@ import { PRIORITY_LABELS } from "@/lib/task";
 import type { WorkRow } from "@/server/work/my-work";
 import type { StatusChoice } from "@/server/work/task-status";
 import { StatusPill } from "../tasks/pill";
+import { RepeatMarker } from "../tasks/repeat-marker";
+import { SubtaskMarker, SubtaskProgress } from "../tasks/subtask-marker";
 import { RowStatus } from "./row-status";
 
 const overdue = (days: number) =>
@@ -62,6 +64,9 @@ export function WorkTable({
               </td>
               <td className="title">
                 <Link href={`/tasks/${task.key}`}>{task.title}</Link>
+                {task.parentKey && <SubtaskMarker parentKey={task.parentKey} />}
+                {task.subtasks && <SubtaskProgress subtasks={task.subtasks} />}
+                {task.repeat && <RepeatMarker repeat={task.repeat} />}
               </td>
               {showClient && (
                 <td data-l="Client">
@@ -79,6 +84,7 @@ export function WorkTable({
                     <RowStatus
                       screen={screen}
                       taskKey={task.key}
+                      title={task.title}
                       version={task.version}
                       status={{
                         id: task.statusId,

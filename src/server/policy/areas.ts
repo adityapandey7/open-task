@@ -18,6 +18,9 @@ export const AREAS = {
     action: "dashboard.view",
   },
   tasks: { href: "/tasks", label: "Tasks", action: "task.view" },
+  // Every staff role may read rules (which ones, record by record, is for the
+  // server); only Admin and the client's Manager change them (E08 S66).
+  recurring: { href: "/recurring", label: "Recurring", action: null },
   projects: { href: "/projects", label: "Projects", action: "project.view" },
   clients: { href: "/clients", label: "Clients", action: "client.view" },
   people: { href: "/people", label: "People", action: "users.manage" },

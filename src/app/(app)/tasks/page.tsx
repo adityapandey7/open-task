@@ -12,6 +12,7 @@ import {
   taskQueryHref,
 } from "@/lib/task-query";
 import { mayShareViews } from "@/lib/saved-views";
+import { customEmpty } from "@/lib/task-filters";
 import { logFailure } from "@/server/log";
 import { calendarMonth } from "@/server/work/calendar";
 import { kanbanBoard } from "@/server/work/kanban";
@@ -199,6 +200,7 @@ async function Tasks({
                 {bar}
                 <FilterEmpty
                   forced={forcedEmpty}
+                  custom={customEmpty("/tasks", query, options)}
                   fromSharedView={view.opened !== null && !view.opened.mine}
                   clearHref={taskQueryHref("/tasks", {
                     ...EMPTY_QUERY,
@@ -306,6 +308,7 @@ async function TasksBoard({
       ) : hasFilters(query) ? (
         <FilterEmpty
           forced={forcedEmpty}
+          custom={customEmpty("/tasks", query, options)}
           fromSharedView={view.opened !== null && !view.opened.mine}
           clearHref={taskQueryHref("/tasks", { ...EMPTY_QUERY, view: "kanban" })}
         />

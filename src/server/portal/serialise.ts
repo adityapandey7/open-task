@@ -34,6 +34,7 @@ import type {
   HomeTaskLine,
   InboxApproval,
   PortalFeedSource,
+  SharedSubtaskLine,
   SharedTaskLine,
   StatusCategory,
   StatusRecord,
@@ -148,6 +149,47 @@ export const portalTask = (task: TaskRecord, awaiting = false): PortalTask => ({
   dueDate: task.dueDate?.toISOString().slice(0, 10) ?? null,
   project: task.project?.name ?? null,
 });
+
+/**
+ * One Shared subtask as a client sees it (E08 S64): its key, title, status and
+ * due date. Never an owner, a tag, a visibility or its parent.
+ */
+export interface PortalSubtask {
+  key: string;
+  title: string;
+  status: string;
+  category: StatusCategory;
+  /** "2026-12-15", or null. */
+  dueDate: string | null;
+}
+
+/** The count and progress come from the visible subtasks only. */
+export interface PortalSubtasks {
+  done: number;
+  total: number;
+  items: PortalSubtask[];
+}
+
+/** Null when none is visible: the panel is then not drawn at all. */
+export function portalSubtasks(
+  lines: readonly SharedSubtaskLine[],
+): PortalSubtasks | null {
+  if (lines.length === 0) return null;
+  const items = lines.map(
+    (line): PortalSubtask => ({
+      key: taskKey(line.number),
+      title: line.title,
+      status: clientStatus(line.status),
+      category: line.status.category,
+      dueDate: line.dueDate?.toISOString().slice(0, 10) ?? null,
+    }),
+  );
+  return {
+    done: items.filter((item) => item.category === "DONE").length,
+    total: items.length,
+    items,
+  };
+}
 
 export const portalComment = (
   comment: CommentRecord,

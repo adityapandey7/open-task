@@ -21,11 +21,14 @@ export type BulkReason =
   | "owner-not-allowed"
   | "date-order"
   | "unchanged"
+  | "open-subtasks"
   | "failed";
 
 export interface Skipped {
   key: string;
   reason: BulkReason;
+  /** For "open-subtasks" (E08 S64): the keys of the subtasks still open. */
+  open?: string[];
 }
 
 /** Plain words for each reason: what happened and what to do. */
@@ -62,11 +65,40 @@ export const REASONS: Record<BulkReason, { title: string; hint: string }> = {
     title: "Already set",
     hint: "The task already has this value, so nothing was changed.",
   },
+  // The title carries the count where the keys are known: see `reasonTitle`.
+  "open-subtasks": {
+    title: "Has open subtasks",
+    hint: "Complete them first, or open the task and confirm completing it there.",
+  },
   failed: {
     title: "Could not be saved",
     hint: "Something went wrong on our side. Reload the list and try again.",
   },
 };
+
+/** "Has 2 open subtasks" where the keys are known, else the plain title. */
+export function reasonTitle(skipped: Skipped): string {
+  return skipped.reason === "open-subtasks" && skipped.open?.length
+    ? `Has ${skipped.open.length} open ${skipped.open.length === 1 ? "subtask" : "subtasks"}`
+    : REASONS[skipped.reason].title;
+}
+
+/** "Complete T-151 and T-153 first, or open T-142 and confirm completing it there." */
+export function reasonHint(skipped: Skipped): string {
+  const open = skipped.open ?? [];
+  if (skipped.reason !== "open-subtasks" || open.length === 0) {
+    return REASONS[skipped.reason].hint;
+  }
+  const shown = open.slice(0, 3);
+  const more = open.length - shown.length;
+  const list =
+    more > 0
+      ? `${shown.join(", ")} and ${more} more`
+      : shown.length === 1
+        ? shown[0]
+        : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+  return `Complete ${list} first, or open ${skipped.key} and confirm completing it there.`;
+}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

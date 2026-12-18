@@ -48,6 +48,9 @@ const task: TaskRecord = {
   project: { id: "p1", name: "Spring launch" },
   watchers: [person],
   tags: [{ id: "t1", name: "internal-tag" }],
+  parent: null,
+  subtaskCount: 0,
+  repeat: null,
 };
 
 const comment: CommentRecord = {

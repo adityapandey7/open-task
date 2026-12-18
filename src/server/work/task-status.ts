@@ -2,8 +2,9 @@
 // it (S27). They write through the same path and lock order as an edit
 // (workspace, then membership, then task) and log what changed. Every function
 // checks the actor itself. No Next.js imports.
-import { moment } from "../../lib/dates";
-import { taskNumber } from "../../lib/task";
+import { moment, weekdayDay } from "../../lib/dates";
+import { taskKey, taskNumber } from "../../lib/task";
+import { daysBetween, localToday } from "../../lib/work-day";
 import { checkComment } from "../../lib/task-activity";
 import {
   forWorkspace,
@@ -16,7 +17,12 @@ import { changesBetween, recordChanges, type Change } from "./activity";
 import type { Db, WorkActor } from "./actor";
 import { insertComment } from "./comments";
 import { statusWithRole, workspaceStatuses } from "./statuses";
-import { findVisibleTask, holdVisibleTask, type HeldTask } from "./tasks";
+import {
+  findVisibleTask,
+  holdVisibleTask,
+  openSubtasksOf,
+  type HeldTask,
+} from "./tasks";
 
 /** A status someone may move a task to. */
 export interface StatusChoice {
@@ -55,6 +61,26 @@ export const toChoice = (status: StatusRecord): StatusChoice => ({
   review: status.role === "REVIEW",
 });
 
+/** One subtask that is not Done, as the completion warning lists it (E08 S64). */
+export interface OpenSubtask {
+  key: string;
+  title: string;
+  owner: string;
+  status: string;
+  /** "Tue 22 Dec", or null without a due date. */
+  due: string | null;
+  overdue: boolean;
+}
+
+/**
+ * Completing a parent with open subtasks needs `confirmOpenSubtasks: true`
+ * (E08 S64). The task page and My Work send it after the person confirms in
+ * the dialog; the Kanban board and the bulk edit never do, so they refuse.
+ */
+export interface StatusOptions {
+  confirmOpenSubtasks?: boolean;
+}
+
 /** Why a change could not be made, or that it was. */
 export type StatusOutcome =
   /** No such task for this actor (any more), or they may not do this. */
@@ -67,7 +93,10 @@ export type StatusOutcome =
   | { status: "review-pending" }
   /** No status has the job this needs; an Admin must give one the role. */
   | { status: "unavailable"; role: "REVIEW" | "CHANGES" }
-  | { status: "ok"; name: string };
+  /** Completing it leaves subtasks open: nothing was saved; confirm to go on. */
+  | { status: "open-subtasks"; open: OpenSubtask[] }
+  /** `openSubtasks` is how many were left open by a confirmed completion. */
+  | { status: "ok"; name: string; openSubtasks?: number };
 
 /** What the task's status is changed from and to, as the log words it. */
 const statusChange = (from: StatusRecord | undefined, to: StatusRecord) =>
@@ -82,6 +111,8 @@ interface Moving {
   from: StatusRecord | undefined;
   /** Written after the status entry, in the same transaction. */
   reason?: Reason;
+  /** Subtasks left open by a confirmed completion (E08 S64), for the log. */
+  leftOpen?: number;
   /** Runs inside the transaction, once the move has been saved. */
   after?: (tx: ScopedData) => Promise<void>;
 }
@@ -90,10 +121,17 @@ interface Moving {
 async function move(
   actor: WorkActor,
   tx: ScopedData,
-  { task, to, from, reason, after }: Moving,
+  { task, to, from, reason, leftOpen, after }: Moving,
 ): Promise<boolean> {
   const changes: Change[] = statusChange(from, to);
   if (reason) changes.push({ field: "review", oldValue: null, newValue: reason });
+  if (leftOpen) {
+    changes.push({
+      field: "subtasksOpen",
+      oldValue: null,
+      newValue: String(leftOpen),
+    });
+  }
   if (!(await tx.tasks.update(task.id, task.version, { ...task, statusId: to.id }))) {
     return false;
   }
@@ -126,6 +164,7 @@ export async function setStatus(
   statusId: unknown,
   version: unknown,
   db?: Db,
+  options: StatusOptions = {},
 ): Promise<StatusOutcome> {
   const number = taskNumber(key);
   const seen = checkedVersion(version);
@@ -137,7 +176,7 @@ export async function setStatus(
     async (tx): Promise<StatusOutcome> => {
       const held = await holdVisibleTask(actor, number, tx);
       if (!held) return { status: "denied" };
-      return applyStatus(actor, held, statusId, seen, tx);
+      return applyStatus(actor, held, statusId, seen, tx, options);
     },
   );
 }
@@ -153,6 +192,7 @@ export async function applyStatus(
   statusId: string,
   seen: number,
   tx: ScopedData,
+  options: StatusOptions = {},
 ): Promise<StatusOutcome> {
   if (!can(actor, "task.editStatus", held.facts)) return { status: "denied" };
   const { task } = held;
@@ -175,13 +215,45 @@ export async function applyStatus(
   if (sending && !(await tx.deliverables.find(task.id))) {
     return { status: "needs-deliverable" };
   }
+  // Completing a parent leaves its open subtasks open (E08 S64): only after
+  // the person confirmed, and the server asks every time, so a stale or forged
+  // request cannot skip the warning.
+  let open: OpenSubtask[] = [];
+  if (to.category === "DONE" && from?.category !== "DONE") {
+    open = await openSubtasksFor(tx, task.id);
+    if (open.length > 0 && options.confirmOpenSubtasks !== true) {
+      return { status: "open-subtasks", open };
+    }
+  }
   const saved = await move(actor, tx, {
     task,
     to,
     from,
     reason: sending ? "sent" : undefined,
+    leftOpen: open.length,
   });
-  return saved ? { status: "ok", name: to.name } : { status: "changed" };
+  if (!saved) return { status: "changed" };
+  return {
+    status: "ok",
+    name: to.name,
+    ...(open.length > 0 ? { openSubtasks: open.length } : {}),
+  };
+}
+
+/** The open subtasks of a task, worded for the completion warning. */
+async function openSubtasksFor(
+  tx: ScopedData,
+  taskId: string,
+): Promise<OpenSubtask[]> {
+  const today = localToday(new Date());
+  return (await openSubtasksOf(tx, taskId)).map((one) => ({
+    key: taskKey(one.number),
+    title: one.title,
+    owner: named(one.owner),
+    status: one.status.name,
+    due: one.dueDate && weekdayDay(one.dueDate),
+    overdue: !!one.dueDate && daysBetween(one.dueDate, today) > 0,
+  }));
 }
 
 /** Moves the task to the review status. Only with a deliverable. */

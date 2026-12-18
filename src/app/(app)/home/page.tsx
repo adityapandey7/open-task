@@ -11,9 +11,12 @@ import {
 } from "@/lib/task-query";
 import type { Viewer } from "@/server/auth/viewer";
 import { AREAS, canOpen, ROLE_LABELS } from "@/server/policy/areas";
+import { logFailure } from "@/server/log";
 import { getMyWork } from "@/server/work/my-work";
+import { showsTemplateHint } from "@/server/work/template-setup";
 import { AreaPage } from "../_components/area-page";
 import { FilterBar } from "../_components/filter-bar";
+import { customEmpty } from "@/lib/task-filters";
 import { FilterEmpty } from "../_components/filter-empty";
 import { GroupBy } from "../_components/group-by";
 import { PageNotice, PageNoticeProvider } from "../_components/page-notice";
@@ -88,6 +91,16 @@ async function MyWork({
   const own = actor.role === "MEMBER" || actor.role === "GUEST";
   const nothing = today.length === 0 && upcoming.length === 0;
   const filtered = hasFilters(query) || query.group !== null;
+  // Mockup 13 of E09 S71: an Admin with no client yet is pointed at Templates.
+  // The line is extra: if it cannot be decided, the usual empty state shows.
+  let templateHint = false;
+  if (nothing && !filtered) {
+    try {
+      templateHint = await showsTemplateHint(actor);
+    } catch (error) {
+      logFailure("template-hint-failed", error);
+    }
+  }
   const total =
     today.length + upcoming.reduce((sum, day) => sum + day.rows.length, 0);
   const screen = actor.membershipId;
@@ -146,9 +159,22 @@ async function MyWork({
       {nothing && filtered ? (
         <FilterEmpty
           forced={work.forcedEmpty}
+          custom={options ? customEmpty("/home", query, options) : null}
           fromSharedView={view.opened !== null && !view.opened.mine}
           clearHref={taskQueryHref("/home", EMPTY_QUERY)}
         />
+      ) : nothing && templateHint ? (
+        <div className="empty">
+          <h2>Nothing to do yet</h2>
+          <p>
+            Create a client and a project to start adding tasks. Or start from
+            a ready-made setup in{" "}
+            <Link href="/settings/templates">Settings, Templates</Link>.
+          </p>
+          <Link className="btn btn-primary" href="/clients">
+            Add a client
+          </Link>
+        </div>
       ) : nothing ? (
         <div className="empty">
           <h2>Nothing due in the next 7 days</h2>

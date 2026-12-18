@@ -8,11 +8,17 @@ export function FilterEmpty({
   forced,
   clearHref,
   fromSharedView = false,
+  custom,
 }: {
   forced: boolean;
   clearHref: string;
   /** A view someone else shared is open: say nothing of what others see. */
   fromSharedView?: boolean;
+  /**
+   * Custom field filters are on (E08 S69): they are named, and can be cleared
+   * on their own.
+   */
+  custom?: { words: string; clearHref: string } | null;
 }) {
   if (fromSharedView) {
     return (
@@ -22,6 +28,25 @@ export function FilterEmpty({
         <Link className="btn btn-secondary" href={clearHref}>
           Show all my tasks
         </Link>
+      </div>
+    );
+  }
+  if (custom && !forced) {
+    return (
+      <div className="empty wide">
+        <h3>No tasks match these custom field filters</h3>
+        <p>
+          No task has {custom.words}, with your other filters. Tasks without a
+          value never match a field filter.
+        </p>
+        <p className="tf-emptyacts">
+          <Link className="btn btn-secondary" href={custom.clearHref}>
+            Clear custom field filters
+          </Link>
+          <Link className="btn btn-secondary" href={clearHref}>
+            Clear all filters
+          </Link>
+        </p>
       </div>
     );
   }

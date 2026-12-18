@@ -16,11 +16,10 @@ import {
   shownMonth,
   withinDays,
 } from "../../lib/calendar";
-import type { FilterOptions } from "../../lib/task-filters";
+import { usableCustom, type FilterOptions } from "../../lib/task-filters";
 import {
   EMPTY_QUERY,
   hasFilters,
-  ignoredFilters,
   MONTH_YEARS,
   parseTaskQuery,
   validDay,
@@ -31,7 +30,13 @@ import { localToday } from "../../lib/work-day";
 import { forWorkspace, type ScopedData, type TaskFilter, type TaskLine } from "../data";
 import { scopeFor } from "../policy/permissions";
 import type { Db, WorkActor } from "./actor";
-import { filterOptions, permittedFilter, taskQueryFilter, usableConditions } from "./task-query";
+import {
+  filterOptions,
+  ignoredWithCustom,
+  permittedFilter,
+  taskQueryFilter,
+  usableConditions,
+} from "./task-query";
 import { listRow, type TaskListRow } from "./tasks";
 
 /** One task as a chip, a popover line or a phone card shows it. */
@@ -228,7 +233,7 @@ export async function calendarMonth(
     .reduce((sum, day) => sum + day.total, 0);
 
   return {
-    query,
+    query: usableCustom(query, options).query,
     month,
     today,
     days,
@@ -239,7 +244,7 @@ export async function calendarMonth(
     selected,
     options,
     forcedEmpty,
-    ignored: ignoredFilters(raw),
+    ignored: ignoredWithCustom(raw, query, options),
     asOf: now.toISOString(),
   };
 }

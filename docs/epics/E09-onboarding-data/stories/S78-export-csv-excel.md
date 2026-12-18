@@ -2,11 +2,11 @@
 id: S78
 epic: E09
 title: Export view to CSV and Excel
-status: ready
+status: mockup-approved
 ui: true
 size: S
 depends_on: [S50]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S78-export-csv-excel.html"
 ---
 
 ## User story

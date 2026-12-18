@@ -1,9 +1,10 @@
 // My Work (S25): the actor's own tasks that are due. No Next.js imports; the
 // clock is passed in.
 import { day, weekdayDay } from "../../lib/dates";
+import { markerWords } from "../../lib/recurrence-view";
 import { forSurface } from "../../lib/saved-views";
 import { taskKey } from "../../lib/task";
-import type { FilterOptions } from "../../lib/task-filters";
+import { usableCustom, type FilterOptions } from "../../lib/task-filters";
 import {
   hasFilters,
   ignoredFilters,
@@ -28,7 +29,7 @@ import {
 import { logFailure } from "../log";
 import { type Db, type WorkActor } from "./actor";
 import { workspaceStatuses } from "./statuses";
-import { filterOptions, usableConditions } from "./task-query";
+import { filterOptions, ignoredWithCustom, usableConditions } from "./task-query";
 import { couldDecideReview, toChoice, type StatusChoice } from "./task-status";
 import { listFilter } from "./tasks";
 
@@ -53,6 +54,12 @@ export interface WorkRow {
   due: string;
   /** Whole days past due; 0 unless overdue. */
   overdueDays: number;
+  /** "T-142" for a subtask (E08 S64): the marker's link. */
+  parentKey?: string;
+  /** Done and all subtasks of a parent; absent with none. */
+  subtasks?: { done: number; total: number };
+  /** The rule that made it (E08 S66); the rows are the viewer's own tasks, so it opens. */
+  repeat?: { ruleId: string; words: string; stopped: boolean; linked: boolean };
 }
 
 export interface WorkDay {
@@ -245,6 +252,18 @@ export async function getMyWork(
     priority: line.priority,
     due: weekdayDay(line.dueDate!),
     overdueDays: Math.max(0, daysBetween(line.dueDate!, today)),
+    ...(line.parentNumber ? { parentKey: taskKey(line.parentNumber) } : {}),
+    ...(line.subtasks ? { subtasks: line.subtasks } : {}),
+    ...(line.repeat
+      ? {
+          repeat: {
+            ruleId: line.repeat.ruleId,
+            words: markerWords(line.repeat),
+            stopped: line.repeat.stopped,
+            linked: true,
+          },
+        }
+      : {}),
   });
 
   const days: WorkDay[] = [];
@@ -261,10 +280,15 @@ export async function getMyWork(
     upcoming: days,
     horizon: weekdayDay(horizon),
     choices,
-    query,
+    query: filterChoices ? usableCustom(query, filterChoices).query : query,
     options: filterChoices,
     forcedEmpty,
-    ignored: raw === undefined ? [] : ignoredFilters(raw),
+    ignored:
+      raw === undefined
+        ? []
+        : filterChoices
+          ? ignoredWithCustom(raw, query, filterChoices)
+          : ignoredFilters(raw),
     asOf: now.toISOString(),
     everything: everything ?? todayRows.length + coming.length,
     groups: grouped(query, [...todayRows, ...days.flatMap((d) => d.rows)], choices),

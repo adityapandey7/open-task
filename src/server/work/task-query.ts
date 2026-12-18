@@ -2,14 +2,20 @@
 // with what the URL asked for. Every dashboard surface (list, summary,
 // attention, groups, Kanban, Calendar) builds its filter here. No Next.js
 // imports.
+import { conditionOf } from "../../lib/custom-values";
 import {
   APPROVAL_OPTIONS,
+  customFilters,
   PRIORITY_OPTIONS,
   splitUnusable,
+  usableCustom,
+  type CustomFilterField,
   type FilterField,
   type FilterOptions,
 } from "../../lib/task-filters";
+import { advancedModeOn } from "../../lib/workspace-mode";
 import {
+  CUSTOM_IGNORED,
   EMPTY_QUERY,
   hasFilters,
   ignoredFilters,
@@ -85,6 +91,7 @@ export async function filterOptions(
   const known = involved
     ? new Set([...involved.owners, ...involved.assigners, actor.membershipId])
     : null;
+  const custom = await customFilterFields(data);
   const staff = people
     .filter(
       (person) =>
@@ -109,7 +116,53 @@ export async function filterOptions(
     priorities: PRIORITY_OPTIONS,
     approvals: APPROVAL_OPTIONS,
     tags: tags.map(({ id, name }) => ({ id, label: name })),
+    ...(custom && { custom }),
   };
+}
+
+/**
+ * The custom fields the filter bar may offer (E08 S69): all of them in an
+ * Advanced workspace (archived ones too, so a saved view can still name them),
+ * with whether each holds a value; undefined in Simple mode. Staff only: a
+ * client never gets here (the caller returned null for them).
+ */
+async function customFilterFields(
+  data: Pick<ScopedData, "workspace" | "customFields" | "customValues">,
+): Promise<CustomFilterField[] | undefined> {
+  if (!advancedModeOn(await data.workspace.get())) return undefined;
+  const fields = await data.customFields.list();
+  if (fields.length === 0) return [];
+  const usage = await data.customValues.usage();
+  return fields.map((field) => ({
+    id: field.id,
+    name: field.name,
+    type: field.type,
+    archived: field.archivedAt !== null,
+    inUse: (usage.fields[field.id] ?? 0) > 0,
+    options: field.options.map((option) => ({
+      id: option.id,
+      name: option.name,
+      retired: option.retiredAt !== null,
+      inUse: (usage.options[option.id] ?? 0) > 0,
+    })),
+  }));
+}
+
+/**
+ * The address's own list of ignored filters plus the custom field filters that
+ * did not fit (E08 S69): an unknown field, a value of the wrong kind, or all of
+ * them in Simple mode.
+ */
+export function ignoredWithCustom(
+  raw: RawQuery | null | undefined,
+  query: TaskQuery,
+  options: FilterOptions,
+): string[] {
+  const named = ignoredFilters(raw);
+  if (usableCustom(query, options).dropped === 0 || named.includes(CUSTOM_IGNORED)) {
+    return named;
+  }
+  return [...named, CUSTOM_IGNORED];
 }
 
 /** Plain conditions that match nothing, for a field left with no usable value. */
@@ -155,6 +208,12 @@ export function usableConditions(
 ): { conditions: QueryConditions; forcedEmpty: boolean } {
   const { usable, emptied } = splitUnusable(query, options);
   const conditions: QueryConditions = resolveTaskQuery(usable, now);
+  // Custom field filters that fit a field of this workspace (E08 S69); the
+  // rest are dropped and the page says so.
+  const custom = customFilters(usable, options).map(({ field, filter }) =>
+    conditionOf(field.id, filter),
+  );
+  if (custom.length > 0) conditions.customFields = custom;
   for (const field of emptied) {
     (conditions as Record<string, unknown>)[NOTHING[field]] = [];
   }
@@ -215,12 +274,12 @@ export async function filteredTasks(
       : null,
   ]);
   return {
-    query,
+    query: usableCustom(query, options).query,
     list,
     everything: everything ?? list.total,
     options,
     forcedEmpty,
-    ignored: ignoredFilters(raw),
+    ignored: ignoredWithCustom(raw, query, options),
     asOf: now.toISOString(),
     groupFailed,
   };

@@ -13,6 +13,7 @@ import {
   getPortalComments,
   getPortalDecision,
   getPortalDeliverable,
+  getPortalSubtasks,
   getPortalTask,
 } from "@/server/portal/read";
 import { PortalPage } from "../../../_components/portal-page";
@@ -58,6 +59,11 @@ async function Task({
       logFailure("portal-decision-load-failed", error);
       return "failed" as const;
     }),
+    // Shared subtasks only; if they fail to load the panel is left out.
+    getPortalSubtasks(actor, id).catch((error) => {
+      logFailure("portal-subtasks-load-failed", error);
+      return null;
+    }),
   ]).catch((error) => {
     logFailure("portal-task-load-failed", error);
     return "failed" as const;
@@ -78,7 +84,7 @@ async function Task({
       </>
     );
   }
-  const [task, deliverable, decision] = loaded;
+  const [task, deliverable, decision, subtasks] = loaded;
   if (!task || !deliverable) notFound();
   const project = task.project ?? "General";
   const overdue = isOverdue(task.dueDate, task.category, localToday(new Date()));
@@ -155,6 +161,60 @@ async function Task({
             <p className="muted">No description.</p>
           )}
         </section>
+        {subtasks && (
+          <section className="panel col1 sp" aria-labelledby="psub-heading">
+            <div className="sechead">
+              <h2 id="psub-heading">
+                Subtasks <span className="count">{subtasks.total}</span>
+              </h2>
+            </div>
+            <div className="prog">
+              <span id="psub-progress">
+                {subtasks.done} of {subtasks.total} done
+              </span>
+              <div
+                className="bar"
+                role="progressbar"
+                aria-labelledby="psub-progress"
+                aria-valuemin={0}
+                aria-valuemax={subtasks.total}
+                aria-valuenow={subtasks.done}
+              >
+                <i
+                  style={{
+                    width: `${Math.round((subtasks.done / subtasks.total) * 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+            <ul className="subs" aria-label="Subtasks">
+              {subtasks.items.map((item) => (
+                <li
+                  className={
+                    item.category === "DONE" ? "subrow done" : "subrow"
+                  }
+                  key={item.key}
+                  style={{ gridTemplateColumns: "minmax(0,1fr) auto auto" }}
+                >
+                  <div className="c-main">
+                    <span className="subtitle">{item.title}</span>
+                    <div className="subline">
+                      <span className="tid">{item.key}</span>
+                    </div>
+                  </div>
+                  <div className="c-due dcell">
+                    {item.dueDate ? dueFull(item.dueDate) : "No due date"}
+                  </div>
+                  <div className="c-status">
+                    <span className={pillClass(item.category)}>
+                      {item.status}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <Versions
           versions={deliverable === "failed" ? "failed" : deliverable.versions}
         />

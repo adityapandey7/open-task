@@ -190,13 +190,13 @@ test("an invited person joins with the invited role", async ({
   await expect(page).toHaveTitle("People - Open Task");
 
   for (const [role, label, areas] of [
-    ["MEMBER", "Member", ["My Work", "Tasks", "Projects", "Clients"]],
+    ["MEMBER", "Member", ["My Work", "Tasks", "Recurring", "Projects", "Clients"]],
     [
       "MANAGER",
       "Manager",
-      ["My Work", "Dashboard", "Tasks", "Projects", "Clients"],
+      ["My Work", "Dashboard", "Tasks", "Recurring", "Projects", "Clients"],
     ],
-    ["GUEST", "Guest", ["My Work", "Tasks"]],
+    ["GUEST", "Guest", ["My Work", "Tasks", "Recurring"]],
   ] as const) {
     const email = address("rohan");
     await sendInvitation(page, email, label);
@@ -309,7 +309,7 @@ test("an Admin demoted while the page is open changes nothing", async ({
   if (isNarrow(page)) await openAccount(page);
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveText(["My Work", "Tasks", "Projects", "Clients"]);
+  ).toHaveText(["My Work", "Tasks", "Recurring", "Projects", "Clients"]);
 });
 
 // Acceptance criterion 3.
@@ -459,7 +459,7 @@ for (const action of ["Change role", "Deactivate"] as const) {
       if (isNarrow(page)) await openAccount(page);
       await expect(
         page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-      ).toHaveText(["My Work", "Tasks", "Projects", "Clients"]);
+      ).toHaveText(["My Work", "Tasks", "Recurring", "Projects", "Clients"]);
     } else {
       await button(page, "Deactivate my account").click();
       await expect(page).toHaveURL("/sign-in?notice=signed-out");
@@ -767,9 +767,21 @@ test("the list shows its own loading state", async ({ page }) => {
     if (!prefetch) await released;
     await route.continue();
   });
-  if (isNarrow(page)) await openAccount(page);
-  // Opening the menu makes the links visible, which starts their prefetch. The
-  // loading screen only shows once the prefetch has finished, so let it settle.
+  if (isNarrow(page)) {
+    // Opening the menu makes the links visible, which starts their prefetch,
+    // some time later. The loading screen only shows once the prefetch of
+    // /people has finished, so wait for that response itself: an idle network
+    // can be seen before the prefetch has started (this test failed that way
+    // again in the E08 pre-work verify run).
+    const prefetched = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/people" &&
+        (response.request().headers()["next-router-prefetch"] !== undefined ||
+          response.request().headers()["next-router-segment-prefetch"] !== undefined),
+    );
+    await openAccount(page);
+    await prefetched;
+  }
   await page.waitForLoadState("networkidle");
   await page
     .getByRole("navigation", { name: "Main" })

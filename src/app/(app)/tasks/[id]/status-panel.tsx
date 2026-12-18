@@ -2,8 +2,14 @@
 
 // The Status panel of a task (S27 mockup): the status menu and Send for review.
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { completedAnyway } from "@/lib/subtasks";
 import type { ClientApprovalView } from "@/server/work/client-approval";
-import type { StatusChoice, StatusPanelView } from "@/server/work/task-status";
+import type {
+  OpenSubtask,
+  StatusChoice,
+  StatusPanelView,
+} from "@/server/work/task-status";
+import { CompleteDialog } from "../../_components/complete-dialog";
 import {
   NEEDS_DELIVERABLE,
   StatusMenu,
@@ -39,9 +45,12 @@ export function StatusPanel({
   panel,
   category,
   approval,
+  title,
 }: {
   screen: string;
   taskKey: string;
+  /** The task's title, for the warning before completing it with open subtasks. */
+  title?: string;
   panel: StatusPanelView;
   category: StatusChoice["category"];
   /** "failed" when only the approval part could not be loaded. */
@@ -57,6 +66,13 @@ export function StatusPanel({
     category: typeof category;
   } | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  // The warning dialog of completing a parent with open subtasks (E08 S64).
+  const [ask, setAsk] = useState<{
+    statusId: string;
+    open: OpenSubtask[];
+  } | null>(null);
+  const [askFailed, setAskFailed] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const [sending, setSending] = useState(false);
   const { busy, run } = useAction();
   const reason = useId();
@@ -91,13 +107,26 @@ export function StatusPanel({
     });
   }
 
-  function change(statusId: string) {
+  function change(statusId: string, confirmed = false) {
     const choice = choices.find((one) => one.id === statusId);
     if (!choice) return;
     setMessage(null);
+    setAskFailed(false);
     void run(
-      () => setTaskStatus(screen, taskKey, statusId, version),
+      () =>
+        setTaskStatus(
+          screen,
+          taskKey,
+          statusId,
+          version,
+          confirmed ? true : undefined,
+        ),
       (result) => {
+        // Completing a parent with open subtasks: nothing was saved; ask first.
+        if (result.status === "open-subtasks") {
+          return setAsk({ statusId, open: result.open });
+        }
+        setAsk(null);
         if (result.status !== "ok") return refused(result);
         setSaved({
           version,
@@ -105,14 +134,29 @@ export function StatusPanel({
           name: result.name,
           category: choice.category,
         });
-        setMessage({ tone: "ok", text: `${taskKey} is now ${result.name}.` });
+        setMessage({
+          tone: "ok",
+          text: result.openSubtasks
+            ? completedAnyway(taskKey, result.name, result.openSubtasks)
+            : `${taskKey} is now ${result.name}.`,
+        });
+        if (confirmed) focusStatus();
       },
-      () =>
+      () => {
+        if (confirmed) return setAskFailed(true);
         setMessage({
           tone: "error",
           text: `${taskKey} did not save. Its status is still ${shown.name}.`,
           retry: () => change(statusId),
-        }),
+        });
+      },
+    );
+  }
+
+  /** Back to the status control once the dialog is gone. */
+  function focusStatus() {
+    requestAnimationFrame(() =>
+      sectionRef.current?.querySelector<HTMLElement>(".sbtn")?.focus(),
     );
   }
 
@@ -153,8 +197,24 @@ export function StatusPanel({
 
   return (
     <>
-    <section className="panel" aria-labelledby="status-heading">
+    <section className="panel" aria-labelledby="status-heading" ref={sectionRef}>
       <h2 id="status-heading">Status</h2>
+      {ask && (
+        <CompleteDialog
+          taskKey={taskKey}
+          title={title}
+          open={ask.open}
+          statusName={shown.name}
+          busy={busy}
+          failed={askFailed}
+          onConfirm={() => change(ask.statusId, true)}
+          onClose={() => {
+            setAsk(null);
+            setAskFailed(false);
+            focusStatus();
+          }}
+        />
+      )}
       <div className="srow">
         {choices.length > 0 ? (
           <StatusMenu

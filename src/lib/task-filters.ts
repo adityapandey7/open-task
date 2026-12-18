@@ -3,10 +3,19 @@
 // Eight fields pick from a list (OR within a field); the due date is one
 // choice of its own and is handled by the helpers at the end. Pure; the
 // options themselves are read by the server from what the viewer can see.
+import {
+  filterText,
+  filterWords,
+  readFilterText,
+  type CustomFilterValue,
+  type ValueField,
+} from "./custom-values";
 import { day, fullDay } from "./dates";
 import {
+  CUSTOM_IGNORED,
   APPROVAL_CHOICES,
   PRIORITIES,
+  taskQueryHref,
   validDay,
   type ApprovalChoice,
   type DuePreset,
@@ -45,7 +54,23 @@ export interface FilterOption {
   note?: string;
 }
 
-export type FilterOptions = Record<FilterField, FilterOption[]>;
+/** A custom field as the filter bar and the query know it (E08 S69). */
+export type CustomFilterField = Omit<ValueField, "options"> & {
+  /** Archived: offered only while some task still holds a value. */
+  archived: boolean;
+  /** At least one task holds a value for it. */
+  inUse: boolean;
+  options: { id: string; name: string; retired: boolean; inUse: boolean }[];
+};
+
+export type FilterOptions = Record<FilterField, FilterOption[]> & {
+  /**
+   * The custom fields of an Advanced workspace, all of them (archived ones too,
+   * so a saved view can still name them). Absent in Simple mode and for
+   * clients: then every `cf.` filter is ignored.
+   */
+  custom?: CustomFilterField[];
+};
 
 export const PRIORITY_LABELS: Record<PriorityChoice, string> = {
   low: "Low",
@@ -138,6 +163,8 @@ export function clearFilters(query: TaskQuery): TaskQuery {
     priorities: [],
     approvals: [],
     tags: [],
+    recurring: null,
+    cf: {},
     due: null,
     dueFrom: null,
     dueTo: null,
@@ -145,13 +172,140 @@ export function clearFilters(query: TaskQuery): TaskQuery {
   };
 }
 
+// ---- Custom field filters (E08 S69) ----
+
+export interface CustomFilterEntry {
+  field: CustomFilterField;
+  filter: CustomFilterValue;
+}
+
+/**
+ * The `cf.` filters of the query that fit a field of this workspace: the field
+ * exists and the value reads for its type (a dropdown keeps only options the
+ * field has). Nothing in Simple mode, where no field is known.
+ */
+export function customFilters(
+  query: Pick<TaskQuery, "cf">,
+  options: Pick<FilterOptions, "custom">,
+): CustomFilterEntry[] {
+  const found: CustomFilterEntry[] = [];
+  for (const id of Object.keys(query.cf).sort()) {
+    const field = options.custom?.find((candidate) => candidate.id === id);
+    if (!field) continue;
+    const read = readFilterText(field.type, query.cf[id]);
+    if (!read) continue;
+    if (read.type === "DROPDOWN") {
+      const known = read.optionIds.filter((option) =>
+        field.options.some((candidate) => candidate.id === option),
+      );
+      if (known.length === 0) continue;
+      found.push({ field, filter: { type: "DROPDOWN", optionIds: known } });
+    } else {
+      found.push({ field, filter: read });
+    }
+  }
+  return found;
+}
+
+/**
+ * The query with only the custom field filters that fit; `dropped` says how
+ * many asked-for filters did not (an unknown field, a value that is not one,
+ * every filter in Simple mode).
+ */
+export function usableCustom(
+  query: TaskQuery,
+  options: Pick<FilterOptions, "custom">,
+): { query: TaskQuery; dropped: number } {
+  const asked = Object.keys(query.cf).length;
+  if (asked === 0) return { query, dropped: 0 };
+  const kept = customFilters(query, options);
+  const cf: Record<string, string> = {};
+  for (const { field, filter } of kept) cf[field.id] = filterText(filter);
+  return { query: { ...query, cf }, dropped: asked - kept.length };
+}
+
+/** The query with this field's filter replaced, or removed for null; page 1. */
+export function withCustom(
+  query: TaskQuery,
+  fieldId: string,
+  filter: CustomFilterValue | null,
+): TaskQuery {
+  const cf = { ...query.cf };
+  if (filter) cf[fieldId] = filterText(filter);
+  else delete cf[fieldId];
+  return { ...query, cf, page: 1 };
+}
+
+/** Only the custom field filters taken off; every other filter stays. */
+export const clearCustom = (query: TaskQuery): TaskQuery => ({
+  ...query,
+  cf: {},
+  page: 1,
+});
+
+/**
+ * For an empty list: the custom field filters in words and where "Clear custom
+ * field filters" goes (the other filters stay); null when none is on.
+ */
+export function customEmpty(
+  path: string,
+  query: TaskQuery,
+  options: Pick<FilterOptions, "custom">,
+): { words: string; clearHref: string } | null {
+  const on = customFilters(query, options);
+  if (on.length === 0) return null;
+  const words = on
+    .map(({ field, filter }) => {
+      const { label, value } = customChipText(field, filter);
+      return `${label} ${value}`;
+    })
+    .join(" and ");
+  return { words, clearHref: taskQueryHref(path, clearCustom(query)) };
+}
+
+/** The sentence of one custom filter: label ("Brand code contains") and value. */
+export function customChipText(
+  field: Pick<CustomFilterField, "name" | "type" | "options" | "archived">,
+  filter: CustomFilterValue,
+): { label: string; value: string } {
+  const { suffix, value } = filterWords(field, filter);
+  return {
+    label: `${field.name}${field.archived ? " (archived)" : ""}${suffix}`,
+    value,
+  };
+}
+
+// ---- The Repeats filter: one choice, not a list (E08 S66) ----
+
+/** The three choices of the menu; "any" is no filter. */
+export const REPEAT_MODES = ["any", "yes", "no"] as const;
+export type RepeatMode = (typeof REPEAT_MODES)[number];
+
+export const REPEAT_LABELS: Record<RepeatMode, { name: string; note: string }> = {
+  any: { name: "Any", note: "Recurring and one-time (no filter)" },
+  yes: { name: "Recurring", note: "Created by a repeat rule" },
+  no: { name: "One-time", note: "Not created by a rule" },
+};
+
+export const repeatMode = (query: Pick<TaskQuery, "recurring">): RepeatMode =>
+  query.recurring ?? "any";
+
+/** The query with its Repeats choice replaced; always back to page 1. */
+export const withRepeat = (query: TaskQuery, mode: RepeatMode): TaskQuery => ({
+  ...query,
+  recurring: mode === "any" ? null : mode,
+  page: 1,
+});
+
 export const hasDue = (query: TaskQuery): boolean =>
   query.due !== null || query.dueFrom !== null || query.dueTo !== null;
 
 /** How many values are chosen over the fields; the due date counts as one. */
 export const filterCount = (query: TaskQuery): number =>
   FILTER_FIELDS.reduce((sum, field) => sum + valuesOf(query, field).length, 0) +
-  (hasDue(query) ? 1 : 0);
+  (hasDue(query) ? 1 : 0) +
+  (query.recurring ? 1 : 0) +
+  Object.keys(query.cf).length;
 
 export interface Split {
   /** The same query with only values the viewer may use. */
@@ -185,9 +339,11 @@ export function splitUnusable(query: TaskQuery, options: FilterOptions): Split {
 }
 
 export interface ChipGroup {
-  field: FilterField | "due";
+  field: FilterField | "due" | "recurring" | "custom";
   label: string;
   chips: { id: string; label: string }[];
+  /** For a custom field filter (E08 S69): the field it filters. */
+  fieldId?: string;
 }
 
 /**
@@ -212,6 +368,24 @@ export function chipGroups(
       .filter((option) => chosen.has(option.id))
       .map(({ id, label }) => ({ id, label }));
     if (chips.length) groups.push({ field, label: FIELD_LABELS[field], chips });
+  }
+  // After Tag, where the bar has it.
+  if (query.recurring) {
+    groups.push({
+      field: "recurring",
+      label: "Repeats",
+      chips: [{ id: query.recurring, label: REPEAT_LABELS[query.recurring].name }],
+    });
+  }
+  // Custom field filters last, one chip each, worded as a sentence (E08 S69).
+  for (const { field, filter } of customFilters(query, options)) {
+    const { label, value } = customChipText(field, filter);
+    groups.push({
+      field: "custom",
+      fieldId: field.id,
+      label,
+      chips: [{ id: field.id, label: value }],
+    });
   }
   return groups;
 }
@@ -278,6 +452,8 @@ export function weekText(now: Date): string {
 export function ignoredNotice(
   ignored: readonly string[],
   othersApplied: boolean,
+  /** Advanced mode is off: custom field filters are hidden, not wrong (E08 S69). */
+  simpleMode = false,
 ): { headline: string; detail: string } {
   const named = ignored.map((name) => `the ${name}`);
   const list =
@@ -285,9 +461,15 @@ export function ignoredNotice(
       ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`
       : named.join("");
   const text = list.charAt(0).toUpperCase() + list.slice(1);
+  // Said only when it is the whole story: "The custom field filters were
+  // removed because custom fields are off in Simple mode".
+  const why =
+    simpleMode && ignored.length === 1 && ignored[0] === CUSTOM_IGNORED
+      ? " because custom fields are off in Simple mode"
+      : "";
   return {
     headline: "Part of this link was not a valid filter and was ignored.",
-    detail: `${text} ${ignored.length === 1 ? "was" : "were"} removed${
+    detail: `${text} ${ignored.length === 1 ? "was" : "were"} removed${why}${
       othersApplied ? "; the other filters were applied." : "."
     }`,
   };

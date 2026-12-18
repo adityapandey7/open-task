@@ -22,14 +22,21 @@ import {
   filterCount,
   hasDue,
   ignoredNotice,
+  REPEAT_LABELS,
+  REPEAT_MODES,
+  repeatMode,
   splitUnusable,
   toggleValue,
   valuesOf,
+  withCustom,
   withDue,
   withField,
+  withRepeat,
   type FilterField,
   type FilterOptions,
 } from "@/lib/task-filters";
+import { TYPE_LABELS } from "@/lib/custom-fields";
+import { CustomEditor, CustomMenu } from "./custom-filter";
 import { keepView } from "@/lib/saved-views";
 import { groupSummary } from "@/lib/task-groups";
 import {
@@ -51,10 +58,46 @@ const BAR = [
   "due",
   "approvals",
   "tags",
+  "repeats",
 ] as const;
 export type BarField = (typeof BAR)[number];
 const barLabel = (field: BarField) =>
-  field === "due" ? "Due date" : FIELD_LABELS[field];
+  field === "due"
+    ? "Due date"
+    : field === "repeats"
+      ? "Repeats"
+      : FIELD_LABELS[field];
+
+/** Any, Recurring or One-time: one choice, so radios (E08 S66 mockup 19). */
+function RepeatList({
+  value,
+  onPick,
+}: {
+  value: TaskQuery;
+  onPick: (mode: (typeof REPEAT_MODES)[number]) => void;
+}) {
+  const current = repeatMode(value);
+  return (
+    <ul className="tf-opts" role="radiogroup" aria-label="Repeats">
+      {REPEAT_MODES.map((mode) => (
+        <li key={mode}>
+          <label className="tf-opt">
+            <input
+              type="radio"
+              name="tf-repeats"
+              checked={current === mode}
+              onChange={() => onPick(mode)}
+            />
+            <span>
+              {REPEAT_LABELS[mode].name}
+              <small>{REPEAT_LABELS[mode].note}</small>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const Funnel = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -233,7 +276,7 @@ export function FilterBar({
   }, [pending]);
 
   // ---- Desktop pickers ----
-  const [open, setOpen] = useState<BarField | null>(null);
+  const [open, setOpen] = useState<BarField | "custom" | null>(null);
   const desk = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -320,8 +363,10 @@ export function FilterBar({
   const { unusable } = splitUnusable(local, options);
   const groups = chipGroups(local, options, now);
   const chosen = filterCount(local);
+  const customOn = Object.keys(local.cf).length;
   const wording = (from: TaskQuery, field: BarField) => {
     if (field === "due") return dueLabel(from, now) ?? "Any date";
+    if (field === "repeats") return REPEAT_LABELS[repeatMode(from)].name;
     const ids = valuesOf(from, field);
     const names = options[field]
       .filter((option) => ids.includes(option.id))
@@ -334,14 +379,24 @@ export function FilterBar({
     <div className="tf-bar" data-testid="filter-bar">
       {ignored.length > 0 && (
         <div className="alert alert-info tf-notice">
-          <strong>{ignoredNotice(ignored, chosen > 0).headline}</strong>{" "}
-          {ignoredNotice(ignored, chosen > 0).detail}
+          <strong>
+            {ignoredNotice(ignored, chosen > 0, !options.custom).headline}
+          </strong>{" "}
+          {ignoredNotice(ignored, chosen > 0, !options.custom).detail}
         </div>
       )}
       <div className="tf-desk" ref={desk} role="group" aria-label="Filters">
         {fields.map((field) => {
           const ticked =
-            field === "due" ? (hasDue(local) ? 1 : 0) : valuesOf(local, field).length;
+            field === "due"
+              ? hasDue(local)
+                ? 1
+                : 0
+              : field === "repeats"
+                ? repeatMode(local) === "any"
+                  ? 0
+                  : 1
+                : valuesOf(local, field).length;
           const expanded = open === field;
           return (
             <div className="tf-wrap" key={field}>
@@ -370,6 +425,11 @@ export function FilterBar({
                       now={now}
                       onCommit={(next) => go(withDue(local, next))}
                     />
+                  ) : field === "repeats" ? (
+                    <RepeatList
+                      value={local}
+                      onPick={(mode) => go(withRepeat(local, mode))}
+                    />
                   ) : (
                     <OptionList
                       field={field}
@@ -384,6 +444,34 @@ export function FilterBar({
             </div>
           );
         })}
+        {options.custom && (
+          <div className="tf-wrap">
+            <button
+              type="button"
+              className={customOn ? "tf-btn has" : "tf-btn"}
+              aria-expanded={open === "custom"}
+              aria-haspopup="true"
+              data-field="custom"
+              onClick={() => setOpen(open === "custom" ? null : "custom")}
+            >
+              Custom fields
+              {customOn > 0 && <span className="tf-n">{customOn}</span>}
+              <Chevron />
+            </button>
+            {open === "custom" && (
+              <div className="tf-pop cf" role="group" aria-label="Custom fields filter">
+                <CustomMenu
+                  fields={options.custom}
+                  value={local}
+                  onApply={(next) => {
+                    setOpen(null);
+                    go(next);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="tf-mob">
@@ -444,6 +532,11 @@ export function FilterBar({
                         onInvalid={setDueInvalid}
                         onCommit={(next) => setDraft(withDue(draft, next))}
                       />
+                    ) : field === "repeats" ? (
+                      <RepeatList
+                        value={draft}
+                        onPick={(mode) => setDraft(withRepeat(draft, mode))}
+                      />
                     ) : (
                       <OptionList
                         field={field}
@@ -455,6 +548,51 @@ export function FilterBar({
                   </div>
                 </details>
               ))}
+              {options.custom && (
+                <details className="tf-acc" data-cf-sheet>
+                  <summary>
+                    Custom fields
+                    <span className="tf-sum">
+                      {Object.keys(draft.cf).length
+                        ? `${Object.keys(draft.cf).length} on`
+                        : options.custom.length === 0
+                          ? "None defined yet"
+                          : "Any"}
+                    </span>
+                  </summary>
+                  <div className="tf-accbody">
+                    {options.custom.length === 0 ? (
+                      <p className="tf-plain">
+                        None defined yet. An Admin can define fields in Settings,
+                        Custom fields.
+                      </p>
+                    ) : (
+                      options.custom
+                        .filter((field) => !field.archived || field.inUse)
+                        .map((field) => (
+                          <details className="tf-acc tf-nested" key={field.id}>
+                            <summary>
+                              {field.name}
+                              {field.archived ? " (archived)" : ""}
+                              <span className="tf-sum">
+                                {TYPE_LABELS[field.type]}
+                              </span>
+                            </summary>
+                            <div className="tf-accbody">
+                              <CustomEditor
+                                key={`${field.id}-${dueReset}`}
+                                field={field}
+                                value={draft}
+                                where="sheet"
+                                onApply={setDraft}
+                              />
+                            </div>
+                          </details>
+                        ))
+                    )}
+                  </div>
+                </details>
+              )}
             </div>
             <div className="tf-sheetfoot">
               <button
@@ -492,22 +630,34 @@ export function FilterBar({
       {(groups.length > 0 || unusable > 0) && (
         <ul className="tf-chips" aria-label="Active filters">
           {groups.map((group) => (
-            <li className="tf-group" key={group.field}>
+            <li className="tf-group" key={group.fieldId ?? group.field}>
               <span className="tf-glabel">{group.label}</span>
               {group.chips.map((chip, index) => (
                 <span key={chip.id} style={{ display: "contents" }}>
                   {index > 0 && <span className="tf-or">or</span>}
-                  <span className="tf-chip">
+                  <span
+                    className={
+                      group.field === "custom" ? "tf-chip tf-cfc" : "tf-chip"
+                    }
+                  >
                     <span>{chip.label}</span>
                     <button
                       type="button"
-                      aria-label={`Remove ${group.label} ${chip.label}`}
+                      aria-label={
+                        group.field === "custom"
+                          ? `Remove ${group.label.replace(/ (contains)$/, "")} filter`
+                          : `Remove ${group.label} ${chip.label}`
+                      }
                       disabled={pending}
                       onClick={() =>
                         go(
                           group.field === "due"
                             ? withDue(local, {})
-                            : toggleValue(local, group.field, chip.id),
+                            : group.field === "recurring"
+                              ? withRepeat(local, "any")
+                              : group.field === "custom"
+                                ? withCustom(local, group.fieldId ?? "", null)
+                                : toggleValue(local, group.field, chip.id),
                         )
                       }
                     >

@@ -2,7 +2,7 @@
 id: E08
 slug: richer-planning
 title: Richer planning
-status: ready   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome

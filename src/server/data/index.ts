@@ -9,6 +9,8 @@ import {
   type NotificationPreferenceEvent,
   type Priority,
   type PrismaClient,
+  type RecurrenceFreq,
+  type RecurrenceRunKind,
   type Role,
   type SavedViewSurface,
   type StatusCategory,
@@ -51,11 +53,23 @@ export type {
   Workspace,
 };
 
+/** A template notice as the Workspace mode page shows it (E09 S71). */
+export interface ModeNoticeRecord {
+  id: string;
+  templateId: string;
+  templateName: string;
+  fieldCount: number;
+  createdAt: Date;
+}
+
 /** A notification to store (E07 S124). */
 export interface NewNotification {
   recipientId: string;
   event: NotificationEvent;
-  taskId: string;
+  /** Null only for a notice about a recurrence rule. */
+  taskId: string | null;
+  /** The rule a RECURRENCE_SKIPPED notice is about. */
+  recurrenceRuleId?: string | null;
   /** Null for a scheduled event. */
   actorId: string | null;
   /** The source of the event; unique per recipient. */
@@ -110,6 +124,7 @@ export interface NotificationLine {
     /** A client user's company. */
     company: string | null;
   } | null;
+  /** Null for a notice about a recurrence rule (E08 S66). */
   task: {
     id: string;
     number: number;
@@ -120,7 +135,16 @@ export interface NotificationLine {
     watcherIds: string[];
     /** The owner's name; null once they are deactivated (nobody is assigned). */
     ownerName: string | null;
-  };
+  } | null;
+  /** RECURRENCE_SKIPPED: the rule the notice is about, as it is now. */
+  rule: {
+    id: string;
+    title: string;
+    clientId: string;
+    /** The rule's owner as of now. */
+    ownerName: string;
+    ownerDeactivated: boolean;
+  } | null;
   /** MENTIONED: the comment as written, if it can be found. */
   comment: { body: string; visibility: Visibility } | null;
   /** APPROVAL_DECIDED: how the request was decided, if it can be found. */
@@ -278,6 +302,44 @@ export interface TaskRecord {
   /** In the order they were added. */
   watchers: TaskPerson[];
   tags: TagRecord[];
+  /** Set for a subtask (E08 S64): its parent. */
+  parent: { id: string; number: number; title: string; visibility: Visibility } | null;
+  /** How many subtasks it has. */
+  subtaskCount: number;
+  /** Set for a task a recurrence rule made (E08 S66). */
+  repeat: TaskRepeat | null;
+}
+
+/** What a task says of the rule that made it. */
+export interface TaskRepeat {
+  ruleId: string;
+  freq: RecurrenceFreq;
+  interval: number;
+  stopped: boolean;
+  /** The day the rule made it for, midnight UTC. */
+  occurrenceDate: Date | null;
+}
+
+/** One subtask as the panel and the completion check read it (E08 S64). */
+export interface SubtaskRecord {
+  id: string;
+  number: number;
+  title: string;
+  visibility: Visibility;
+  dueDate: Date | null;
+  version: number;
+  statusChangedAt: Date;
+  ownerId: string;
+  owner: TaskPerson;
+  status: StatusRecord;
+}
+
+/** What the client portal may read of one Shared subtask (E08 S64). */
+export interface SharedSubtaskLine {
+  number: number;
+  title: string;
+  dueDate: Date | null;
+  status: { name: string; category: StatusCategory; role: StatusRole | null };
 }
 
 export interface TagRecord {
@@ -328,7 +390,61 @@ export interface NewTask {
   visibility: Visibility;
   startDate: Date | null;
   dueDate: Date | null;
+  /** Set only for a task a recurrence rule makes (E08 S65). */
+  recurrenceRuleId?: string | null;
+  occurrenceDate?: Date | null;
+  /** Set only for a subtask (E08 S64): the task it is under. */
+  parentId?: string | null;
 }
+
+/** A recurrence rule as the data layer returns it (E08 S65). */
+export interface RuleRecord {
+  id: string;
+  title: string;
+  description: string;
+  clientId: string;
+  projectId: string | null;
+  priority: Priority;
+  visibility: Visibility;
+  ownerId: string;
+  createdById: string;
+  freq: RecurrenceFreq;
+  interval: number;
+  weekdays: number[];
+  dayOfMonth: number | null;
+  startDate: Date;
+  endDate: Date | null;
+  stoppedAt: Date | null;
+  stoppedById: string | null;
+  dueOffsetDays: number;
+  checklist: string[];
+  nextOccurrence: Date | null;
+  createdAt: Date;
+}
+
+/** The fields of a rule that are written. */
+export type NewRule = Omit<
+  RuleRecord,
+  "id" | "stoppedAt" | "stoppedById" | "createdAt"
+>;
+
+/** What a rule did on one day (E08 S65). */
+export interface RunRecord {
+  id: string;
+  runDay: Date;
+  kind: RecurrenceRunKind;
+  retry: boolean;
+  occurrenceDate: Date | null;
+  taskId: string | null;
+  /** The task's short number, for "Created T-318". */
+  taskNumber: number | null;
+  ownerName: string | null;
+  skippedCount: number;
+  skippedDates: Date[];
+  createdAt: Date;
+}
+
+export type NewRun = Omit<RunRecord, "id" | "createdAt" | "taskNumber">;
 
 /** A task's own columns, as a writer needs them. */
 export interface TaskRow extends NewTask {
@@ -382,6 +498,10 @@ export interface TaskFilter {
   inApprovalStates?: TaskApprovalState[];
   /** Tasks with at least one of these tags. */
   inTags?: string[];
+  /** true: only tasks a recurrence rule made; false: only the others (E08 S66). */
+  recurring?: boolean;
+  /** Custom field conditions (E08 S69), ANDed with each other and the rest. */
+  customFields?: CustomCondition[];
   /** Became their current status at or after this instant. */
   statusChangedFrom?: Date;
   /** Became their current status before this instant. */
@@ -425,6 +545,82 @@ export interface TaskLine {
   project: { name: string } | null;
   /** False unless a watcher was asked about. */
   watching: boolean;
+  /** Ticked and all items of the checklist (E08 S63); absent with no items. */
+  checklist?: { done: number; total: number };
+  /** The number of the parent of a subtask (E08 S64). */
+  parentNumber?: number;
+  /** Done and all subtasks of a parent (E08 S64); absent with none. */
+  subtasks?: { done: number; total: number };
+  /** The rule that made it (E08 S66); absent for a one-time task. */
+  repeat?: Omit<TaskRepeat, "occurrenceDate">;
+}
+
+/** A custom field definition with its dropdown options (E08 S68). */
+export interface CustomFieldRecord {
+  id: string;
+  name: string;
+  type: "TEXT" | "NUMBER" | "DATE" | "DROPDOWN";
+  position: number;
+  archivedAt: Date | null;
+  /** The person's name (else email) who archived it. */
+  archivedByName: string | null;
+  options: {
+    id: string;
+    name: string;
+    position: number;
+    retiredAt: Date | null;
+  }[];
+}
+
+/** What one task holds for one field (E08 S69); only the matching part is set. */
+export interface CustomValueRecord {
+  fieldId: string;
+  text: string | null;
+  /** A plain decimal such as "150000" or "1250.5". */
+  number: string | null;
+  /** YYYY-MM-DD. */
+  day: string | null;
+  optionId: string | null;
+}
+
+export type CustomValueWrite =
+  | { text: string }
+  | { number: string }
+  | { day: string }
+  | { optionId: string };
+
+/** One custom field condition of a task filter (E08 S69); all must hold. */
+export type CustomCondition =
+  | { fieldId: string; kind: "text"; contains: string }
+  | { fieldId: string; kind: "number"; min?: string; max?: string }
+  /** YYYY-MM-DD, both ends included. */
+  | { fieldId: string; kind: "date"; from?: string; to?: string }
+  | { fieldId: string; kind: "options"; optionIds: string[] };
+
+/** How many values and tasks hold what (an Admin's counts). */
+export interface CustomUsage {
+  /** Tasks holding a value, by field id. */
+  fields: Record<string, number>;
+  /** Tasks holding a dropdown option, by option id. */
+  options: Record<string, number>;
+  values: number;
+  tasks: number;
+}
+
+export interface NewCustomField {
+  name: string;
+  type: CustomFieldRecord["type"];
+  position: number;
+  createKey?: string | null;
+}
+
+/** One step of a task's checklist (E08 S63). */
+export interface ChecklistRecord {
+  id: string;
+  text: string;
+  done: boolean;
+  /** Orders the list; gaps are fine. */
+  position: number;
 }
 
 /** How the attention panel puts the worst task of a group first. */
@@ -756,7 +952,7 @@ export interface ActivityPage {
   /** Fields left out altogether. */
   without?: string[];
   /** Leaves out what was written at this moment, apart from `keep`. */
-  fold?: { at: Date; keep: string };
+  fold?: { at: Date; keep: string | string[] };
 }
 
 export interface ScopedData {
@@ -766,6 +962,8 @@ export interface ScopedData {
       name?: string;
       /** The status a client's approval moves a task to; null for the default. */
       postApprovalStatusId?: string | null;
+      /** Advanced (true) or Simple (false) mode (E08 S67). */
+      advancedMode?: boolean;
     }): Promise<Workspace>;
   };
   members: {
@@ -890,6 +1088,33 @@ export interface ScopedData {
     homeOf(clientId: string): Promise<HomeTaskLine[]>;
     /** Without relations, so that it is safe inside a transaction. */
     find(number: number): Promise<TaskRow | null>;
+    /** The same by id; null for an id that is not a task of this workspace. */
+    findById(id: string): Promise<TaskRow | null>;
+    /**
+     * A parent's subtasks (E08 S64), in the order they were made. Pass
+     * `sharedOnly` for what a client may see. Without relations to the task.
+     */
+    subtasksOf(
+      parentId: string,
+      options?: { sharedOnly?: boolean },
+    ): Promise<SubtaskRecord[]>;
+    /**
+     * How many subtasks each of these parents has, and how many are in a Done
+     * category: one read for a whole page, never one per row. Parents with
+     * none are left out.
+     */
+    subtaskCounts(
+      parentIds: string[],
+      options?: { sharedOnly?: boolean },
+    ): Promise<Map<string, { done: number; total: number }>>;
+    /**
+     * The client portal's read of a task's Shared subtasks: only those of this
+     * company, and only the columns a client sees.
+     */
+    sharedSubtasksOf(
+      clientId: string,
+      parentNumber: number,
+    ): Promise<SharedSubtaskLine[]>;
     count(filter: TaskFilter): Promise<number>;
     /**
      * How many of the tasks a filter holds fall in each group: one groupBy on
@@ -969,6 +1194,123 @@ export interface ScopedData {
     remove(taskId: string, membershipId: string): Promise<boolean>;
   };
   /**
+   * "A template turned Advanced mode on" (E09 S71): one row per Admin for each
+   * template apply that changed the mode, dismissed by that Admin alone.
+   */
+  modeNotices: {
+    /** One row for each of these people, all with the same template facts. */
+    createFor(
+      membershipIds: string[],
+      notice: { templateId: string; templateName: string; fieldCount: number },
+    ): Promise<void>;
+    /** The person's newest notice they have not dismissed; null if none. */
+    latestFor(membershipId: string): Promise<ModeNoticeRecord | null>;
+    /** Dismisses the person's own notice. False if it is not theirs or unknown. */
+    dismiss(id: string, membershipId: string, now: Date): Promise<boolean>;
+  };
+  /**
+   * Checklist items (E08 S63). Call the writes inside a transaction that holds
+   * the task (holdVisibleTask), which keeps two edits of one list apart.
+   */
+  checklist: {
+    /** The task's items in the order added. */
+    list(taskId: string): Promise<ChecklistRecord[]>;
+    /** How many items the task has. */
+    count(taskId: string): Promise<number>;
+    /** Added at the end, unticked. */
+    add(taskId: string, text: string): Promise<ChecklistRecord>;
+    /** Put back in its old place (an Undo): the same position, a new id. */
+    restore(
+      taskId: string,
+      item: Omit<ChecklistRecord, "id">,
+    ): Promise<ChecklistRecord>;
+    /** The item as it is stored; null for an id that is not on this task. */
+    find(taskId: string, id: string): Promise<ChecklistRecord | null>;
+    /** False if the item is not on this task. */
+    setDone(taskId: string, id: string, done: boolean, now: Date): Promise<boolean>;
+    setText(taskId: string, id: string, text: string): Promise<boolean>;
+    remove(taskId: string, id: string): Promise<boolean>;
+  };
+  /**
+   * Custom field definitions and dropdown options (E08 S68). Writes belong
+   * inside a transaction that has called `tasks.holdNumbering()`, which keeps
+   * two edits and the cap apart.
+   */
+  customFields: {
+    /** Active fields in order, then archived ones (newest archived first); each with its options in order. */
+    list(): Promise<CustomFieldRecord[]>;
+    find(id: string): Promise<CustomFieldRecord | null>;
+    /** The field a retried create already made, by its one-time key. */
+    findByKey(key: string): Promise<CustomFieldRecord | null>;
+    create(field: NewCustomField): Promise<{ id: string }>;
+    rename(id: string, name: string): Promise<void>;
+    place(id: string, position: number): Promise<void>;
+    /** Archives (a date and who) or restores (null) a field. */
+    setArchived(
+      id: string,
+      archived: { at: Date; by: string } | null,
+      position?: number,
+    ): Promise<void>;
+    createOption(
+      fieldId: string,
+      option: { name: string; position: number; retired: boolean; now: Date },
+    ): Promise<{ id: string }>;
+    updateOption(
+      fieldId: string,
+      id: string,
+      changes: { name: string; position: number; retiredAt: Date | null },
+    ): Promise<void>;
+    removeOption(fieldId: string, id: string): Promise<void>;
+  };
+  /**
+   * What tasks hold for custom fields (E08 S69). A row exists only while a value
+   * is set. Call the writes inside a transaction that holds the task
+   * (holdVisibleTask), which keeps two edits of one task apart.
+   */
+  customValues: {
+    /** The task's values, one per field that has one. */
+    forTask(taskId: string): Promise<CustomValueRecord[]>;
+    /** The one value, or null. */
+    find(taskId: string, fieldId: string): Promise<CustomValueRecord | null>;
+    /** Replaces or adds the task's value for the field. */
+    set(taskId: string, fieldId: string, value: CustomValueWrite): Promise<void>;
+    /** False if the task had no value for the field. */
+    clear(taskId: string, fieldId: string): Promise<boolean>;
+    usage(): Promise<CustomUsage>;
+  };
+  /**
+   * Recurrence rules and what they did (E08 S65). Writes belong inside a
+   * transaction that has called `tasks.holdNumbering()`, which keeps two runs
+   * and two edits apart.
+   */
+  recurrence: {
+    create(rule: NewRule): Promise<RuleRecord>;
+    get(id: string): Promise<RuleRecord | null>;
+    /** Every rule, newest first. */
+    list(): Promise<RuleRecord[]>;
+    /** How many rules exist, stopped ones included. */
+    count(): Promise<number>;
+    /** Rules not stopped whose next day is on or before `day`, by next day. */
+    due(day: Date, take: number): Promise<RuleRecord[]>;
+    /** Writes the schedule and template fields (never client or stop state). */
+    update(id: string, rule: Partial<NewRule>): Promise<boolean>;
+    setNext(id: string, next: Date | null): Promise<void>;
+    /** False if it was stopped already. */
+    stop(id: string, byId: string, now: Date): Promise<boolean>;
+    /** Whether a task exists for this rule and day. */
+    hasTask(ruleId: string, day: Date): Promise<boolean>;
+    /** False if the rule already has a line for that run day. */
+    addRun(ruleId: string, run: NewRun): Promise<boolean>;
+    /** Newest first. */
+    runs(ruleId: string, take: number): Promise<RunRecord[]>;
+    /** The kind of the latest line before `day`, if any. */
+    lastRunKind(ruleId: string, day: Date): Promise<RecurrenceRunKind | null>;
+    /** How many tasks the rule made. */
+    taskCount(ruleId: string): Promise<number>;
+    /** How many tasks each rule made (E08 S66: the list's "15 created"). */
+    taskCounts(): Promise<Map<string, number>>;
+  };
+  /**
    * Saved views (S52). Reads and writes are by id or by owner; who may use or
    * change a row is decided by src/server/work/saved-views.ts.
    */
@@ -983,6 +1325,11 @@ export interface ScopedData {
     /** Null for an id of no view in this workspace. */
     get(id: string): Promise<SavedViewRecord | null>;
     countOwn(ownerId: string, surface: SavedViewSurface): Promise<number>;
+    /**
+     * The stored queries of the workspace's views that hold a custom field
+     * filter (E08 S69), all owners and pages, for an Admin's counts.
+     */
+    customFilterQueries(): Promise<string[]>;
     /** Throws NameTakenError for a name that person already has on that page. */
     create(view: NewSavedView & { shared?: boolean }): Promise<SavedViewRecord>;
     /** Throws NotFoundError, or NameTakenError for a rename onto another view. */
@@ -1298,6 +1645,13 @@ type Delegates = Pick<
   | "savedView"
   | "notification"
   | "notificationPreference"
+  | "checklistItem"
+  | "modeNotice"
+  | "customField"
+  | "customFieldOption"
+  | "customFieldValue"
+  | "recurrenceRule"
+  | "recurrenceRun"
   | "taskTag"
   | "comment"
   | "commentMention"
@@ -1373,6 +1727,16 @@ const NOTIFICATION_LINE = {
       },
     },
   },
+  recurrenceRule: {
+    select: {
+      id: true,
+      title: true,
+      clientId: true,
+      owner: {
+        select: { deactivatedAt: true, user: { select: { name: true, email: true } } },
+      },
+    },
+  },
 } as const;
 
 /**
@@ -1393,6 +1757,16 @@ async function notificationLines(
       user: { name: string | null; email: string };
       client: { name: string } | null;
     } | null;
+    recurrenceRule: {
+      id: string;
+      title: string;
+      clientId: string;
+      owner: {
+        deactivatedAt: Date | null;
+        user: { name: string | null; email: string };
+      };
+    } | null;
+    /** Null only for a notice about a rule (E08 S66). */
     task: {
       id: string;
       number: number;
@@ -1405,7 +1779,7 @@ async function notificationLines(
         deactivatedAt: Date | null;
         user: { name: string | null; email: string };
       };
-    };
+    } | null;
   }[],
 ): Promise<NotificationLine[]> {
   // mention:<comment>:<recipient> and decision:<approval>
@@ -1430,7 +1804,11 @@ async function notificationLines(
         })
       : [],
   ]);
-  return rows.map((row) => {
+  return rows.flatMap((row) => {
+    const { task, recurrenceRule: rule } = row;
+    // A row about neither a task nor a rule has nothing to say, except a
+    // template notice, which is about the workspace (E09 S71).
+    if (!task && !rule && row.event !== "TEMPLATE_MODE") return [];
     const source = row.dedupeKey.split(":")[1];
     const comment =
       row.event === "MENTIONED"
@@ -1440,7 +1818,7 @@ async function notificationLines(
       row.event === "APPROVAL_DECIDED"
         ? approvals.find((one) => one.id === source)?.status
         : undefined;
-    return {
+    return [{
       id: row.id,
       event: row.event,
       dedupeKey: row.dedupeKey,
@@ -1452,24 +1830,31 @@ async function notificationLines(
         role: row.actor.role,
         company: row.actor.client?.name ?? null,
       },
-      task: {
-        id: row.task.id,
-        number: row.task.number,
-        title: row.task.title,
-        ownerId: row.task.ownerId,
-        clientId: row.task.clientId,
-        clientName: row.task.client?.name ?? null,
-        watcherIds: row.task.watchers.map((watcher) => watcher.membershipId),
-        ownerName: row.task.owner.deactivatedAt
+      task: task && {
+        id: task.id,
+        number: task.number,
+        title: task.title,
+        ownerId: task.ownerId,
+        clientId: task.clientId,
+        clientName: task.client?.name ?? null,
+        watcherIds: task.watchers.map((watcher) => watcher.membershipId),
+        ownerName: task.owner.deactivatedAt
           ? null
-          : row.task.owner.user.name?.trim() || row.task.owner.user.email,
+          : task.owner.user.name?.trim() || task.owner.user.email,
+      },
+      rule: rule && {
+        id: rule.id,
+        title: rule.title,
+        clientId: rule.clientId,
+        ownerName: rule.owner.user.name?.trim() || rule.owner.user.email,
+        ownerDeactivated: rule.owner.deactivatedAt !== null,
       },
       comment: comment
         ? { body: comment.body, visibility: comment.visibility }
         : null,
       decision:
         status === "APPROVED" || status === "CHANGES_REQUESTED" ? status : null,
-    };
+    }];
   });
 }
 
@@ -1546,6 +1931,15 @@ const TASK = {
   tags: {
     select: { tag: { select: { id: true, name: true } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  },
+  parent: {
+    select: { id: true, number: true, title: true, visibility: true },
+  },
+  _count: { select: { subtasks: true } },
+  recurrenceRuleId: true,
+  occurrenceDate: true,
+  recurrenceRule: {
+    select: { freq: true, interval: true, stoppedAt: true },
   },
 } satisfies Prisma.TaskSelect;
 
@@ -1724,6 +2118,7 @@ const TASK_ROW = {
   visibility: true,
   startDate: true,
   dueDate: true,
+  parentId: true,
 } satisfies Prisma.TaskSelect;
 
 const SAVED_VIEW_OWNER = {
@@ -1737,6 +2132,100 @@ function savedViewRecord(
   const { owner, ...rest } = row;
   return { ...rest, ownerName: owner.user.name };
 }
+
+const RULE = {
+  id: true,
+  title: true,
+  description: true,
+  clientId: true,
+  projectId: true,
+  priority: true,
+  visibility: true,
+  ownerId: true,
+  createdById: true,
+  freq: true,
+  interval: true,
+  weekdays: true,
+  dayOfMonth: true,
+  startDate: true,
+  endDate: true,
+  stoppedAt: true,
+  stoppedById: true,
+  dueOffsetDays: true,
+  checklist: true,
+  nextOccurrence: true,
+  createdAt: true,
+} satisfies Prisma.RecurrenceRuleSelect;
+
+// Fields are picked one by one, and workspaceId comes last.
+function ruleData(rule: NewRule, workspaceId: string) {
+  return {
+    title: requireName(rule.title),
+    description: rule.description,
+    clientId: requireId(rule.clientId),
+    projectId: rule.projectId === null ? null : requireId(rule.projectId),
+    priority: rule.priority,
+    visibility: rule.visibility,
+    ownerId: requireId(rule.ownerId),
+    createdById: requireId(rule.createdById),
+    freq: rule.freq,
+    interval: rule.interval,
+    weekdays: rule.weekdays,
+    dayOfMonth: rule.dayOfMonth,
+    startDate: rule.startDate,
+    endDate: rule.endDate,
+    dueOffsetDays: rule.dueOffsetDays,
+    checklist: rule.checklist,
+    nextOccurrence: rule.nextOccurrence,
+    workspaceId,
+  };
+}
+
+// The fields an edit may change: never the client, creator or stop state.
+function ruleChanges(rule: Partial<NewRule>) {
+  return {
+    ...(rule.title !== undefined && { title: requireName(rule.title) }),
+    ...(rule.description !== undefined && { description: rule.description }),
+    ...(rule.projectId !== undefined && {
+      projectId: rule.projectId === null ? null : requireId(rule.projectId),
+    }),
+    ...(rule.priority !== undefined && { priority: rule.priority }),
+    ...(rule.ownerId !== undefined && { ownerId: requireId(rule.ownerId) }),
+    ...(rule.freq !== undefined && { freq: rule.freq }),
+    ...(rule.interval !== undefined && { interval: rule.interval }),
+    ...(rule.weekdays !== undefined && { weekdays: rule.weekdays }),
+    ...(rule.dayOfMonth !== undefined && { dayOfMonth: rule.dayOfMonth }),
+    ...(rule.startDate !== undefined && { startDate: rule.startDate }),
+    ...(rule.endDate !== undefined && { endDate: rule.endDate }),
+    ...(rule.dueOffsetDays !== undefined && { dueOffsetDays: rule.dueOffsetDays }),
+    ...(rule.checklist !== undefined && { checklist: rule.checklist }),
+    ...(rule.nextOccurrence !== undefined && { nextOccurrence: rule.nextOccurrence }),
+  };
+}
+
+const CUSTOM_FIELD = {
+  id: true,
+  name: true,
+  type: true,
+  position: true,
+  archivedAt: true,
+  archivedById: true,
+} satisfies Prisma.CustomFieldSelect;
+
+const CUSTOM_FIELD_OPTION = {
+  id: true,
+  fieldId: true,
+  name: true,
+  position: true,
+  retiredAt: true,
+} satisfies Prisma.CustomFieldOptionSelect;
+
+const CHECKLIST_ITEM = {
+  id: true,
+  text: true,
+  done: true,
+  position: true,
+} satisfies Prisma.ChecklistItemSelect;
 
 const TASK_LINE = {
   number: true,
@@ -1756,6 +2245,24 @@ const TASK_LINE = {
   status: { select: { id: true, name: true, category: true } },
   client: { select: { name: true } },
   project: { select: { name: true } },
+  parent: { select: { number: true } },
+  recurrenceRuleId: true,
+  recurrenceRule: {
+    select: { freq: true, interval: true, stoppedAt: true },
+  },
+} satisfies Prisma.TaskSelect;
+
+const SUBTASK = {
+  id: true,
+  number: true,
+  title: true,
+  visibility: true,
+  dueDate: true,
+  version: true,
+  statusChangedAt: true,
+  ownerId: true,
+  owner: { select: PERSON },
+  status: { select: STATUS },
 } satisfies Prisma.TaskSelect;
 
 const ACTIVITY = {
@@ -1786,9 +2293,24 @@ const asTask = ({
   client,
   watchers,
   tags,
+  _count,
+  recurrenceRuleId,
+  occurrenceDate,
+  recurrenceRule,
   ...task
 }: Prisma.TaskGetPayload<{ select: typeof TASK }>): TaskRecord => ({
   ...task,
+  subtaskCount: _count.subtasks,
+  repeat:
+    recurrenceRuleId && recurrenceRule
+      ? {
+          ruleId: recurrenceRuleId,
+          freq: recurrenceRule.freq,
+          interval: recurrenceRule.interval,
+          stopped: recurrenceRule.stoppedAt !== null,
+          occurrenceDate,
+        }
+      : null,
   watchers: watchers.map(({ membership }) => asTaskPerson(membership)),
   tags: tags.map(({ tag }) => tag),
   owner: asTaskPerson(owner),
@@ -1866,6 +2388,8 @@ type UserConditions = Pick<
   | "inPriorities"
   | "inApprovalStates"
   | "inTags"
+  | "recurring"
+  | "customFields"
   | "statusChangedFrom"
   | "statusChangedBefore"
   | "updatedBefore"
@@ -1917,6 +2441,14 @@ function userConditions(user: UserConditions): Prisma.TaskWhereInput[] {
   if (user.inTags !== undefined) {
     and.push({ tags: { some: { tagId: { in: requireIds(user.inTags) } } } });
   }
+  if (user.recurring !== undefined) {
+    if (typeof user.recurring !== "boolean") throw new TypeError("Not a choice.");
+    and.push({ recurrenceRuleId: user.recurring ? { not: null } : null });
+  }
+  if (user.customFields !== undefined) {
+    if (!Array.isArray(user.customFields)) throw new TypeError("Not conditions.");
+    for (const condition of user.customFields) and.push(customCondition(condition));
+  }
   if (user.inGroup !== undefined) {
     const { by, key } = user.inGroup;
     if (!Object.hasOwn(GROUP_COLUMN, by)) throw new TypeError("Not a grouping.");
@@ -1942,6 +2474,82 @@ function userConditions(user: UserConditions): Prisma.TaskWhereInput[] {
     and.push({ updatedAt: { lt: time(user.updatedBefore) } });
   }
   return and;
+}
+
+/** A Decimal as plain text without trailing zeros: "150000", "1250.5". */
+function plainDecimal(value: Prisma.Decimal): string {
+  return value.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+}
+
+const NUMBER_TEXT = /^-?\d{1,12}(\.\d{1,2})?$/;
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+
+const decimalText = (value: unknown): string => {
+  if (typeof value !== "string" || !NUMBER_TEXT.test(value)) {
+    throw new TypeError("Not a number.");
+  }
+  return value;
+};
+
+const dayValue = (value: unknown): Date => {
+  if (typeof value !== "string" || !DAY_TEXT.test(value)) {
+    throw new TypeError("Not a day.");
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new TypeError("Not a day.");
+  }
+  return date;
+};
+
+// One custom field condition: the task holds a value for this field that
+// matches. A value of another type never matches, as the column is null.
+function customCondition(condition: CustomCondition): Prisma.TaskWhereInput {
+  const fieldId = requireId(condition?.fieldId);
+  let match: Prisma.CustomFieldValueWhereInput;
+  switch (condition.kind) {
+    case "text": {
+      if (typeof condition.contains !== "string" || condition.contains === "") {
+        throw new TypeError("Text is needed.");
+      }
+      // Prisma passes `contains` to LIKE as it is, so a typed % or _ would be a
+      // wildcard: each is made a plain character with a backslash.
+      match = {
+        textValue: {
+          contains: condition.contains.replace(/[\\%_]/g, "\\$&"),
+          mode: "insensitive",
+        },
+      };
+      break;
+    }
+    case "number": {
+      match = {
+        numberValue: {
+          ...(condition.min !== undefined && { gte: decimalText(condition.min) }),
+          ...(condition.max !== undefined && { lte: decimalText(condition.max) }),
+          not: null,
+        },
+      };
+      break;
+    }
+    case "date": {
+      match = {
+        dateValue: {
+          ...(condition.from !== undefined && { gte: dayValue(condition.from) }),
+          ...(condition.to !== undefined && { lte: dayValue(condition.to) }),
+          not: null,
+        },
+      };
+      break;
+    }
+    case "options": {
+      match = { optionId: { in: requireIds(condition.optionIds) } };
+      break;
+    }
+    default:
+      throw new TypeError("Not a condition.");
+  }
+  return { customValues: { some: { fieldId, ...match } } };
 }
 
 // Prisma would drop an undefined, and refuses what is not an int4.
@@ -2091,8 +2699,41 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       visibility: task.visibility,
       startDate: task.startDate,
       dueDate: task.dueDate,
+      recurrenceRuleId:
+        task.recurrenceRuleId == null ? null : requireId(task.recurrenceRuleId),
+      occurrenceDate: task.occurrenceDate ?? null,
+      parentId: task.parentId == null ? null : requireId(task.parentId),
       workspaceId,
     };
+  }
+
+  // How many subtasks each parent has and how many are Done (E08 S64): two
+  // grouped reads for a whole page, never one per row.
+  async function countSubtasks(parentIds: string[], sharedOnly: boolean) {
+    const counts = new Map<string, { done: number; total: number }>();
+    if (parentIds.length === 0) return counts;
+    const where = {
+      workspaceId,
+      parentId: { in: requireIds(parentIds) },
+      ...(sharedOnly && { visibility: "SHARED" as const }),
+    };
+    const [all, done] = await Promise.all([
+      db.task.groupBy({ by: ["parentId"], where, _count: { _all: true } }),
+      db.task.groupBy({
+        by: ["parentId"],
+        where: { ...where, status: { category: "DONE" } },
+        _count: { _all: true },
+      }),
+    ]);
+    const finished = new Map(done.map((row) => [row.parentId, row._count._all]));
+    for (const row of all) {
+      if (row.parentId === null) continue;
+      counts.set(row.parentId, {
+        done: finished.get(row.parentId) ?? 0,
+        total: row._count._all,
+      });
+    }
+    return counts;
   }
 
   // Older than the comment given, in the thread's own order.
@@ -2129,7 +2770,12 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
     if (without) and.push({ field: { notIn: without } });
     if (fold) {
       and.push({
-        NOT: { AND: [{ createdAt: fold.at }, { field: { not: fold.keep } }] },
+        NOT: {
+          AND: [
+            { createdAt: fold.at },
+            { field: { notIn: [fold.keep].flat() } },
+          ],
+        },
       });
     }
     if (beforeId !== undefined) {
@@ -2209,12 +2855,13 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
     workspace: {
       get: () =>
         orNotFound(db.workspace.findUnique({ where: { id: workspaceId } })),
-      update: ({ name, postApprovalStatusId }) =>
+      update: ({ name, postApprovalStatusId, advancedMode }) =>
         orNotFound(
           db.workspace.update({
             where: { id: workspaceId },
             data: {
               name,
+              advancedMode,
               postApprovalStatusId:
                 postApprovalStatusId === undefined ||
                 postApprovalStatusId === null
@@ -2744,6 +3391,55 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           select: TASK_ROW,
         });
       },
+      async findById(id) {
+        if (!isUsableId(id)) return null;
+        return db.task.findFirst({
+          where: { workspaceId, id },
+          select: TASK_ROW,
+        });
+      },
+      async subtasksOf(parentId, { sharedOnly = false } = {}) {
+        const rows = await db.task.findMany({
+          where: {
+            workspaceId,
+            parentId: requireId(parentId),
+            ...(sharedOnly && { visibility: "SHARED" as const }),
+          },
+          select: SUBTASK,
+          orderBy: [{ number: "asc" }],
+        });
+        return rows.map(({ owner, ...row }) => ({
+          ...row,
+          owner: asTaskPerson(owner),
+        }));
+      },
+      async subtaskCounts(parentIds, { sharedOnly = false } = {}) {
+        return countSubtasks(parentIds, sharedOnly);
+      },
+      async sharedSubtasksOf(clientId, parentNumber) {
+        if (!isTaskNumber(parentNumber)) return [];
+        return db.task.findMany({
+          where: {
+            workspaceId,
+            clientId: requireId(clientId),
+            visibility: "SHARED",
+            parent: {
+              is: {
+                number: parentNumber,
+                clientId: requireId(clientId),
+                visibility: "SHARED",
+              },
+            },
+          },
+          select: {
+            number: true,
+            title: true,
+            dueDate: true,
+            status: { select: { name: true, category: true, role: true } },
+          },
+          orderBy: [{ number: "asc" }],
+        });
+      },
       async count(filter) {
         return db.task.count({ where: taskWhere(filter) });
       },
@@ -2950,6 +3646,7 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           where: taskWhere(filter),
           select: {
             ...TASK_LINE,
+            id: true,
             watchers: {
               // No one has the empty id, so nothing is marked.
               where: {
@@ -2966,14 +3663,55 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           skip,
           take,
         });
+        // One read for the whole page, never one per row (E08 S63).
+        const counts = new Map<string, { done: number; total: number }>();
+        if (rows.length > 0) {
+          const grouped = await db.checklistItem.groupBy({
+            by: ["taskId", "done"],
+            where: { workspaceId, taskId: { in: rows.map(({ id }) => id) } },
+            _count: { _all: true },
+          });
+          for (const { taskId, done, _count } of grouped) {
+            const seen = counts.get(taskId) ?? { done: 0, total: 0 };
+            seen.total += _count._all;
+            if (done) seen.done += _count._all;
+            counts.set(taskId, seen);
+          }
+        }
+        // And one for the subtasks of the page's parents (E08 S64).
+        const subtasks = await countSubtasks(rows.map(({ id }) => id), false);
         return rows.map(
-          ({ owner, assignedBy, watchers, deliverables, tags, ...row }) => ({
+          ({
+            id,
+            owner,
+            assignedBy,
+            watchers,
+            deliverables,
+            tags,
+            parent,
+            recurrenceRuleId,
+            recurrenceRule,
+            ...row
+          }) => ({
             ...row,
+            ...(recurrenceRuleId && recurrenceRule
+              ? {
+                  repeat: {
+                    ruleId: recurrenceRuleId,
+                    freq: recurrenceRule.freq,
+                    interval: recurrenceRule.interval,
+                    stopped: recurrenceRule.stoppedAt !== null,
+                  },
+                }
+              : {}),
             tags: tags.map(({ tag }) => tag.name),
             hasDeliverable: deliverables.length > 0,
             owner: owner.user,
             assignedBy: assignedBy.user,
             watching: watchers.length > 0,
+            ...(counts.has(id) ? { checklist: counts.get(id) } : {}),
+            ...(parent ? { parentNumber: parent.number } : {}),
+            ...(subtasks.has(id) ? { subtasks: subtasks.get(id) } : {}),
           }),
         );
       },
@@ -3022,6 +3760,158 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         );
       },
     },
+    recurrence: {
+      async create(rule) {
+        return orRefused(
+          db.recurrenceRule.create({
+            data: ruleData(rule, workspaceId),
+            select: RULE,
+          }),
+        );
+      },
+      get: (id) =>
+        db.recurrenceRule.findFirst({
+          where: { workspaceId, id: requireId(id) },
+          select: RULE,
+        }),
+      list: () =>
+        db.recurrenceRule.findMany({
+          where: { workspaceId },
+          select: RULE,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        }),
+      count: () => db.recurrenceRule.count({ where: { workspaceId } }),
+      due: (day, take) =>
+        db.recurrenceRule.findMany({
+          where: {
+            workspaceId,
+            stoppedAt: null,
+            nextOccurrence: { lte: day },
+          },
+          select: RULE,
+          orderBy: [{ nextOccurrence: "asc" }, { id: "asc" }],
+          take,
+        }),
+      async update(id, rule) {
+        const { count } = await orRefused(
+          db.recurrenceRule.updateMany({
+            where: { workspaceId, id: requireId(id), stoppedAt: null },
+            data: { ...ruleChanges(rule), workspaceId },
+          }),
+        );
+        return count > 0;
+      },
+      async setNext(id, next) {
+        await db.recurrenceRule.updateMany({
+          where: { workspaceId, id: requireId(id) },
+          data: { nextOccurrence: next },
+        });
+      },
+      async stop(id, byId, now) {
+        const { count } = await db.recurrenceRule.updateMany({
+          where: { workspaceId, id: requireId(id), stoppedAt: null },
+          data: {
+            stoppedAt: now,
+            stoppedById: requireId(byId),
+            nextOccurrence: null,
+          },
+        });
+        return count > 0;
+      },
+      async hasTask(ruleId, day) {
+        return (
+          (await db.task.count({
+            where: {
+              workspaceId,
+              recurrenceRuleId: requireId(ruleId),
+              occurrenceDate: day,
+            },
+          })) > 0
+        );
+      },
+      async addRun(ruleId, run) {
+        // A task made later the same day (the owner was fixed) replaces that
+        // day's "skipped" line, so the history ends on what happened.
+        if (run.kind !== "SKIPPED") {
+          await db.recurrenceRun.deleteMany({
+            where: {
+              workspaceId,
+              ruleId: requireId(ruleId),
+              runDay: run.runDay,
+              kind: "SKIPPED",
+            },
+          });
+        }
+        const { count } = await orRefused(
+          db.recurrenceRun.createMany({
+            data: [
+              {
+                workspaceId,
+                ruleId: requireId(ruleId),
+                runDay: run.runDay,
+                kind: run.kind,
+                retry: run.retry === true,
+                occurrenceDate: run.occurrenceDate,
+                taskId: run.taskId === null ? null : requireId(run.taskId),
+                ownerName: run.ownerName,
+                skippedCount: run.skippedCount,
+                skippedDates: run.skippedDates,
+              },
+            ],
+            skipDuplicates: true,
+          }),
+        );
+        return count > 0;
+      },
+      async runs(ruleId, take) {
+        const rows = await db.recurrenceRun.findMany({
+          where: { workspaceId, ruleId: requireId(ruleId) },
+          select: {
+            id: true,
+            runDay: true,
+            kind: true,
+            retry: true,
+            occurrenceDate: true,
+            taskId: true,
+            ownerName: true,
+            skippedCount: true,
+            skippedDates: true,
+            createdAt: true,
+            task: { select: { number: true } },
+          },
+          orderBy: [{ runDay: "desc" }, { id: "desc" }],
+          take,
+        });
+        return rows.map(({ task, ...row }) => ({
+          ...row,
+          taskNumber: task?.number ?? null,
+        }));
+      },
+      async lastRunKind(ruleId, day) {
+        const row = await db.recurrenceRun.findFirst({
+          where: { workspaceId, ruleId: requireId(ruleId), runDay: { lt: day } },
+          select: { kind: true },
+          orderBy: [{ runDay: "desc" }],
+        });
+        return row?.kind ?? null;
+      },
+      taskCount: (ruleId) =>
+        db.task.count({
+          where: { workspaceId, recurrenceRuleId: requireId(ruleId) },
+        }),
+      async taskCounts() {
+        const grouped = await db.task.groupBy({
+          by: ["recurrenceRuleId"],
+          where: { workspaceId, recurrenceRuleId: { not: null } },
+          _count: { _all: true },
+        });
+        return new Map(
+          grouped.flatMap(({ recurrenceRuleId, _count }) =>
+            recurrenceRuleId ? [[recurrenceRuleId, _count._all] as const] : [],
+          ),
+        );
+      },
+    },
     savedViews: {
       async listOwn(ownerId, surface) {
         return (
@@ -3058,6 +3948,17 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         return db.savedView.count({
           where: { workspaceId, ownerId: requireId(ownerId), surface },
         });
+      },
+      async customFilterQueries() {
+        const rows = await db.savedView.findMany({
+          where: {
+            workspaceId,
+            OR: [{ query: { startsWith: "cf." } }, { query: { contains: "&cf." } }],
+          },
+          select: { query: true },
+          take: 5000,
+        });
+        return rows.map((row) => row.query);
       },
       async create({ ownerId, surface, name, nameKey, query, shared }) {
         return savedViewRecord(
@@ -3137,6 +4038,372 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         return count > 0;
       },
     },
+    modeNotices: {
+      async createFor(membershipIds, { templateId, templateName, fieldCount }) {
+        if (membershipIds.length === 0) return;
+        await orRefused(
+          db.modeNotice.createMany({
+            data: membershipIds.map((membershipId) => ({
+              workspaceId,
+              membershipId: requireId(membershipId),
+              templateId: requireName(templateId),
+              templateName: requireName(templateName),
+              fieldCount,
+            })),
+          }),
+        );
+      },
+      latestFor: (membershipId) =>
+        db.modeNotice.findFirst({
+          where: {
+            workspaceId,
+            membershipId: requireId(membershipId),
+            dismissedAt: null,
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: {
+            id: true,
+            templateId: true,
+            templateName: true,
+            fieldCount: true,
+            createdAt: true,
+          },
+        }),
+      async dismiss(id, membershipId, now) {
+        const where = {
+          workspaceId,
+          id: requireId(id),
+          membershipId: requireId(membershipId),
+        };
+        // The first dismissal is the one kept.
+        await db.modeNotice.updateMany({
+          where: { ...where, dismissedAt: null },
+          data: { dismissedAt: now },
+        });
+        return (await db.modeNotice.count({ where })) > 0;
+      },
+    },
+    checklist: {
+      list: (taskId) =>
+        db.checklistItem.findMany({
+          where: { workspaceId, taskId: requireId(taskId) },
+          select: CHECKLIST_ITEM,
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+        }),
+      count: (taskId) =>
+        db.checklistItem.count({
+          where: { workspaceId, taskId: requireId(taskId) },
+        }),
+      async add(taskId, text) {
+        const task = requireId(taskId);
+        const last = await db.checklistItem.aggregate({
+          where: { workspaceId, taskId: task },
+          _max: { position: true },
+        });
+        return orRefused(
+          db.checklistItem.create({
+            data: {
+              workspaceId,
+              taskId: task,
+              text: requireName(text),
+              position: (last._max.position ?? 0) + 1,
+            },
+            select: CHECKLIST_ITEM,
+          }),
+        );
+      },
+      async restore(taskId, item) {
+        if (!Number.isSafeInteger(item.position) || item.position < 0) {
+          throw new TypeError("A position is needed.");
+        }
+        return orRefused(
+          db.checklistItem.create({
+            data: {
+              workspaceId,
+              taskId: requireId(taskId),
+              text: requireName(item.text),
+              done: item.done === true,
+              position: item.position,
+              doneAt: item.done === true ? new Date() : null,
+            },
+            select: CHECKLIST_ITEM,
+          }),
+        );
+      },
+      find: (taskId, id) =>
+        db.checklistItem.findFirst({
+          where: { workspaceId, taskId: requireId(taskId), id: requireId(id) },
+          select: CHECKLIST_ITEM,
+        }),
+      async setDone(taskId, id, done, now) {
+        const { count } = await db.checklistItem.updateMany({
+          where: { workspaceId, taskId: requireId(taskId), id: requireId(id) },
+          data: { done: done === true, doneAt: done === true ? now : null },
+        });
+        return count > 0;
+      },
+      async setText(taskId, id, text) {
+        const { count } = await db.checklistItem.updateMany({
+          where: { workspaceId, taskId: requireId(taskId), id: requireId(id) },
+          data: { text: requireName(text) },
+        });
+        return count > 0;
+      },
+      async remove(taskId, id) {
+        const { count } = await db.checklistItem.deleteMany({
+          where: { workspaceId, taskId: requireId(taskId), id: requireId(id) },
+        });
+        return count > 0;
+      },
+    },
+    customFields: (() => {
+      const read = async (
+        where: Prisma.CustomFieldWhereInput,
+      ): Promise<CustomFieldRecord[]> => {
+        const fields = await db.customField.findMany({
+          where: { ...where, workspaceId },
+          select: CUSTOM_FIELD,
+        });
+        if (fields.length === 0) return [];
+        const options = await db.customFieldOption.findMany({
+          where: {
+            workspaceId,
+            fieldId: { in: fields.map((field) => field.id) },
+          },
+          select: CUSTOM_FIELD_OPTION,
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+        });
+        const byBy = fields.flatMap((field) =>
+          field.archivedById ? [field.archivedById] : [],
+        );
+        const people =
+          byBy.length === 0
+            ? []
+            : await db.membership.findMany({
+                where: { workspaceId, id: { in: byBy } },
+                select: { id: true, user: { select: { name: true, email: true } } },
+              });
+        const names = new Map(
+          people.map((p) => [p.id, p.user.name ?? p.user.email]),
+        );
+        return fields
+          .map(
+            ({ archivedById, ...field }): CustomFieldRecord => ({
+              ...field,
+              archivedByName: archivedById
+                ? (names.get(archivedById) ?? null)
+                : null,
+              options: options
+                .filter((option) => option.fieldId === field.id)
+                .map(({ id, name, position, retiredAt }) => ({
+                  id,
+                  name,
+                  position,
+                  retiredAt,
+                })),
+            }),
+          )
+          .sort(
+            (a, b) =>
+              Number(a.archivedAt !== null) - Number(b.archivedAt !== null) ||
+              (a.archivedAt && b.archivedAt
+                ? b.archivedAt.getTime() - a.archivedAt.getTime()
+                : a.position - b.position) ||
+              a.id.localeCompare(b.id),
+          );
+      };
+      return {
+        list: () => read({}),
+        async find(id) {
+          return (await read({ id: requireId(id) }))[0] ?? null;
+        },
+        async findByKey(key) {
+          return (await read({ createKey: requireId(key) }))[0] ?? null;
+        },
+        create: ({ name, type, position, createKey }) =>
+          orRefused(
+            db.customField.create({
+              data: {
+                workspaceId,
+                name: requireName(name),
+                type,
+                position,
+                createKey: createKey ?? null,
+              },
+              select: { id: true },
+            }),
+          ),
+        async rename(id, name) {
+          await orRefused(
+            db.customField.update({
+              where: { id: requireId(id), workspaceId },
+              data: { name: requireName(name) },
+              select: { id: true },
+            }),
+          );
+        },
+        async place(id, position) {
+          await orRefused(
+            db.customField.update({
+              where: { id: requireId(id), workspaceId },
+              data: { position },
+              select: { id: true },
+            }),
+          );
+        },
+        async setArchived(id, archived, position) {
+          await orRefused(
+            db.customField.update({
+              where: { id: requireId(id), workspaceId },
+              data: {
+                archivedAt: archived ? archived.at : null,
+                archivedById: archived ? requireId(archived.by) : null,
+                ...(position !== undefined && { position }),
+              },
+              select: { id: true },
+            }),
+          );
+        },
+        createOption: (fieldId, { name, position, retired, now }) =>
+          orRefused(
+            db.customFieldOption.create({
+              data: {
+                workspaceId,
+                fieldId: requireId(fieldId),
+                name: requireName(name),
+                position,
+                retiredAt: retired ? now : null,
+              },
+              select: { id: true },
+            }),
+          ),
+        async updateOption(fieldId, id, { name, position, retiredAt }) {
+          await db.customFieldOption.updateMany({
+            where: { workspaceId, fieldId: requireId(fieldId), id: requireId(id) },
+            data: { name: requireName(name), position, retiredAt },
+          });
+        },
+        async removeOption(fieldId, id) {
+          await db.customFieldOption.deleteMany({
+            where: { workspaceId, fieldId: requireId(fieldId), id: requireId(id) },
+          });
+        },
+      };
+    })(),
+    customValues: (() => {
+      const record = (row: {
+        fieldId: string;
+        textValue: string | null;
+        numberValue: Prisma.Decimal | null;
+        dateValue: Date | null;
+        optionId: string | null;
+      }): CustomValueRecord => ({
+        fieldId: row.fieldId,
+        text: row.textValue,
+        number: row.numberValue === null ? null : plainDecimal(row.numberValue),
+        day: row.dateValue === null ? null : row.dateValue.toISOString().slice(0, 10),
+        optionId: row.optionId,
+      });
+      const select = {
+        fieldId: true,
+        textValue: true,
+        numberValue: true,
+        dateValue: true,
+        optionId: true,
+      } satisfies Prisma.CustomFieldValueSelect;
+      const columns = (value: CustomValueWrite) => {
+        const typed = value as Record<string, unknown>;
+        const one = (key: string) => {
+          if (!isUsableId(typed[key]) || Object.keys(typed).length !== 1) {
+            throw new TypeError("A value is needed.");
+          }
+          return typed[key] as string;
+        };
+        return {
+          textValue: "text" in value ? one("text") : null,
+          numberValue: "number" in value ? decimalText(one("number")) : null,
+          dateValue: "day" in value ? dayValue(one("day")) : null,
+          optionId: "optionId" in value ? requireId(one("optionId")) : null,
+        };
+      };
+      return {
+        async forTask(taskId) {
+          return (
+            await db.customFieldValue.findMany({
+              where: { workspaceId, taskId: requireId(taskId) },
+              select,
+            })
+          ).map(record);
+        },
+        async find(taskId, fieldId) {
+          const row = await db.customFieldValue.findFirst({
+            where: {
+              workspaceId,
+              taskId: requireId(taskId),
+              fieldId: requireId(fieldId),
+            },
+            select,
+          });
+          return row ? record(row) : null;
+        },
+        async set(taskId, fieldId, value) {
+          const task = requireId(taskId);
+          const field = requireId(fieldId);
+          const data = columns(value);
+          const { count } = await db.customFieldValue.updateMany({
+            where: { workspaceId, taskId: task, fieldId: field },
+            data,
+          });
+          if (count > 0) return;
+          await orRefused(
+            db.customFieldValue.create({
+              data: { workspaceId, taskId: task, fieldId: field, ...data },
+              select: { id: true },
+            }),
+          );
+        },
+        async clear(taskId, fieldId) {
+          const { count } = await db.customFieldValue.deleteMany({
+            where: {
+              workspaceId,
+              taskId: requireId(taskId),
+              fieldId: requireId(fieldId),
+            },
+          });
+          return count > 0;
+        },
+        async usage() {
+          const [byField, byOption, byTask] = await Promise.all([
+            db.customFieldValue.groupBy({
+              by: ["fieldId"],
+              where: { workspaceId },
+              _count: { _all: true },
+            }),
+            db.customFieldValue.groupBy({
+              by: ["optionId"],
+              where: { workspaceId, optionId: { not: null } },
+              _count: { _all: true },
+            }),
+            db.customFieldValue.groupBy({
+              by: ["taskId"],
+              where: { workspaceId },
+            }),
+          ]);
+          return {
+            fields: Object.fromEntries(
+              byField.map((row) => [row.fieldId, row._count._all]),
+            ),
+            options: Object.fromEntries(
+              byOption.flatMap((row) =>
+                row.optionId ? [[row.optionId, row._count._all]] : [],
+              ),
+            ),
+            values: byField.reduce((sum, row) => sum + row._count._all, 0),
+            tasks: byTask.length,
+          };
+        },
+      };
+    })(),
     notifications: {
       async taskAccess(taskId) {
         return db.task.findFirst({
@@ -3154,7 +4421,9 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
               workspaceId,
               recipientId: requireId(row.recipientId),
               event: row.event,
-              taskId: requireId(row.taskId),
+              taskId: row.taskId === null ? null : requireId(row.taskId),
+              recurrenceRuleId:
+                row.recurrenceRuleId == null ? null : requireId(row.recurrenceRuleId),
               actorId: row.actorId === null ? null : requireId(row.actorId),
               dedupeKey: requireName(row.dedupeKey),
               inApp: row.inApp !== false,
@@ -3213,7 +4482,12 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       },
       async list(recipientId, { skip, take }) {
         const rows = await db.notification.findMany({
-          where: { workspaceId, recipientId: requireId(recipientId), inApp: true },
+          // A row has a task or, for a skipped recurrence day, a rule (E08 S66).
+          where: {
+            workspaceId,
+            recipientId: requireId(recipientId),
+            inApp: true,
+          },
           select: NOTIFICATION_LINE,
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           skip,

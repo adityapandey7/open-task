@@ -23,6 +23,7 @@ import {
   tickKey,
   TICK_KEEP_MS,
 } from "../../lib/notification";
+import { RECURRENCE_JOB, recurrenceJobKey } from "../../lib/recurrence";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { forWorkspace } from "../data";
 import { defaultDbClient } from "../db";
@@ -64,6 +65,13 @@ export const notifyTickHandler: JobHandler = async (job, { now, db }) => {
         workspaceId,
       });
     }
+    // The day's recurring tasks (E08 S65), once per workspace and local day.
+    due.push({
+      kind: RECURRENCE_JOB,
+      dedupeKey: recurrenceJobKey(workspaceId, daily.day),
+      runAt: daily.runAt,
+      workspaceId,
+    });
     due.push({
       kind: NOTIFY_ESCALATION_JOB,
       dedupeKey: escalationJobKey(workspaceId, daily.day),

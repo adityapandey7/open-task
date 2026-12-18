@@ -137,7 +137,7 @@ export function NotificationList({
     );
     setSaid({
       kind: "one",
-      label: item.detail ? item.detail.key : "This notification",
+      label: item.detail ? item.detail.key || item.detail.title : "This notification",
     });
     void refresh();
     router.refresh();
@@ -252,7 +252,7 @@ export function NotificationList({
                             type="button"
                             aria-label={`Mark as read: ${
                               item.detail
-                                ? `${item.detail.key} ${item.detail.title}`
+                                ? `${item.detail.key} ${item.detail.title}`.trim()
                                 : `notification from ${item.inList}`
                             }`}
                             aria-busy={saving === item.id || undefined}

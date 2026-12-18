@@ -19,6 +19,7 @@ import {
   portalComment,
   portalHome,
   portalProjects,
+  portalSubtasks,
   portalTask,
   portalVersions,
   type PortalActivityPage,
@@ -26,6 +27,7 @@ import {
   type PortalComment,
   type PortalHome,
   type PortalProject,
+  type PortalSubtasks,
   type PortalTask,
   type PortalVersion,
 } from "./serialise";
@@ -118,6 +120,27 @@ export async function getPortalTask(
   const found = await findVisibleTask(actor, key, data, "client");
   if (!found) return null;
   return portalTask(found.task, await data.approvals.hasPending(found.task.id));
+}
+
+/**
+ * The Shared subtasks of a Shared task of the viewer's company (E08 S64): only
+ * Shared ones, from the query itself, so the count and progress come from what
+ * the client may see. Null when the task is not theirs to read and when no
+ * subtask is visible (the page then draws no panel at all).
+ */
+export async function getPortalSubtasks(
+  actor: WorkActor,
+  key: unknown,
+  db?: Db,
+): Promise<PortalSubtasks | null> {
+  const scope = clientScope(actor);
+  if (!scope) return null;
+  const data = forWorkspace(actor, db);
+  const found = await findVisibleTask(actor, key, data, "client");
+  if (!found) return null;
+  return portalSubtasks(
+    await data.tasks.sharedSubtasksOf(scope.clientId, found.task.number),
+  );
 }
 
 export interface PortalCommentPage {

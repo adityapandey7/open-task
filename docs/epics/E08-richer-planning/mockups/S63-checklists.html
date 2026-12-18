@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S63 Checklists - mockup</title>
+<style>
+/* ---- App tokens and base styles: same values as src/app/globals.css (from the approved S08 mockup) ---- */
+:root {
+  --color-bg: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1c2826;
+  --color-text-muted: #52605c;
+  --color-border: #dde2de;
+  --color-border-input: #76837e;
+  --color-accent: #1f6b58;
+  --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed;
+  --color-on-accent: #ffffff;
+  --color-danger: #a52a1e;
+  --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01;
+  --color-warning-soft: #fdf3dc;
+  --color-focus: #1a5fd0;
+  --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+a { color: var(--color-accent); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.is-focus { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+label { display: block; font-weight: 600; font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+input[type="text"] { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+input::placeholder { color: var(--color-placeholder); }
+input[aria-invalid="true"] { border: 2px solid var(--color-danger); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-primary:hover { background: var(--color-accent-hover); }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-small { font-size: var(--text-sm); padding: 0 var(--space-3); white-space: nowrap; }
+.btn:disabled { opacity: 1; cursor: progress; }
+.btn-primary:disabled { background: var(--color-accent-hover); }
+.btn[aria-disabled="true"] { border-color: var(--color-border); background: var(--color-bg); color: var(--color-text-muted); cursor: not-allowed; }
+.error-text { display: flex; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--color-danger); margin: var(--space-2) 0 0; }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-3); font-size: var(--text-sm); border: 1px solid; }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.alert-warning { background: var(--color-warning-soft); border-color: var(--color-warning); color: var(--color-warning); }
+.alert .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 650; font-size: var(--text-lg); margin: 0; white-space: nowrap; }
+.brand svg { width: 24px; height: 24px; color: var(--color-accent); }
+.appbar { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.wsname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: var(--text-sm); color: var(--color-text-muted); border-left: 1px solid var(--color-border); padding-left: var(--space-4); }
+.account { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.who { text-align: right; font-size: var(--text-sm); line-height: 1.3; min-width: 0; }
+.who strong, .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who span { color: var(--color-text-muted); }
+.menubtn { display: none; flex: none; width: var(--control-height); height: var(--control-height); place-items: center; padding: 0; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+.shell { display: flex; flex-direction: column; min-width: 0; }
+.shellbody { flex: 1; display: flex; align-items: stretch; min-width: 0; }
+.shellbody > .main { flex: 1; min-width: 0; }
+.sidenav { flex: none; width: 224px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); background: var(--color-surface); border-right: 1px solid var(--color-border); }
+.navlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.navlink { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-height); padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text); text-decoration: none; font-weight: 400; }
+.navlink svg { flex: none; width: 20px; height: 20px; color: var(--color-text-muted); }
+.navlink[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent-hover); box-shadow: inset 3px 0 0 var(--color-accent); }
+.navlink[aria-current="page"] svg { color: var(--color-accent); }
+.rolechip { margin: auto 0 0; padding: 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
+.main { padding: var(--space-6) var(--space-5) var(--space-7); }
+.crumb { font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+.phead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.phead > div { min-width: 0; }
+.phead h1 { overflow-wrap: anywhere; }
+.phead p { margin: 0; color: var(--color-text-muted); }
+.phead > .btn { flex: none; }
+.tid { font-variant-numeric: tabular-nums; color: var(--color-text-muted); font-size: var(--text-sm); white-space: nowrap; }
+.pill { display: inline-block; padding: 2px var(--space-2); border-radius: 999px; font-size: var(--text-sm); font-weight: 600; border: 1px solid var(--color-border-input); color: var(--color-text); background: var(--color-surface); white-space: nowrap; }
+.pill.active { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-hover); }
+.pill.waiting { border-color: var(--color-warning); background: var(--color-warning-soft); color: var(--color-warning); }
+.pill.done { border-color: var(--color-accent-hover); background: var(--color-accent-hover); color: var(--color-on-accent); }
+.pill.parked { border-style: dashed; color: var(--color-text-muted); }
+.urgent { color: var(--color-danger); font-weight: 700; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-4); max-width: 880px; align-items: start; }
+.detail > :not(.side) { grid-column: 1; }
+.detail > .side { grid-column: 2; grid-row: 1 / span 4; display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-4); min-width: 0; }
+.panel h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+.panel p { margin: 0; overflow-wrap: anywhere; }
+.panel p.muted, .muted { color: var(--color-text-muted); }
+.panel dl { margin: 0; }
+.panel dt { font-size: var(--text-sm); color: var(--color-text-muted); }
+.panel dd { margin: 0 0 var(--space-3); font-weight: 600; overflow-wrap: anywhere; }
+.panel dl > div:last-child dd { margin: 0; }
+.count { color: var(--color-text-muted); font-weight: 400; }
+.badge { display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--color-accent-soft); color: var(--color-accent-hover); font-size: var(--text-sm); font-weight: 600; }
+.badge.shared { background: var(--color-warning-soft); color: var(--color-warning); }
+.skel { display: block; max-width: 100%; height: 12px; margin: 4px 0; border-radius: var(--radius-sm); background: var(--color-border); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ttags { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-1) 0 0; padding: 0; }
+.ttag { padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); font-size: var(--text-sm); }
+.hint { font-size: var(--text-sm); color: var(--color-text-muted); }
+.ok { font-size: var(--text-sm); color: var(--color-accent-hover); font-weight: 600; }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--color-border-input); border-top-color: var(--color-accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* Task table (S17) */
+.taskwrap { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); overflow: hidden; }
+table.tasks { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tasks th { text-align: left; color: var(--color-text-muted); font-weight: 600; padding: var(--space-3) var(--space-3); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.tasks td { padding: var(--space-3); border-top: 1px solid var(--color-border); vertical-align: top; }
+.tasks tbody tr:first-child td { border-top: 0; }
+.tasks td.title a { font-size: var(--text-base); text-decoration: none; }
+.tasks .sub { display: block; color: var(--color-text-muted); }
+
+/* Portal (client) shell: S33 */
+.pshell { display: flex; flex-direction: column; position: relative; }
+.pbar { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5); background: var(--color-accent-hover); color: var(--color-on-accent); }
+.pbrand { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-3); }
+.pname { font-weight: 700; font-size: var(--text-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptag { font-size: var(--text-sm); opacity: 0.85; white-space: nowrap; border-left: 1px solid rgba(255,255,255,.5); padding-left: var(--space-3); }
+.pbar .who span { color: inherit; opacity: .85; }
+.btn-onbrand { background: transparent; color: var(--color-on-accent); border-color: #fff; }
+.pbar .menubtn { background: transparent; color: #fff; border-color: #fff; }
+.pnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.pnav ul { list-style: none; margin: 0 auto; padding: 0 var(--space-5); max-width: 1000px; display: flex; gap: var(--space-2); }
+.pnav a { display: flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-3); color: var(--color-text); text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.pnav a[aria-current="page"] { color: var(--color-accent-hover); border-bottom-color: var(--color-accent); }
+.pmain { flex: 1; width: 100%; max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-7); min-width: 0; }
+.pmain .crumb { margin: 0 0 var(--space-2); }
+.pmain .thead { margin-bottom: var(--space-5); }
+.pmain .thead .tid { display: block; }
+.pmain .detail { max-width: none; grid-template-columns: minmax(0, 1fr) 260px; }
+.pmain .detail > .side { display: block; grid-row: 1 / span 3; }
+
+/* ---- New app styles proposed by S63: the Checklist panel on the task page, and the count on list rows ---- */
+.cl .clhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-2); }
+.cl .clhead h2 { margin: 0; }
+.clsum { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-1); }
+.clsum.all { color: var(--color-accent-hover); }
+.clsum svg { width: 16px; height: 16px; }
+.clbar { height: 8px; border-radius: 999px; background: var(--color-border); overflow: hidden; margin: 0 0 var(--space-3); }
+.clbar > span { display: block; height: 100%; background: var(--color-accent); border-radius: 999px; }
+.clist { list-style: none; margin: 0 0 var(--space-3); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.cli { display: flex; align-items: flex-start; min-height: var(--control-height); }
+.cli + .cli { border-top: 1px solid var(--color-border); }
+.cli.gap { justify-content: center; align-items: center; color: var(--color-text-muted); font-size: var(--text-sm); background: var(--color-bg); padding: var(--space-2); text-align: center; }
+.clcheck { flex: 1; min-width: 0; display: flex; gap: var(--space-3); align-items: flex-start; margin: 0; padding: 10px var(--space-2) 10px var(--space-3); font-size: var(--text-base); font-weight: 400; cursor: pointer; overflow-wrap: anywhere; }
+.clcheck input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; padding: 0; accent-color: var(--color-accent); }
+.clcheck:has(input:focus-visible) input { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.cltext { min-width: 0; }
+.cli.done .cltext { color: var(--color-text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.cli.pending { background: var(--color-bg); }
+.cli.pending .clcheck { cursor: progress; }
+.clact { display: flex; flex: none; }
+.ib { width: var(--control-height); height: var(--control-height); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--color-text-muted); border-radius: var(--radius-sm); cursor: pointer; }
+.ib:hover { background: var(--color-bg); color: var(--color-text); }
+.ib.rm:hover { background: var(--color-danger-soft); color: var(--color-danger); }
+.ib svg { width: 20px; height: 20px; }
+.rowmsg { flex-basis: 100%; margin: 0; padding: 0 var(--space-3) var(--space-3) 46px; font-size: var(--text-sm); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.rowmsg.err { color: var(--color-danger); }
+.rowmsg.busy { color: var(--color-text-muted); font-weight: 400; }
+.cli.failed { flex-wrap: wrap; background: var(--color-danger-soft); }
+.cli.pending { flex-wrap: wrap; }
+.linkbtn { font: inherit; font-weight: 600; font-size: var(--text-sm); background: none; border: 0; padding: 0; min-height: var(--control-height); color: var(--color-accent); text-decoration: underline; cursor: pointer; }
+.cli.editing { padding: var(--space-3); }
+.editrow { display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; align-items: flex-start; }
+.editrow .fld { flex: 1 1 240px; min-width: 0; }
+.editrow .editact { display: flex; gap: var(--space-2); }
+.ro .mark { flex: none; width: 22px; height: 22px; margin: 1px 0 0; border-radius: 5px; border: 2px dashed var(--color-border-input); display: grid; place-items: center; background: var(--color-bg); }
+.ro .mark.on { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.ro .mark svg { width: 14px; height: 14px; }
+.cli.ro .clcheck { cursor: default; }
+.addrow { display: flex; gap: var(--space-2); align-items: flex-start; }
+.addrow .fld { flex: 1; min-width: 0; }
+.addrow .btn { flex: none; }
+.fldfoot { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-1); }
+.fldfoot .error-text { margin: 0; }
+.cnt { margin-left: auto; font-size: var(--text-sm); color: var(--color-text-muted); white-space: nowrap; }
+.cnt.over { color: var(--color-danger); font-weight: 700; }
+.cl .hint { margin: var(--space-2) 0 0; }
+.cl .full { border: 1px dashed var(--color-border-input); border-radius: var(--radius-sm); padding: var(--space-3); font-size: var(--text-sm); color: var(--color-text); background: var(--color-bg); }
+.cl .status { margin: var(--space-2) 0 0; min-height: 0; }
+.cl .status.undo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); color: var(--color-text); font-weight: 400; background: var(--color-accent-soft); border-radius: var(--radius-sm); padding: 0 var(--space-3); }
+.cl .status.undo strong { overflow-wrap: anywhere; }
+.cl .alert { margin: 0 0 var(--space-3); }
+.clmini { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--space-2); padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; vertical-align: 1px; font-variant-numeric: tabular-nums; }
+.clmini svg { width: 14px; height: 14px; }
+.clmini.all { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-hover); }
+
+/* ---- Review sheet only (not part of the app) ---- */
+.sheet { max-width: 1280px; margin: 0 auto; }
+.sheet > header { padding: 24px 16px 8px; }
+.sheet > header p { margin: 0 0 8px; color: var(--color-text-muted); max-width: 900px; }
+.group { font-size: var(--text-lg); margin: 32px 16px 0; padding-bottom: 8px; border-bottom: 2px solid #c8cec9; }
+.state { margin: 0 0 40px; padding-top: 16px; }
+.state > h2 { font-size: var(--text-base); margin: 0 16px 4px; }
+.state > .note { font-size: var(--text-sm); color: var(--color-text-muted); margin: 0 16px 12px; max-width: 900px; }
+.flab { margin: 12px 16px 4px; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
+.screen { position: relative; background: var(--color-bg); border-top: 1px solid #aab2ac; border-bottom: 1px solid #aab2ac; overflow: hidden; }
+.screen .slim { max-width: 640px; padding: 24px 16px; }
+.screen .ctx { margin: 0 0 12px; font-size: var(--text-sm); color: var(--color-text-muted); font-style: italic; }
+.screen .skip { margin: 12px 0 0; padding: 8px 12px; border: 1px dashed var(--color-border-input); border-radius: 8px; font-size: var(--text-sm); color: var(--color-text-muted); }
+.slim .panel + .panel { margin-top: 16px; }
+.keytable { margin: 0 16px; border-collapse: collapse; font-size: var(--text-sm); background: var(--color-surface); border: 1px solid var(--color-border); max-width: 900px; width: calc(100% - 32px); }
+.keytable th, .keytable td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--color-border); vertical-align: top; }
+.keytable thead th { border-top: 0; color: var(--color-text-muted); }
+kbd { font: inherit; font-size: 0.8125rem; border: 1px solid var(--color-border-input); border-radius: 4px; padding: 0 6px; background: var(--color-surface); white-space: nowrap; }
+.qlist { margin: 0 16px; padding-left: 20px; max-width: 900px; font-size: var(--text-sm); }
+.qlist li { margin-bottom: 8px; }
+.clientnote { margin: 12px 16px 0; max-width: 900px; padding: 12px 16px; border: 1px solid var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-hover); border-radius: 8px; font-size: var(--text-sm); }
+@media (max-width: 760px) {
+  .state > h2, .state > .note, .flab, .group, .keytable, .qlist, .clientnote { margin-left: 12px; margin-right: 12px; }
+  .keytable { width: calc(100% - 24px); }
+  .appbar { padding: var(--space-3); gap: var(--space-3); }
+  .appbar .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .menubtn { display: grid; }
+  .sidenav { display: none; }
+  .wsname { border-left: 0; padding-left: 0; }
+  .appbar .account { display: none; }
+  .main { padding: var(--space-5) var(--space-4) var(--space-6); }
+  .detail, .pmain .detail { grid-template-columns: minmax(0, 1fr); }
+  .detail > .side, .pmain .detail > .side { grid-column: 1; grid-row: auto; order: 5; }
+  .detail > :not(.side) { grid-column: 1; }
+  .phead { flex-direction: column; }
+  .pbar { padding: var(--space-3); gap: var(--space-3); }
+  .pbar .paccount { display: none; }
+  .pnav ul { padding: 0 var(--space-3); overflow-x: auto; }
+  .pmain { padding: var(--space-5) var(--space-4) var(--space-6); }
+  .pmain .detail > .side { margin-bottom: var(--space-4); order: 0; }
+  .screen .slim { padding: 16px 12px; }
+  .editrow .editact { width: 100%; }
+  .editrow .editact .btn { flex: 1; }
+  .alert .actions .btn { flex: 1; }
+  /* The table becomes cards on a phone, as /tasks does (S17). */
+  .tasks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tasks, .tasks tbody, .tasks tr, .tasks td { display: block; }
+  .tasks tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); }
+  .tasks tbody tr:first-child { border-top: 0; }
+  .tasks td { border: 0; padding: 2px 0; }
+  .tasks td[data-l]::before { content: attr(data-l) ": "; color: var(--color-text-muted); }
+  .tasks td.tid { display: inline-block; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+<h1>S63 Checklists</h1>
+<p>A Checklist panel on the task page, under Description in the main column: steps you tick off, with a count and a progress bar. Real app shell and styles from src/app/globals.css; new styles are labelled in the CSS. The same HTML is shown at 1280 (desktop layout) and 390 (phone layout, real 760px breakpoint). Sample task: T-214 Homepage banner copy at Brightlane Studio, viewer Neha Iyer (the owner) unless a state says otherwise.</p>
+<p><strong>Rules drawn here.</strong> Whoever can edit the task (<code>checklist.edit</code>: Admin, the assigned Manager, the task owner) adds, edits, ticks and removes items. Everyone else who can open the task sees the list read-only. A Client never sees a checklist, a heading or a count. Every change saves at once (like Watchers and Tags), no Save button. Items are plain text, one level, in the order added; at most 50 items of 200 characters each. Ticking items never changes the task status.</p>
+</header>
+
+<h2 class="group">Staff who can edit</h2>
+
+<section class="state" id="s1" data-slug="empty" aria-labelledby="s1-l"><h2 id="s1-l">1. No checklist yet</h2><p class="note">A task starts with no checklist, so there is no progress bar and no count. The panel says what it is for and offers the add field straight away; nothing is created until the first item is added. Focus stays in the field after adding so several steps can be typed one after another.</p>
+<div class="screen" data-view="staff"><section class="panel cl" aria-labelledby="h1">
+<div class="clhead"><h2 id="h1">Checklist</h2></div>
+<p class="muted">No checklist yet. Add the steps this task needs and tick them off as you go.</p>
+<form class="addrow" style="margin-top:12px" novalidate><div class="fld"><label class="sr" for="add1">Add a checklist item</label><input id="add1" type="text" autocomplete="off" placeholder="Add a step, for example Send the draft to Acme"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+<p class="hint">Up to 50 items of 200 characters. Press Enter to add.</p>
+</section></div></section>
+
+<section class="state" id="s2" data-slug="default" aria-labelledby="s2-l"><h2 id="s2-l">2. Items with progress (2 of 5 done)</h2><p class="note">The heading line carries the count as words (&ldquo;2 of 5 done&rdquo;), the bar repeats it visually, and the bar has role progressbar so it is not colour alone. Ticked items are muted and struck through. Each row is a full-width 44px target: the checkbox and its text are one label; Edit and Remove are icon buttons on the right (named for screen readers, for example &ldquo;Remove: Draft three banner variants&rdquo;). The add field is at the end of the list. The count is read from the saved items only.</p>
+<div class="screen" data-view="staff"><section class="panel cl" aria-labelledby="h2">
+<div class="clhead"><h2 id="h2">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Confirm the headline with Priya</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Confirm the headline with Priya"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Confirm the headline with Priya"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Draft three banner variants"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Draft three banner variants"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Check the copy against the brand voice guide"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Check the copy against the brand voice guide"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Send the draft to Acme for review"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Send the draft to Acme for review"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Update the live banner after approval"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Update the live banner after approval"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add2">Add a checklist item</label><input id="add2" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div></section>
+
+<section class="state" id="s3" data-slug="all-done" aria-labelledby="s3-l"><h2 id="s3-l">3. Everything ticked (5 of 5)</h2><p class="note">The count reads &ldquo;All 5 done&rdquo; with a check mark, the bar is full. Nothing else happens: the task is not completed for you, and nobody is notified. Adding a sixth item simply makes it 5 of 6 again.</p>
+<div class="screen" data-view="slim" data-ctx="Task page T-214, Checklist panel under Description. The rest of the page is not drawn."><section class="panel cl" aria-labelledby="h3">
+<div class="clhead"><h2 id="h3">Checklist</h2><span class="clsum all"><span class="ic" data-i="check"></span>All 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5"><span style="width:100%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Confirm the headline with Priya</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Confirm the headline with Priya"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Confirm the headline with Priya"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Draft three banner variants"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Draft three banner variants"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Check the copy against the brand voice guide"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Check the copy against the brand voice guide"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Send the draft to Acme for review"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Send the draft to Acme for review"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Update the live banner after approval"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Update the live banner after approval"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add3">Add a checklist item</label><input id="add3" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div></section>
+
+<h2 class="group">Adding, ticking, editing, removing</h2>
+
+<section class="state" id="s4" data-slug="adding" aria-labelledby="s4-l"><h2 id="s4-l">4. Adding an item</h2><p class="note">Frame A: typing. The character counter appears once the text is past 160 characters (here it is short, so no counter). Frame B: Add was pressed; the button reads &ldquo;Adding...&rdquo; and is disabled, the field keeps the text, and the list is not changed until the server answers (a new item is added at the end, unticked, the count goes from 2 of 5 to 2 of 6, and the field is cleared with focus kept in it). Frame C: the confirmation line the screen reader hears.</p>
+<p class="flab">A. Typing</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214 (top three items shown)."><section class="panel cl" aria-labelledby="h4a">
+<div class="clhead"><h2 id="h4a">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add4a">Add a checklist item</label><input id="add4a" class="is-focus" type="text" autocomplete="off" value="Ask Rohan to approve the final banner"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div>
+<p class="flab">B. Saving the new item</p>
+<div class="screen" data-view="slim" data-ctx="Same panel after Add was pressed."><section class="panel cl" aria-labelledby="h4b" aria-busy="true">
+<div class="clhead"><h2 id="h4b">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add4b">Add a checklist item</label><input id="add4b" type="text" value="Ask Rohan to approve the final banner" readonly></div><button class="btn btn-secondary" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Adding...</button></form>
+</section></div>
+<p class="flab">C. Added</p>
+<div class="screen" data-view="slim" data-ctx="Same panel after the server answered."><section class="panel cl" aria-labelledby="h4c">
+<div class="clhead"><h2 id="h4c">Checklist</h2><span class="clsum">2 of 6 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="2"><span style="width:33.3%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Ask Rohan to approve the final banner</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add4c">Add a checklist item</label><input id="add4c" class="is-focus" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+<p class="ok status" role="status">Added: Ask Rohan to approve the final banner. 2 of 6 done.</p>
+</section></div></section>
+
+<section class="state" id="s5" data-slug="add-errors" aria-labelledby="s5-l"><h2 id="s5-l">5. Add field: empty and too long</h2><p class="note">Nothing is sent when the field is empty; the message says what to do and the field is marked invalid. Past 200 characters the counter turns red (&ldquo;231 of 200&rdquo;), the message says how many to remove, and Add stays unavailable until it fits. The counter shows from 160 characters on, so the limit is never a surprise. Blank space around the text is trimmed.</p>
+<p class="flab">A. Add pressed with nothing typed</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214 (items shortened)."><section class="panel cl" aria-labelledby="h5a">
+<div class="clhead"><h2 id="h5a">Checklist</h2><span class="clsum">1 of 2 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><span style="width:50%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add5a">Add a checklist item</label><input id="add5a" type="text" aria-invalid="true" aria-describedby="e5a" autocomplete="off" placeholder="Add a step"><div class="fldfoot"><p class="error-text" id="e5a" role="alert">Type the step to add, then press Add item.</p></div></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div>
+<p class="flab">B. Over 200 characters</p>
+<div class="screen" data-view="slim" data-ctx="Same panel, 231 characters typed."><section class="panel cl" aria-labelledby="h5b">
+<div class="clhead"><h2 id="h5b">Checklist</h2><span class="clsum">1 of 2 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><span style="width:50%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add5b">Add a checklist item</label><input id="add5b" type="text" aria-invalid="true" aria-describedby="e5b" autocomplete="off" value="Check the banner copy against the Acme brand voice guide, the legal disclaimer, the regional pricing note and the alt text, then log differences in https://brightlane.example/acme/review/banner-v3 and add the footer note for Priya."><div class="fldfoot"><p class="error-text" id="e5b" role="alert">Too long. Remove 31 characters.</p><span class="cnt over">231 of 200</span></div></div><button class="btn btn-secondary" type="submit" aria-disabled="true">Add item</button></form>
+</section></div></section>
+
+<section class="state" id="s6" data-slug="tick-untick" aria-labelledby="s6-l"><h2 id="s6-l">6. Ticking and unticking</h2><p class="note">Ticking is instant and saved in the background: the box and the count change at once, the row shows a small &ldquo;Saving...&rdquo; and the checkbox stays usable once it finishes (frame A). When the save succeeds the row settles and a short status line is announced (frame B). Unticking works the same way in reverse (frame C: 3 of 5 back to 2 of 5). If the save fails the change is undone and the row says so; see state 12.</p>
+<p class="flab">A. Item 3 just ticked, saving (count already 3 of 5)</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214."><section class="panel cl" aria-labelledby="h6a">
+<div class="clhead"><h2 id="h6a">Checklist</h2><span class="clsum">3 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3"><span style="width:60%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Confirm the headline with Priya</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done pending" aria-busy="true"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span><p class="rowmsg busy"><span class="spinner" aria-hidden="true"></span>Saving...</p></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+</section></div>
+<p class="flab">B. Saved</p>
+<div class="screen" data-view="slim" data-ctx="Same panel a moment later."><section class="panel cl" aria-labelledby="h6b">
+<div class="clhead"><h2 id="h6b">Checklist</h2><span class="clsum">3 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3"><span style="width:60%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Confirm the headline with Priya</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<p class="ok status" role="status">Ticked: Check the copy against the brand voice guide. 3 of 5 done.</p>
+</section></div>
+<p class="flab">C. Item 3 unticked again</p>
+<div class="screen" data-view="slim" data-ctx="Same panel after unticking item 3."><section class="panel cl" aria-labelledby="h6c">
+<div class="clhead"><h2 id="h6c">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Confirm the headline with Priya</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<p class="ok status" role="status">Unticked: Check the copy against the brand voice guide. 2 of 5 done.</p>
+</section></div></section>
+
+<section class="state" id="s7" data-slug="edit-text" aria-labelledby="s7-l"><h2 id="s7-l">7. Editing an item's text</h2><p class="note">Edit turns that one row into a small form in place: the text field, Save and Cancel. The tick state is kept. Enter saves, Esc cancels, and focus returns to that row's Edit button afterwards. Only one row is edited at a time; opening another row's Edit saves nothing and closes the first. An empty text is refused (frame B). The 200-character limit and counter work as when adding.</p>
+<p class="flab">A. Editing item 3</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214."><section class="panel cl" aria-labelledby="h7a">
+<div class="clhead"><h2 id="h7a">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli editing"><form class="editrow" novalidate><div class="fld"><label class="sr" for="ed7a">Item text</label><input id="ed7a" class="is-focus" type="text" value="Check the copy against the brand voice guide"><p class="hint" style="margin-top:4px">Enter saves. Esc cancels.</p></div><div class="editact"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+</section></div>
+<p class="flab">B. Text cleared and Save pressed</p>
+<div class="screen" data-view="slim" data-ctx="Same row."><section class="panel cl" aria-labelledby="h7b">
+<div class="clhead"><h2 id="h7b">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli editing"><form class="editrow" novalidate><div class="fld"><label class="sr" for="ed7b">Item text</label><input id="ed7b" type="text" aria-invalid="true" aria-describedby="e7b" value=""><div class="fldfoot"><p class="error-text" id="e7b" role="alert">The step cannot be empty. Type it, or Cancel to keep the old text.</p></div></div><div class="editact"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-secondary" type="button">Cancel</button></div></form></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+</section></div></section>
+
+<section class="state" id="s8" data-slug="remove" aria-labelledby="s8-l"><h2 id="s8-l">8. Removing an item</h2><p class="note">Remove acts at once, with no confirmation dialog (a step is cheap to re-add). Instead a status line names what was removed and offers Undo, which puts it back in its old place with its tick state. The line stays until the next change on this panel or for 10 seconds, whichever is first, and is announced as a status. The count falls from 5 to 4 items (&ldquo;2 of 4 done&rdquo;). Focus moves to the next item's checkbox, or to the add field if the last item was removed.</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214 after removing &ldquo;Send the draft to Acme for review&rdquo;."><section class="panel cl" aria-labelledby="h8">
+<div class="clhead"><h2 id="h8">Checklist</h2><span class="clsum">2 of 4 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="2"><span style="width:50%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Confirm the headline with Priya</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input class="is-focus" type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<div class="ok status undo" role="status"><span>Removed: <strong>Send the draft to Acme for review</strong></span><button type="button" class="linkbtn">Undo</button></div>
+</section></div></section>
+
+<section class="state" id="s9" data-slug="long-text" aria-labelledby="s9-l"><h2 id="s9-l">9. Long item text</h2><p class="note">Text wraps onto as many lines as it needs; nothing is cut off. A long web address or unbroken string breaks anywhere so it never pushes the Edit and Remove buttons off the row. The checkbox stays aligned with the first line, and the buttons stay at the top right of the row. The longest allowed item is 200 characters (this one is 196). The panel grows with the list; there is no inner scrolling and no collapse.</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214 with one long item."><section class="panel cl" aria-labelledby="h9">
+<div class="clhead"><h2 id="h9">Checklist</h2><span class="clsum">1 of 3 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><span style="width:33.3%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Check the banner copy against the Acme brand voice guide, the legal disclaimer, the regional pricing note and the alt text, then log differences in https://brightlane.example/acme/review/banner-v3</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit: Check the banner copy against the Acme brand voice guide..."><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Check the banner copy against the Acme brand voice guide..."><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add9">Add a checklist item</label><input id="add9" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div></section>
+
+<section class="state" id="s10" data-slug="cap" aria-labelledby="s10-l"><h2 id="s10-l">10. The 50-item limit</h2><p class="note">The limit is 50 items per task (recommended: a checklist that long should be split into subtasks, which S64 adds). From 45 items on, a quiet line under the list says how many more fit (frame A). At 50 the add field is replaced by a plain explanation, the count still works, and Remove is the way to make room (frame B). In both frames only the last items are drawn; items 1 to 44 look exactly like the rows above and are not repeated.</p>
+<p class="flab">A. 47 items: three more fit</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on a long checklist, scrolled to the end (items 1 to 44 not drawn)."><section class="panel cl" aria-labelledby="h10a">
+<div class="clhead"><h2 id="h10a">Checklist</h2><span class="clsum">31 of 47 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="47" aria-valuenow="31"><span style="width:66%"></span></div>
+<ul class="clist">
+<li class="cli gap">Items 1 to 44 are above</li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Pack the product samples</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Print the pickup labels</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Book the courier</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add10a">Add a checklist item</label><input id="add10a" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+<p class="hint">3 more items fit (47 of 50 used).</p>
+</section></div>
+<p class="flab">B. 50 items: full</p>
+<div class="screen" data-view="slim" data-ctx="Same panel at 50 items (items 1 to 47 not drawn)."><section class="panel cl" aria-labelledby="h10b">
+<div class="clhead"><h2 id="h10b">Checklist</h2><span class="clsum">31 of 50 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="50" aria-valuenow="31"><span style="width:62%"></span></div>
+<ul class="clist">
+<li class="cli gap">Items 1 to 47 are above</li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Pack the product samples</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Print the pickup labels</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Book the courier</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<p class="full" role="status"><strong>This checklist is full (50 items).</strong> Remove an item to add another, or move later steps into subtasks.</p>
+</section></div></section>
+
+<h2 class="group">Saving, failing and loading</h2>
+
+<section class="state" id="s11" data-slug="save-failed" aria-labelledby="s11-l"><h2 id="s11-l">11. A save fails: try again</h2><p class="note">If a tick, edit, add or remove cannot be saved, the screen goes back to what is saved so the count is never wrong. The affected row turns red-tinted and says in words what did not happen, with Try again (repeats the same change) and Dismiss. A panel-level alert says how many changes did not save, so it is not missed when the list is long. Here item 3 was ticked, the save failed, the box is back to unticked and the count stays 2 of 5. Nothing is lost silently, and a later Try again can still fail with the same message.</p>
+<p class="flab">A. Tick failed</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214."><section class="panel cl" aria-labelledby="h11a">
+<div class="clhead"><h2 id="h11a">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="alert alert-danger" role="alert"><strong>1 change was not saved.</strong> Check your connection, then try again.</div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli failed"><label class="clcheck"><input type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span><p class="rowmsg err" role="alert">Could not tick this item. Nothing was changed. <button type="button" class="btn btn-secondary btn-small">Try again</button><button type="button" class="linkbtn">Dismiss</button></p></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+</section></div>
+<p class="flab">B. Add failed (the text stays in the field)</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214 (items shortened)."><section class="panel cl" aria-labelledby="h11b">
+<div class="clhead"><h2 id="h11b">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the live banner after approval</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add11b">Add a checklist item</label><input id="add11b" type="text" aria-invalid="true" aria-describedby="e11b" autocomplete="off" value="Ask Rohan to approve the final banner"><div class="fldfoot"><p class="error-text" id="e11b" role="alert">We could not save that. Please try again.</p></div></div><button class="btn btn-secondary" type="submit">Try again</button></form>
+</section></div></section>
+
+<section class="state" id="s12" data-slug="load-failed" aria-labelledby="s12-l"><h2 id="s12-l">12. The checklist cannot be loaded</h2><p class="note">The checklist loads apart from the rest of the page, like Deliverable and Comments, so a failure here leaves the task, its status and its other panels working. The panel shows a plain message and Retry; nothing about items or counts is guessed.</p>
+<div class="screen" data-view="slim" data-ctx="Task page T-214: only the Checklist panel failed."><section class="panel cl" aria-labelledby="h12">
+<div class="clhead"><h2 id="h12">Checklist</h2></div>
+<div class="alert alert-danger" role="alert"><strong>We could not load the checklist.</strong> Check your connection and try again. The rest of the task is not affected.<div class="actions"><button type="button" class="btn btn-secondary">Retry</button></div></div>
+</section></div></section>
+
+<section class="state" id="s13" data-slug="loading" aria-labelledby="s13-l"><h2 id="s13-l">13. Loading</h2><p class="note">While the checklist loads the heading is already there, with grey placeholder bars the shape of rows and a polite &ldquo;Loading checklist...&rdquo; status (the same pattern as Comments). No count and no real progress bar (only a grey placeholder) are shown until the items arrive, and the add field is not offered yet.</p>
+<div class="screen" data-view="slim" data-ctx="Task page T-214: the task is showing; the Checklist is still loading."><section class="panel cl" aria-labelledby="h13" aria-busy="true">
+<div class="clhead"><h2 id="h13">Checklist</h2></div>
+<div aria-hidden="true"><span class="skel" style="height:8px;margin:0 0 12px;border-radius:999px"></span><span class="skel" style="height:32px;width:100%;margin:0 0 8px"></span><span class="skel" style="height:32px;width:92%;margin:0 0 8px"></span><span class="skel" style="height:32px;width:78%;margin:0 0 8px"></span></div>
+<p class="muted" role="status" style="margin-top:8px">Loading checklist...</p>
+</section></div></section>
+
+<h2 class="group">Who sees what</h2>
+
+<section class="state" id="s14" data-slug="read-only" aria-labelledby="s14-l"><h2 id="s14-l">14. A user who can only view</h2><p class="note">Sam Okafor is a Guest watching this task and cannot edit it. The panel shows the same count and bar and the same items, but there are no checkboxes to change, no Edit and Remove buttons, and no add field; the page header has no Edit task button either. Each item shows a tick mark or an empty box as a picture, with &ldquo;Done:&rdquo; or &ldquo;Not done:&rdquo; read out for screen readers, so the state is not only colour or shape. A short line explains why the controls are missing. With no items a read-only viewer sees &ldquo;No checklist yet.&rdquo; and nothing else (frame B).</p>
+<p class="flab">A. With items</p>
+<div class="screen" data-view="staff" data-viewer="guest"><section class="panel cl" aria-labelledby="h14a">
+<div class="clhead"><h2 id="h14a">Checklist</h2><span class="clsum">2 of 5 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2"><span style="width:40%"></span></div>
+<ul class="clist ro">
+<li class="cli done ro"><div class="clcheck"><span class="mark on" aria-hidden="true"><span class="ic" data-i="check"></span></span><span class="cltext"><span class="sr">Done: </span>Confirm the headline with Priya</span></div></li>
+<li class="cli done ro"><div class="clcheck"><span class="mark on" aria-hidden="true"><span class="ic" data-i="check"></span></span><span class="cltext"><span class="sr">Done: </span>Draft three banner variants</span></div></li>
+<li class="cli ro"><div class="clcheck"><span class="mark" aria-hidden="true"></span><span class="cltext"><span class="sr">Not done: </span>Check the copy against the brand voice guide</span></div></li>
+<li class="cli ro"><div class="clcheck"><span class="mark" aria-hidden="true"></span><span class="cltext"><span class="sr">Not done: </span>Send the draft to Acme for review</span></div></li>
+<li class="cli ro"><div class="clcheck"><span class="mark" aria-hidden="true"></span><span class="cltext"><span class="sr">Not done: </span>Update the live banner after approval</span></div></li>
+</ul>
+<p class="hint">You can see this checklist but not change it. Ask the task owner or a Manager.</p>
+</section></div>
+<p class="flab">B. No items</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on a task with no checklist, seen by a Guest."><section class="panel cl" aria-labelledby="h14b">
+<div class="clhead"><h2 id="h14b">Checklist</h2></div>
+<p class="muted">No checklist yet.</p>
+</section></div></section>
+
+<section class="state" id="s15" data-slug="client-view" aria-labelledby="s15-l"><h2 id="s15-l">15. Client view of the same shared task</h2><p class="note">This is what Dana Fernandes at Acme Foods sees on the portal for T-214, which is Shared. There is no Checklist panel, no heading, no placeholder, no &ldquo;0 of 0&rdquo;, no hint that one exists. The portal task page shows only Details, Description, the shared files and the shared comments, exactly as today.</p>
+<div class="screen" data-view="portal"><div class="thead"><span class="tid">T-214</span><h1>Homepage banner copy</h1></div>
+<div class="detail"><aside class="panel side" aria-label="Details"><dl><div><dt>Status</dt><dd><span class="pill active">Active</span></dd></div><div><dt>Due date</dt><dd>Thu 24 Dec 2026</dd></div><div><dt>Project</dt><dd>Winter campaign</dd></div></dl><p class="hint" style="margin-top:12px">Brightlane Studio keeps status and dates up to date.</p></aside>
+<section class="panel" aria-label="Description"><h2>Description</h2><p>Short, friendly copy for the Acme winter sale banner on the homepage. Needs sign-off from Acme before it goes live on 24 December.</p></section>
+<section class="panel" aria-label="Files shared with you"><h2>Shared files <span class="count">1</span></h2><p>banner-copy-v2.pdf &middot; Shared 15 Dec 2026</p></section>
+<section class="panel" aria-label="Comments"><h2>Comments <span class="count">1</span></h2><p><strong>Neha Iyer:</strong> Draft two is attached. Tell us which headline you prefer.</p></section></div></div>
+<p class="clientnote"><strong>Short note: a Client sees nothing.</strong> The checklist is staff-only. The portal reads tasks through a whitelist that has no checklist field, so the items, the count and the progress are not sent to the browser at all (not just hidden). The same applies to the count on list rows (state 16): the portal task list has no such count. The staff version of this task is state 2.</p></section>
+
+<section class="state" id="s16" data-slug="list-row" aria-labelledby="s16-l"><h2 id="s16-l">16. Count in the task list row (proposed)</h2><p class="note">Proposed, small: a task with a checklist shows a quiet &ldquo;2/5&rdquo; chip after its title in /tasks, My Work and the dashboard list (same row component). It has a check-box icon and the label &ldquo;Checklist: 2 of 5 done&rdquo; for screen readers. It turns green when all are ticked (T-219). A task with no checklist shows nothing (T-222): no &ldquo;0/0&rdquo;. It is only a count; the chip is not a control and the row still opens the task. Staff only: Clients and the portal list never get it. Drop this state if you do not want the list to change; the rest of the story stands without it.</p>
+<div class="screen" data-view="list"><div class="phead"><div><h1>Tasks</h1><p>All open tasks at Brightlane Studio.</p></div></div>
+<div class="taskwrap"><table class="tasks"><thead><tr><th scope="col">ID</th><th scope="col">Task</th><th scope="col">Client</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Due</th></tr></thead><tbody>
+<tr><td class="tid">T-214</td><td class="title"><a href="#">Homepage banner copy</a><span class="clmini" role="img" aria-label="Checklist: 2 of 5 done"><span class="ic" data-i="list"></span>2/5</span></td><td data-l="Client">Acme Foods<span class="sub">Winter campaign</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Status"><span class="pill active">Active</span></td><td data-l="Priority"><span class="urgent">Urgent</span></td><td data-l="Due">24 Dec 2026</td></tr>
+<tr><td class="tid">T-219</td><td class="title"><a href="#">Winter newsletter draft</a><span class="clmini all" role="img" aria-label="Checklist: all 4 done"><span class="ic" data-i="list"></span>4/4</span></td><td data-l="Client">Acme Foods<span class="sub">Winter campaign</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Status"><span class="pill waiting">Waiting</span></td><td data-l="Priority">Normal</td><td data-l="Due">28 Dec 2026</td></tr>
+<tr><td class="tid">T-222</td><td class="title"><a href="#">Product photo shortlist</a></td><td data-l="Client">Northwind Traders<span class="sub">Spring range</span></td><td data-l="Owner">Rohan Mehta</td><td data-l="Status"><span class="pill active">Active</span></td><td data-l="Priority">High</td><td data-l="Due">30 Dec 2026</td></tr>
+<tr><td class="tid">T-225</td><td class="title"><a href="#">Quarterly invoice pack</a><span class="clmini" role="img" aria-label="Checklist: 0 of 3 done"><span class="ic" data-i="list"></span>0/3</span></td><td data-l="Client">Northwind Traders<span class="sub">Accounts</span></td><td data-l="Owner">Neha Iyer</td><td data-l="Status"><span class="pill parked">Parked</span></td><td data-l="Priority">Normal</td><td data-l="Due">No date</td></tr>
+</tbody></table></div></div></section>
+
+<section class="state" id="s17" data-slug="recurring-copy" aria-labelledby="s17-l"><h2 id="s17-l">17. A task created from a recurring rule</h2><p class="note">When a recurring rule creates its task (S65), the checklist is copied from the rule with every item unticked, so each occurrence starts at 0 of N. After that it is an ordinary checklist on an ordinary task: ticking here does not touch the rule or earlier occurrences, and editing the rule's checklist later does not change tasks already created. Setting up the rule's own checklist belongs to the recurring setup story (S66), not here. No special panel or label is added for this on the task page.</p>
+<div class="screen" data-view="slim" data-ctx="T-231 Weekly performance report, created this morning by a weekly rule. Checklist panel only."><section class="panel cl" aria-labelledby="h17">
+<div class="clhead"><h2 id="h17">Checklist</h2><span class="clsum">0 of 4 done</span></div>
+<div class="clbar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><span style="width:0%"></span></div>
+<ul class="clist">
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Export the analytics for the week</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Update the report template</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Write three bullet-point findings</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send to the client by Friday 5 pm</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add17">Add a checklist item</label><input id="add17" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div></section>
+
+<h2 class="group">Keyboard focus</h2>
+
+<section class="state" id="s18" data-slug="keyboard" aria-labelledby="s18-l"><h2 id="s18-l">18. Keyboard use and focus</h2><p class="note">Every control is reachable by Tab in reading order: each item's checkbox, then its Edit, then its Remove, then the add field and Add item. The focus ring is the app's 3px blue ring with 2px offset on every control (the same ring as the rest of the app). The three frames show where the ring lands. Space ticks a focused checkbox; the checkbox's own row label is the whole 44px target.</p>
+<p class="flab">A. On an item's checkbox</p>
+<div class="screen" data-view="slim" data-ctx="Checklist panel on T-214 (three items shown)."><section class="panel cl" aria-labelledby="h18a">
+<div class="clhead"><h2 id="h18a">Checklist</h2><span class="clsum">1 of 3 done</span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input class="is-focus" type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+</section></div>
+<p class="flab">B. On an item's Edit button</p>
+<div class="screen" data-view="slim" data-ctx="Same panel."><section class="panel cl" aria-labelledby="h18b">
+<div class="clhead"><h2 id="h18b">Checklist</h2><span class="clsum">1 of 3 done</span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib is-focus" aria-label="Edit: Check the copy against the brand voice guide"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove: Check the copy against the brand voice guide"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+</section></div>
+<p class="flab">C. On the add field</p>
+<div class="screen" data-view="slim" data-ctx="Same panel."><section class="panel cl" aria-labelledby="h18c">
+<div class="clhead"><h2 id="h18c">Checklist</h2><span class="clsum">1 of 3 done</span></div>
+<ul class="clist">
+<li class="cli done"><label class="clcheck"><input type="checkbox" checked><span class="cltext">Draft three banner variants</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Check the copy against the brand voice guide</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+<li class="cli"><label class="clcheck"><input type="checkbox"><span class="cltext">Send the draft to Acme for review</span></label><span class="clact"><button type="button" class="ib" aria-label="Edit"><span class="ic" data-i="edit"></span></button><button type="button" class="ib rm" aria-label="Remove"><span class="ic" data-i="trash"></span></button></span></li>
+</ul>
+<form class="addrow" novalidate><div class="fld"><label class="sr" for="add18c">Add a checklist item</label><input id="add18c" class="is-focus" type="text" autocomplete="off" placeholder="Add a step"></div><button class="btn btn-secondary" type="submit">Add item</button></form>
+</section></div>
+<p class="flab">Keys</p>
+<table class="keytable"><thead><tr><th scope="col">Where</th><th scope="col">Key</th><th scope="col">What happens</th></tr></thead><tbody>
+<tr><td>Item checkbox</td><td><kbd>Space</kbd></td><td>Ticks or unticks; the status line says &ldquo;Ticked: ... 3 of 5 done.&rdquo;</td></tr>
+<tr><td>Add field</td><td><kbd>Enter</kbd></td><td>Adds the item; focus stays in the field</td></tr>
+<tr><td>Edit field</td><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Saves / cancels; focus returns to that row's Edit button</td></tr>
+<tr><td>Remove button</td><td><kbd>Enter</kbd> / <kbd>Space</kbd></td><td>Removes; focus moves to the next item's checkbox (or the add field if it was the last)</td></tr>
+<tr><td>Undo link</td><td><kbd>Enter</kbd></td><td>Puts the item back and returns focus to its checkbox</td></tr>
+</tbody></table></section>
+
+<h2 class="group">Open questions for the user (recommendations in brackets)</h2>
+<section class="state" aria-labelledby="q-l"><h2 id="q-l">Design questions that need an answer</h2>
+<ol class="qlist">
+<li><strong>Limit.</strong> 50 items per task and 200 characters per item? (Recommended: yes. Longer lists belong in subtasks, S64.)</li>
+<li><strong>Remove.</strong> No confirmation, but an Undo line for 10 seconds? (Recommended: yes, as drawn.)</li>
+<li><strong>Task list count.</strong> Show the small &ldquo;2/5&rdquo; chip on list rows (state 16)? (Recommended: yes, staff lists only. It is one component and easy to drop.)</li>
+<li><strong>Reordering.</strong> Items stay in the order added, with no drag or move buttons in this story. (Recommended: yes, leave out; add later if people ask.)</li>
+<li><strong>Completing the task.</strong> Ticking the last item does nothing to the status and sends no notification. (Recommended: yes. Checklists are a memory aid, not a workflow.)</li>
+<li><strong>Edit rights.</strong> Admin, the assigned Manager and the task owner edit; Members who are not the owner, and Guests, see it read-only, as the plan says. (Recommended: as planned.)</li>
+</ol></section>
+
+</div>
+
+<script>
+(function () {
+  var svg = function (p, w) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
+  var ICONS = {
+    edit: svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'),
+    trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3),
+    list: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12.5 3 3 5-6"/>')
+  };
+  function icons(root) {
+    root.querySelectorAll('.ic[data-i]').forEach(function (n) { n.innerHTML = ICONS[n.dataset.i]; n.style.display = 'inline-grid'; });
+  }
+  var NAV = [
+    ['My Work', '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],
+    ['Tasks', '<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>', 1],
+    ['Projects', '<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+    ['Clients', '<path d="M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2"/>']
+  ];
+  var LOGO = '<p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12.5 3 3 5.5-6.5"/></svg><span>Open Task</span></p>';
+  var MENU = '<button class="menubtn" type="button" aria-label="Open menu" aria-expanded="false">' + svg('<path d="M4 6h16M4 12h16M4 18h16"/>') + '</button>';
+  function staffShell(name, email, role, inner) {
+    var nav = NAV.map(function (n) { return '<li><a class="navlink" href="#"' + (n[2] ? ' aria-current="page"' : '') + '>' + svg(n[1]) + '<span>' + n[0] + '</span></a></li>'; }).join('');
+    return '<div class="shell"><header class="appbar">' + MENU + LOGO + '<span class="wsname">Brightlane Studio</span><div class="account"><a href="#">My profile</a><div class="who"><strong>' + name + '</strong><span>' + email + '</span></div><button class="btn btn-secondary" type="button">Sign out</button></div></header>' +
+      '<div class="shellbody"><nav class="sidenav" aria-label="Main"><ul class="navlist">' + nav + '</ul><p class="rolechip">Your role: <strong>' + role + '</strong></p></nav><main class="main">' + inner + '</main></div></div>';
+  }
+  function taskPage(editor, slotHtml) {
+    var edit = editor ? '<a class="btn btn-secondary" href="#">Edit task</a>' : '';
+    return '<p class="crumb"><a href="#">Tasks</a></p>' +
+      '<div class="phead"><div><h1>Homepage banner copy</h1><p><span class="tid">T-214</span> &nbsp; <span class="pill active">Active</span>' + (editor ? '' : ' <span class="badge" style="background:var(--color-bg);color:var(--color-text-muted);border:1px solid var(--color-border)">Watching</span>') + '</p></div>' + edit + '</div>' +
+      '<div class="detail"><section class="panel"><h2>Description</h2><p>Short, friendly copy for the Acme winter sale banner on the homepage. Needs sign-off from Acme before it goes live on 24 December.</p></section>' +
+      '<div data-slot></div>' +
+      '<div class="side"><section class="panel" aria-label="Task details"><dl><div><dt>Owner</dt><dd>Neha Iyer</dd></div><div><dt>Assigned by</dt><dd>Rohan Mehta</dd></div><div><dt>Priority</dt><dd>Urgent</dd></div><div><dt>Start date</dt><dd>Mon 14 Dec 2026</dd></div><div><dt>Due date</dt><dd>Thu 24 Dec 2026</dd></div><div><dt>Client</dt><dd>Acme Foods</dd></div><div><dt>Project</dt><dd>Winter campaign</dd></div><div><dt>Visibility</dt><dd>Shared</dd></div></dl></section>' +
+      '<section class="panel" aria-label="Tags"><h2>Tags <span class="count">2</span></h2><ul class="ttags"><li class="ttag">homepage</li><li class="ttag">winter-sale</li></ul></section></div>' +
+      '<p class="skip">Deliverable, Comments and History sit below on the real page and are not drawn here.</p></div>';
+  }
+  function fill(html, slotNodes) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    var s = d.querySelector('[data-slot]');
+    if (s) { slotNodes.forEach(function (n) { s.parentNode.insertBefore(n, s); }); s.remove(); }
+    return d;
+  }
+  document.querySelectorAll('.screen').forEach(function (screen) {
+    var view = screen.dataset.view, kids = Array.prototype.slice.call(screen.childNodes);
+    screen.innerHTML = '';
+    var out;
+    if (view === 'staff') {
+      var guest = screen.dataset.viewer === 'guest';
+      var wrap = document.createElement('div');
+      wrap.innerHTML = guest ? staffShell('Sam Okafor', 'sam@brightlane.in', 'Guest', '<div data-main></div>') : staffShell('Neha Iyer', 'neha@brightlane.in', 'Member', '<div data-main></div>');
+      var page = fill(taskPage(!guest, ''), kids);
+      var mainSlot = wrap.querySelector('[data-main]');
+      while (page.firstChild) mainSlot.parentNode.insertBefore(page.firstChild, mainSlot);
+      mainSlot.remove();
+      out = wrap;
+    } else if (view === 'list') {
+      var w2 = document.createElement('div');
+      w2.innerHTML = staffShell('Neha Iyer', 'neha@brightlane.in', 'Member', '<div data-main></div>');
+      var ms = w2.querySelector('[data-main]');
+      kids.forEach(function (n) { ms.parentNode.insertBefore(n, ms); });
+      ms.remove();
+      out = w2;
+    } else if (view === 'portal') {
+      var w3 = document.createElement('div');
+      w3.className = 'pshell';
+      w3.innerHTML = '<header class="pbar"><button class="menubtn" type="button" aria-label="Open menu">' + svg('<path d="M4 6h16M4 12h16M4 18h16"/>') + '</button><div class="pbrand"><span class="pname">Brightlane Studio</span><span class="ptag">Client portal</span></div><div class="account paccount"><div class="who"><strong>Dana Fernandes</strong><span>Acme Foods</span></div><button class="btn btn-onbrand" type="button">Sign out</button></div></header>' +
+        '<nav class="pnav" aria-label="Portal"><ul><li><a href="#">Home</a></li><li><a href="#" aria-current="page">Projects</a></li><li><a href="#">Approvals</a></li></ul></nav><main class="pmain"><p class="crumb"><a href="#">Projects</a> / Winter campaign</p><div data-main></div></main>';
+      var m3 = w3.querySelector('[data-main]');
+      kids.forEach(function (n) { m3.parentNode.insertBefore(n, m3); });
+      m3.remove();
+      out = w3;
+    } else {
+      var w4 = document.createElement('div');
+      w4.className = 'slim';
+      if (screen.dataset.ctx) { var c = document.createElement('p'); c.className = 'ctx'; c.textContent = screen.dataset.ctx.replace(/&ldquo;|&rdquo;/g, '"'); w4.appendChild(c); }
+      kids.forEach(function (n) { w4.appendChild(n); });
+      out = w4;
+    }
+    if (view === 'portal' || out.className === 'slim') {
+      screen.appendChild(out);
+    } else {
+      while (out.firstChild) screen.appendChild(out.firstChild);
+    }
+    icons(screen);
+  });
+})();
+</script>
+</body>
+</html>

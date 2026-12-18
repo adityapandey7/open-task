@@ -25,6 +25,7 @@ import {
   getPortalDeliverable,
   getPortalHome,
   getPortalProjects,
+  getPortalSubtasks,
   getPortalTask,
 } from "./read";
 import {
@@ -123,6 +124,11 @@ export const PORTAL_REGISTRY = {
   },
   getPortalTask: {
     probe: (actor, foreign, db) => getPortalTask(actor, foreign.taskKey, db),
+  },
+  // Shared subtasks of a Shared task (E08 S64): nothing for an Internal, another
+  // company's or another workspace's task, and none for an Internal subtask.
+  getPortalSubtasks: {
+    probe: (actor, foreign, db) => getPortalSubtasks(actor, foreign.taskKey, db),
   },
   // A write: refused for every task the probing client user may not comment on.
   postPortalComment: {

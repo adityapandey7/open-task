@@ -32,6 +32,16 @@ const EXPECTED: [Action, string][] = [
   // Edit status/dates
   ["task.editStatus", "A C O - O"],
   ["task.editDates", "A C O - O"],
+  // Checklist items (E08 S63): the same scope as the dates
+  ["checklist.edit", "A C O - O"],
+  // Subtasks (E08 S64): add and edit them where the task can be edited
+  ["subtask.edit", "A C O - -"],
+  // Recurring rules (E08 S65): Admin and the client's Manager only
+  ["recurrence.manage", "A C - - -"],
+  // Custom field definitions (E08 S68): Admin only
+  ["customfield.manage", "A - - - -"],
+  // Custom field values (E08 S69): whoever can edit the task
+  ["customvalue.edit", "A C O - O"],
   // Watchers, tags, history and posting: the E02 delegated decisions
   ["task.editWatchersTags", "A C - - -"],
   ["task.viewHistory", "A C W - -"],
@@ -49,6 +59,8 @@ const EXPECTED: [Action, string][] = [
   // Manage users/settings
   ["users.manage", "A - - - -"],
   ["settings.manage", "A - - - -"],
+  // Applying an industry template (E09 S70): Admin only
+  ["template.apply", "A - - - -"],
   // Invite client users
   ["clientUser.invite", "A C - K -"],
   // Deactivate and reactivate them, resend and cancel their invitations (S30)
@@ -91,7 +103,7 @@ describe("permission matrix", () => {
   it("covers every role and action", () => {
     expect([...ROLES]).toEqual(COLUMNS);
     expect(EXPECTED.map(([action]) => action)).toEqual([...ACTIONS]);
-    expect(cases).toHaveLength(110);
+    expect(cases).toHaveLength(140);
   });
 
   it("uses the same roles as the database", () => {

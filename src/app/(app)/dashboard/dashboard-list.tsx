@@ -11,7 +11,7 @@ import {
   type SummaryPreset,
   type TaskQuery,
 } from "@/lib/task-query";
-import { clearFilters } from "@/lib/task-filters";
+import { clearFilters, customEmpty } from "@/lib/task-filters";
 import type { BulkOptions } from "@/server/work/bulk";
 import type { DashboardList as Data } from "@/server/work/dashboard";
 import { FilterBar } from "../_components/filter-bar";
@@ -137,6 +137,12 @@ export function DashboardList({
       ) : list.total === 0 ? (
         forcedEmpty ? (
           <FilterEmpty forced clearHref={clear} />
+        ) : customEmpty("/dashboard", query, options) ? (
+          <FilterEmpty
+            forced={false}
+            custom={customEmpty("/dashboard", query, options)}
+            clearHref={clear}
+          />
         ) : (
         <div className="empty wide">
           {filtered ? (

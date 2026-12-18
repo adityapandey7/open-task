@@ -11,12 +11,11 @@ import {
 import {
   EMPTY_QUERY,
   hasFilters,
-  ignoredFilters,
   parseTaskQuery,
   type RawQuery,
   type TaskQuery,
 } from "../../lib/task-query";
-import type { FilterOptions } from "../../lib/task-filters";
+import { usableCustom, type FilterOptions } from "../../lib/task-filters";
 import { localToday } from "../../lib/work-day";
 import {
   forWorkspace,
@@ -30,10 +29,12 @@ import type { Db, WorkActor } from "./actor";
 import { workspaceStatuses } from "./statuses";
 import {
   filterOptions,
+  ignoredWithCustom,
   permittedFilter,
   taskQueryFilter,
   usableConditions,
 } from "./task-query";
+import { setStatus, type StatusOutcome } from "./task-status";
 import { listRow, type TaskListRow } from "./tasks";
 
 export interface KanbanCard extends TaskListRow {
@@ -185,15 +186,33 @@ export async function kanbanBoard(
   );
   const total = columns.reduce((sum, column) => sum + column.total, 0);
   return {
-    query,
+    query: usableCustom(query, options).query,
     columns,
     total,
     everything: everything ?? total,
     options,
     forcedEmpty,
-    ignored: ignoredFilters(raw),
+    ignored: ignoredWithCustom(raw, query, options),
     asOf: now.toISOString(),
   };
+}
+
+/**
+ * A card moved to another column: the same status change as the task page's
+ * (role table, review rule, deliverable rule, version check), with no confirm
+ * step for completing a parent (E08 S64). A parent with open subtasks stays
+ * where it was and the answer lists them; the person opens the task to confirm.
+ */
+export async function moveCard(
+  actor: WorkActor,
+  key: unknown,
+  statusId: unknown,
+  version: unknown,
+  db?: Db,
+): Promise<StatusOutcome> {
+  return setStatus(actor, key, statusId, version, db, {
+    confirmOpenSubtasks: false,
+  });
 }
 
 export type ColumnOutcome =

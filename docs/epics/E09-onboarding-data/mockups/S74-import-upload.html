@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S74 Upload CSV or Excel for import - mockup</title>
+<style>
+/* Tokens from the approved S08 mockup (same as S49 to S69), unchanged. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.focus{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header{margin-bottom:var(--space-5)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.state{margin:0 0 var(--space-6);scroll-margin-top:var(--space-4);padding-bottom:var(--space-1)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1)}
+.note{margin:0 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.frame+.frame{margin-top:var(--space-4)}
+.flab{margin:var(--space-3) 0 var(--space-1);font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted)}
+.fbar-top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.fbar-top .brand{font-weight:700;color:var(--color-accent)}
+.fbar-top .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.fbar-top .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.main{padding:var(--space-5);min-width:0}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.crumbs a{font-weight:400}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead h3{font-size:var(--text-xl);margin:0}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.pact{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-danger{background:var(--color-danger);border-color:var(--color-danger);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn.busy{cursor:progress}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.field{margin:0 0 var(--space-4);min-width:0}
+.field>label,.field>legend{display:block;font-weight:600;margin:0 0 var(--space-1);padding:0}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.input,.select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface);display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.input[aria-invalid="true"],.select[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.input .ph{color:var(--color-placeholder)}
+.input[disabled]{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+.err{color:var(--color-danger);font-size:var(--text-sm);margin:var(--space-1) 0 0;font-weight:600;display:flex;gap:var(--space-1);align-items:flex-start}
+.err .ic{width:16px;height:16px;margin-top:3px}
+.ok{color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}
+.alert p{margin:0}
+.alert p+p{margin-top:var(--space-1)}
+.alert>div{min-width:0;flex:1}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-error p,.alert-error li{color:var(--color-text)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-info,.alert-ok{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert ul{margin:var(--space-1) 0 0;padding-left:var(--space-5)}
+.alert .btn{margin-top:var(--space-2)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.plain{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.badge.bad{background:var(--color-danger-soft);color:var(--color-danger)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--space-4);background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);max-width:calc(100% - 32px);width:max-content;z-index:5;display:flex;gap:var(--space-2);align-items:flex-start}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.card h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.card+.card{margin-top:var(--space-4)}
+.mut{color:var(--color-text-muted)}
+.skel{display:block;height:14px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.lg{height:44px;margin:0 0 var(--space-3)}
+.gate{max-width:620px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-6)}
+.gate h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.gate p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.gate .ic.big{width:28px;height:28px;color:var(--color-text-muted)}
+.scrim{position:absolute;inset:0;background:rgba(28,40,38,.45);z-index:4;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.dialog{width:100%;max-width:520px;background:var(--color-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text)}
+.dialog ul{margin:0 0 var(--space-3);padding-left:var(--space-5);color:var(--color-text-muted)}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-4)}
+.qa{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);margin:0 0 var(--space-3);max-width:940px}
+.qa h3{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.qa p{margin:0 0 var(--space-1);font-size:var(--text-sm);color:var(--color-text-muted)}
+.qa p strong{color:var(--color-text)}
+
+/* ---- Import specific ---- */
+.steps{list-style:none;margin:0 0 var(--space-5);padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+.steps li{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted);min-width:0}
+.steps .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--color-border-input);flex:none;font-size:.75rem}
+.steps li.cur{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.steps li.cur .n{background:var(--color-accent);color:#fff;border-color:var(--color-accent)}
+.steps li.done{color:var(--color-text)}
+.steps li.done .n{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.drop{border:2px dashed var(--color-border-input);border-radius:var(--radius-md);background:var(--color-surface);padding:var(--space-6) var(--space-5);text-align:center}
+.drop .ic.big{width:32px;height:32px;color:var(--color-accent)}
+.drop h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.drop p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.drop.over{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.drop.bad{border-color:var(--color-danger);background:var(--color-danger-soft)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin:var(--space-4) 0 0;padding:0;list-style:none;font-size:var(--text-sm)}
+.rules li{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3)}
+.rules strong{display:block}
+.rules span{color:var(--color-text-muted)}
+.filecard{display:flex;gap:var(--space-3);align-items:center;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-4);flex-wrap:wrap}
+.filecard .fi{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-weight:700;font-size:var(--text-sm)}
+.filecard .meta{flex:1;min-width:180px}
+.filecard .meta strong{display:block;overflow-wrap:anywhere}
+.filecard .meta span{font-size:var(--text-sm);color:var(--color-text-muted)}
+.bar{height:10px;border-radius:5px;background:var(--color-border);overflow:hidden;margin:var(--space-2) 0}
+.bar>i{display:block;height:100%;background:var(--color-accent)}
+.bar.warn>i{background:var(--color-warning)}
+.bar.bad>i{background:var(--color-danger)}
+.tscroll{overflow-x:auto;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface)}
+.tbl{width:100%;border-collapse:collapse;font-size:var(--text-sm);min-width:640px}
+.tbl th,.tbl td{border-bottom:1px solid var(--color-border);padding:var(--space-2) var(--space-3);text-align:left;vertical-align:top;white-space:nowrap}
+.tbl th{background:var(--color-bg);font-weight:600;color:var(--color-text-muted)}
+.tbl td.rn,.tbl th.rn{color:var(--color-text-muted);width:44px;text-align:right}
+.tbl tr.flag td{background:var(--color-danger-soft)}
+.tbl tr.warnrow td{background:var(--color-warning-soft)}
+.tbl td.cellbad{box-shadow:inset 0 0 0 2px var(--color-danger);font-weight:600}
+.tbl td.wrap,.tbl th.wrap{white-space:normal;min-width:200px}
+.tbl .why{display:block;color:var(--color-danger);font-weight:600;white-space:normal;font-size:.8rem}
+.tbl .why.w{color:var(--color-warning)}
+.maprow{display:grid;grid-template-columns:minmax(0,1.1fr) 28px minmax(0,1fr) minmax(0,1.3fr);gap:var(--space-3);align-items:center;padding:var(--space-3) var(--space-4)}
+.maprow+.maprow{border-top:1px solid var(--color-border)}
+.maprow .src strong{display:block;overflow-wrap:anywhere}
+.maprow .src span{font-size:var(--text-sm);color:var(--color-text-muted);overflow-wrap:anywhere}
+.maprow .arrow{color:var(--color-text-muted);text-align:center}
+.maprow .sel .input{min-height:40px}
+.maprow .st{font-size:var(--text-sm)}
+.maplist{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.maprow.bad{background:var(--color-danger-soft)}
+.maprow.req{background:var(--color-warning-soft)}
+.sumgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin:0 0 var(--space-4)}
+.sum{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4)}
+.sum strong{display:block;font-size:var(--text-xl);line-height:1.2}
+.sum span{font-size:var(--text-sm);color:var(--color-text-muted)}
+.sum.g{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.sum.r{border-color:var(--color-danger);background:var(--color-danger-soft)}
+.sum.y{border-color:var(--color-warning);background:var(--color-warning-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0 0 var(--space-3)}
+.chip{display:inline-flex;align-items:center;gap:var(--space-1);min-height:36px;padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:18px;background:var(--color-surface);font-size:var(--text-sm);font-weight:600}
+.chip.on{background:var(--color-accent);border-color:var(--color-accent);color:#fff}
+.stickybar{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid var(--color-border)}
+.stickybar p{margin:0;font-size:var(--text-sm);color:var(--color-text-muted);flex:1;min-width:200px}
+.cards{display:none}
+.rcard{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);margin:0 0 var(--space-2);font-size:var(--text-sm)}
+.rcard.flag{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.rcard strong{display:block}
+.rcard .why{display:block;color:var(--color-danger);font-weight:600;margin-top:var(--space-1)}
+.url{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;overflow-wrap:anywhere}
+.help{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);margin-top:var(--space-4);font-size:var(--text-sm)}
+.help h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.help ol{margin:0;padding-left:var(--space-5)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--space-5);align-items:start}
+@media (max-width:900px){.toc ol{columns:1}.two{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.sumgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+  .main{padding:var(--space-4)}
+  .card{padding:var(--space-4)}
+  .page{padding:var(--space-4) var(--space-3) var(--space-7)}
+  .gate{padding:var(--space-4)}
+  .dialog{padding:var(--space-4)}
+  .dfoot .btn{flex:1}
+  .phead .pact{width:100%}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .steps li:not(.cur){display:none}
+  .drop{padding:var(--space-5) var(--space-3)}
+  .maprow{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
+  .maprow .arrow{display:none}
+  .toast{left:var(--space-3);right:var(--space-3);transform:none;width:auto;max-width:none;bottom:var(--space-3)}
+  .stickybar .btn{width:100%}
+  .cards{display:block}
+  .tscroll.hm{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol><symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18h.01"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M6 10l6-6 6 6M5 20h14"/></symbol><symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></symbol><symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6 10l6 6 6-6M5 20h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol></svg>
+<div class="page">
+<header>
+<h1>S74 Upload CSV or Excel for import</h1>
+<p>Mockup, not yet approved. Today is Friday 18 Dec 2026. Every frame is responsive: it is rendered at 1280 wide and at 390 wide from this one file. Workspace Meridian Studio. People: Priya Nair (Admin), Karan Mehta (Manager), Neha Iyer (Member). New in S74: step 1 of the import wizard, Settings / Import tasks.</p>
+<p>Decisions shown, from the E09 plan: Admins and Managers only; limits of 5 MB, 5,000 rows and 50 columns; .csv and .xlsx only; first sheet only; formulas never run; only parsed text is kept. Mapping is S75, running is S76, Google Sheets is S77.</p>
+<details class="toc"><summary>States on this sheet</summary><ol><li><a href="#s1">Denied: Member</a></li><li><a href="#s2">Denied: Client portal user</a></li><li><a href="#s3">Denied on upload (rights changed)</a></li><li><a href="#s4">Loading the page</a></li><li><a href="#s5">Default (empty): choose a file</a></li><li><a href="#s6">Dragging a file over the area</a></li><li><a href="#s7">Uploading and reading the file (loading)</a></li><li><a href="#s8">Success: headers and sample rows</a></li><li><a href="#s9">Success: Excel file with several sheets</a></li><li><a href="#s10">Error: wrong file type</a></li><li><a href="#s11">Error: file too large</a></li><li><a href="#s12">Error: too many rows or columns</a></li><li><a href="#s13">Error: empty file, or headers only</a></li><li><a href="#s14">Error: unreadable, damaged or protected file</a></li><li><a href="#s15">Error: upload failed (network or server)</a></li><li><a href="#s16">Decisions and open questions</a></li></ol></details>
+</header>
+<main>
+<h2 class="group">Access</h2>
+<section class="state" id="s1" data-shot="denied-member" aria-labelledby="s1-l"><h2 id="s1-l">1. Denied: Member</h2><p class="note">Acceptance criterion 3. Only Admins and Managers can import (epic assumption). A Member who opens the address sees this page (HTTP 403 on the server too). The Settings index does not list "Import tasks" for them.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Member</span></div><div class="main"><div class="phead"><div><h3>Import tasks</h3></div></div><div class="gate" role="region"><svg class="ic big" aria-hidden="true"><use href="#i-lock"/></svg><h4>You cannot import tasks</h4><p>Importing is limited to Admins and Managers. Ask Priya Nair (Admin) or Karan Mehta (Manager) to import the file, or add tasks one at a time.</p><a class="btn" href="#">Back to Settings</a></div></div></div></section>
+<section class="state" id="s2" data-shot="denied-client" aria-labelledby="s2-l"><h2 id="s2-l">2. Denied: Client portal user</h2><p class="note">A Client never sees an import route. In the portal the address returns the same "not found" page as any unknown address, so the route does not reveal itself.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Northwind Foods portal</span><span class="role">Client</span></div><div class="main"><div class="gate" role="region"><svg class="ic big" aria-hidden="true"><use href="#i-lock"/></svg><h4>This page was not found</h4><p>The page you asked for does not exist, or you do not have access to it.</p><a class="btn" href="#">Back to your approvals</a></div></div></div></section>
+<section class="state" id="s3" data-shot="denied-on-upload" aria-labelledby="s3-l"><h2 id="s3-l">3. Denied on upload (rights changed)</h2><p class="note">Role was lowered after the page loaded. Nothing is stored. The upload area is replaced by the denied message.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Member</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-lock"/></svg><div><p><strong>Your role changed, so this file was not uploaded.</strong></p><p>You are now a Member. Only Admins and Managers can import. Ask Priya Nair (Admin) to run the import.</p></div></div><div class="drop bad"><svg class="ic big" aria-hidden="true"><use href="#i-up"/></svg><h4>Upload not allowed</h4><p>Nothing was saved.</p></div></div></div></section>
+<h2 class="group">Upload</h2>
+<section class="state" id="s4" data-shot="loading" aria-labelledby="s4-l"><h2 id="s4-l">4. Loading the page</h2><p class="note">Skeleton while the page checks the role and loads the limits.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3></div></div><span class="skel lg"></span><span class="skel" style="width:60%"></span><span class="skel" style="width:40%"></span></div></div></section>
+<section class="state" id="s5" data-shot="default" aria-labelledby="s5-l"><h2 id="s5-l">5. Default (empty): choose a file</h2><p class="note">Acceptance criterion 1 start. This is also the empty state: nothing uploaded yet. The Google Sheets path (S77) is offered as a second option. Limits are shown up front so a refusal is never a surprise.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="drop "><svg class="ic big" aria-hidden="true"><use href="#i-up"/></svg><h4>Drop a file here, or choose one</h4><p>CSV or Excel (.xlsx). Up to 5 MB, 5,000 rows and 50 columns.</p><button class="btn btn-primary" type="button">Choose file</button></div><ul class="rules"><li><strong>File type</strong><span>.csv or .xlsx only</span></li><li><strong>Size</strong><span>Up to 5 MB</span></li><li><strong>Rows and columns</strong><span>5,000 rows, 50 columns</span></li><li><strong>Excel</strong><span>First sheet only. Formulas are read as text, never run.</span></li></ul><p class="hint" style="margin-top:16px">Only the text of each cell is kept, to build the preview. The original file is not stored. <a href="#">Download a sample CSV</a></p><p class="hint">Have a Google Sheet instead? <a href="#">Import from a Google Sheets link</a></p></div></div></section>
+<section class="state" id="s6" data-shot="drag-over" aria-labelledby="s6-l"><h2 id="s6-l">6. Dragging a file over the area</h2><p class="note">The dashed area turns green while a file is held over it, and the text says what happens on drop. A keyboard user uses the Choose file button, which is focusable and shown with its focus ring below.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="drop over"><svg class="ic big" aria-hidden="true"><use href="#i-up"/></svg><h4>Drop to upload</h4><p>Release to read client-tasks-q1.csv</p></div><p class="flab">Keyboard focus on the button</p><div style="margin-top:8px"><button class="btn btn-primary focus" type="button">Choose file</button></div></div></div></section>
+<section class="state" id="s7" data-shot="uploading" aria-labelledby="s7-l"><h2 id="s7-l">7. Uploading and reading the file (loading)</h2><p class="note">Shown while the file is sent and parsed. Cancel stops the request and stores nothing. The status text is announced to screen readers (aria-live polite).</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="filecard"><span class="fi" aria-hidden="true">CSV</span><div class="meta"><strong>client-tasks-q1.csv</strong><span>Uploading 184 KB &middot; Reading rows...</span></div><button class="btn btn-small" type="button">Cancel</button></div><div class="bar" role="progressbar" aria-label="Upload progress" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100"><i style="width:62%"></i></div><p class="hint" role="status">Reading the file. This usually takes a few seconds.</p></div></div></section>
+<section class="state" id="s8" data-shot="success" aria-labelledby="s8-l"><h2 id="s8-l">8. Success: headers and sample rows</h2><p class="note">Acceptance criterion 1. After a good upload, the file name, size, row and column counts, the detected headers and the first 5 rows show. On a phone the rows become cards. Continue goes to the mapping step (S75). Choose another file replaces this one and stores nothing from it.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-ok" role="status"><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><div><p><strong>File read.</strong> 212 data rows and 9 columns found.</p></div></div><div class="filecard"><span class="fi" aria-hidden="true">CSV</span><div class="meta"><strong>client-tasks-q1.csv</strong><span>184 KB &middot; 212 rows &middot; 9 columns &middot; UTF-8, comma separated</span></div><button class="btn btn-small" type="button">Choose another file</button></div><h4 style="margin:0 0 8px">Headers found</h4><p class="hint" style="margin:0 0 12px">Task, Client, Project, Assignee, Status, Due date, Priority, Tags, Notes</p><div class="tscroll hm"><table class="tbl"><caption class="mut" style="text-align:left;padding:8px 12px;caption-side:top;font-size:.875rem">First 5 of 212 rows</caption><thead><tr><th class="rn">#</th><th>Task</th><th>Client</th><th>Project</th><th>Assignee</th><th>Status</th><th>Due date</th><th>Priority</th><th>Tags</th></tr></thead><tbody>
+<tr><td class="rn">1</td><td>Draft Q1 newsletter</td><td>Northwind Foods</td><td>Email</td><td>Neha Iyer</td><td>In progress</td><td>2027-01-15</td><td>High</td><td>email, q1</td></tr>
+<tr><td class="rn">2</td><td>Refresh landing page hero</td><td>Bluebird Dental</td><td>Website</td><td>Arjun Rao</td><td>Not started</td><td>2027-01-22</td><td>Medium</td><td>web</td></tr>
+<tr><td class="rn">3</td><td>Quarterly analytics report</td><td>Harbor &amp; Pine</td><td>Reporting</td><td>Karan Mehta</td><td>Waiting on client</td><td>2027-01-31</td><td>Medium</td><td></td></tr>
+<tr><td class="rn">4</td><td>Shoot spring lookbook</td><td>Lumen Cycles</td><td>Campaign</td><td>Neha Iyer</td><td>Not started</td><td>2027-02-10</td><td>High</td><td>photo, campaign</td></tr>
+<tr><td class="rn">5</td><td>Renew domain and hosting</td><td>Bluebird Dental</td><td>Website</td><td>Priya Nair</td><td>Done</td><td>2026-12-01</td><td>Low</td><td>admin</td></tr>
+</tbody></table></div><div class="cards"><p class="mut" style="font-size:.875rem;margin:0 0 8px">First 3 of 212 rows</p>
+<div class="rcard"><strong>1. Draft Q1 newsletter</strong>Northwind Foods &middot; Email<br>Neha Iyer &middot; In progress &middot; due 2027-01-15</div>
+<div class="rcard"><strong>2. Refresh landing page hero</strong>Bluebird Dental &middot; Website<br>Arjun Rao &middot; Not started &middot; due 2027-01-22</div>
+<div class="rcard"><strong>3. Quarterly analytics report</strong>Harbor &amp; Pine &middot; Reporting<br>Karan Mehta &middot; Waiting on client &middot; due 2027-01-31</div></div><div class="stickybar"><p>Nothing is created yet. Next you match these columns to task fields and preview the result.</p><button class="btn btn-primary" type="button">Continue to mapping <svg class="ic " aria-hidden="true"><use href="#i-arrow"/></svg></button></div></div></div></section>
+<section class="state" id="s9" data-shot="success-excel" aria-labelledby="s9-l"><h2 id="s9-l">9. Success: Excel file with several sheets</h2><p class="note">Only the first sheet is read. The notice names it and lists the others, so nobody expects them to come in. Formulas show the last stored value as text; they are never evaluated.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-ok" role="status"><svg class="ic " aria-hidden="true"><use href="#i-check"/></svg><div><p><strong>File read.</strong> 64 data rows and 7 columns found on the sheet "Tasks".</p></div></div><div class="alert alert-warn" role="status"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg><div><p>This workbook has 3 sheets. Only the first sheet, <strong>Tasks</strong>, is imported. Not imported: Archive, Notes.</p><p>Cells that contain formulas are imported as their stored text, and the formulas are not run.</p></div></div><div class="filecard"><span class="fi" aria-hidden="true">XLS</span><div class="meta"><strong>harbor-pine-plan.xlsx</strong><span>96 KB &middot; 64 rows &middot; 7 columns &middot; sheet "Tasks"</span></div><button class="btn btn-small" type="button">Choose another file</button></div><div class="stickybar"><p>Nothing is created yet.</p><button class="btn btn-primary" type="button">Continue to mapping <svg class="ic " aria-hidden="true"><use href="#i-arrow"/></svg></button></div></div></div></section>
+<h2 class="group">Errors (acceptance criterion 2)</h2>
+<section class="state" id="s10" data-shot="wrong-type" aria-labelledby="s10-l"><h2 id="s10-l">10. Error: wrong file type</h2><p class="note">Checked by content as well as by name, so a renamed file is also refused. Nothing is stored.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file type is not supported.</strong></p><p>brand-guidelines.pdf is a PDF. Import accepts .csv and .xlsx files. If your data is in an older .xls file or in Numbers, save or export it as CSV or .xlsx first.</p><button class="btn btn-small" type="button">Choose another file</button></div></div><div class="drop bad"><svg class="ic big" aria-hidden="true"><use href="#i-up"/></svg><h4>Drop a file here, or choose one</h4><p>CSV or Excel (.xlsx) only.</p><button class="btn btn-primary" type="button">Choose file</button></div><ul class="rules"><li><strong>File type</strong><span>.csv or .xlsx only</span></li><li><strong>Size</strong><span>Up to 5 MB</span></li><li><strong>Rows and columns</strong><span>5,000 rows, 50 columns</span></li><li><strong>Excel</strong><span>First sheet only. Formulas are read as text, never run.</span></li></ul></div></div></section>
+<section class="state" id="s11" data-shot="too-large" aria-labelledby="s11-l"><h2 id="s11-l">11. Error: file too large</h2><p class="note">Over 5 MB. The error gives the real size and the limit and the way out: remove columns or split by client.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file is too large.</strong></p><p>client-archive-2024.xlsx is 8.4 MB. The limit is 5 MB. Remove columns you do not need, or split the file (for example one file per client), then upload again.</p><button class="btn btn-small" type="button">Choose another file</button></div></div><div class="filecard"><span class="fi" aria-hidden="true">XLS</span><div class="meta"><strong>client-archive-2024.xlsx</strong><span>8.4 MB &middot; not uploaded</span></div></div><ul class="rules"><li><strong>File type</strong><span>.csv or .xlsx only</span></li><li><strong>Size</strong><span>Up to 5 MB</span></li><li><strong>Rows and columns</strong><span>5,000 rows, 50 columns</span></li><li><strong>Excel</strong><span>First sheet only. Formulas are read as text, never run.</span></li></ul></div></div></section>
+<section class="state" id="s12" data-shot="too-many-rows" aria-labelledby="s12-l"><h2 id="s12-l">12. Error: too many rows or columns</h2><p class="note">Within 5 MB but over 5,000 rows, or over 50 columns. The counts are real so the person knows how much to cut.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file has too many rows.</strong></p><p>all-tasks-export.csv has 7,380 rows. You can import up to 5,000 at a time. Split the file into two and import them one after the other.</p><button class="btn btn-small" type="button">Choose another file</button></div></div><div class="filecard"><span class="fi" aria-hidden="true">CSV</span><div class="meta"><strong>all-tasks-export.csv</strong><span>3.1 MB &middot; 7,380 rows &middot; 14 columns &middot; not uploaded</span></div></div><p class="flab">Same message for columns</p><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file has too many columns.</strong></p><p>wide-planner.xlsx has 73 columns. The limit is 50. Remove the columns you do not need and upload again.</p></div></div></div></div></section>
+<section class="state" id="s13" data-shot="empty-file" aria-labelledby="s13-l"><h2 id="s13-l">13. Error: empty file, or headers only</h2><p class="note">A zero-byte file, or a file with a header row and no data rows. Says which, so the fix is obvious.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file has no tasks in it.</strong></p><p>new-tasks.csv has a header row but no data rows. Add at least one row of data and upload again.</p><button class="btn btn-small" type="button">Choose another file</button></div></div><p class="flab">A file with nothing at all</p><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file is empty.</strong></p><p>notes.csv is 0 bytes.</p></div></div></div></div></section>
+<section class="state" id="s14" data-shot="unreadable" aria-labelledby="s14-l"><h2 id="s14-l">14. Error: unreadable, damaged or protected file</h2><p class="note">Corrupt zip, password-protected workbook, a binary file with a .csv name, or text that cannot be decoded. The message never shows technical detail; "Try again" is offered only for a retryable case (see next state).</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>We could not read this file.</strong></p><p>tasks-locked.xlsx is password protected. Remove the password in Excel, save a copy, and upload that copy.</p><button class="btn btn-small" type="button">Choose another file</button></div></div><p class="flab">Damaged or not really a spreadsheet</p><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>We could not read this file.</strong></p><p>It may be damaged, or it may not be a real CSV or Excel file. Open it in a spreadsheet app, save it again as CSV or .xlsx, and upload the new copy.</p></div></div><p class="flab">Compressed content too large (zip bomb guard)</p><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>This file expands to more data than we can read.</strong></p><p>The file is small, but its contents are far larger once opened. Save a plain copy of the data and upload that.</p></div></div></div></div></section>
+<section class="state" id="s15" data-shot="network-error" aria-labelledby="s15-l"><h2 id="s15-l">15. Error: upload failed (network or server)</h2><p class="note">Distinct from a bad file: the file may be fine. Try again re-sends the same file without choosing it again. If the session expired, the message asks the user to sign in and keeps the page.</p><div class="frame"><div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div><div class="main"><ol class="steps" aria-label="Import steps"><li class="cur" aria-current="step"><span class="n">1</span>Upload file</li><li class=""><span class="n">2</span>Map columns and preview</li><li class=""><span class="n">3</span>Run import</li></ol><div class="phead"><div><h3>Import tasks</h3><p>Bring in work you already track in a spreadsheet. Step 1 of 3.</p></div></div><div class="alert alert-error" role="alert"><svg class="ic " aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>The upload did not finish.</strong></p><p>The connection was lost, so client-tasks-q1.csv was not read. Nothing was saved.</p><button class="btn btn-small btn-primary" type="button">Try again</button> <button class="btn btn-small" type="button">Choose another file</button></div></div><div class="filecard"><span class="fi" aria-hidden="true">CSV</span><div class="meta"><strong>client-tasks-q1.csv</strong><span>184 KB &middot; not uploaded</span></div></div></div></div></section>
+<h2 class="group">Reference</h2>
+<section class="state" id="s16" data-shot="questions" aria-labelledby="s16-l"><h2 id="s16-l">16. Decisions and open questions</h2><p class="note">Choices made for this sheet from the E09 plan, with the recommended option taken where the plan was silent.</p><div class="qa"><h3>From the plan</h3><p>5 MB, 5,000 rows, 50 columns, first sheet only, .csv and .xlsx only. Formulas are never evaluated. The parsed text is stored, with a sha256 of the file; the original file is not kept. Admin and Manager only.</p></div>
+<div class="qa"><h3>Choices made here (recommended option)</h3><p><strong>Where it lives:</strong> Settings / Import tasks, three steps (Upload, Map, Run). Mobile shows only the current step name.</p><p><strong>Old .xls:</strong> refused with a hint to re-save, since the plan allows only .csv and .xlsx.</p><p><strong>Cancel:</strong> available while uploading; nothing is stored until the file is read.</p><p><strong>Preview size:</strong> first 5 rows on this step; the full validated preview is in S75.</p></div>
+<div class="qa"><h3>Open questions</h3><p>Is a sample CSV download wanted? It is shown as a link; drop it if not.</p></div></section>
+</main>
+</div>
+</body>
+</html>

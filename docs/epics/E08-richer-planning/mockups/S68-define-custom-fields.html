@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S68 Define custom fields - mockup</title>
+<style>
+/* Tokens from the approved S08 mockup (same as S49 to S66), unchanged. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.focus{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+
+/* ---- Sheet scaffolding (mockup only) ---- */
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header{margin-bottom:var(--space-5)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.state{margin:0 0 var(--space-6);scroll-margin-top:var(--space-4);padding-bottom:var(--space-1)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1)}
+.note{margin:0 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.frame+.frame{margin-top:var(--space-4)}
+.flab{margin:var(--space-3) 0 var(--space-1);font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted)}
+.fbar-top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.fbar-top .brand{font-weight:700;color:var(--color-accent)}
+.fbar-top .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.fbar-top .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.main{padding:var(--space-5);min-width:0}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.crumbs a{font-weight:400}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead h3{font-size:var(--text-xl);margin:0}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.pact{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+.counter{font-size:var(--text-sm);color:var(--color-text-muted);font-weight:600}
+.counter.full{color:var(--color-warning)}
+
+/* ---- Controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-danger{background:var(--color-danger);border-color:var(--color-danger);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn-icon{min-width:var(--control-height);min-height:var(--control-height);padding:0}
+.btn-small.btn-icon{min-width:36px;min-height:36px}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn.busy{cursor:progress}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.field{margin:0 0 var(--space-4);min-width:0}
+.field>label,.field>legend,legend.l{display:block;font-weight:600;margin:0 0 var(--space-1);padding:0}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.input,.select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.input[aria-invalid="true"],.select[aria-invalid="true"]{border:2px solid var(--color-danger)}
+.input[disabled],.select[disabled]{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+.err{color:var(--color-danger);font-size:var(--text-sm);margin:var(--space-1) 0 0;font-weight:600;display:flex;gap:var(--space-1);align-items:flex-start}
+.err .ic{width:16px;height:16px;margin-top:3px}
+.cnt{font-size:var(--text-sm);color:var(--color-text-muted);text-align:right;margin:var(--space-1) 0 0}
+.cnt.over{color:var(--color-danger);font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--color-border-input);border-radius:var(--radius-sm);overflow:hidden;background:var(--color-surface)}
+.seg label{position:relative;margin:0;font-weight:600}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);border-left:1px solid var(--color-border)}
+.seg label:first-child span{border-left:0}
+.seg input:checked+span{background:var(--color-accent);color:var(--color-on-accent)}
+.seg input:focus-visible+span{outline:3px solid var(--color-focus);outline-offset:-3px}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}
+.alert p{margin:0}
+.alert>div{min-width:0;flex:1}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-error p,.alert-error li{color:var(--color-text)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-info,.alert-ok{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert ul{margin:var(--space-1) 0 0;padding-left:var(--space-5)}
+.alert .btn{margin-top:var(--space-2)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.plain{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--space-4);background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);max-width:calc(100% - 32px);width:max-content;z-index:5;display:flex;gap:var(--space-2);align-items:flex-start}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.card h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.card+.card{margin-top:var(--space-4)}
+.mut{color:var(--color-text-muted)}
+
+/* ---- Type chips ---- */
+.tchip{display:inline-flex;align-items:center;gap:var(--space-1);padding:1px var(--space-2);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.tchip .ic{width:14px;height:14px}
+.tchip.t-text{background:#eef1f8;border-color:#7c89ad}
+.tchip.t-num{background:#f4eefa;border-color:#8e77ad}
+.tchip.t-date{background:var(--color-warning-soft);border-color:#a8873f}
+.tchip.t-dd{background:var(--color-accent-soft);border-color:var(--color-accent)}
+
+/* ---- Field list ---- */
+.flist{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.frow{display:grid;grid-template-columns:28px minmax(0,2fr) 130px auto;gap:var(--space-2) var(--space-4);align-items:center;padding:var(--space-3) var(--space-4)}
+.frow+.frow{border-top:1px solid var(--color-border)}
+.frow .pos{color:var(--color-text-muted);font-weight:600;font-size:var(--text-sm)}
+.frow .t{font-weight:600;overflow-wrap:anywhere}
+.frow .s{display:block;font-size:var(--text-sm);color:var(--color-text-muted);font-weight:400}
+.frow .acts{display:flex;gap:var(--space-1);flex-wrap:wrap;justify-content:flex-end}
+.frow.hl{background:var(--color-accent-soft)}
+.frow.arch .t{color:var(--color-text-muted)}
+.frow.fresh{box-shadow:inset 4px 0 0 var(--color-accent)}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin:var(--space-5) 0 var(--space-2);flex-wrap:wrap}
+.sechead h4{margin:0;font-size:var(--text-lg)}
+.skel{display:block;height:14px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+.skel.lg{height:44px;margin:0 0 var(--space-3)}
+.empty{max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-6);margin:var(--space-4) 0}
+.empty h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.empty p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.gate{max-width:620px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-6)}
+.gate h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.gate p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.gate .ic.big{width:28px;height:28px;color:var(--color-text-muted)}
+
+/* ---- Form ---- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--space-5);align-items:start}
+.preview{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4) var(--space-5)}
+.preview h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.preview .sum{margin:0 0 var(--space-3);color:var(--color-text-muted);font-size:var(--text-sm)}
+.preview .pf{margin:0 0 var(--space-3)}
+.preview .pf label{display:block;font-weight:600;margin-bottom:var(--space-1)}
+.preview .pf .fake{display:flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);color:var(--color-placeholder);background:var(--color-surface);justify-content:space-between}
+.preview .pf .fake.sel{background:var(--color-bg)}
+.preview .foot{margin:var(--space-3) 0 0;font-size:var(--text-sm);color:var(--color-text-muted);border-top:1px solid var(--color-border);padding-top:var(--space-3)}
+.formfoot{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:center;margin-top:var(--space-4)}
+.lockrow{display:flex;gap:var(--space-3);align-items:flex-start;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3)}
+.lockrow .ic{margin-top:3px}
+.lockrow p{margin:var(--space-1) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.opts{list-style:none;margin:0 0 var(--space-2);padding:0}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:var(--space-1) var(--space-2);align-items:center;margin-bottom:var(--space-2)}
+.opt .n{color:var(--color-text-muted);font-weight:600;font-size:var(--text-sm);text-align:right}
+.opt .oa{display:flex;gap:var(--space-1)}
+.opt .meta{grid-column:2/-1;margin:0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.opt .err{grid-column:2/-1;margin:0}
+.opt.retired .input{color:var(--color-text-muted);background:var(--color-bg);text-decoration:line-through}
+.livebox{margin:var(--space-3) 0 0;padding:var(--space-2) var(--space-3);background:var(--color-text);color:#fff;border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.kbd{display:inline-block;border:1px solid var(--color-border-input);border-bottom-width:2px;border-radius:4px;padding:0 6px;font-size:var(--text-sm);background:var(--color-surface);font-weight:600}
+
+/* ---- Dialog ---- */
+.scrim{position:absolute;inset:0;background:rgba(28,40,38,.45);z-index:4;display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+.dialog{width:100%;max-width:500px;background:var(--color-surface);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.dialog h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text)}
+.dialog ul{margin:0 0 var(--space-3);padding-left:var(--space-5);color:var(--color-text-muted)}
+.dfoot{display:flex;justify-content:flex-end;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-4)}
+
+.matrix{width:100%;border-collapse:collapse;background:var(--color-surface);font-size:var(--text-sm)}
+.matrix th,.matrix td{border:1px solid var(--color-border);padding:var(--space-2) var(--space-3);text-align:left;vertical-align:top}
+.matrix th{background:var(--color-bg)}
+.matrix td.no{color:var(--color-text-muted)}
+.qa{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);margin:0 0 var(--space-3);max-width:940px}
+.qa h3{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.qa p{margin:0 0 var(--space-1);font-size:var(--text-sm);color:var(--color-text-muted)}
+.qa p strong{color:var(--color-text)}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+.setcard{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:var(--text-sm)}
+.setcard strong{display:block;font-size:var(--text-base)}
+.setcard span{color:var(--color-text-muted)}
+
+/* ---- Responsive ---- */
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .toc ol{columns:1}
+}
+@media (max-width:700px){
+  .main{padding:var(--space-4)}
+  .card{padding:var(--space-4)}
+  .frow{grid-template-columns:24px minmax(0,1fr) auto}
+  .frow .acts{grid-column:2/-1;justify-content:flex-start}
+  .frow>.chipcell{grid-column:3/4;grid-row:1}
+  .opt{grid-template-columns:24px minmax(0,1fr)}
+  .opt .oa{grid-column:2}
+  .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seg label:nth-child(3) span{border-left:0}
+  .seg label:nth-child(n+3) span{border-top:1px solid var(--color-border)}
+  .dialog{padding:var(--space-4)}
+  .dfoot .btn{flex:1}
+  .gate,.empty{padding:var(--space-4)}
+  .sets{grid-template-columns:minmax(0,1fr)}
+  .matrix{table-layout:fixed;font-size:.7rem}
+  .matrix th,.matrix td{padding:var(--space-1);overflow-wrap:anywhere;hyphens:auto}
+  .page{padding:var(--space-4) var(--space-3) var(--space-7)}
+  .phead .pact{width:100%}
+  .toast{left:var(--space-3);right:var(--space-3);transform:none;width:auto;max-width:none;bottom:var(--space-3)}
+  .state#s16 .frame{min-height:0!important;padding-bottom:96px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-num" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/></symbol>
+  <symbol id="i-date" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-dd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m9 11 3 3 3-3"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<div class="page">
+<header>
+<h1>S68 Define custom fields</h1>
+<p>Mockup, not yet approved. Today is Thursday 17 Dec 2026. Every frame is responsive: it is rendered at 1280 wide and at 390 wide from this one file. People: Priya Nair (Admin), Karan Mehta (Manager), Neha Iyer (Member). New in S68: a Custom fields page under Settings (Settings / Custom fields) where an Admin defines, edits, orders, archives and restores workspace-wide fields. Filling the fields on a task, filters, history and the client view are S69 and are not shown here.</p>
+<p>Decisions shown, from the E08 plan: the page exists only in Advanced mode and only for an Admin (the same right as the mode switch, <code>settings.manage</code>). Types are Text, Number, Date and Dropdown. A dropdown option has a stable id, so renaming or reordering an option never breaks the values already on tasks. A field's type is locked after creation. Fields are archived, never deleted: an archived field keeps its values and still labels them in history. Proposed caps (to confirm, see the questions): 20 active fields and 30 options per dropdown. Names are unique in the workspace, ignoring upper and lower case, and archived fields keep their names reserved. Clients never see custom fields or this page. Reordering uses up and down buttons, so it works with a keyboard and on a phone.</p>
+<details class="toc"><summary>States on this sheet</summary><ol>
+<li><a href="#s1">Simple mode: page unavailable</a></li><li><a href="#s2">Non-Admin: denied</a></li><li><a href="#s3">Loading</a></li><li><a href="#s4">Load error</a></li><li><a href="#s5">Empty list (Advanced)</a></li><li><a href="#s6">List of fields</a></li><li><a href="#s7">Create: Text</a></li><li><a href="#s8">Create: Number</a></li><li><a href="#s9">Create: Date</a></li><li><a href="#s10">Create: Dropdown with option editor</a></li><li><a href="#s11">Dropdown option editor, in detail</a></li><li><a href="#s12">Validation: name</a></li><li><a href="#s13">Validation: options</a></li><li><a href="#s14">Saving</a></li><li><a href="#s15">Failed save with retry</a></li><li><a href="#s16">Success toast</a></li><li><a href="#s17">Edit: type locked</a></li><li><a href="#s18">Edit a dropdown: options keep their ids</a></li><li><a href="#s19">Archive confirmation</a></li><li><a href="#s20">Archived section and restore</a></li><li><a href="#s21">Reorder with the keyboard</a></li><li><a href="#s22">Cap reached (20 of 20)</a></li><li><a href="#s23">Denied on save (rights changed)</a></li><li><a href="#s24">Who sees what</a></li><li><a href="#s25">Design questions</a></li></ol></details>
+</header>
+<main>
+
+<h2 class="group">Access</h2>
+
+<section class="state" id="s1" data-shot="simple-mode" aria-labelledby="s1-l">
+<h2 id="s1-l">1. Simple mode: the page is unavailable</h2>
+<p class="note">Workspaces start in Simple mode, where custom fields do not exist. The Settings index does not list "Custom fields" in Simple mode. If an Admin opens the address directly (a bookmark, an old link), this page explains why and offers the switch; it takes them to the mode setting from S67. If the Admin had defined fields before switching back to Simple, they are kept and the page says so. Members and Managers see the same page without the button. Clients never reach Settings.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s1">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3></div></div>
+<div class="gate" role="region" aria-labelledby="s1-g">
+<svg class="ic big" aria-hidden="true"><use href="#i-lock"/></svg>
+<h4 id="s1-g">Custom fields are part of Advanced mode</h4>
+<p>Meridian Studio is in Simple mode, so tasks only have the standard details. Switch on Advanced mode to define your own fields, such as a PO number or a campaign type.</p>
+<p>Your 6 existing fields and their values are kept. They come back when Advanced mode is on.</p>
+<a class="btn btn-primary" href="#s1">Switch on Advanced mode</a>
+</div>
+</div>
+</div>
+<p class="flab">Same page for a Member or Manager (no button)</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Member</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s1">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3></div></div>
+<div class="gate" role="region" aria-labelledby="s1-g2">
+<svg class="ic big" aria-hidden="true"><use href="#i-lock"/></svg>
+<h4 id="s1-g2">Custom fields are not switched on</h4>
+<p>This workspace is in Simple mode. Only an Admin can switch on Advanced mode. Ask Priya Nair.</p>
+<a class="btn" href="#s1">Back to Settings</a>
+</div>
+</div>
+</div>
+<p class="flab">Settings index: the entry appears only in Advanced mode</p>
+<div class="frame"><div class="main">
+<div class="sets">
+<div class="setcard"><strong>Task statuses</strong><span>Both modes</span></div>
+<div class="setcard"><strong>Workspace mode</strong><span>Both modes. Shows Simple or Advanced.</span></div>
+<div class="setcard" style="border-style:dashed"><strong>Custom fields</strong><span>Advanced mode only (Admin). Hidden in Simple mode.</span></div>
+<div class="setcard"><strong>Notifications</strong><span>Both modes</span></div>
+</div>
+</div></div>
+</section>
+
+<section class="state" id="s2" data-shot="denied" aria-labelledby="s2-l">
+<h2 id="s2-l">2. Non-Admin: denied (Advanced mode on)</h2>
+<p class="note">Acceptance criterion 2. In Advanced mode a Member or Manager who opens Custom fields, or any create, edit, archive or reorder address, gets this denied page (HTTP 403 on the server too). Fields that the Admins have defined still show on tasks (S69); only the definition page is closed. The Settings index does not list the entry for them.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Member</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s2">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3></div></div>
+<div class="gate" role="alert">
+<svg class="ic big" aria-hidden="true"><use href="#i-lock"/></svg>
+<h4>You cannot manage custom fields</h4>
+<p>Only a workspace Admin can define custom fields. You can still fill in the fields your Admins set up when you edit a task. To ask for a new field, contact Priya Nair.</p>
+<a class="btn" href="#s2">Back to Settings</a>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s3" data-shot="loading" aria-labelledby="s3-l">
+<h2 id="s3-l">3. Loading</h2>
+<p class="note">Skeleton rows while the list loads. The heading and the New field button are already there (the button is disabled until the list and the count are known, because the cap depends on the count). The region is marked busy for screen readers.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main" aria-busy="true">
+<p class="crumbs"><a href="#s3">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3><p>Loading your fields...</p></div><div class="pact"><button class="btn btn-primary" type="button" aria-disabled="true"><svg class="ic"><use href="#i-plus"/></svg>New field</button></div></div>
+<div class="flist" style="padding:var(--space-4)"><span class="skel lg"></span><span class="skel lg"></span><span class="skel lg"></span><span class="skel lg"></span></div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s4" data-shot="load-error" aria-labelledby="s4-l">
+<h2 id="s4-l">4. Load error</h2>
+<p class="note">The list could not be fetched. Nothing is shown as if it were empty (an empty list would invite creating duplicates). The alert has Try again; the link goes back to Settings.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s4">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3></div></div>
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>We could not load your custom fields.</strong></p><p>Nothing was changed. Check your connection and try again.</p><button class="btn btn-small" type="button">Try again</button></div></div>
+</div>
+</div>
+</section>
+
+<h2 class="group">The list</h2>
+
+<section class="state" id="s5" data-shot="empty" aria-labelledby="s5-l">
+<h2 id="s5-l">5. Empty list (Advanced mode, no field yet)</h2>
+<p class="note">First visit after switching on Advanced mode. One clear action, examples of what fields are for, and a reminder that fields apply to every task in the workspace.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s5">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3><p>Extra details for every task in the workspace.</p></div><div class="pact"><span class="counter">0 of 20 fields</span><button class="btn btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>New field</button></div></div>
+<div class="empty">
+<h4>No custom fields yet</h4>
+<p>Add the details your team tracks on every task, such as a PO number, a contract value, a go-live date or a campaign type. Each field is text, a number, a date or a dropdown list.</p>
+<button class="btn btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>Create your first field</button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s6" data-shot="list" aria-labelledby="s6-l">
+<h2 id="s6-l">6. Default: the list of fields</h2>
+<p class="note">Acceptance criterion 1 (available on tasks): every active field listed here appears on tasks (S69). Rows show order, name, a type chip (icon and word, not colour alone), how many options or how many tasks hold a value, and the actions: move up, move down, Edit, Archive. The order here is the order on the task form. A link at the bottom opens the archived fields (state 20). The counter shows use of the cap.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s6">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3><p>Extra details for every task in the workspace. Order here is the order on the task form.</p></div><div class="pact"><span class="counter">6 of 20 fields</span><button class="btn btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>New field</button></div></div>
+<ol class="flist" aria-label="Custom fields in task-form order">
+<li class="frow"><span class="pos">1</span><div><span class="t">Campaign type</span><span class="s">4 options &middot; on 38 tasks</span></div><div class="chipcell"><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Campaign type up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Campaign type down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow"><span class="pos">2</span><div><span class="t">Contract value (INR)</span><span class="s">on 12 tasks</span></div><div class="chipcell"><span class="tchip t-num"><svg class="ic"><use href="#i-num"/></svg>Number</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Contract value (INR) up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Contract value (INR) down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow"><span class="pos">3</span><div><span class="t">Go-live date</span><span class="s">on 41 tasks</span></div><div class="chipcell"><span class="tchip t-date"><svg class="ic"><use href="#i-date"/></svg>Date</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Go-live date up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Go-live date down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow"><span class="pos">4</span><div><span class="t">PO number</span><span class="s">on 9 tasks</span></div><div class="chipcell"><span class="tchip t-text"><svg class="ic"><use href="#i-text"/></svg>Text</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move PO number up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move PO number down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow"><span class="pos">5</span><div><span class="t">Content pillar</span><span class="s">5 options &middot; on 27 tasks</span></div><div class="chipcell"><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Content pillar up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Content pillar down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow"><span class="pos">6</span><div><span class="t">Brief link</span><span class="s">on 15 tasks</span></div><div class="chipcell"><span class="tchip t-text"><svg class="ic"><use href="#i-text"/></svg>Text</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Brief link up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Brief link down" aria-disabled="true"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+</ol>
+<div class="sechead"><h4>Archived fields</h4><a href="#s20">Show 1 archived field</a></div>
+</div>
+</div>
+</section>
+
+<h2 class="group">Creating a field</h2>
+
+<section class="state" id="s7" data-shot="create-text" aria-labelledby="s7-l">
+<h2 id="s7-l">7. Create a Text field</h2>
+<p class="note">The page for New field. A Name and a Type (four radio buttons in one group). The preview on the right (below the form on phones) shows how the field will look on a task, using the typed name, and updates as you type. Text holds up to 500 characters on a task, single line in the form. Type is chosen now and cannot change later (the hint says so before it matters). Create field is the primary action; Cancel returns to the list and discards.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s7">Settings</a> / <a href="#s7">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3><p>It will be added to every task in the workspace.</p></div></div>
+<form class="layout" onsubmit="return false">
+<div class="card">
+<div class="field"><label for="s7-name">Name</label><input class="input" id="s7-name" value="Approval reference" aria-describedby="s7-nh"><p class="hint" id="s7-nh">Up to 60 characters. Names are unique, ignoring upper and lower case.</p><p class="cnt">18 of 60</p></div>
+<fieldset class="field"><legend>Type</legend>
+<div class="seg" role="radiogroup" aria-describedby="s7-th"><label><input type="radio" name="s7t" checked><span><svg class="ic"><use href="#i-text"/></svg>Text</span></label><label><input type="radio" name="s7t"><span><svg class="ic"><use href="#i-num"/></svg>Number</span></label><label><input type="radio" name="s7t"><span><svg class="ic"><use href="#i-date"/></svg>Date</span></label><label><input type="radio" name="s7t"><span><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></label></div>
+<p class="hint" id="s7-th">Short text, up to 500 characters. You cannot change the type after you create the field.</p></fieldset>
+<div class="formfoot"><button class="btn btn-primary" type="submit">Create field</button><button class="btn" type="button">Cancel</button></div>
+</div>
+<aside class="preview" aria-label="Preview on a task"><h4>On a task</h4><p class="sum">How this field looks when someone edits a task.</p>
+<div class="pf"><label>Approval reference</label><div class="fake"><span>Type here</span></div></div>
+<p class="foot">Clients never see custom fields, even on shared tasks.</p></aside>
+</form>
+</div>
+</div>
+</section>
+
+<section class="state" id="s8" data-shot="create-number" aria-labelledby="s8-l">
+<h2 id="s8-l">8. Create a Number field</h2>
+<p class="note">Choosing Number changes the hint and the preview only. Numbers allow decimals and negatives, with up to 12 digits and no unit symbol: put the unit in the name, as in "Contract value (INR)" (the hint suggests this).</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s8">Settings</a> / <a href="#s8">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3></div></div>
+<form class="layout" onsubmit="return false">
+<div class="card">
+<div class="field"><label for="s8-name">Name</label><input class="input" id="s8-name" value="Retainer hours" aria-describedby="s8-nh"><p class="hint" id="s8-nh">Put the unit in the name, for example "Retainer hours".</p><p class="cnt">14 of 60</p></div>
+<fieldset class="field"><legend>Type</legend>
+<div class="seg" role="radiogroup" aria-describedby="s8-th"><label><input type="radio" name="s8t"><span><svg class="ic"><use href="#i-text"/></svg>Text</span></label><label><input type="radio" name="s8t" checked><span><svg class="ic"><use href="#i-num"/></svg>Number</span></label><label><input type="radio" name="s8t"><span><svg class="ic"><use href="#i-date"/></svg>Date</span></label><label><input type="radio" name="s8t"><span><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></label></div>
+<p class="hint" id="s8-th">A number, decimals allowed, for example 12.5. It can be filtered by range. You cannot change the type after you create the field.</p></fieldset>
+<div class="formfoot"><button class="btn btn-primary" type="submit">Create field</button><button class="btn" type="button">Cancel</button></div>
+</div>
+<aside class="preview" aria-label="Preview on a task"><h4>On a task</h4><p class="sum">How this field looks when someone edits a task.</p>
+<div class="pf"><label>Retainer hours</label><div class="fake"><span>0.0</span></div></div>
+<p class="foot">Clients never see custom fields, even on shared tasks.</p></aside>
+</form>
+</div>
+</div>
+</section>
+
+<section class="state" id="s9" data-shot="create-date" aria-labelledby="s9-l">
+<h2 id="s9-l">9. Create a Date field</h2>
+<p class="note">A calendar date without a time, using the same date picker as the due date (days are Asia/Kolkata, stored as midnight UTC like due dates).</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s9">Settings</a> / <a href="#s9">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3></div></div>
+<form class="layout" onsubmit="return false">
+<div class="card">
+<div class="field"><label for="s9-name">Name</label><input class="input" id="s9-name" value="Client sign-off date"><p class="cnt">19 of 60</p></div>
+<fieldset class="field"><legend>Type</legend>
+<div class="seg" role="radiogroup" aria-describedby="s9-th"><label><input type="radio" name="s9t"><span><svg class="ic"><use href="#i-text"/></svg>Text</span></label><label><input type="radio" name="s9t"><span><svg class="ic"><use href="#i-num"/></svg>Number</span></label><label><input type="radio" name="s9t" checked><span><svg class="ic"><use href="#i-date"/></svg>Date</span></label><label><input type="radio" name="s9t"><span><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></label></div>
+<p class="hint" id="s9-th">A calendar date, no time. It can be filtered by a date range. You cannot change the type after you create the field.</p></fieldset>
+<div class="formfoot"><button class="btn btn-primary" type="submit">Create field</button><button class="btn" type="button">Cancel</button></div>
+</div>
+<aside class="preview" aria-label="Preview on a task"><h4>On a task</h4><p class="sum">How this field looks when someone edits a task.</p>
+<div class="pf"><label>Client sign-off date</label><div class="fake"><span>dd/mm/yyyy</span><svg class="ic"><use href="#i-date"/></svg></div></div>
+<p class="foot">Clients never see custom fields, even on shared tasks.</p></aside>
+</form>
+</div>
+</div>
+</section>
+
+<section class="state" id="s10" data-shot="create-dropdown" aria-labelledby="s10-l">
+<h2 id="s10-l">10. Create a Dropdown field with the option editor</h2>
+<p class="note">Choosing Dropdown reveals the Options group between Type and the buttons. Each option is a text box with its position, move up, move down and remove. Add option appends an empty row and moves focus to it; pressing Enter in an option box adds the next one. The counter shows use of the 30-option cap. The preview lists the options in order. Options get their ids when the field is saved, so later renames and reorders are safe.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s10">Settings</a> / <a href="#s10">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3></div></div>
+<form class="layout" onsubmit="return false">
+<div class="card">
+<div class="field"><label for="s10-name">Name</label><input class="input" id="s10-name" value="Deliverable format"><p class="cnt">18 of 60</p></div>
+<fieldset class="field"><legend>Type</legend>
+<div class="seg" role="radiogroup" aria-describedby="s10-th"><label><input type="radio" name="s10t"><span><svg class="ic"><use href="#i-text"/></svg>Text</span></label><label><input type="radio" name="s10t"><span><svg class="ic"><use href="#i-num"/></svg>Number</span></label><label><input type="radio" name="s10t"><span><svg class="ic"><use href="#i-date"/></svg>Date</span></label><label><input type="radio" name="s10t" checked><span><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></label></div>
+<p class="hint" id="s10-th">People pick one option from your list. You cannot change the type after you create the field.</p></fieldset>
+<fieldset class="field"><legend>Options <span class="mut" style="font-weight:400">(4 of 30)</span></legend>
+<ol class="opts">
+<li class="opt"><span class="n">1</span><input class="input" aria-label="Option 1" value="Static post"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Static post up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Static post down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Static post"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+<li class="opt"><span class="n">2</span><input class="input" aria-label="Option 2" value="Carousel"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Carousel up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Carousel down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Carousel"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+<li class="opt"><span class="n">3</span><input class="input" aria-label="Option 3" value="Reel (under 30 s)"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Reel up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Reel down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Reel"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+<li class="opt"><span class="n">4</span><input class="input" aria-label="Option 4" value="Newsletter"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Newsletter up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Newsletter down" aria-disabled="true"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Newsletter"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+</ol>
+<button class="btn btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add option</button>
+<p class="hint">Up to 60 characters each. Options must be different from each other.</p></fieldset>
+<div class="formfoot"><button class="btn btn-primary" type="submit">Create field</button><button class="btn" type="button">Cancel</button></div>
+</div>
+<aside class="preview" aria-label="Preview on a task"><h4>On a task</h4><p class="sum">How this field looks when someone edits a task.</p>
+<div class="pf"><label>Deliverable format</label><div class="fake sel"><span>Choose an option</span><svg class="ic"><use href="#i-down"/></svg></div></div>
+<p class="sum" style="margin:0">Choices, in this order: Static post, Carousel, Reel (under 30 s), Newsletter, and "None" to clear it.</p>
+<p class="foot">Clients never see custom fields, even on shared tasks.</p></aside>
+</form>
+</div>
+</div>
+</section>
+
+<section class="state" id="s11" data-shot="option-editor" aria-labelledby="s11-l">
+<h2 id="s11-l">11. Dropdown option editor, in detail</h2>
+<p class="note">Add, rename, reorder and remove while creating. Row 2 has keyboard focus on its Move down button; the line under the list is a polite live region announcing each move. Row 3 shows the row just added by Add option (empty, focused, so the next typing goes into it). Remove asks nothing while the field is new because nothing uses the option yet. In Edit (state 18) removal becomes Retire.</p>
+<div class="frame">
+<div class="main">
+<div class="card">
+<fieldset class="field"><legend>Options <span class="mut" style="font-weight:400">(3 of 30)</span></legend>
+<ol class="opts">
+<li class="opt"><span class="n">1</span><input class="input" aria-label="Option 1" value="Awareness"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Awareness up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Awareness down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Awareness"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+<li class="opt"><span class="n">2</span><input class="input" aria-label="Option 2" value="Consideration"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Consideration up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon focus" type="button" aria-label="Move Consideration down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Consideration"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+<li class="opt"><span class="n">3</span><input class="input focus" aria-label="Option 3" value="" placeholder="New option"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move option 3 up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move option 3 down" aria-disabled="true"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove option 3"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+</ol>
+<button class="btn btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add option</button>
+<p class="livebox" role="status">Consideration moved down. Now option 2 of 3.</p>
+<p class="hint">Keyboard: Tab to a row's arrow buttons, press <span class="kbd">Enter</span> or <span class="kbd">Space</span> to move it one place. In an option box press <span class="kbd">Enter</span> to add the next option.</p></fieldset>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s12" data-shot="validation-name" aria-labelledby="s12-l">
+<h2 id="s12-l">12. Validation: name</h2>
+<p class="note">Checked on the server and echoed in the form on submit (never on every keystroke, except the character counter). An error summary at the top takes focus and links to each field; each field also has its own message and a red border, plus an icon, so colour is not the only signal. Three cases are shown: empty, duplicate (matched ignoring upper and lower case, and against archived fields), too long. Entered values are kept.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s12">Settings</a> / <a href="#s12">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3></div></div>
+<div class="alert alert-error" role="alert" tabindex="-1"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Fix 1 thing to create this field.</strong></p><ul><li><a href="#s12-n1">Enter a name for the field.</a></li></ul></div></div>
+<div class="card"><div class="field"><label for="s12-n1">Name</label><input class="input" id="s12-n1" aria-invalid="true" aria-describedby="s12-e1" value=""><p class="err" id="s12-e1"><svg class="ic"><use href="#i-warn"/></svg>Enter a name for the field.</p><p class="cnt">0 of 60</p></div></div>
+<p class="flab">Duplicate name (typed "campaign TYPE")</p>
+<div class="card"><div class="field"><label for="s12-n2">Name</label><input class="input" id="s12-n2" aria-invalid="true" aria-describedby="s12-e2" value="campaign TYPE"><p class="err" id="s12-e2"><svg class="ic"><use href="#i-warn"/></svg>A field named "Campaign type" already exists. Names are not case sensitive. Choose a different name.</p><p class="cnt">13 of 60</p></div></div>
+<p class="flab">Duplicate of an archived field's name</p>
+<div class="card"><div class="field"><label for="s12-n4">Name</label><input class="input" id="s12-n4" aria-invalid="true" aria-describedby="s12-e4" value="Legacy campaign code"><p class="err" id="s12-e4"><svg class="ic"><use href="#i-warn"/></svg>An archived field already uses this name. Restore it instead, or choose a different name.</p><p class="cnt">20 of 60</p></div></div>
+<p class="flab">Too long</p>
+<div class="card"><div class="field"><label for="s12-n3">Name</label><input class="input" id="s12-n3" aria-invalid="true" aria-describedby="s12-e3" value="Reference number the client's finance team prints on every approved purchase order"><p class="err" id="s12-e3"><svg class="ic"><use href="#i-warn"/></svg>Use 60 characters or fewer. This name has 79.</p><p class="cnt over">79 of 60</p></div></div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s13" data-shot="validation-options" aria-labelledby="s13-l">
+<h2 id="s13-l">13. Validation: dropdown options</h2>
+<p class="note">Same error summary pattern. Cases shown: no options; an empty option row; a duplicate option (ignoring case); an option over 60 characters; and the 30-option limit. At 30 options Add option is disabled with the reason beside it, and the server rejects a 31st even if the button is bypassed. Errors attach to the option row that caused them.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<div class="alert alert-error" role="alert" tabindex="-1"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Fix 3 things to create this field.</strong></p><ul><li><a href="#s13-o2">Option 2 is empty. Enter a name or remove it.</a></li><li><a href="#s13-o3">Option 3 is the same as option 1.</a></li><li><a href="#s13-o4">Option 4 is too long.</a></li></ul></div></div>
+<div class="card">
+<fieldset class="field"><legend>Options <span class="mut" style="font-weight:400">(4 of 30)</span></legend>
+<ol class="opts">
+<li class="opt"><span class="n">1</span><input class="input" aria-label="Option 1" value="Seasonal"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button></div></li>
+<li class="opt"><span class="n">2</span><input class="input" id="s13-o2" aria-label="Option 2" aria-invalid="true" aria-describedby="s13-e2" value=""><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button></div><p class="err" id="s13-e2"><svg class="ic"><use href="#i-warn"/></svg>Enter a name or remove this option.</p></li>
+<li class="opt"><span class="n">3</span><input class="input" id="s13-o3" aria-label="Option 3" aria-invalid="true" aria-describedby="s13-e3" value="seasonal"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button></div><p class="err" id="s13-e3"><svg class="ic"><use href="#i-warn"/></svg>"seasonal" is already option 1. Options must be different.</p></li>
+<li class="opt"><span class="n">4</span><input class="input" id="s13-o4" aria-label="Option 4" aria-invalid="true" aria-describedby="s13-e4" value="Always-on content that runs all year across every channel and region"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down" aria-disabled="true"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button></div><p class="err" id="s13-e4"><svg class="ic"><use href="#i-warn"/></svg>Use 60 characters or fewer. This option has 67.</p></li>
+</ol>
+<button class="btn btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add option</button></fieldset>
+</div>
+<p class="flab">No options at all</p>
+<div class="card">
+<fieldset class="field"><legend>Options <span class="mut" style="font-weight:400">(0 of 30)</span></legend>
+<p class="err" style="margin:0 0 var(--space-2)"><svg class="ic"><use href="#i-warn"/></svg>Add at least one option.</p>
+<button class="btn btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add option</button></fieldset>
+</div>
+<p class="flab">Too many options (30 of 30)</p>
+<div class="card">
+<fieldset class="field"><legend>Options <span class="mut" style="font-weight:400">(30 of 30)</span></legend>
+<p class="mut" style="margin:0 0 var(--space-2);font-size:var(--text-sm)">Options 1 to 30 listed here (list shortened in this mockup): Jan, Feb, Mar, ... and so on.</p>
+<button class="btn btn-small" type="button" aria-disabled="true" aria-describedby="s13-cap"><svg class="ic"><use href="#i-plus"/></svg>Add option</button>
+<p class="err" id="s13-cap" style="margin-top:var(--space-2)"><svg class="ic"><use href="#i-warn"/></svg>A dropdown can have 30 options. Remove one to add another.</p></fieldset>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s14" data-shot="saving" aria-labelledby="s14-l">
+<h2 id="s14-l">14. Saving</h2>
+<p class="note">After Create field is pressed: the button shows a spinner and "Creating...", is not clickable again (so no double-create), the form fields are read-only, and the region is marked busy. Cancel stays available only as "Back to list" once the save completes.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main" aria-busy="true">
+<p class="crumbs"><a href="#s14">Settings</a> / <a href="#s14">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3></div></div>
+<div class="card">
+<div class="field"><label for="s14-name">Name</label><input class="input" id="s14-name" value="Deliverable format" disabled></div>
+<div class="field"><label>Type</label><input class="input" value="Dropdown, 4 options" disabled></div>
+<div class="formfoot"><button class="btn btn-primary busy" type="button" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Creating...</button><button class="btn" type="button" aria-disabled="true">Cancel</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s15" data-shot="save-failed" aria-labelledby="s15-l">
+<h2 id="s15-l">15. Failed save with retry</h2>
+<p class="note">A network or server failure. Everything the Admin typed stays in the form. The alert says nothing was saved, and Try again repeats the same request. A retry cannot create a duplicate: the request carries a one-time key, and if the first attempt did reach the server the retry reports the field as already created instead of a name clash.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s15">Settings</a> / <a href="#s15">Custom fields</a> / New field</p>
+<div class="phead"><div><h3>New custom field</h3></div></div>
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>We could not create "Deliverable format".</strong></p><p>Nothing was saved. Your entries are still here.</p><button class="btn btn-small" type="button">Try again</button></div></div>
+<div class="card">
+<div class="field"><label for="s15-name">Name</label><input class="input" id="s15-name" value="Deliverable format"></div>
+<div class="field"><label>Type</label><input class="input" value="Dropdown, 4 options" disabled></div>
+<div class="formfoot"><button class="btn btn-primary" type="button">Create field</button><button class="btn" type="button">Cancel</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s16" data-shot="success" aria-labelledby="s16-l">
+<h2 id="s16-l">16. Success: field created</h2>
+<p class="note">After a successful create the Admin returns to the list. The new field is at the bottom with an accent bar and a "New" badge, and a toast (also a polite live region) says it is now on tasks. Edit and archive success show similar toasts ("Field saved", "Brief link archived. Undo"). The toast stays 6 seconds and has a Close button, not timing alone, for people who need longer.</p>
+<div class="frame" style="min-height:560px">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s16">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3><p>Extra details for every task in the workspace. Order here is the order on the task form.</p></div><div class="pact"><span class="counter">7 of 20 fields</span><button class="btn btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>New field</button></div></div>
+<ol class="flist" aria-label="Custom fields in task-form order">
+<li class="frow"><span class="pos">5</span><div><span class="t">Content pillar</span><span class="s">5 options &middot; on 27 tasks</span></div><div class="chipcell"><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow"><span class="pos">6</span><div><span class="t">Brief link</span><span class="s">on 15 tasks</span></div><div class="chipcell"><span class="tchip t-text"><svg class="ic"><use href="#i-text"/></svg>Text</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+<li class="frow hl fresh"><span class="pos">7</span><div><span class="t">Deliverable format <span class="badge">New</span></span><span class="s">4 options &middot; on 0 tasks</span></div><div class="chipcell"><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move down" aria-disabled="true"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-archive"/></svg>Archive</button></div></li>
+</ol>
+<p class="note" style="margin-top:var(--space-2)">Rows 1 to 4 omitted in this crop.</p>
+</div>
+<div class="toast" role="status"><svg class="ic"><use href="#i-check"/></svg><span>"Deliverable format" is created and now available on tasks.</span><button class="btn btn-small" type="button" style="background:transparent;color:#fff;border-color:#fff;min-height:28px">Close</button></div>
+</div>
+</section>
+
+<h2 class="group">Editing and archiving</h2>
+
+<section class="state" id="s17" data-shot="edit-locked" aria-labelledby="s17-l">
+<h2 id="s17-l">17. Edit: the type is locked, and why</h2>
+<p class="note">The edit page is the same form. Name stays editable (renaming shows the new name everywhere, including past history). The Type becomes a read-only row with a lock icon and a plain reason, plus the way out: archive this field and create a new one. A line shows how many tasks hold values, which is what the lock protects.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s17">Settings</a> / <a href="#s17">Custom fields</a> / Contract value (INR)</p>
+<div class="phead"><div><h3>Edit custom field</h3><p>Changes apply to every task straight away.</p></div></div>
+<form class="layout" onsubmit="return false">
+<div class="card">
+<div class="field"><label for="s17-name">Name</label><input class="input" id="s17-name" value="Contract value (INR)"><p class="hint">Renaming updates the label on tasks and in history.</p><p class="cnt">20 of 60</p></div>
+<div class="field"><span style="display:block;font-weight:600;margin-bottom:var(--space-1)" id="s17-tl">Type</span>
+<div class="lockrow" aria-labelledby="s17-tl"><svg class="ic"><use href="#i-lock"/></svg><div><span class="tchip t-num"><svg class="ic"><use href="#i-num"/></svg>Number</span><p>The type cannot be changed after a field is created. 12 tasks already hold a number in this field, and a different type could not read them back. To use another type, archive this field and create a new one.</p></div></div></div>
+<div class="formfoot"><button class="btn btn-primary" type="submit">Save changes</button><button class="btn" type="button">Cancel</button></div>
+</div>
+<aside class="preview" aria-label="Preview on a task"><h4>On a task</h4><p class="sum">How this field looks when someone edits a task.</p>
+<div class="pf"><label>Contract value (INR)</label><div class="fake"><span>0.0</span></div></div>
+<p class="foot">On 12 tasks. Clients never see custom fields.</p></aside>
+</form>
+</div>
+</div>
+</section>
+
+<section class="state" id="s18" data-shot="edit-dropdown" aria-labelledby="s18-l">
+<h2 id="s18-l">18. Edit a dropdown: options keep their ids</h2>
+<p class="note">Rename and reorder are always safe, because tasks store the option id, not its text. Existing options show how many tasks use them. Removal of an option that tasks use is replaced by Retire: the option disappears from the choices but stays on the tasks that have it, shown as "Seasonal (retired)". A retired option can be brought back with Restore. New options can be added up to 30 in total (retired ones count, because their ids still exist). Options never used can still be removed outright.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s18">Settings</a> / <a href="#s18">Custom fields</a> / Campaign type</p>
+<div class="phead"><div><h3>Edit custom field</h3></div></div>
+<div class="card">
+<div class="field"><label for="s18-name">Name</label><input class="input" id="s18-name" value="Campaign type"><p class="cnt">13 of 60</p></div>
+<div class="field"><span style="display:block;font-weight:600;margin-bottom:var(--space-1)">Type</span>
+<div class="lockrow"><svg class="ic"><use href="#i-lock"/></svg><div><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span><p>The type cannot be changed after a field is created. To use another type, archive this field and create a new one.</p></div></div></div>
+<fieldset class="field"><legend>Options <span class="mut" style="font-weight:400">(5 of 30, 1 retired)</span></legend>
+<ol class="opts">
+<li class="opt"><span class="n">1</span><input class="input" aria-label="Option 1" value="Launch"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Launch up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Launch down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Retire</button></div><p class="meta">On 14 tasks. Renaming changes them all.</p></li>
+<li class="opt"><span class="n">2</span><input class="input" aria-label="Option 2" value="Always-on"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Always-on up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Always-on down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Retire</button></div><p class="meta">On 17 tasks.</p></li>
+<li class="opt"><span class="n">3</span><input class="input" aria-label="Option 3" value="Event"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Event up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Event down"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Remove Event"><svg class="ic"><use href="#i-x"/></svg></button></div><p class="meta">Not used on any task, so it can be removed.</p></li>
+<li class="opt"><span class="n">4</span><input class="input" aria-label="Option 4" value="Festive season"><div class="oa"><button class="btn btn-small btn-icon" type="button" aria-label="Move Festive season up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Festive season down" aria-disabled="true"><svg class="ic"><use href="#i-down"/></svg></button><button class="btn btn-small" type="button">Retire</button></div><p class="meta">On 7 tasks. Renamed from "Seasonal" in this edit; saving updates all 7.</p></li>
+<li class="opt retired"><span class="n">&ndash;</span><input class="input" aria-label="Retired option" value="Pilot" disabled><div class="oa"><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-restore"/></svg>Restore</button></div><p class="meta">Retired. Still shown on its 3 tasks as "Pilot (retired)". Not offered for new choices.</p></li>
+</ol>
+<button class="btn btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add option</button></fieldset>
+<div class="formfoot"><button class="btn btn-primary" type="submit">Save changes</button><button class="btn" type="button">Cancel</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s19" data-shot="archive-confirm" aria-labelledby="s19-l">
+<h2 id="s19-l">19. Archive confirmation</h2>
+<p class="note">Archiving is reversible and never deletes values, so the dialog is calm and says exactly what happens: it leaves the task form, filters and the saved views that use it (the existing "filter removed" notice shows on those views), the values stay on the tasks, and history keeps the field's name with "(archived)". Focus starts on Cancel. Esc closes. After archiving a toast offers Undo.</p>
+<div class="frame" style="min-height:520px">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs">Settings / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3></div></div>
+<ol class="flist"><li class="frow"><span class="pos">3</span><div><span class="t">Go-live date</span><span class="s">on 41 tasks</span></div><div class="chipcell"><span class="tchip t-date"><svg class="ic"><use href="#i-date"/></svg>Date</span></div><div class="acts"><button class="btn btn-small" type="button">Edit</button><button class="btn btn-small" type="button">Archive</button></div></li></ol>
+</div>
+<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="s19-t">
+<h4 id="s19-t">Archive "Go-live date"?</h4>
+<p>The field will leave the task form and the filters. Nothing is deleted:</p>
+<ul><li>Its values on 41 tasks are kept.</li><li>History still shows it as "Go-live date (archived)".</li><li>2 saved views that filter by it will show the "filter removed" notice.</li><li>You can restore it at any time.</li></ul>
+<div class="dfoot"><button class="btn focus" type="button">Cancel</button><button class="btn btn-danger" type="button">Archive field</button></div>
+</div></div>
+</div>
+</section>
+
+<section class="state" id="s20" data-shot="archived-restore" aria-labelledby="s20-l">
+<h2 id="s20-l">20. Archived section and restore</h2>
+<p class="note">Archived fields sit in their own section under the active list, dimmed with an "Archived" badge, the date and who archived them, and a Restore button. Restoring puts the field back at the end of the active list with all its values. Because archived names stay reserved, a restore never hits a name clash. If the active list is at 20, Restore is disabled with the reason.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s20">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3></div><div class="pact"><span class="counter">5 of 20 fields</span><button class="btn btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>New field</button></div></div>
+<p class="note">Active fields (5) are listed above this section.</p>
+<div class="sechead"><h4>Archived fields</h4><span class="mut" style="font-size:var(--text-sm)">Kept with their values. Not on the task form or in filters.</span></div>
+<ul class="flist" style="list-style:none" aria-label="Archived custom fields">
+<li class="frow arch"><span class="pos"><svg class="ic"><use href="#i-archive"/></svg></span><div><span class="t">Legacy campaign code <span class="badge plain">Archived</span></span><span class="s">Archived 3 Dec 2026 by Priya Nair &middot; values on 63 tasks</span></div><div class="chipcell"><span class="tchip t-text"><svg class="ic"><use href="#i-text"/></svg>Text</span></div><div class="acts"><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-restore"/></svg>Restore</button></div></li>
+<li class="frow arch"><span class="pos"><svg class="ic"><use href="#i-archive"/></svg></span><div><span class="t">Estimated reach <span class="badge plain">Archived</span></span><span class="s">Archived 9 Nov 2026 by Priya Nair &middot; values on 22 tasks</span></div><div class="chipcell"><span class="tchip t-num"><svg class="ic"><use href="#i-num"/></svg>Number</span></div><div class="acts"><button class="btn btn-small" type="button"><svg class="ic"><use href="#i-restore"/></svg>Restore</button></div></li>
+</ul>
+<p class="flab">When 20 of 20 fields are active</p>
+<ul class="flist" style="list-style:none">
+<li class="frow arch"><span class="pos"><svg class="ic"><use href="#i-archive"/></svg></span><div><span class="t">Legacy campaign code</span><span class="s">Archived 3 Dec 2026 by Priya Nair &middot; values on 63 tasks</span><p class="err" style="color:var(--color-text-muted)" id="s20-why"><svg class="ic"><use href="#i-info"/></svg>You have 20 of 20 active fields. Archive another field to restore this one.</p></div><div class="chipcell"><span class="tchip t-text"><svg class="ic"><use href="#i-text"/></svg>Text</span></div><div class="acts"><button class="btn btn-small" type="button" aria-disabled="true" aria-describedby="s20-why"><svg class="ic"><use href="#i-restore"/></svg>Restore</button></div></li>
+</ul>
+<p class="flab">Empty archive (no archived fields)</p>
+<p class="mut" style="margin:0">Nothing is archived. Fields you archive are kept here and can be restored.</p>
+</div>
+</div>
+</section>
+
+<section class="state" id="s21" data-shot="reorder-keyboard" aria-labelledby="s21-l">
+<h2 id="s21-l">21. Reorder with the keyboard</h2>
+<p class="note">There is no drag handle. Every row has Move up and Move down buttons that are real buttons in the tab order (the first row's Up and the last row's Down are disabled and say why in their label). Pressing Enter or Space moves the field one place and keeps focus on the same button, so it can be pressed again. A live region announces the result. Before: "Go-live date" is third. After pressing Move up once, it is second. The new order is saved at once (a failed save puts it back and shows a retry alert).</p>
+<div class="frame">
+<div class="main">
+<p class="flab" style="margin-top:0">Before</p>
+<ol class="flist">
+<li class="frow"><span class="pos">1</span><div><span class="t">Campaign type</span></div><div class="chipcell"><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Campaign type up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Campaign type down"><svg class="ic"><use href="#i-down"/></svg></button></div></li>
+<li class="frow"><span class="pos">2</span><div><span class="t">Contract value (INR)</span></div><div class="chipcell"><span class="tchip t-num"><svg class="ic"><use href="#i-num"/></svg>Number</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Contract value up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Contract value down"><svg class="ic"><use href="#i-down"/></svg></button></div></li>
+<li class="frow"><span class="pos">3</span><div><span class="t">Go-live date</span></div><div class="chipcell"><span class="tchip t-date"><svg class="ic"><use href="#i-date"/></svg>Date</span></div><div class="acts"><button class="btn btn-small btn-icon focus" type="button" aria-label="Move Go-live date up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Go-live date down"><svg class="ic"><use href="#i-down"/></svg></button></div></li>
+</ol>
+<p class="flab">After pressing Enter on "Move Go-live date up"</p>
+<ol class="flist">
+<li class="frow"><span class="pos">1</span><div><span class="t">Campaign type</span></div><div class="chipcell"><span class="tchip t-dd"><svg class="ic"><use href="#i-dd"/></svg>Dropdown</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Campaign type up" aria-disabled="true"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Campaign type down"><svg class="ic"><use href="#i-down"/></svg></button></div></li>
+<li class="frow hl"><span class="pos">2</span><div><span class="t">Go-live date</span></div><div class="chipcell"><span class="tchip t-date"><svg class="ic"><use href="#i-date"/></svg>Date</span></div><div class="acts"><button class="btn btn-small btn-icon focus" type="button" aria-label="Move Go-live date up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Go-live date down"><svg class="ic"><use href="#i-down"/></svg></button></div></li>
+<li class="frow"><span class="pos">3</span><div><span class="t">Contract value (INR)</span></div><div class="chipcell"><span class="tchip t-num"><svg class="ic"><use href="#i-num"/></svg>Number</span></div><div class="acts"><button class="btn btn-small btn-icon" type="button" aria-label="Move Contract value up"><svg class="ic"><use href="#i-up"/></svg></button><button class="btn btn-small btn-icon" type="button" aria-label="Move Contract value down"><svg class="ic"><use href="#i-down"/></svg></button></div></li>
+</ol>
+<p class="livebox" role="status">Go-live date moved up. Now 2 of 6.</p>
+<p class="flab">Save of the new order failed</p>
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>We could not save the new order.</strong></p><p>The list is back in its previous order.</p><button class="btn btn-small" type="button">Try again</button></div></div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s22" data-shot="cap-reached" aria-labelledby="s22-l">
+<h2 id="s22-l">22. Cap reached (20 of 20)</h2>
+<p class="note">At 20 active fields New field is disabled (aria-disabled, still focusable so the reason is read) and the reason sits right next to it, with the way forward: archive a field you no longer use. The counter turns to warning colour. If another Admin adds the 20th while this person is filling the form, saving shows the second frame and keeps the entries.</p>
+<div class="frame">
+<div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Meridian Studio</span><span class="role">Admin</span></div>
+<div class="main">
+<p class="crumbs"><a href="#s22">Settings</a> / Custom fields</p>
+<div class="phead"><div><h3>Custom fields</h3><p>Extra details for every task in the workspace.</p></div><div class="pact"><span class="counter full">20 of 20 fields</span><button class="btn btn-primary" type="button" aria-disabled="true" aria-describedby="s22-why" style="background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)"><svg class="ic"><use href="#i-lock"/></svg>New field</button></div></div>
+<div class="alert alert-warn" id="s22-why"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>You have reached the limit of 20 custom fields.</strong></p><p>Archive a field you no longer use to make room. Archived fields keep their values and can be restored.</p></div></div>
+<p class="note">The list of 20 fields follows (omitted here).</p>
+</div>
+</div>
+<p class="flab">Race: another Admin added the 20th field first</p>
+<div class="frame">
+<div class="main">
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>"Deliverable format" was not created.</strong></p><p>Another Admin just added the 20th field, so the workspace is at its limit. Your entries are still here. Archive an unused field, then try again.</p><a class="btn btn-small" href="#s22">Open the field list</a></div></div>
+</div>
+</div>
+</section>
+
+<section class="state" id="s23" data-shot="denied-on-save" aria-labelledby="s23-l">
+<h2 id="s23-l">23. Denied on save (rights changed) and mode switched off</h2>
+<p class="note">Two cases where the page was opened while allowed, and the right was removed before saving. The server checks every write. First: the Admin was demoted. Second: another Admin switched back to Simple mode. Both keep the typed values on screen so nothing is lost, and neither writes anything.</p>
+<div class="frame">
+<div class="main">
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>You can no longer manage custom fields.</strong></p><p>Your role changed to Member while you were editing. Nothing was saved. Ask a workspace Admin to make the change.</p><a class="btn btn-small" href="#s23">Back to Settings</a></div></div>
+<div class="alert alert-warn" role="alert"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Advanced mode was switched off.</strong></p><p>Custom fields are only available in Advanced mode. Nothing was saved. Your fields and values are kept, and they come back when Advanced mode is switched on again.</p><a class="btn btn-small" href="#s23">Open workspace mode</a></div></div>
+</div>
+</div>
+</section>
+
+<h2 class="group">Reference</h2>
+
+<section class="state" id="s24" data-shot="who-sees-what" aria-labelledby="s24-l">
+<h2 id="s24-l">24. Who sees what</h2>
+<p class="note">Clients never see custom fields, their values or this page; the portal reads through whitelists that gain nothing in this story, and a probe test checks it.</p>
+<table class="matrix">
+<thead><tr><th>Who</th><th>Simple mode</th><th>Advanced mode</th></tr></thead>
+<tbody>
+<tr><td>Admin</td><td class="no">Page unavailable. Link to switch on Advanced.</td><td>Define, edit, order, archive and restore fields.</td></tr>
+<tr><td>Manager, Member</td><td class="no">Page unavailable. No fields exist on tasks.</td><td class="no">Definition page denied. Fill fields on tasks (S69).</td></tr>
+<tr><td>Client (portal)</td><td class="no">Nothing.</td><td class="no">Nothing: no page, no fields, no values.</td></tr>
+</tbody></table>
+</section>
+
+<section class="state" id="s25" data-shot="questions" aria-labelledby="s25-l">
+<h2 id="s25-l">25. Design questions (recommended answers shown)</h2>
+<p class="note">Each has a recommended answer, which will be built unless you say otherwise.</p>
+<div class="qa"><h3>1. Do archived fields count toward the cap of 20?</h3><p><strong>Recommended: no.</strong> The cap is on active fields, so archiving frees room. Archived names stay reserved, so restore never clashes.</p></div>
+<div class="qa"><h3>2. Are the caps 20 fields and 30 options per dropdown?</h3><p><strong>Recommended: yes.</strong> Plenty for a small team, keeps the task form and the filter menu short.</p></div>
+<div class="qa"><h3>3. Can an option that tasks use be removed?</h3><p><strong>Recommended: no, it is retired</strong> (kept on those tasks as "name (retired)", restorable). Unused options can be removed. This goes slightly beyond "add, rename, reorder" in the plan; without it a mistaken option could never leave the list.</p></div>
+<div class="qa"><h3>4. Settings entry and URL</h3><p><strong>Recommended: Settings / Custom fields</strong> at /settings/custom-fields, listed in Settings only in Advanced mode for Admins, beside Task statuses.</p></div>
+<div class="qa"><h3>5. Anything else on a field (required, default value, help text)?</h3><p><strong>Recommended: not in this story.</strong> Only name, type and options. They can be added later without changing stored values.</p></div>
+<div class="qa"><h3>6. Minimum options for a dropdown</h3><p><strong>Recommended: at least 1</strong> to create; there is no minimum later, since options can be retired.</p></div>
+</section>
+
+</main>
+</div>
+</body>
+</html>

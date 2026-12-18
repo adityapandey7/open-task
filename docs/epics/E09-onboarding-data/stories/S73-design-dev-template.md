@@ -2,11 +2,11 @@
 id: S73
 epic: E09
 title: Design/Development agency template
-status: ready
+status: mockup-approved
 ui: true
 size: S
 depends_on: [S71]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S73-design-dev-template.html"
 ---
 
 ## User story

@@ -2,11 +2,11 @@
 id: S72
 epic: E09
 title: Marketing agency template
-status: ready
+status: mockup-approved
 ui: true
 size: S
 depends_on: [S71]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S72-marketing-template.html"
 ---
 
 ## User story

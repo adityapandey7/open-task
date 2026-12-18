@@ -3,6 +3,7 @@
 // it serialises in canonical order, and how it resolves to plain conditions the
 // server turns into a permitted query. Pure; no server imports.
 import { inReviewBefore, notUpdatedBefore } from "./attention";
+import { FILTER_VALUE_MAX, type CustomConditionPlain } from "./custom-values";
 import { parseListQuery, type DueOrder } from "./task-list";
 import { addDays, localDayStart, localToday, localWeekStart } from "./work-day";
 
@@ -24,6 +25,10 @@ export const APPROVAL_CHOICES = [
 ] as const;
 export type ApprovalChoice = (typeof APPROVAL_CHOICES)[number];
 
+/** The values of `?recurring=`: made by a rule, or not. */
+export const RECURRING_CHOICES = ["yes", "no"] as const;
+export type RecurringChoice = (typeof RECURRING_CHOICES)[number];
+
 export const DUE_PRESETS = ["today", "this-week", "overdue"] as const;
 export type DuePreset = (typeof DUE_PRESETS)[number];
 
@@ -34,6 +39,9 @@ export type DuePreset = (typeof DUE_PRESETS)[number];
  */
 export const ATTENTION_PRESETS = ["in-review-3d", "stale-7d"] as const;
 export type AttentionPreset = (typeof ATTENTION_PRESETS)[number];
+
+/** How the notice names custom field filters that were left out (E08 S69). */
+export const CUSTOM_IGNORED = "custom field filters";
 
 /** Limits that keep a hostile URL cheap. */
 export const MAX_VALUES_PER_FIELD = 50;
@@ -50,6 +58,17 @@ export interface TaskQuery {
   priorities: PriorityChoice[];
   approvals: ApprovalChoice[];
   tags: string[];
+  /**
+   * The Repeats filter (E08 S66): "yes" for tasks a recurrence rule made, "no"
+   * for the rest; null for both. One choice, not a list.
+   */
+  recurring: RecurringChoice | null;
+  /**
+   * Custom field filters (E08 S69), `cf.<fieldId>=<value>` in the address: the
+   * value as written. How it reads depends on the field's type, which only the
+   * server and the filter bar know (`src/lib/custom-values.ts`).
+   */
+  cf: Record<string, string>;
   /** A preset, or the range below; a preset wins. */
   due: DuePreset | null;
   /** YYYY-MM-DD, both ends included. */
@@ -86,6 +105,8 @@ export const EMPTY_QUERY: TaskQuery = Object.freeze({
   priorities: [],
   approvals: [],
   tags: [],
+  recurring: null,
+  cf: {},
   due: null,
   dueFrom: null,
   dueTo: null,
@@ -168,6 +189,45 @@ function oneOf<T extends string>(
   return allowed.find((choice) => choice === value) ?? null;
 }
 
+/** The most custom field filters one address may hold (the field cap). */
+const MAX_CUSTOM_FILTERS = 20;
+const CUSTOM_PREFIX = "cf.";
+
+function customKeys(raw: RawQuery | null | undefined): string[] {
+  if (!raw || typeof raw !== "object") return [];
+  const keys =
+    raw instanceof URLSearchParams ? [...raw.keys()] : Object.keys(raw);
+  return [...new Set(keys.filter((key) => key.startsWith(CUSTOM_PREFIX)))];
+}
+
+/**
+ * The `cf.<id>` parameters that are well formed: one value each, a usable id,
+ * a value of a length we read. `bad` says some parameter was none of that.
+ */
+function customParams(raw: RawQuery | null | undefined): {
+  found: Record<string, string>;
+  bad: boolean;
+} {
+  const found: Record<string, string> = {};
+  let bad = false;
+  for (const key of customKeys(raw).sort()) {
+    const id = key.slice(CUSTOM_PREFIX.length);
+    const value = single(raw, key);
+    if (
+      !ID.test(id) ||
+      value === null ||
+      value === "" ||
+      value.length > FILTER_VALUE_MAX ||
+      Object.keys(found).length >= MAX_CUSTOM_FILTERS
+    ) {
+      bad = true;
+      continue;
+    }
+    found[id] = value;
+  }
+  return { found, bad };
+}
+
 /** A real calendar day, written YYYY-MM-DD. */
 export function validDay(value: string | null): value is string {
   if (value === null || !DAY.test(value)) return false;
@@ -220,6 +280,8 @@ export function parseTaskQuery(raw: RawQuery | null | undefined): TaskQuery {
       priorities: choices(raw, "priority", PRIORITIES),
       approvals: choices(raw, "approval", APPROVAL_CHOICES),
       tags: ids(raw, "tag"),
+      recurring: oneOf(raw, "recurring", RECURRING_CHOICES),
+      cf: customParams(raw).found,
       due,
       dueFrom: due ? null : dueFrom,
       dueTo: due ? null : dueTo,
@@ -264,6 +326,11 @@ export function ignoredFilters(raw: RawQuery | null | undefined): string[] {
       found.push("approval filter");
     }
     if (bad("tag", isId)) found.push("tag filter");
+    // Neither "yes" nor "no", or asked twice: no Repeats filter is applied.
+    if (asked("recurring") && parsed.recurring === null) found.push("repeats filter");
+    // A custom field filter that is no filter at all (E08 S69); whether its
+    // field and value fit needs the field, which the server checks.
+    if (customParams(raw).bad) found.push(CUSTOM_IGNORED);
     if (bad("client", isId)) found.push("client filter");
     if (bad("project", isId)) found.push("project filter");
     if (bad("assignee", isId)) found.push("assignee filter");
@@ -301,6 +368,10 @@ export function taskQueryParams(query: TaskQuery): URLSearchParams {
   if (!query.due && query.dueTo) params.set("dueTo", query.dueTo);
   add("approval", query.approvals);
   add("tag", query.tags);
+  if (query.recurring) params.set("recurring", query.recurring);
+  for (const id of Object.keys(query.cf).sort()) {
+    params.set(`${CUSTOM_PREFIX}${id}`, query.cf[id]);
+  }
   if (query.open) params.set("open", "1");
   if (query.doneThisWeek) params.set("done", "this-week");
   if (query.attention) params.set("attention", query.attention);
@@ -339,6 +410,8 @@ export function hasFilters(query: TaskQuery): boolean {
       query.approvals.length +
       query.tags.length >
       0 ||
+    query.recurring !== null ||
+    Object.keys(query.cf).length > 0 ||
     query.due !== null ||
     query.dueFrom !== null ||
     query.dueTo !== null ||
@@ -368,6 +441,10 @@ export interface QueryConditions {
   inPriorities?: PriorityValue[];
   inApprovalStates?: ApprovalState[];
   inTags?: string[];
+  /** true: made by a recurrence rule; false: not (E08 S66). */
+  recurring?: boolean;
+  /** Custom field filters, added by the server once it knows the fields (E08 S69). */
+  customFields?: CustomConditionPlain[];
   due?: { from?: Date; to?: Date };
   categories?: Category[];
   notCategories?: Category[];
@@ -411,6 +488,7 @@ export function resolveTaskQuery(query: TaskQuery, now: Date): QueryConditions {
     found.inApprovalStates = query.approvals.map((a) => APPROVAL_STATE[a]);
   }
   if (query.tags.length) found.inTags = [...query.tags];
+  if (query.recurring) found.recurring = query.recurring === "yes";
 
   const today = localToday(now);
   const notCategories = new Set<Category>();

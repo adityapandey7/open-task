@@ -2,11 +2,11 @@
 id: S76
 epic: E09
 title: Run import with error report
-status: ready
+status: mockup-approved
 ui: true
 size: M
 depends_on: [S14, S75]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S76-import-run.html"
 ---
 
 ## User story

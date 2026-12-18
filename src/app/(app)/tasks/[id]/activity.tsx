@@ -12,6 +12,9 @@ import {
 import type { HistoryPage } from "@/server/work/history";
 import { loadHistory } from "./actions";
 
+/** The event a panel sends when it has written history (E08 S69). */
+export const HISTORY_CHANGED = "task:history-changed";
+
 const TABS = ["Comments", "History"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -35,6 +38,14 @@ export function Activity({
 }) {
   const [chosen, setChosen] = useState<Tab>(startAt);
   const id = useId();
+  // A panel that writes history without refreshing the page (the custom
+  // fields, E08 S69) says so, and the history is read again.
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    const changed = () => setBump((n) => n + 1);
+    window.addEventListener(HISTORY_CHANGED, changed);
+    return () => window.removeEventListener(HISTORY_CHANGED, changed);
+  }, []);
   if (!history) {
     return (
       <section className="panel" aria-label="Comments">
@@ -89,7 +100,7 @@ export function Activity({
         hidden={chosen !== "History"}
       >
         {chosen === "History" && (
-          <History key={revision} screen={screen} taskKey={taskKey} />
+          <History key={`${revision}/${bump}`} screen={screen} taskKey={taskKey} />
         )}
       </div>
     </section>
@@ -188,6 +199,10 @@ function History({ screen, taskKey }: { screen: string; taskKey: string }) {
                 {entry.what.map((word, index) =>
                   typeof word === "string" ? (
                     word
+                  ) : word.old ? (
+                    <s className="old" key={index}>
+                      {word.strong}
+                    </s>
                   ) : (
                     <strong key={index}>{word.strong}</strong>
                   ),

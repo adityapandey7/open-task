@@ -22,4 +22,7 @@ Implement exactly the story you are given — no scope creep.
 - Integration tests share one database and run in parallel: assert on rows the test created or on its own workspace, never on a whole-table read before and after.
 - E2E assertions target the exact element (a heading by role and name, a status filtered by its text), never a bare `main getByRole('status')` or `getByText` that can also match streamed "Loading" text or a second copy. Random parts of test data (emails, names) use at least 12 hex characters.
 - When another agent may be running Playwright or the full Vitest suite, run only the specs you touched, and use `--maxWorkers=4` or fewer if Postgres reports too many connections.
+- Build every state the mockup shows unless the brief names it as deferred to a later story; a state you did not build is reported as a gap, and visual QA may call it a blocker.
+- Dialog and overlay screenshots are taken at viewport size, not full page (the scrim only covers the viewport).
+- Error alerts use the shared pattern: warning icon, red text, and the message under the field replacing the hint.
 - A new migration folder must sort after the last existing folder; `prisma migrate dev` names it with today's date, so check the name and rename it before applying if it would sort earlier.

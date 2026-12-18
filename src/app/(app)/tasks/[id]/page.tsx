@@ -9,9 +9,12 @@ import { PRIORITY_LABELS, VISIBILITY_LABELS } from "@/lib/task";
 import type { Viewer } from "@/server/auth/viewer";
 import { logFailure } from "@/server/log";
 import type { WorkActor } from "@/server/work/actor";
+import { getChecklist } from "@/server/work/checklist";
 import { getClientApproval } from "@/server/work/client-approval";
 import { getComments } from "@/server/work/comments";
+import { getCustomPanel } from "@/server/work/custom-values";
 import { getDeliverable } from "@/server/work/deliverables";
+import { readAdvancedMode } from "@/server/work/workspace-mode";
 import { getTaskPanels, type TaskPanels } from "@/server/work/task-panels";
 import { getStatusPanel } from "@/server/work/task-status";
 import { getTask, type TaskView } from "@/server/work/tasks";
@@ -19,12 +22,20 @@ import { AreaPage } from "../../_components/area-page";
 import { PageNotice, PageNoticeProvider } from "../../_components/page-notice";
 import { StatusPill } from "../pill";
 import { Activity } from "./activity";
+import { getSubtasks } from "@/server/work/subtasks";
+import { ChecklistLoading, ChecklistPanel } from "./checklist-panel";
+import { CustomFieldsLoading, CustomFieldsPanel } from "./custom-fields-panel";
+import { SubtasksLoading, SubtasksPanel } from "./subtasks-panel";
 import { Comments, CommentsLoading } from "./comments";
 import { Deliverable, DeliverableFailed } from "./deliverable";
 import { TaskGate } from "./gate";
 import { TaskLoading } from "./loading-task";
 import { OnceBanner } from "./once-banner";
 import { ReviewDecision } from "./review-decision";
+import { SubtaskMarker } from "../subtask-marker";
+import { RepeatMarker } from "../repeat-marker";
+import { RepeatPanel } from "./repeat-panel";
+import { getRepeatPanel } from "@/server/work/rule-pages";
 import { StatusPanel } from "./status-panel";
 import { Tags, Watchers } from "./watchers-tags";
 
@@ -67,6 +78,8 @@ async function Task({
     deliverable,
     statusPanel,
     approval,
+    repeatPanel,
+    advanced,
     { created, saved, tab },
   ] = await Promise.all([
     getTask(actor, id),
@@ -81,6 +94,17 @@ async function Task({
     getClientApproval(actor, id).catch((error) => {
       logFailure("approval-load-failed", error);
       return "failed" as const;
+    }),
+    // A failure leaves only the Repeat panel out.
+    getRepeatPanel(actor, id).catch((error) => {
+      logFailure("repeat-panel-failed", error);
+      return null;
+    }),
+    // Custom fields are drawn in Advanced mode only, and never for a Client
+    // (E08 S69); a failed read leaves the panel out here and in its own section.
+    readAdvancedMode(actor).catch((error) => {
+      logFailure("advanced-mode-read-failed", error);
+      return false;
     }),
     searchParams,
   ]);
@@ -106,6 +130,12 @@ async function Task({
       )}
       <p className="crumb">
         <Link href="/tasks">Tasks</Link>
+        {task.parent && (
+          <>
+            {" / "}
+            <Link href={`/tasks/${task.parent.key}`}>{task.parent.key}</Link>
+          </>
+        )}
       </p>
       <div className="phead">
         <div>
@@ -121,6 +151,17 @@ async function Task({
                 </>
               )}
           </p>
+          {task.parent && <SubtaskMarker parentKey={task.parent.key} />}
+          {task.repeat && (
+            <>
+              <RepeatMarker repeat={task.repeat} />
+              <p className="rc-madeby">
+                Created by rule {task.repeat.number}
+                {task.repeat.on ? ` on ${task.repeat.on}` : ""}. Changes to this task do not
+                change the rule.
+              </p>
+            </>
+          )}
         </div>
         {task.edit && (
           <Link className="btn btn-secondary" href={`/tasks/${task.key}/edit`}>
@@ -144,6 +185,7 @@ async function Task({
           <StatusPanel
             screen={shared.screen}
             taskKey={task.key}
+            title={task.title}
             panel={statusPanel}
             category={task.status.category}
             approval={approval}
@@ -157,8 +199,20 @@ async function Task({
             <p className="muted">No description.</p>
           )}
         </section>
+        <Suspense fallback={<ChecklistLoading />}>
+          <ChecklistSection actor={actor} {...shared} />
+        </Suspense>
+        <Suspense fallback={<SubtasksLoading />}>
+          <SubtasksSection actor={actor} {...shared} />
+        </Suspense>
+        {advanced && (
+          <Suspense fallback={<CustomFieldsLoading />}>
+            <CustomFieldsSection actor={actor} {...shared} />
+          </Suspense>
+        )}
         <div className="side">
           <Details task={task} />
+          {repeatPanel && <RepeatPanel panel={repeatPanel} />}
           <Watchers {...shared} watchers={panels.watchers} edit={panels.edit} />
           <Tags {...shared} tags={panels.tags} edit={panels.edit} />
         </div>
@@ -175,6 +229,10 @@ async function Task({
             ...panels.watchers,
             ...panels.tags,
             ...(deliverable === "failed" ? [] : deliverable.versions),
+            // Adding or completing a subtask writes history too.
+            ...(task.subtasks
+              ? [{ id: `sub-${task.subtasks.done}-${task.subtasks.total}` }]
+              : []),
             // Sending and withdrawing write history too.
             ...(approval !== "failed" && approval.pending
               ? [{ id: approval.pending.id }]
@@ -191,6 +249,58 @@ async function Task({
       </PageNoticeProvider>
     </TaskGate>
   );
+}
+
+/** Apart from the page: a failure here leaves the task and its other panels working. */
+async function ChecklistSection({
+  actor,
+  screen,
+  taskKey,
+}: {
+  actor: WorkActor;
+  screen: string;
+  taskKey: string;
+}) {
+  const initial = await getChecklist(actor, taskKey).catch((error) => {
+    logFailure("checklist-load-failed", error);
+    return null;
+  });
+  return <ChecklistPanel screen={screen} taskKey={taskKey} initial={initial} />;
+}
+
+/** Apart from the page, like the checklist: a failure leaves the rest working. */
+async function SubtasksSection({
+  actor,
+  screen,
+  taskKey,
+}: {
+  actor: WorkActor;
+  screen: string;
+  taskKey: string;
+}) {
+  const initial = await getSubtasks(actor, taskKey).catch((error) => {
+    logFailure("subtasks-load-failed", error);
+    return null;
+  });
+  return <SubtasksPanel screen={screen} taskKey={taskKey} initial={initial} />;
+}
+
+/** Apart from the page, like the checklist: a failure leaves the rest working. */
+async function CustomFieldsSection({
+  actor,
+  screen,
+  taskKey,
+}: {
+  actor: WorkActor;
+  screen: string;
+  taskKey: string;
+}) {
+  const initial = await getCustomPanel(actor, taskKey).catch((error) => {
+    logFailure("custom-fields-load-failed", error);
+    return "failed" as const;
+  });
+  if (initial === null) return null;
+  return <CustomFieldsPanel screen={screen} taskKey={taskKey} initial={initial} />;
 }
 
 /** Apart from the page, so that the task shows while these load, or fail to. */
@@ -250,6 +360,14 @@ function Details({ task }: { task: TaskView }) {
     ["Client", task.client ? linked("clients", task.client) : "No client"],
     ["Project", task.project ? linked("projects", task.project) : "No project"],
     ["Visibility", VISIBILITY_LABELS[task.visibility]],
+    ...(task.subtasks
+      ? ([
+          [
+            "Subtasks",
+            `${task.subtasks.done} of ${task.subtasks.total} done`,
+          ],
+        ] as [string, ReactNode][])
+      : []),
   ];
   return (
     <section className="panel" aria-label="Task details">

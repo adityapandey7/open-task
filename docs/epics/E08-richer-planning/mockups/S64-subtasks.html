@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S64 Subtasks - mockup</title>
+<style>
+/* Tokens and base components: same as the approved S08 / E06 / E07 mockups (src/app/globals.css). */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ece9;color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.is-focus{outline:3px solid var(--color-focus);outline-offset:2px}
+label{display:block;font-weight:600;font-size:var(--text-sm);margin:var(--space-4) 0 var(--space-2)}
+input,select{width:100%;height:var(--control-height);padding:0 var(--space-3);font:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-sm)}
+select{padding:0 var(--space-2)}
+input[type=radio],input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--color-accent)}
+input::placeholder{color:var(--color-placeholder)}
+input[aria-invalid=true]{border:2px solid var(--color-danger)}
+input:disabled,select:disabled{background:var(--color-bg);color:var(--color-text-muted);border-color:var(--color-border)}
+input[readonly]{background:var(--color-bg);color:var(--color-text-muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);font:inherit;font-weight:600;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--color-accent);color:var(--color-on-accent)}
+.btn-primary:disabled{background:var(--color-accent-hover);cursor:progress}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-input)}
+.btn-danger{background:var(--color-danger);color:#fff}
+.btn-small{font-size:var(--text-sm);padding:0 var(--space-3);white-space:nowrap}
+.btn[aria-disabled=true]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.linkbtn{background:none;border:0;color:var(--color-accent);font:inherit;font-weight:600;text-decoration:underline;min-height:var(--control-height);padding:0 var(--space-2);cursor:pointer}
+.alert{border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:var(--space-3) 0;font-size:var(--text-sm);border:1px solid;display:flex;gap:var(--space-2);align-items:flex-start}
+.alert>div{min-width:0}
+.alert-danger{background:var(--color-danger-soft);border-color:var(--color-danger);color:var(--color-danger)}
+.alert-warning{background:var(--color-warning-soft);border-color:var(--color-warning);color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.alert .btn{margin-top:var(--space-2)}
+.error-text{display:flex;gap:var(--space-2);font-size:var(--text-sm);font-weight:600;color:var(--color-danger);margin:var(--space-2) 0 0}
+.hint{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-1) 0 0}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;flex:none}
+.spinner.dark{border-color:var(--color-border);border-top-color:var(--color-accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.brand{display:flex;align-items:center;gap:var(--space-2);font-weight:650;font-size:var(--text-lg)}
+.brand svg{width:24px;height:24px;color:var(--color-accent)}
+.appbar{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.appbar .wsname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--text-sm);color:var(--color-text-muted);border-left:1px solid var(--color-border);padding-left:var(--space-4)}
+.appbar .who{font-size:var(--text-sm);color:var(--color-text-muted);white-space:nowrap}
+.main{padding:var(--space-5) var(--space-5) var(--space-6)}
+.main p{margin:0 0 var(--space-3)}
+.pill{display:inline-block;padding:2px var(--space-2);border-radius:999px;font-size:.8125rem;font-weight:600;border:1px solid var(--color-border-input);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.pill.active{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.pill.waiting{border-color:var(--color-warning);background:var(--color-warning-soft);color:var(--color-warning)}
+.pill.done{border-color:var(--color-accent-hover);background:var(--color-accent-hover);color:#fff}
+.pill.todo{border-style:dashed;color:var(--color-text-muted)}
+.urgent{color:var(--color-danger);font-weight:700}
+.tid{font-variant-numeric:tabular-nums;color:var(--color-text-muted);font-size:var(--text-sm);white-space:nowrap}
+.tag{font-size:.8125rem;font-weight:600;padding:0 var(--space-2);border-radius:var(--radius-sm);background:var(--color-bg);border:1px solid var(--color-border-input);color:var(--color-text-muted);white-space:nowrap}
+.tag.shared{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.av{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:.6875rem;font-weight:700;flex:none;border:1px solid var(--color-accent)}
+.av.un{background:var(--color-bg);color:var(--color-text-muted);border:1px dashed var(--color-border-input)}
+.who-row{display:flex;gap:var(--space-2);align-items:center;min-width:0}
+.who-row span:last-child{overflow-wrap:anywhere}
+.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4)}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.panel dl{margin:0}.panel dt{font-size:var(--text-sm);color:var(--color-text-muted)}.panel dd{margin:0 0 var(--space-3);font-weight:600;overflow-wrap:anywhere}.panel dd:last-child{margin:0}
+.muted{color:var(--color-text-muted)}
+.toast{display:flex;align-items:center;gap:var(--space-2);background:var(--color-accent-hover);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);font-weight:600;width:fit-content;max-width:100%}
+.toast.bad{background:var(--color-danger)}
+.skel{display:block;height:12px;margin:4px 0;border-radius:var(--radius-sm);background:var(--color-border)}
+
+/* ---- New app styles proposed by S64 ---- */
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-2)}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-4)}
+.phead>div{min-width:0}
+.phead h3{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-1);overflow-wrap:anywhere}
+.phead .sub{font-size:var(--text-sm);color:var(--color-text-muted)}
+.statusctl{display:flex;align-items:center;gap:var(--space-2);flex:none}
+.statusctl select{width:auto;min-width:170px}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--space-4);align-items:start}
+.stackcol{display:grid;gap:var(--space-4);min-width:0}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:var(--control-height);margin-bottom:var(--space-2)}
+.sechead h4{margin:0;font-size:var(--text-base);display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);align-items:baseline}
+.sechead .count{font-weight:400;color:var(--color-text-muted);font-size:var(--text-sm)}
+.prog{display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-3);font-size:var(--text-sm);font-weight:600}
+.prog .bar{flex:1;max-width:260px;height:8px;border-radius:999px;background:var(--color-border);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--color-accent)}
+.subs{list-style:none;margin:0;padding:0;border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.subrow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 140px;gap:var(--space-1) var(--space-3);align-items:start;padding:var(--space-3);background:var(--color-surface)}
+.subrow+.subrow{border-top:1px solid var(--color-border)}
+.subrow>*{min-width:0}
+.subtitle{display:block;color:var(--color-text);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.subtitle:hover{text-decoration:underline}
+.subline{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center;margin-top:2px}
+.dcell{font-size:var(--text-sm)}
+.dcell small{display:block;color:var(--color-text-muted)}
+.subrow.flash{background:var(--color-accent-soft);box-shadow:inset 3px 0 0 var(--color-accent)}
+.subrow.saving{opacity:.65}
+.subrow.err{background:var(--color-danger-soft);box-shadow:inset 3px 0 0 var(--color-danger)}
+.subrow.done .subtitle{color:var(--color-text-muted)}
+.rowmsg{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);font-size:var(--text-sm);font-weight:600}
+.rowmsg.bad{color:var(--color-danger)}
+.rowmsg.warn{color:var(--color-warning)}
+.rowmsg .btn{min-height:36px}
+.subform{border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);padding:var(--space-4);margin-top:var(--space-3)}
+.subform h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.subform .inherit{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.subform .inherit strong{color:var(--color-text)}
+.subform .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-4)}
+.subform .field{min-width:0}
+.subform .field label{margin:var(--space-3) 0 var(--space-1)}
+.subform fieldset{border:0;margin:var(--space-3) 0 0;padding:0;min-width:0}
+.subform legend{font-weight:600;font-size:var(--text-sm);padding:0;margin-bottom:var(--space-1)}
+.choice{display:flex;gap:var(--space-3);align-items:flex-start;margin:0 0 var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-weight:400;font-size:var(--text-base);background:var(--color-surface);cursor:pointer}
+.choice.on{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.choice.off{background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.choice input{flex:none;margin:3px 0 0}
+.choice span span{display:block;color:var(--color-text-muted);font-size:var(--text-sm)}
+.formfoot{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-4)}
+.emptybox{border:1px dashed var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-5) var(--space-4);text-align:center;background:var(--color-bg)}
+.emptybox h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.emptybox p{color:var(--color-text-muted);font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.rulesnote{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-3) 0 0;display:flex;gap:var(--space-2)}
+.marker{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.8125rem;font-weight:600;color:var(--color-text-muted);text-decoration:none}
+.marker:hover{text-decoration:underline}
+.marker .ic{width:14px;height:14px}
+.sprog{font-size:.8125rem;color:var(--color-text-muted);font-weight:600}
+/* lists */
+.tlist{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);overflow:hidden}
+.thead,.trow{display:grid;grid-template-columns:64px minmax(0,1fr) 140px 120px 150px 110px;gap:var(--space-2) var(--space-3);padding:var(--space-3) var(--space-4);align-items:start;font-size:var(--text-sm)}
+.thead{font-weight:600;color:var(--color-text-muted);border-bottom:1px solid var(--color-border);padding-top:var(--space-2);padding-bottom:var(--space-2)}
+.trow+.trow{border-top:1px solid var(--color-border)}
+.trow>*{min-width:0;overflow-wrap:anywhere}
+.trow .title{font-size:var(--text-base);font-weight:600;color:var(--color-text);text-decoration:none;display:block}
+.trow.sub{background:#fbfcfb}
+.trow .by{display:block;color:var(--color-text-muted)}
+.trow .lab{display:none}
+.rowflag{display:block;font-size:.8125rem;font-weight:600;margin-top:2px}
+.rowflag.bad{color:var(--color-danger)}
+.rowflag.warn{color:var(--color-warning)}
+.rowflag.ok{color:var(--color-accent-hover)}
+/* bulk result */
+.bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-4);background:var(--color-surface);border:1px solid var(--color-accent);border-left-width:4px;border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.result{border:1px solid;border-left-width:4px;border-radius:var(--radius-md);padding:var(--space-4);margin:0 0 var(--space-3);background:var(--color-surface)}
+.result.warn{border-color:var(--color-warning);background:var(--color-warning-soft)}
+.result h4{margin:0 0 var(--space-1);font-size:var(--text-base);display:flex;gap:var(--space-2);align-items:flex-start;color:var(--color-warning)}
+.result h4 .ic{margin-top:3px}
+.result p{margin:0 0 var(--space-2);font-size:var(--text-sm)}
+.skips{list-style:none;margin:var(--space-3) 0 0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.skips li{display:grid;grid-template-columns:72px minmax(0,1.1fr) minmax(0,1.5fr);gap:var(--space-1) var(--space-4);padding:var(--space-3);font-size:var(--text-sm);align-items:start}
+.skips li+li{border-top:1px solid var(--color-border)}
+.skips .t{font-weight:600;overflow-wrap:anywhere}
+.skips .why strong{display:block}
+.skips .why span{color:var(--color-text-muted)}
+/* board */
+.board{display:flex;gap:var(--space-3);align-items:flex-start;overflow:hidden}
+.col{flex:1 1 0;min-width:0;background:#eceeec;border:1px solid var(--color-border);border-radius:var(--radius-md);padding-bottom:var(--space-2)}
+.col.bad-drop{border:2px dashed var(--color-danger);background:var(--color-danger-soft)}
+.colhead{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3)}
+.colhead h4{margin:0;font-size:var(--text-base);flex:1}
+.gcount{font-size:.8125rem;font-weight:600;padding:0 8px;border-radius:999px;background:var(--color-surface);border:1px solid var(--color-border-input)}
+.cards{list-style:none;margin:0;padding:0 var(--space-2);display:grid;gap:var(--space-2)}
+.kcard{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);min-width:0}
+.kcard.refused{border-color:var(--color-danger);box-shadow:0 0 0 3px var(--color-danger-soft)}
+.kcard.lift{box-shadow:0 12px 28px rgba(28,40,38,.3);transform:rotate(1.5deg);border-color:var(--color-accent)}
+.ktitle{display:block;font-weight:600;color:var(--color-text);text-decoration:none;overflow-wrap:anywhere;margin:0 0 var(--space-1)}
+.kmeta{font-size:.8125rem;color:var(--color-text-muted);overflow-wrap:anywhere}
+.kfoot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2);margin-top:var(--space-2);font-size:.8125rem}
+.kfoot .due{margin-left:auto}
+.kmsg{display:flex;gap:var(--space-2);margin-top:var(--space-2);padding:var(--space-2);border-radius:var(--radius-sm);font-size:.8125rem;font-weight:600;background:var(--color-danger-soft);color:var(--color-danger);border:1px solid var(--color-danger)}
+.kmsg .ic{margin-top:2px;width:16px;height:16px}
+.kmenu{width:100%;background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-2);font-size:var(--text-sm)}
+/* dialog */
+.stage{position:relative;overflow:hidden}
+.scrim{position:absolute;inset:0;background:rgba(28,40,38,.5);display:flex;align-items:center;justify-content:center;padding:var(--space-4);z-index:3}
+.dialog{width:100%;max-width:520px;background:var(--color-surface);border-radius:var(--radius-md);box-shadow:0 8px 28px rgba(28,40,38,.3);padding:var(--space-5)}
+.dialog h4{margin:0 0 var(--space-2);font-size:var(--text-xl);line-height:1.25}
+.dialog p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+.dialog p strong{color:var(--color-text)}
+.dlist{margin:var(--space-3) 0;padding:0;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-sm);list-style:none}
+.dlist li{padding:var(--space-2) var(--space-3);display:grid;gap:2px}
+.dlist li+li{border-top:1px solid var(--color-border)}
+.dlist .tid{margin-right:var(--space-2)}
+.dlist .meta{color:var(--color-text-muted)}
+.dfoot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-3);margin-top:var(--space-5)}
+.annot{font-size:var(--text-sm);background:var(--color-warning-soft);border:1px dashed var(--color-warning);color:var(--color-warning);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);margin:var(--space-3) 0 0}
+.annot ul{margin:var(--space-1) 0 0;padding-left:var(--space-5)}
+/* portal */
+.pbar{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-5);background:var(--color-surface);border-bottom:1px solid var(--color-border)}
+.pbar .ptag{color:var(--color-text-muted);font-size:var(--text-sm);flex:1}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+.cmp>div>h3{font-size:var(--text-sm);margin:0 0 var(--space-2)}
+.cmp .subrow{grid-template-columns:minmax(0,1fr) 130px 100px}
+
+/* ---- Mockup sheet only ---- */
+.page{max-width:1240px;margin:0 auto;padding:var(--space-6) var(--space-5) var(--space-7)}
+.page>header p{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.toc{font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.toc ol{columns:2;margin:var(--space-2) 0 0}
+.group{font-size:var(--text-lg);margin:var(--space-6) 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:2px solid #c8cec9}
+.state{margin:0 0 var(--space-6);min-width:0}
+.state>h2{font-size:var(--text-base);margin:0 0 var(--space-1)}
+.state>.note{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.screen{background:var(--color-bg);border:1px solid #c8cec9;border-radius:var(--radius-md);overflow:hidden;container-type:inline-size;position:relative}
+.frames{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start}
+.frames>.screen{flex:1 1 560px;min-width:0}
+.frames>.screen.ph{flex:none;width:390px;max-width:100%}
+.frames>.screen.full{flex:1 1 100%}
+.cap{font-size:.8125rem;color:var(--color-text-muted);margin:0 0 var(--space-1);font-weight:600}
+.pwrap{display:flex;flex-direction:column;flex:none;width:390px;max-width:100%}
+.pwrap>.screen.ph{width:100%}
+
+/* Narrow frame (390 phone or real mobile viewport): list rows become cards, side panels stack. */
+@container (max-width:760px){
+.detail{grid-template-columns:minmax(0,1fr)}
+.cmp{grid-template-columns:minmax(0,1fr)}
+.board{overflow-x:auto}
+.col{flex:none;width:250px}
+}
+@container (max-width:560px){
+.appbar,.pbar{padding:var(--space-3) var(--space-4)}
+.appbar .wsname{border-left:0;padding-left:0}
+.appbar .who{display:none}
+.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.main{padding:var(--space-4) var(--space-4) var(--space-6)}
+.phead{flex-direction:column;gap:var(--space-3)}
+.statusctl{width:100%}
+.statusctl select{flex:1;min-width:0}
+.subrow{grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2)}
+.subrow .c-status{grid-column:2;grid-row:1;justify-self:end}
+.subrow .c-main{grid-column:1;grid-row:1}
+.subrow .c-owner,.subrow .c-due{grid-column:1/-1}
+.subrow .c-owner,.subrow .c-due{display:flex;gap:var(--space-2);align-items:center;font-size:var(--text-sm)}
+.subrow .c-due small{display:inline}
+.subform .two{grid-template-columns:minmax(0,1fr)}
+.formfoot .btn{flex:1}
+.thead{display:none}
+.trow{grid-template-columns:minmax(0,1fr);gap:2px;border:0}
+.tlist{background:none;border:0;box-shadow:none;overflow:visible}
+.trow{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);margin-bottom:var(--space-3)}
+.trow+.trow{border-top:1px solid var(--color-border)}
+.trow .lab{display:inline;color:var(--color-text-muted);margin-right:var(--space-2)}
+.skips li{grid-template-columns:minmax(0,1fr)}
+.cmp .subrow{grid-template-columns:minmax(0,1fr) auto}
+.dfoot .btn{flex:1}
+.dialog{padding:var(--space-4)}
+.sechead{flex-wrap:wrap}
+.pbar .who{display:none}
+}
+@media (max-width:760px){
+.page{padding:var(--space-4) var(--space-3) var(--space-6)}
+.toc ol{columns:1}
+.onlydesk{display:none!important}
+.frames>.screen{flex-basis:100%}
+.frames>.screen.ph{width:100%}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17.5v.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-sub" viewBox="0 0 24 24"><path d="M5 4v8a3 3 0 0 0 3 3h11"/><path d="m15 11 4 4-4 4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+
+<div class="page">
+<header>
+  <h1>S64 Subtasks - mockup</h1>
+  <p>Epic E08 Richer planning. A subtask is a real task with its own single owner, status and due date, under one parent and the same client, one level only. Every state below is shown at desktop width; the key ones also at phone width (390px), and the whole sheet reflows at 390px. Today in the sample data is Thu 17 Dec 2026. Status: awaiting approval.</p>
+  <nav class="toc" aria-label="States">
+    <strong>States</strong>
+    <ol>
+      <li><a href="#st-empty">A1 Parent with no subtasks</a></li>
+      <li><a href="#st-add">A2 Add subtask form (and validation)</a></li>
+      <li><a href="#st-add-internal">A3 Add form under an Internal parent</a></li>
+      <li><a href="#st-list">A4 Subtasks list, mixed statuses, progress</a></li>
+      <li><a href="#st-subpage">A5 Subtask page (one level only)</a></li>
+      <li><a href="#st-owner">A6 Deactivated owner</a></li>
+      <li><a href="#st-perm">A7 No permission (read only)</a></li>
+      <li><a href="#st-loading">B1 Loading</a></li>
+      <li><a href="#st-saving">B2 Saving</a></li>
+      <li><a href="#st-failed">B3 Failed save with retry</a></li>
+      <li><a href="#st-success">B4 Success</a></li>
+      <li><a href="#st-rowfail">B5 Subtask status save fails</a></li>
+      <li><a href="#st-dialog">C1 Completion warning dialog</a></li>
+      <li><a href="#st-dialog-after">C2 After confirming</a></li>
+      <li><a href="#st-parent-internal">C3 Making a parent Internal is refused</a></li>
+      <li><a href="#st-bulk">D1 Bulk edit refusal</a></li>
+      <li><a href="#st-kanban">D2 Kanban drag refusal</a></li>
+      <li><a href="#st-lists">E1 Task list rows with subtask marker</a></li>
+      <li><a href="#st-mywork">E2 My Work</a></li>
+      <li><a href="#st-client">F1 Client view, Internal hidden, Shared visible</a></li>
+      <li><a href="#st-client-none">F2 Client view, all subtasks Internal</a></li>
+    </ol>
+  </nav>
+</header>
+
+<!-- ============ A. Task detail ============ -->
+<h2 class="group">A. Task detail, subtasks panel</h2>
+
+<section class="state" id="st-empty" aria-labelledby="h-empty">
+  <h2 id="h-empty">A1 Parent with no subtasks (empty)</h2>
+  <p class="note">Default for most tasks. The panel sits under the description. The empty state explains what a subtask is and offers the single action.</p>
+  <div class="frames">
+    <div class="screen">
+      <div class="appbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="wsname">Northline Studio</div><div class="who">Aisha Rahman, Manager</div></div>
+      <div class="main">
+        <p class="crumb"><a href="#st-empty">Tasks</a> / Harbor &amp; Finch Studio / T-142</p>
+        <div class="phead">
+          <div><h3>Prepare Q1 onboarding kit</h3><div class="sub">T-142 &middot; Harbor &amp; Finch Studio &middot; <span class="tag shared">Shared with client</span></div></div>
+          <div class="statusctl"><label for="s-empty" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Status</label><select id="s-empty"><option>In progress</option></select></div>
+        </div>
+        <div class="detail">
+          <div class="stackcol">
+            <div class="panel"><h4>Description</h4><p>Welcome email sequence, brand asset checklist and pricing sheet for the new retainer client.</p></div>
+            <div class="panel">
+              <div class="sechead"><h4>Subtasks <span class="count">None yet</span></h4><button class="btn btn-secondary btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add subtask</button></div>
+              <div class="emptybox"><h5>No subtasks</h5><p>Split this task between people. Each subtask has its own owner, status and due date, and stays with Harbor &amp; Finch Studio.</p><button class="btn btn-primary" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add subtask</button></div>
+            </div>
+          </div>
+          <div class="panel"><dl><dt>Owner</dt><dd class="who-row"><span class="av">AR</span><span>Aisha Rahman</span></dd><dt>Client</dt><dd>Harbor &amp; Finch Studio</dd><dt>Due</dt><dd>Fri 8 Jan</dd><dt>Visibility</dt><dd>Shared with client</dd></dl></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="st-add" aria-labelledby="h-add">
+  <h2 id="h-add">A2 Add subtask form, default and validation error</h2>
+  <p class="note">Inline form opened by "Add subtask". Client and parent are inherited and shown read-only (not editable). One owner only. New subtasks default to Internal even under a Shared parent, so nothing reaches the client by accident. Right frame: title missing and the owner field left on its placeholder.</p>
+  <div class="frames">
+    <div class="screen">
+      <div class="main">
+        <div class="panel">
+          <div class="sechead"><h4>Subtasks <span class="count">None yet</span></h4></div>
+          <form class="subform" aria-labelledby="f1t" onsubmit="return false">
+            <h5 id="f1t">New subtask of T-142</h5>
+            <p class="inherit"><span>Parent <strong>T-142 Prepare Q1 onboarding kit</strong></span><span>Client <strong>Harbor &amp; Finch Studio</strong></span></p>
+            <div class="field"><label for="f1-title">Title</label><input id="f1-title" value="" placeholder="e.g. Draft welcome email sequence" maxlength="200" autocomplete="off"></div>
+            <div class="two">
+              <div class="field"><label for="f1-owner">Owner</label><select id="f1-owner"><option>Aisha Rahman (you)</option><option>Priya Nair</option><option>Marcus Bell</option></select></div>
+              <div class="field"><label for="f1-status">Status</label><select id="f1-status"><option>To do</option><option>In progress</option></select></div>
+            </div>
+            <div class="two">
+              <div class="field"><label for="f1-due">Due date <span class="muted" style="font-weight:400">(optional)</span></label><input id="f1-due" type="date" value="2026-12-22"></div>
+              <div></div>
+            </div>
+            <fieldset><legend>Who can see it</legend>
+              <label class="choice on"><input type="radio" name="v1" checked><span>Internal only<span>Your team only. The client does not see it.</span></span></label>
+              <label class="choice"><input type="radio" name="v1"><span>Shared with client<span>Visible on the client's task page. Notifies like any shared task.</span></span></label>
+            </fieldset>
+            <div class="formfoot"><button class="btn btn-primary" type="submit">Add subtask</button><button class="btn btn-secondary" type="button">Cancel</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="screen">
+      <div class="main">
+        <div class="panel">
+          <div class="sechead"><h4>Subtasks <span class="count">None yet</span></h4></div>
+          <form class="subform" aria-labelledby="f2t" onsubmit="return false">
+            <h5 id="f2t">New subtask of T-142</h5>
+            <div class="alert alert-danger" role="alert"><svg class="ic"><use href="#i-alert"/></svg><div>Fix 2 things before adding this subtask.</div></div>
+            <div class="field"><label for="f2-title">Title</label><input id="f2-title" value="" aria-invalid="true" aria-describedby="f2-te"><p class="error-text" id="f2-te"><svg class="ic"><use href="#i-alert"/></svg>Enter a title for the subtask.</p></div>
+            <div class="two">
+              <div class="field"><label for="f2-owner">Owner</label><select id="f2-owner" aria-invalid="true" aria-describedby="f2-oe"><option>Choose an owner</option></select><p class="error-text" id="f2-oe"><svg class="ic"><use href="#i-alert"/></svg>Choose one owner.</p></div>
+              <div class="field"><label for="f2-status">Status</label><select id="f2-status"><option>To do</option></select></div>
+            </div>
+            <div class="formfoot"><button class="btn btn-primary" type="submit">Add subtask</button><button class="btn btn-secondary" type="button">Cancel</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pwrap onlydesk">
+      <p class="cap">Phone, 390px</p>
+      <div class="screen ph"><div class="main">
+        <div class="panel">
+          <div class="sechead"><h4>Subtasks <span class="count">None yet</span></h4></div>
+          <form class="subform" aria-labelledby="f3t" onsubmit="return false">
+            <h5 id="f3t">New subtask of T-142</h5>
+            <p class="inherit"><span>Client <strong>Harbor &amp; Finch Studio</strong></span></p>
+            <div class="field"><label for="f3-title">Title</label><input id="f3-title" value="Draft welcome email sequence"></div>
+            <div class="field"><label for="f3-owner">Owner</label><select id="f3-owner"><option>Priya Nair</option></select></div>
+            <div class="field"><label for="f3-status">Status</label><select id="f3-status"><option>To do</option></select></div>
+            <div class="field"><label for="f3-due">Due date</label><input id="f3-due" type="date" value="2026-12-22"></div>
+            <fieldset><legend>Who can see it</legend>
+              <label class="choice on"><input type="radio" name="v3" checked><span>Internal only<span>Your team only.</span></span></label>
+              <label class="choice"><input type="radio" name="v3"><span>Shared with client<span>Visible to the client.</span></span></label>
+            </fieldset>
+            <div class="formfoot"><button class="btn btn-primary" type="submit">Add subtask</button><button class="btn btn-secondary" type="button">Cancel</button></div>
+          </form>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="st-add-internal" aria-labelledby="h-ai">
+  <h2 id="h-ai">A3 Add form under an Internal parent: Shared is not allowed</h2>
+  <p class="note">When the parent is Internal the "Shared with client" choice is disabled with the reason beside it, and the subtask is saved Internal. The same rule is enforced on the server.</p>
+  <div class="frames">
+    <div class="screen"><div class="main">
+      <div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">None yet</span></h4></div>
+        <form class="subform" aria-labelledby="f4t" onsubmit="return false">
+          <h5 id="f4t">New subtask of T-138 Internal margin review</h5>
+          <p class="inherit"><span>Client <strong>Harbor &amp; Finch Studio</strong></span><span>Parent visibility <strong>Internal</strong></span></p>
+          <div class="field"><label for="f4-title">Title</label><input id="f4-title" value="Pull Q4 hours report"></div>
+          <fieldset><legend>Who can see it</legend>
+            <label class="choice on"><input type="radio" name="v4" checked><span>Internal only<span>Your team only.</span></span></label>
+            <label class="choice off"><input type="radio" name="v4" disabled aria-describedby="f4-why"><span>Shared with client<span id="f4-why">Not available: the parent task T-138 is Internal. A client cannot see a subtask of a task they cannot see.</span></span></label>
+          </fieldset>
+          <div class="formfoot"><button class="btn btn-primary" type="submit">Add subtask</button><button class="btn btn-secondary" type="button">Cancel</button></div>
+        </form>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="state" id="st-list" aria-labelledby="h-list">
+  <h2 id="h-list">A4 Subtasks list with mixed statuses, progress (1 of 3 done), long titles</h2>
+  <p class="note">Progress is text plus a bar (not colour alone). Each row: title, tag (Internal or Shared), owner, status, due date. Overdue is spelled out. The long title wraps and never truncates. Done subtasks are muted. Subtasks keep creation order. Desktop first, then phone.</p>
+  <div class="frames">
+    <div class="screen full">
+      <div class="appbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="wsname">Northline Studio</div><div class="who">Aisha Rahman, Manager</div></div>
+      <div class="main">
+        <p class="crumb"><a href="#st-list">Tasks</a> / Harbor &amp; Finch Studio / T-142</p>
+        <div class="phead">
+          <div><h3>Prepare Q1 onboarding kit</h3><div class="sub">T-142 &middot; Harbor &amp; Finch Studio &middot; <span class="tag shared">Shared with client</span></div></div>
+          <div class="statusctl"><label for="s-list" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Status</label><select id="s-list"><option>In progress</option></select></div>
+        </div>
+        <div class="detail">
+          <div class="stackcol">
+            <div class="panel">
+              <div class="sechead"><h4>Subtasks <span class="count">3</span></h4><button class="btn btn-secondary btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add subtask</button></div>
+              <div class="prog"><span id="p-list">1 of 3 done</span><div class="bar" role="progressbar" aria-labelledby="p-list" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><i style="width:33%"></i></div></div>
+              <ul class="subs">
+                <li class="subrow">
+                  <div class="c-main"><a class="subtitle" href="#st-subpage">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div>
+                  <div class="c-owner who-row"><span class="av">PN</span><span>Priya Nair</span></div>
+                  <div class="c-due dcell">Tue 22 Dec</div>
+                  <div class="c-status"><span class="pill active">In progress</span></div>
+                </li>
+                <li class="subrow done">
+                  <div class="c-main"><a class="subtitle" href="#st-subpage">Collect brand assets from client</a><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div>
+                  <div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div>
+                  <div class="c-due dcell">Mon 14 Dec<small>Done 14 Dec</small></div>
+                  <div class="c-status"><span class="pill done">Done</span></div>
+                </li>
+                <li class="subrow">
+                  <div class="c-main"><a class="subtitle" href="#st-subpage">Confirm final pricing tiers, legal footer wording and the data-processing addendum with Harbor &amp; Finch legal before the onboarding kit is sent</a><div class="subline"><span class="tid">T-153</span><span class="tag">Internal</span></div></div>
+                  <div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div>
+                  <div class="c-due dcell"><span class="urgent">Overdue</span><small>Mon 14 Dec</small></div>
+                  <div class="c-status"><span class="pill waiting">Waiting on client</span></div>
+                </li>
+              </ul>
+              <p class="rulesnote"><svg class="ic"><use href="#i-info"/></svg>Subtasks can't have their own subtasks. They share the client of T-142.</p>
+            </div>
+          </div>
+          <div class="panel"><dl><dt>Owner</dt><dd class="who-row"><span class="av">AR</span><span>Aisha Rahman</span></dd><dt>Client</dt><dd>Harbor &amp; Finch Studio</dd><dt>Due</dt><dd>Fri 8 Jan</dd><dt>Subtasks</dt><dd>1 of 3 done</dd></dl></div>
+        </div>
+      </div>
+    </div>
+    <div class="pwrap onlydesk">
+      <p class="cap">Phone, 390px</p>
+      <div class="screen ph">
+        <div class="appbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="wsname">Northline Studio</div></div>
+        <div class="main">
+          <p class="crumb"><a href="#st-list">Tasks</a> / T-142</p>
+          <div class="panel">
+            <div class="sechead"><h4>Subtasks <span class="count">3</span></h4><button class="btn btn-secondary btn-small" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add</button></div>
+            <div class="prog"><span id="p-list-ph">1 of 3 done</span><div class="bar" role="progressbar" aria-labelledby="p-list-ph" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><i style="width:33%"></i></div></div>
+            <ul class="subs">
+              <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-subpage">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div><div class="c-status"><span class="pill active">In progress</span></div><div class="c-owner who-row"><span class="av">PN</span><span>Priya Nair</span></div><div class="c-due dcell">Due Tue 22 Dec</div></li>
+              <li class="subrow done"><div class="c-main"><a class="subtitle" href="#st-subpage">Collect brand assets from client</a><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div><div class="c-status"><span class="pill done">Done</span></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Done 14 Dec</div></li>
+              <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-subpage">Confirm final pricing tiers, legal footer wording and the data-processing addendum with Harbor &amp; Finch legal before the onboarding kit is sent</a><div class="subline"><span class="tid">T-153</span><span class="tag">Internal</span></div></div><div class="c-status"><span class="pill waiting">Waiting on client</span></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell"><span class="urgent">Overdue</span> Mon 14 Dec</div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="st-subpage" aria-labelledby="h-subpage">
+  <h2 id="h-subpage">A5 A subtask's own page (one level only)</h2>
+  <p class="note">A subtask is a normal task page with the parent shown in the breadcrumb and a "Subtask of T-142" link. Client is read-only (inherited). There is no "Add subtask" panel; a short line explains why. A task that already has subtasks cannot itself become a subtask.</p>
+  <div class="frames">
+    <div class="screen full">
+      <div class="main">
+        <p class="crumb"><a href="#st-list">Tasks</a> / Harbor &amp; Finch Studio / <a href="#st-list">T-142</a> / T-151</p>
+        <div class="phead">
+          <div><h3>Draft welcome email sequence (3 emails)</h3><div class="sub"><a class="marker" href="#st-list"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142 Prepare Q1 onboarding kit</a> &middot; Harbor &amp; Finch Studio &middot; <span class="tag shared">Shared</span></div></div>
+          <div class="statusctl"><label for="s-sub" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Status</label><select id="s-sub"><option>In progress</option></select></div>
+        </div>
+        <div class="detail">
+          <div class="stackcol">
+            <div class="panel"><h4>Description</h4><p>Three emails: welcome, first-week checklist, and the kickoff call reminder.</p></div>
+            <div class="panel"><div class="sechead"><h4>Subtasks</h4></div><p class="rulesnote" style="margin:0"><svg class="ic"><use href="#i-info"/></svg>This is already a subtask of T-142, and subtasks can't have their own subtasks. Add the work to T-142 instead.</p></div>
+          </div>
+          <div class="panel"><dl><dt>Owner</dt><dd class="who-row"><span class="av">PN</span><span>Priya Nair</span></dd><dt>Client</dt><dd>Harbor &amp; Finch Studio <span class="muted" style="font-weight:400">(from parent)</span></dd><dt>Due</dt><dd>Tue 22 Dec</dd><dt>Visibility</dt><dd>Shared with client</dd></dl></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="st-owner" aria-labelledby="h-owner">
+  <h2 id="h-owner">A6 Deactivated owner on a subtask</h2>
+  <p class="note">The row keeps the person's name with "(deactivated)", a dashed avatar and a plain-text warning, plus a Reassign action for people who can edit the task. The subtask still counts in progress. Other people's rows are unchanged.</p>
+  <div class="frames">
+    <div class="screen"><div class="main">
+      <div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">3</span></h4></div>
+        <div class="prog"><span id="p-own">1 of 3 done</span><div class="bar" role="progressbar" aria-labelledby="p-own" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><i style="width:33%"></i></div></div>
+        <ul class="subs">
+          <li class="subrow">
+            <div class="c-main"><a class="subtitle" href="#st-owner">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div>
+            <div class="c-owner who-row"><span class="av un">PN</span><span>Priya Nair <span class="muted">(deactivated)</span></span></div>
+            <div class="c-due dcell">Tue 22 Dec</div>
+            <div class="c-status"><span class="pill active">In progress</span></div>
+            <div class="rowmsg warn"><svg class="ic"><use href="#i-alert"/></svg>Owner deactivated. Nobody is working on this.<button class="btn btn-secondary btn-small" type="button">Reassign</button></div>
+          </li>
+          <li class="subrow done"><div class="c-main"><a class="subtitle" href="#st-owner">Collect brand assets from client</a><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Mon 14 Dec</div><div class="c-status"><span class="pill done">Done</span></div></li>
+          <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-owner">Confirm final pricing tiers</a><div class="subline"><span class="tid">T-153</span><span class="tag">Internal</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Fri 18 Dec</div><div class="c-status"><span class="pill waiting">Waiting on client</span></div></li>
+        </ul>
+      </div>
+    </div></div>
+    <div class="pwrap onlydesk"><p class="cap">Phone, 390px</p>
+      <div class="screen ph"><div class="main"><div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">3</span></h4></div>
+        <ul class="subs">
+          <li class="subrow">
+            <div class="c-main"><a class="subtitle" href="#st-owner">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div>
+            <div class="c-status"><span class="pill active">In progress</span></div>
+            <div class="c-owner who-row"><span class="av un">PN</span><span>Priya Nair <span class="muted">(deactivated)</span></span></div>
+            <div class="c-due dcell">Due Tue 22 Dec</div>
+            <div class="rowmsg warn"><svg class="ic"><use href="#i-alert"/></svg>Owner deactivated.<button class="btn btn-secondary btn-small" type="button">Reassign</button></div>
+          </li>
+        </ul>
+      </div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="st-perm" aria-labelledby="h-perm">
+  <h2 id="h-perm">A7 No permission: read-only view</h2>
+  <p class="note">A person who can see the task but cannot edit it (for example a Member who does not own it): the list is visible, status is plain text instead of a control, the Add button is disabled with the reason in text. The server refuses the same action.</p>
+  <div class="frames">
+    <div class="screen"><div class="main">
+      <div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">3</span></h4><button class="btn btn-secondary btn-small" type="button" aria-disabled="true" aria-describedby="perm-why"><svg class="ic"><use href="#i-lock"/></svg>Add subtask</button></div>
+        <p class="hint" id="perm-why" style="margin:0 0 var(--space-3)">You can view these subtasks but not change them. Ask the task owner (Aisha Rahman), a Manager or an Admin to add or edit subtasks.</p>
+        <div class="prog"><span id="p-perm">1 of 3 done</span><div class="bar" role="progressbar" aria-labelledby="p-perm" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><i style="width:33%"></i></div></div>
+        <ul class="subs">
+          <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-perm">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div><div class="c-owner who-row"><span class="av">PN</span><span>Priya Nair</span></div><div class="c-due dcell">Tue 22 Dec</div><div class="c-status"><span class="pill active">In progress</span></div></li>
+          <li class="subrow done"><div class="c-main"><a class="subtitle" href="#st-perm">Collect brand assets from client</a><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Mon 14 Dec</div><div class="c-status"><span class="pill done">Done</span></div></li>
+          <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-perm">Confirm final pricing tiers</a><div class="subline"><span class="tid">T-153</span><span class="tag">Internal</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Fri 18 Dec</div><div class="c-status"><span class="pill waiting">Waiting on client</span></div></li>
+        </ul>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ B. Loading / saving / errors ============ -->
+<h2 class="group">B. Loading, saving, failure, success</h2>
+
+<section class="state" id="st-loading" aria-labelledby="h-loading">
+  <h2 id="h-loading">B1 Loading the subtasks</h2>
+  <p class="note">Skeleton rows keep the panel height. The Add button is disabled while loading. Below: the load itself fails.</p>
+  <div class="frames">
+    <div class="screen"><div class="main">
+      <div class="panel" aria-busy="true">
+        <div class="sechead"><h4>Subtasks</h4><button class="btn btn-secondary btn-small" type="button" aria-disabled="true">Add subtask</button></div>
+        <ul class="subs" aria-label="Loading subtasks">
+          <li class="subrow" style="grid-template-columns:minmax(0,1fr) 150px"><div><span class="skel" style="width:70%"></span><span class="skel" style="width:30%"></span></div><span class="skel"></span></li>
+          <li class="subrow" style="grid-template-columns:minmax(0,1fr) 150px"><div><span class="skel" style="width:55%"></span><span class="skel" style="width:25%"></span></div><span class="skel"></span></li>
+        </ul>
+        <p class="hint" role="status">Loading subtasks...</p>
+      </div>
+    </div></div>
+    <div class="screen"><div class="main">
+      <div class="panel">
+        <div class="sechead"><h4>Subtasks</h4></div>
+        <div class="alert alert-danger" role="alert"><svg class="ic"><use href="#i-alert"/></svg><div>Couldn't load the subtasks. The rest of the task is fine.<br><button class="btn btn-secondary btn-small" type="button">Try again</button></div></div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="state" id="st-saving" aria-labelledby="h-saving">
+  <h2 id="h-saving">B2 Saving a new subtask</h2>
+  <p class="note">Button shows a spinner and "Adding...", fields are disabled, double submit is impossible. A hidden live region says "Adding subtask".</p>
+  <div class="frames">
+    <div class="screen"><div class="main"><div class="panel">
+      <div class="sechead"><h4>Subtasks <span class="count">2</span></h4></div>
+      <ul class="subs">
+        <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-saving">Collect brand assets from client</a><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Mon 14 Dec</div><div class="c-status"><span class="pill done">Done</span></div></li>
+        <li class="subrow saving" aria-busy="true"><div class="c-main"><span class="subtitle">Draft welcome email sequence (3 emails)</span><div class="subline"><span class="tid">New</span><span class="tag">Internal</span></div></div><div class="c-owner who-row"><span class="av">PN</span><span>Priya Nair</span></div><div class="c-due dcell">Tue 22 Dec</div><div class="c-status"><span class="pill todo">To do</span></div><div class="rowmsg"><span class="spinner dark"></span>Adding...</div></li>
+      </ul>
+      <form class="subform" onsubmit="return false" aria-label="New subtask, saving">
+        <div class="field"><label for="sv-title">Title</label><input id="sv-title" value="Draft welcome email sequence (3 emails)" disabled></div>
+        <div class="formfoot"><button class="btn btn-primary" type="submit" disabled><span class="spinner"></span>Adding...</button><button class="btn btn-secondary" type="button" aria-disabled="true">Cancel</button></div>
+      </form>
+      <p class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden" role="status">Adding subtask</p>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="state" id="st-failed" aria-labelledby="h-failed">
+  <h2 id="h-failed">B3 Failed save with retry</h2>
+  <p class="note">The typed details stay in the form; nothing is lost. The alert is announced; Retry re-submits the same values. Focus moves to the alert.</p>
+  <div class="frames">
+    <div class="screen"><div class="main"><div class="panel">
+      <div class="sechead"><h4>Subtasks <span class="count">None yet</span></h4></div>
+      <form class="subform" onsubmit="return false" aria-labelledby="f5t">
+        <h5 id="f5t">New subtask of T-142</h5>
+        <div class="alert alert-danger is-focus" role="alert" tabindex="-1"><svg class="ic"><use href="#i-alert"/></svg><div><strong>The subtask was not added.</strong> We couldn't reach the server. Your details are still here.<br><button class="btn btn-secondary btn-small" type="submit">Retry</button></div></div>
+        <div class="field"><label for="fl-title">Title</label><input id="fl-title" value="Draft welcome email sequence (3 emails)"></div>
+        <div class="two"><div class="field"><label for="fl-owner">Owner</label><select id="fl-owner"><option>Priya Nair</option></select></div><div class="field"><label for="fl-due">Due date</label><input id="fl-due" type="date" value="2026-12-22"></div></div>
+        <div class="formfoot"><button class="btn btn-primary" type="submit">Add subtask</button><button class="btn btn-secondary" type="button">Cancel</button></div>
+      </form>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="state" id="st-success" aria-labelledby="h-success">
+  <h2 id="h-success">B4 Success: subtask added</h2>
+  <p class="note">The new row appears with a highlight, progress becomes "1 of 4 done", the form closes and focus returns to the Add button. A toast confirms; the same text goes to a live region.</p>
+  <div class="frames">
+    <div class="screen"><div class="main"><div class="panel">
+      <div class="toast" role="status" style="margin-bottom:var(--space-3)"><svg class="ic"><use href="#i-check"/></svg>Subtask T-154 added to T-142</div>
+      <div class="sechead"><h4>Subtasks <span class="count">4</span></h4><button class="btn btn-secondary btn-small is-focus" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add subtask</button></div>
+      <div class="prog"><span id="p-suc">1 of 4 done</span><div class="bar" role="progressbar" aria-labelledby="p-suc" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1"><i style="width:25%"></i></div></div>
+      <ul class="subs">
+        <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-success">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div><div class="c-owner who-row"><span class="av">PN</span><span>Priya Nair</span></div><div class="c-due dcell">Tue 22 Dec</div><div class="c-status"><span class="pill active">In progress</span></div></li>
+        <li class="subrow done"><div class="c-main"><a class="subtitle" href="#st-success">Collect brand assets from client</a><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Mon 14 Dec</div><div class="c-status"><span class="pill done">Done</span></div></li>
+        <li class="subrow"><div class="c-main"><a class="subtitle" href="#st-success">Confirm final pricing tiers</a><div class="subline"><span class="tid">T-153</span><span class="tag">Internal</span></div></div><div class="c-owner who-row"><span class="av">MB</span><span>Marcus Bell</span></div><div class="c-due dcell">Fri 18 Dec</div><div class="c-status"><span class="pill waiting">Waiting on client</span></div></li>
+        <li class="subrow flash"><div class="c-main"><a class="subtitle" href="#st-success">Build pricing sheet</a><div class="subline"><span class="tid">T-154</span><span class="tag">Internal</span><span class="tag" style="border-color:var(--color-accent);color:var(--color-accent-hover)">Just added</span></div></div><div class="c-owner who-row"><span class="av">AR</span><span>Aisha Rahman</span></div><div class="c-due dcell">Wed 23 Dec</div><div class="c-status"><span class="pill todo">To do</span></div></li>
+      </ul>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="state" id="st-rowfail" aria-labelledby="h-rowfail">
+  <h2 id="h-rowfail">B5 Changing a subtask's status fails</h2>
+  <p class="note">The row goes back to its previous status and shows a plain-text error with Retry. Parent and other rows are untouched.</p>
+  <div class="frames">
+    <div class="screen"><div class="main"><div class="panel">
+      <ul class="subs">
+        <li class="subrow err">
+          <div class="c-main"><a class="subtitle" href="#st-rowfail">Draft welcome email sequence (3 emails)</a><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div>
+          <div class="c-owner who-row"><span class="av">PN</span><span>Priya Nair</span></div>
+          <div class="c-due dcell">Tue 22 Dec</div>
+          <div class="c-status"><span class="pill active">In progress</span></div>
+          <div class="rowmsg bad" role="alert"><svg class="ic"><use href="#i-alert"/></svg>Couldn't change status to Done. It is still In progress.<button class="btn btn-secondary btn-small" type="button">Retry</button></div>
+        </li>
+      </ul>
+    </div></div></div>
+  </div>
+</section>
+
+<!-- ============ C. Completion warning ============ -->
+<h2 class="group">C. Completing a parent with open subtasks</h2>
+
+<section class="state" id="st-dialog" aria-labelledby="h-dialog">
+  <h2 id="h-dialog">C1 Completion warning dialog (confirm and cancel, keyboard focus)</h2>
+  <p class="note">Shown when the parent is moved to a Completed status while any subtask is not Completed. Initial focus is on Cancel (the safe choice). The warning names the open subtasks. If every subtask is done the dialog does not appear. Confirming does not change the subtasks.</p>
+  <div class="frames">
+    <div class="screen full stage" style="min-height:640px">
+      <div class="appbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="wsname">Northline Studio</div></div>
+      <div class="main">
+        <div class="phead"><div><h3>Prepare Q1 onboarding kit</h3><div class="sub">T-142 &middot; Harbor &amp; Finch Studio</div></div><div class="statusctl"><select aria-label="Status"><option>Done</option></select></div></div>
+        <div class="panel"><div class="sechead"><h4>Subtasks <span class="count">3</span></h4></div><div class="prog"><span>1 of 3 done</span><div class="bar"><i style="width:33%"></i></div></div></div>
+      </div>
+      <div class="scrim">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dl-t" aria-describedby="dl-d">
+          <h4 id="dl-t">Complete T-142 with 2 open subtasks?</h4>
+          <p id="dl-d"><strong>Prepare Q1 onboarding kit</strong> has subtasks that are not done. They stay open, keep their owners and due dates, and are not closed for you.</p>
+          <ul class="dlist" aria-label="Open subtasks">
+            <li><span><span class="tid">T-151</span><strong>Draft welcome email sequence (3 emails)</strong></span><span class="meta">Priya Nair &middot; In progress &middot; due Tue 22 Dec</span></li>
+            <li><span><span class="tid">T-153</span><strong>Confirm final pricing tiers, legal footer wording and the data-processing addendum...</strong></span><span class="meta">Marcus Bell &middot; Waiting on client &middot; <span class="urgent">overdue</span> Mon 14 Dec</span></li>
+          </ul>
+          <div class="dfoot"><button class="btn btn-secondary is-focus" type="button" autofocus>Cancel</button><button class="btn btn-primary" type="button">Complete anyway</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen ph stage onlydesk" style="min-height:640px">
+      <div class="appbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg></div><div class="wsname">Northline Studio</div></div>
+      <div class="main"><div class="phead"><div><h3>Prepare Q1 onboarding kit</h3><div class="sub">T-142</div></div></div></div>
+      <div class="scrim">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dl-t2">
+          <h4 id="dl-t2">Complete T-142 with 2 open subtasks?</h4>
+          <p>They stay open and keep their owners and due dates.</p>
+          <ul class="dlist"><li><span><span class="tid">T-151</span><strong>Draft welcome email sequence (3 emails)</strong></span><span class="meta">Priya Nair &middot; In progress</span></li><li><span><span class="tid">T-153</span><strong>Confirm final pricing tiers, legal footer wording...</strong></span><span class="meta">Marcus Bell &middot; Waiting on client</span></li></ul>
+          <div class="dfoot"><button class="btn btn-secondary is-focus" type="button">Cancel</button><button class="btn btn-primary" type="button">Complete anyway</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="annot"><strong>Keyboard and screen reader behaviour</strong>
+    <ul>
+      <li>Opens as an alert dialog; focus moves to Cancel. Tab and Shift+Tab cycle Cancel and Complete anyway only (focus trapped).</li>
+      <li>Escape or Cancel closes it, status stays as it was, focus returns to the status control.</li>
+      <li>Complete anyway saves, closes, and returns focus to the status control; a live message says "T-142 marked Done. 2 subtasks are still open."</li>
+      <li>Same dialog opens from the task page, a list row status control and My Work. Bulk edit and Kanban do not use it (see D).</li>
+    </ul>
+  </div>
+  <div class="frames" style="margin-top:var(--space-4)">
+    <div class="screen stage" style="min-height:360px"><div class="scrim"><div class="dialog">
+      <h4>Complete T-142 with 2 open subtasks?</h4><p>They stay open and keep their owners and due dates.</p>
+      <div class="alert alert-danger" role="alert"><svg class="ic"><use href="#i-alert"/></svg><div>Couldn't save. T-142 is still In progress.</div></div>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Try again</button></div>
+    </div></div></div>
+    <div class="screen stage" style="min-height:360px"><div class="scrim"><div class="dialog" aria-busy="true">
+      <h4>Complete T-142 with 2 open subtasks?</h4><p>They stay open and keep their owners and due dates.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button" aria-disabled="true">Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner"></span>Completing...</button></div>
+    </div></div></div>
+  </div>
+  <p class="note" style="margin-top:var(--space-2)">Left: save failed inside the dialog (stays open, Try again). Right: saving (both buttons inert, spinner).</p>
+</section>
+
+<section class="state" id="st-dialog-after" aria-labelledby="h-after">
+  <h2 id="h-after">C2 After confirming: parent Done, subtasks still open</h2>
+  <p class="note">The parent shows Done and a persistent line on the panel so the open work stays visible. Nothing is hidden.</p>
+  <div class="frames">
+    <div class="screen"><div class="main">
+      <div class="toast" role="status" style="margin-bottom:var(--space-3)"><svg class="ic"><use href="#i-check"/></svg>T-142 marked Done. 2 subtasks are still open.</div>
+      <div class="phead"><div><h3>Prepare Q1 onboarding kit</h3><div class="sub">T-142 &middot; <span class="pill done">Done</span></div></div></div>
+      <div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">3</span></h4></div>
+        <div class="alert alert-warning" role="status"><svg class="ic"><use href="#i-alert"/></svg><div>This task is Done but 2 subtasks are still open.</div></div>
+        <div class="prog"><span id="p-aft">1 of 3 done</span><div class="bar" role="progressbar" aria-labelledby="p-aft" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><i style="width:33%"></i></div></div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="state" id="st-parent-internal" aria-labelledby="h-pi">
+  <h2 id="h-pi">C3 Making a parent Internal while it has Shared subtasks is refused</h2>
+  <p class="note">Keeps the rule "no Shared subtask under an Internal parent" true after the fact. The reason lists what to change first. Refused, not silently changed.</p>
+  <div class="frames">
+    <div class="screen stage" style="min-height:420px"><div class="scrim"><div class="dialog">
+      <h4>Can't make T-142 Internal yet</h4>
+      <p>2 subtasks are shared with Harbor &amp; Finch Studio. Make them Internal first, then change this task.</p>
+      <ul class="dlist"><li><span><span class="tid">T-151</span><strong>Draft welcome email sequence (3 emails)</strong></span></li><li><span><span class="tid">T-152</span><strong>Collect brand assets from client</strong></span></li></ul>
+      <div class="dfoot"><button class="btn btn-primary is-focus" type="button">OK</button></div>
+    </div></div></div>
+  </div>
+</section>
+
+<!-- ============ D. Bulk and Kanban ============ -->
+<h2 class="group">D. Bulk edit and Kanban refusal</h2>
+
+<section class="state" id="st-bulk" aria-labelledby="h-bulk">
+  <h2 id="h-bulk">D1 Bulk edit to Done: parent with open subtasks is skipped with a reason</h2>
+  <p class="note">Bulk edit already skips tasks it cannot change and lists the reason per task; a parent with open subtasks joins that list. There is no confirm step in bulk, so the person opens that task to confirm. Selected subtasks themselves change normally.</p>
+  <div class="frames">
+    <div class="screen full"><div class="main">
+      <div class="result warn" role="status">
+        <h4><svg class="ic"><use href="#i-alert"/></svg>3 of 5 tasks set to Done. 2 not changed.</h4>
+        <p>The 2 tasks below were left as they were.</p>
+        <ul class="skips">
+          <li><span class="tid">T-142</span><span class="t">Prepare Q1 onboarding kit<br><span class="muted" style="font-weight:400">Harbor &amp; Finch Studio</span></span><span class="why"><strong>Has 2 open subtasks</strong><span>Complete T-151 and T-153 first, or open T-142 and confirm completing it there.</span></span></li>
+          <li><span class="tid">T-097</span><span class="t">Q4 invoice run<br><span class="muted" style="font-weight:400">Brightwater Dental</span></span><span class="why"><strong>Waiting for client approval</strong><span>Withdraw the approval request first.</span></span></li>
+        </ul>
+        <div style="margin-top:var(--space-3);display:flex;gap:var(--space-2);flex-wrap:wrap"><button class="btn btn-secondary btn-small" type="button">Keep the 2 selected</button><button class="btn btn-secondary btn-small" type="button">Dismiss</button></div>
+      </div>
+    </div></div>
+    <div class="pwrap onlydesk"><p class="cap">Phone, 390px</p><div class="screen ph"><div class="main">
+      <div class="result warn" role="status">
+        <h4><svg class="ic"><use href="#i-alert"/></svg>3 of 5 set to Done. 2 not changed.</h4>
+        <ul class="skips">
+          <li><span class="tid">T-142</span><span class="t">Prepare Q1 onboarding kit</span><span class="why"><strong>Has 2 open subtasks</strong><span>Complete them first, or open T-142 and confirm there.</span></span></li>
+          <li><span class="tid">T-097</span><span class="t">Q4 invoice run</span><span class="why"><strong>Waiting for client approval</strong><span>Withdraw the approval request first.</span></span></li>
+        </ul>
+      </div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="state" id="st-kanban" aria-labelledby="h-kanban">
+  <h2 id="h-kanban">D2 Kanban: dragging a parent with open subtasks to a Done column is refused</h2>
+  <p class="note">The Done column turns into a refused drop target (dashed red plus text, not colour alone). The card snaps back and shows the reason; a toast repeats it for screen readers. The "Move to" menu used by keyboard and touch gives the same refusal. Cards show a subtask progress count; subtask cards carry the marker.</p>
+  <div class="frames">
+    <div class="screen full"><div class="main">
+      <div class="board">
+        <div class="col"><div class="colhead"><h4>In progress</h4><span class="gcount">3</span></div><ul class="cards">
+          <li class="kcard refused"><span class="tid">T-142</span><a class="ktitle" href="#st-kanban">Prepare Q1 onboarding kit</a><div class="kmeta">Harbor &amp; Finch Studio</div>
+            <div class="kfoot"><span class="sprog">1 of 3 subtasks</span><span class="due">Fri 8 Jan</span></div>
+            <div class="kmsg" role="alert"><svg class="ic"><use href="#i-alert"/></svg><span>Not moved to Done: 2 open subtasks. Complete them first, or open the task to confirm.</span></div></li>
+          <li class="kcard"><span class="tid">T-151</span><a class="ktitle" href="#st-kanban">Draft welcome email sequence (3 emails)</a><a class="marker" href="#st-kanban"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a><div class="kfoot"><span class="who-row"><span class="av">PN</span>Priya</span><span class="due">Tue 22 Dec</span></div></li>
+        </ul></div>
+        <div class="col"><div class="colhead"><h4>Waiting on client</h4><span class="gcount">1</span></div><ul class="cards">
+          <li class="kcard"><span class="tid">T-153</span><a class="ktitle" href="#st-kanban">Confirm final pricing tiers, legal footer wording and the data-processing addendum</a><a class="marker" href="#st-kanban"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a><div class="kfoot"><span class="who-row"><span class="av">MB</span>Marcus</span><span class="due urgent">Overdue</span></div></li>
+        </ul></div>
+        <div class="col bad-drop"><div class="colhead"><h4>Done</h4><span class="gcount">4</span></div><ul class="cards">
+          <li class="kcard" style="border-style:dashed;text-align:center;color:var(--color-danger);font-weight:600;font-size:var(--text-sm)">Can't drop here: T-142 has open subtasks</li>
+          <li class="kcard"><span class="tid">T-152</span><a class="ktitle" href="#st-kanban">Collect brand assets from client</a><a class="marker" href="#st-kanban"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a></li>
+        </ul></div>
+      </div>
+      <div class="toast bad" role="alert" style="margin-top:var(--space-3)"><svg class="ic"><use href="#i-alert"/></svg>T-142 stays In progress: 2 open subtasks.</div>
+    </div></div>
+    <div class="pwrap onlydesk"><p class="cap">Phone, 390px: Move to menu refusal</p><div class="screen ph"><div class="main">
+      <ul class="cards" style="padding:0;margin:0 0 var(--space-3)"><li class="kcard"><span class="tid">T-142</span><a class="ktitle" href="#st-kanban">Prepare Q1 onboarding kit</a><div class="kfoot"><span class="sprog">1 of 3 subtasks</span></div></li></ul>
+      <div class="kmenu" role="menu" aria-label="Move T-142 to">
+        <p class="muted" style="margin:0 0 var(--space-2);font-weight:600">Move to</p>
+        <div class="alert alert-warning" role="alert" style="margin:0"><svg class="ic"><use href="#i-alert"/></svg><div>Done isn't available: T-142 has 2 open subtasks. Complete them first, or open the task and confirm there.</div></div>
+        <p style="margin:var(--space-2) 0 0;padding:0 var(--space-2);min-height:40px;display:flex;align-items:center">Waiting on client</p>
+        <p style="margin:0;padding:0 var(--space-2);min-height:40px;display:flex;align-items:center" class="muted">Done (unavailable)</p>
+      </div>
+    </div></div></div>
+  </div>
+</section>
+
+<!-- ============ E. Lists ============ -->
+<h2 class="group">E. Task lists and My Work</h2>
+
+<section class="state" id="st-lists" aria-labelledby="h-lists">
+  <h2 id="h-lists">E1 Task list: subtasks are ordinary rows with a "subtask of T-n" marker</h2>
+  <p class="note">Subtasks appear in task lists and counts like any task and are not nested, so filters, sorting and counts keep working. The marker under the title links to the parent. Parent rows show "1 of 3 subtasks done". Phone shows the same rows as cards.</p>
+  <div class="frames">
+    <div class="screen full"><div class="main">
+      <div class="tlist" role="table" aria-label="Tasks">
+        <div class="thead" role="row"><span>ID</span><span>Task</span><span>Client</span><span>Owner</span><span>Status</span><span>Due</span></div>
+        <div class="trow" role="row"><span class="tid"><span class="lab">ID</span>T-142</span><span><a class="title" href="#st-lists">Prepare Q1 onboarding kit</a><span class="rowflag" style="color:var(--color-text-muted)">1 of 3 subtasks done</span></span><span>Harbor &amp; Finch Studio</span><span class="who-row"><span class="av">AR</span>Aisha Rahman</span><span><span class="pill active">In progress</span></span><span>Fri 8 Jan</span></div>
+        <div class="trow sub" role="row"><span class="tid"><span class="lab">ID</span>T-151</span><span><a class="title" href="#st-lists">Draft welcome email sequence (3 emails)</a><a class="marker" href="#st-lists"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a></span><span>Harbor &amp; Finch Studio</span><span class="who-row"><span class="av">PN</span>Priya Nair</span><span><span class="pill active">In progress</span></span><span>Tue 22 Dec</span></div>
+        <div class="trow sub" role="row"><span class="tid"><span class="lab">ID</span>T-153</span><span><a class="title" href="#st-lists">Confirm final pricing tiers, legal footer wording and the data-processing addendum with Harbor &amp; Finch legal</a><a class="marker" href="#st-lists"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a></span><span>Harbor &amp; Finch Studio</span><span class="who-row"><span class="av">MB</span>Marcus Bell</span><span><span class="pill waiting">Waiting on client</span></span><span><span class="urgent">Overdue</span> Mon 14 Dec</span></div>
+        <div class="trow" role="row"><span class="tid"><span class="lab">ID</span>T-139</span><span><a class="title" href="#st-lists">Monthly bookkeeping close</a></span><span>Brightwater Dental</span><span class="who-row"><span class="av">AR</span>Aisha Rahman</span><span><span class="pill todo">To do</span></span><span>Mon 28 Dec</span></div>
+      </div>
+    </div></div>
+    <div class="pwrap onlydesk"><p class="cap">Phone, 390px</p><div class="screen ph"><div class="main">
+      <div class="tlist">
+        <div class="trow"><span class="tid">T-142</span><span><a class="title" href="#st-lists">Prepare Q1 onboarding kit</a><span class="rowflag" style="color:var(--color-text-muted)">1 of 3 subtasks done</span></span><span><span class="lab">Client</span>Harbor &amp; Finch Studio</span><span><span class="lab">Status</span><span class="pill active">In progress</span></span><span><span class="lab">Due</span>Fri 8 Jan</span></div>
+        <div class="trow sub"><span class="tid">T-153</span><span><a class="title" href="#st-lists">Confirm final pricing tiers, legal footer wording and the data-processing addendum with Harbor &amp; Finch legal</a><a class="marker" href="#st-lists"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a></span><span><span class="lab">Owner</span>Marcus Bell</span><span><span class="lab">Status</span><span class="pill waiting">Waiting on client</span></span><span><span class="lab">Due</span><span class="urgent">Overdue</span> Mon 14 Dec</span></div>
+      </div>
+    </div></div></div>
+  </div>
+</section>
+
+<section class="state" id="st-mywork" aria-labelledby="h-mywork">
+  <h2 id="h-mywork">E2 My Work: a subtask assigned to me, grouped with my other work</h2>
+  <p class="note">My Work lists tasks I own, subtasks included, under the normal groups. The marker gives context without nesting. Counts in the summary include subtasks.</p>
+  <div class="frames">
+    <div class="screen full"><div class="main">
+      <h3 style="font-size:var(--text-xl);margin:0 0 var(--space-3)">My Work</h3>
+      <p class="muted" style="font-size:var(--text-sm)">Marcus Bell &middot; 3 open, 1 overdue</p>
+      <div class="tlist">
+        <div class="trow" role="row" style="background:var(--color-bg);font-weight:700;grid-template-columns:minmax(0,1fr)">Overdue (1)</div>
+        <div class="trow sub"><span class="tid">T-153</span><span><a class="title" href="#st-mywork">Confirm final pricing tiers, legal footer wording and the data-processing addendum with Harbor &amp; Finch legal</a><a class="marker" href="#st-mywork"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a></span><span>Harbor &amp; Finch Studio</span><span><span class="pill waiting">Waiting on client</span></span><span><span class="urgent">Overdue</span> Mon 14 Dec</span><span></span></div>
+        <div class="trow" style="background:var(--color-bg);font-weight:700;grid-template-columns:minmax(0,1fr)">This week (2)</div>
+        <div class="trow"><span class="tid">T-149</span><span><a class="title" href="#st-mywork">Review Brightwater tax filing draft</a></span><span>Brightwater Dental</span><span><span class="pill active">In progress</span></span><span>Fri 18 Dec</span><span></span></div>
+        <div class="trow sub"><span class="tid">T-160</span><span><a class="title" href="#st-mywork">Export vendor invoices</a><a class="marker" href="#st-mywork"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-158</a></span><span>Kestrel Logistics</span><span><span class="pill todo">To do</span></span><span>Wed 23 Dec</span><span></span></div>
+      </div>
+    </div></div>
+    <div class="pwrap onlydesk"><p class="cap">Phone, 390px</p><div class="screen ph"><div class="main">
+      <h3 style="font-size:var(--text-xl);margin:0 0 var(--space-2)">My Work</h3>
+      <div class="tlist">
+        <div class="trow sub"><span class="tid">T-153</span><span><a class="title" href="#st-mywork">Confirm final pricing tiers, legal footer wording and the data-processing addendum with Harbor &amp; Finch legal</a><a class="marker" href="#st-mywork"><svg class="ic"><use href="#i-sub"/></svg>Subtask of T-142</a></span><span><span class="lab">Client</span>Harbor &amp; Finch Studio</span><span><span class="lab">Status</span><span class="pill waiting">Waiting on client</span></span><span><span class="lab">Due</span><span class="urgent">Overdue</span> Mon 14 Dec</span></div>
+      </div>
+    </div></div></div>
+  </div>
+</section>
+
+<!-- ============ F. Client view ============ -->
+<h2 class="group">F. Client portal</h2>
+
+<section class="state" id="st-client" aria-labelledby="h-client">
+  <h2 id="h-client">F1 Client view of a Shared parent: Internal subtask hidden, Shared subtask visible</h2>
+  <p class="note">Left: what the team sees (3 subtasks). Right: what the client sees on the same task. The Internal subtask T-153 is absent and so is any hint of it: the count and progress are computed from visible subtasks only ("1 of 2 done"), and the client sees no owner names, tags or internal comments. Clients cannot add or edit subtasks.</p>
+  <div class="cmp">
+    <div>
+      <h3>Team view</h3>
+      <div class="screen"><div class="main"><div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">3</span></h4></div>
+        <div class="prog"><span id="p-cl1">1 of 3 done</span><div class="bar" role="progressbar" aria-labelledby="p-cl1" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><i style="width:33%"></i></div></div>
+        <ul class="subs">
+          <li class="subrow"><div class="c-main"><span class="subtitle">Draft welcome email sequence (3 emails)</span><div class="subline"><span class="tid">T-151</span><span class="tag shared">Shared</span></div></div><div class="c-status"><span class="pill active">In progress</span></div><div class="c-due dcell">Tue 22 Dec</div></li>
+          <li class="subrow done"><div class="c-main"><span class="subtitle">Collect brand assets from client</span><div class="subline"><span class="tid">T-152</span><span class="tag shared">Shared</span></div></div><div class="c-status"><span class="pill done">Done</span></div><div class="c-due dcell">Mon 14 Dec</div></li>
+          <li class="subrow"><div class="c-main"><span class="subtitle">Confirm final pricing tiers, legal footer wording...</span><div class="subline"><span class="tid">T-153</span><span class="tag">Internal</span></div></div><div class="c-status"><span class="pill waiting">Waiting on client</span></div><div class="c-due dcell">Fri 18 Dec</div></li>
+        </ul>
+      </div></div></div>
+    </div>
+    <div>
+      <h3>Client view (Harbor &amp; Finch Studio portal)</h3>
+      <div class="screen">
+        <div class="pbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="ptag">Client portal &middot; Harbor &amp; Finch Studio</div><div class="who">Dana Whitfield</div></div>
+        <div class="main">
+          <p class="crumb"><a href="#st-client">Your tasks</a> / T-142</p>
+          <div class="phead"><div><h3 style="font-size:var(--text-xl);margin:0 0 var(--space-1)">Prepare Q1 onboarding kit</h3><div class="sub"><span class="pill active">In progress</span> &middot; Due Fri 8 Jan</div></div></div>
+          <div class="panel">
+            <div class="sechead"><h4>Subtasks <span class="count">2</span></h4></div>
+            <div class="prog"><span id="p-cl2">1 of 2 done</span><div class="bar" role="progressbar" aria-labelledby="p-cl2" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><i style="width:50%"></i></div></div>
+            <ul class="subs">
+              <li class="subrow"><div class="c-main"><span class="subtitle">Draft welcome email sequence (3 emails)</span><div class="subline"><span class="tid">T-151</span></div></div><div class="c-status"><span class="pill active">In progress</span></div><div class="c-due dcell">Tue 22 Dec</div></li>
+              <li class="subrow done"><div class="c-main"><span class="subtitle">Collect brand assets from client</span><div class="subline"><span class="tid">T-152</span></div></div><div class="c-status"><span class="pill done">Done</span></div><div class="c-due dcell">Mon 14 Dec</div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="frames" style="margin-top:var(--space-4)">
+    <div class="pwrap onlydesk"><p class="cap">Client view, phone 390px</p><div class="screen ph">
+      <div class="pbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="ptag">Harbor &amp; Finch Studio</div></div>
+      <div class="main"><div class="panel">
+        <div class="sechead"><h4>Subtasks <span class="count">2</span></h4></div>
+        <div class="prog"><span id="p-cl3">1 of 2 done</span><div class="bar" role="progressbar" aria-labelledby="p-cl3" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><i style="width:50%"></i></div></div>
+        <ul class="subs">
+          <li class="subrow"><div class="c-main"><span class="subtitle">Draft welcome email sequence (3 emails)</span><div class="subline"><span class="tid">T-151</span></div></div><div class="c-status"><span class="pill active">In progress</span></div><div class="c-due dcell">Due Tue 22 Dec</div></li>
+          <li class="subrow done"><div class="c-main"><span class="subtitle">Collect brand assets from client</span><div class="subline"><span class="tid">T-152</span></div></div><div class="c-status"><span class="pill done">Done</span></div><div class="c-due dcell">Done 14 Dec</div></li>
+        </ul>
+      </div></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="state" id="st-client-none" aria-labelledby="h-cn">
+  <h2 id="h-cn">F2 Client view when every subtask is Internal</h2>
+  <p class="note">No Subtasks panel at all, no "0 subtasks", no empty state: the client cannot tell subtasks exist. If the team later shares one, the panel appears.</p>
+  <div class="frames">
+    <div class="screen">
+      <div class="pbar"><div class="brand"><svg class="ic" style="width:24px;height:24px;stroke-width:2.6"><use href="#i-logo"/></svg><span>OpenTask</span></div><div class="ptag">Client portal &middot; Harbor &amp; Finch Studio</div><div class="who">Dana Whitfield</div></div>
+      <div class="main">
+        <p class="crumb"><a href="#st-client-none">Your tasks</a> / T-142</p>
+        <div class="phead"><div><h3 style="font-size:var(--text-xl);margin:0 0 var(--space-1)">Prepare Q1 onboarding kit</h3><div class="sub"><span class="pill active">In progress</span> &middot; Due Fri 8 Jan</div></div></div>
+        <div class="panel"><h4>Description</h4><p>Welcome email sequence, brand asset checklist and pricing sheet for the new retainer client.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

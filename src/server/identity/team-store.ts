@@ -232,7 +232,12 @@ async function serializable<T>(
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await db.$transaction(apply, { isolationLevel: "Serializable" });
+      // maxWait: under load a transaction queues for a connection; wait longer
+      // than Prisma's 2 s default, as `forWorkspace().transaction` does (S123).
+      return await db.$transaction(apply, {
+        isolationLevel: "Serializable",
+        maxWait: 10_000,
+      });
     } catch (error) {
       if (attempt === ATTEMPTS || !isWriteConflict(error)) throw error;
       await pause(attempt);

@@ -52,6 +52,22 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // A person's notification choices that differ from the start (E07 S59);
   // replaced as a whole when they save.
   NotificationPreference: tenant,
+  // A step on a task's checklist (E08 S63); staff only, never reaches the portal.
+  ChecklistItem: tenant,
+  // "A template turned Advanced mode on" and who dismissed it (E09 S71); staff
+  // only, never reaches the portal.
+  ModeNotice: tenant,
+  // A rule that makes tasks on a schedule, and what it did each day (E08 S65);
+  // staff only, never reaches the portal.
+  RecurrenceRule: tenant,
+  RecurrenceRun: tenant,
+  // A custom field and the choices of a dropdown (E08 S68); staff only, never
+  // reaches the portal.
+  CustomField: tenant,
+  CustomFieldOption: tenant,
+  // What a task holds for a custom field (E08 S69); staff only, never reaches
+  // the portal.
+  CustomFieldValue: tenant,
   ActivityEntry: { ...tenant, appendOnly: true },
   TaskWatcher: tenant,
   Tag: tenant,

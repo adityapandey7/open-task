@@ -37,6 +37,8 @@ function isObject(value: unknown): value is Row {
 }
 
 function isScalar(value: unknown): boolean {
+  // A scalar list column (a rule's weekdays, E08 S65): every element a scalar.
+  if (Array.isArray(value)) return value.every(isScalar);
   return (
     value === null ||
     ["undefined", "string", "number", "boolean", "bigint"].includes(

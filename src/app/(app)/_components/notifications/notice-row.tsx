@@ -27,6 +27,10 @@ const ICONS: Record<NoticeKind | "lock", string> = {
   changes: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5h.01",
   overdue: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5h.01",
   escalated: "M5 21V4M5 4h11l-2 4 2 4H5",
+  // The repeat arrows, as the Recurring marker draws them.
+  skipped: "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3",
+  // The info circle, as the Workspace mode notice draws it (E09 S71).
+  template: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3",
 };
 
@@ -34,7 +38,10 @@ function Icon({ kind }: { kind: NoticeKind | "lock" }) {
   const tone =
     kind === "lock"
       ? " lock"
-      : kind === "changes" || kind === "overdue" || kind === "escalated"
+      : kind === "changes" ||
+          kind === "overdue" ||
+          kind === "escalated" ||
+          kind === "skipped"
         ? " warn"
         : "";
   return (
@@ -78,9 +85,11 @@ export function useOpenNotification(screen: string, onOpened?: () => void) {
     onOpened?.();
     void refresh();
     if (answer?.status === "task") router.push(`/tasks/${answer.key}`);
+    else if (answer?.status === "rule") router.push(`/recurring/${answer.id}`);
+    else if (answer?.status === "mode") router.push("/settings/mode");
     else if (answer?.status === "no-access") router.push(NO_ACCESS_HREF);
-    // Could not ask: a row with a task still goes there; the task page checks.
-    else if (item.detail) router.push(`/tasks/${item.detail.key}`);
+    // Could not ask: a row still goes where it points; that page checks.
+    else if (item.detail) router.push(item.detail.href);
   };
 }
 
@@ -111,7 +120,7 @@ export function NoticeRow({
       {detail ? (
         <a
           className="nopen"
-          href={`/tasks/${detail.key}`}
+          href={detail.href}
           onClick={(event) => void openIt(item, event)}
         >
           <Icon kind={detail.kind} />
@@ -119,7 +128,11 @@ export function NoticeRow({
             <span className="ntext">
               {item.unread && <span className="sr">Unread. </span>}
               <span className="sr">{KIND_LABELS[detail.kind]} </span>
-              {detail.who === null || isAlert(detail.kind) ? (
+              {detail.kind === "template" ? (
+                <strong>{detail.template?.heading ?? detail.title}</strong>
+              ) : detail.kind === "skipped" ? (
+                <strong>{detail.skipped?.heading ?? detail.title}</strong>
+              ) : detail.who === null || isAlert(detail.kind) ? (
                 <>
                   <span className="nkey">{detail.key}</span> {detail.title}{" "}
                   {detail.tail}
@@ -133,6 +146,12 @@ export function NoticeRow({
             </span>
             {detail.quote && (
               <span className="nquote">&ldquo;{detail.quote}&rdquo;</span>
+            )}
+            {detail.skipped && (
+              <span className="nquote skiptext">{detail.skipped.text}</span>
+            )}
+            {detail.template && (
+              <span className="nquote skiptext">{detail.template.text}</span>
             )}
             <span className="nmeta">
               {[

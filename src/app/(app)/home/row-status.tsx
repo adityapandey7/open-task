@@ -2,7 +2,9 @@
 
 // The status of one My Work row, changed in one tap without opening the task.
 import { useRef, useState } from "react";
-import type { StatusChoice } from "@/server/work/task-status";
+import { completedAnyway } from "@/lib/subtasks";
+import type { OpenSubtask, StatusChoice } from "@/server/work/task-status";
+import { CompleteDialog } from "../_components/complete-dialog";
 import { usePageNotice } from "../_components/page-notice";
 import {
   NEEDS_DELIVERABLE,
@@ -17,6 +19,7 @@ type Status = { id: string; name: string; category: StatusChoice["category"] };
 export function RowStatus({
   screen,
   taskKey,
+  title,
   version,
   status,
   hasDeliverable,
@@ -25,6 +28,8 @@ export function RowStatus({
 }: {
   screen: string;
   taskKey: string;
+  /** For the warning before completing a parent with open subtasks. */
+  title?: string;
   version: number;
   status: Status;
   hasDeliverable: boolean;
@@ -37,27 +42,59 @@ export function RowStatus({
   );
   const [failed, setFailed] = useState<string | null>(null);
   const [just, setJust] = useState(false);
+  const [ask, setAsk] = useState<{
+    statusId: string;
+    open: OpenSubtask[];
+  } | null>(null);
+  const [askFailed, setAskFailed] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { busy, run } = useAction();
   const notify = usePageNotice();
   const current = saved?.version === version ? saved.status : status;
 
-  function change(statusId: string) {
+  /** Back to the status control once the dialog is gone. */
+  function focusStatus() {
+    requestAnimationFrame(() =>
+      rootRef.current?.querySelector<HTMLElement>(".sbtn")?.focus(),
+    );
+  }
+
+  function change(statusId: string, confirmed = false) {
     const choice = choices.find((one) => one.id === statusId);
     if (!choice) return;
     setFailed(null);
+    setAskFailed(false);
     void run(
-      () => setTaskStatus(screen, taskKey, statusId, version),
+      () =>
+        setTaskStatus(
+          screen,
+          taskKey,
+          statusId,
+          version,
+          confirmed ? true : undefined,
+        ),
       (result) => {
+        // Completing a parent with open subtasks: nothing was saved; ask first.
+        if (result.status === "open-subtasks") {
+          return setAsk({ statusId, open: result.open });
+        }
+        setAsk(null);
         if (result.status === "ok") {
           setSaved({
             version,
             status: { id: choice.id, name: result.name, category: choice.category },
           });
-          notify({ tone: "info", title: `${taskKey} is now ${result.name}.` });
+          notify({
+            tone: "info",
+            title: result.openSubtasks
+              ? completedAnyway(taskKey, result.name, result.openSubtasks)
+              : `${taskKey} is now ${result.name}.`,
+          });
           setJust(true);
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => setJust(false), 2500);
+          if (confirmed) focusStatus();
         } else if (result.status === "changed") {
           notify({
             tone: "warning",
@@ -83,7 +120,7 @@ export function RowStatus({
           });
         }
       },
-      () => setFailed(statusId),
+      () => (confirmed ? setAskFailed(true) : setFailed(statusId)),
     );
   }
 
@@ -91,7 +128,24 @@ export function RowStatus({
     <div
       className={just ? "rowstatus just" : "rowstatus"}
       data-busy={busy ? "true" : undefined}
+      ref={rootRef}
     >
+      {ask && (
+        <CompleteDialog
+          taskKey={taskKey}
+          title={title}
+          open={ask.open}
+          statusName={current.name}
+          busy={busy}
+          failed={askFailed}
+          onConfirm={() => change(ask.statusId, true)}
+          onClose={() => {
+            setAsk(null);
+            setAskFailed(false);
+            focusStatus();
+          }}
+        />
+      )}
       <StatusMenu
         taskKey={taskKey}
         current={current}

@@ -4,6 +4,11 @@ import {
   isReminderFailure,
   isReminderField,
 } from "../../lib/approval-reminder";
+import {
+  ARCHIVED_OPTION,
+  fieldOfHistory,
+  valueShown,
+} from "../../lib/custom-values";
 import { fullDay, moment } from "../../lib/dates";
 import { MAX_ATTEMPTS } from "../../lib/jobs";
 import {
@@ -18,13 +23,69 @@ import {
   NotFoundError,
   type ActivityRecord,
   type ChangeSource,
+  type CustomFieldRecord,
 } from "../data";
 import { can } from "../policy/permissions";
 import type { Db, WorkActor } from "./actor";
 import { findVisibleTask } from "./tasks";
 
-/** A piece of a sentence; names and values are emphasised. */
-export type Words = (string | { strong: string })[];
+/**
+ * A piece of a sentence; names and values are emphasised, and a value that was
+ * replaced is struck through (`old: true`, E08 S69).
+ */
+export type Words = (string | { strong: string; old?: true })[];
+
+/** A custom field as the history words it (E08 S69). */
+export type HistoryFields = Map<string, CustomFieldRecord>;
+
+/** "Twitter / X (archived option)": a dropdown value by its option's name. */
+function customValueText(field: CustomFieldRecord, stored: string): string {
+  if (field.type === "DROPDOWN") {
+    const option = field.options.find((candidate) => candidate.id === stored);
+    if (!option) return stored;
+    return option.retiredAt ? `${option.name} (${ARCHIVED_OPTION})` : option.name;
+  }
+  return valueShown(
+    { id: field.id, name: field.name, type: field.type, options: [] },
+    stored,
+  );
+}
+
+/** What a `custom:<fieldId>` entry says; the field's current name, even if archived. */
+function customWords(
+  { field, oldValue, newValue }: Pick<ActivityRecord, "field" | "oldValue" | "newValue">,
+  fields: HistoryFields,
+): Words {
+  const record = fields.get(fieldOfHistory(field) ?? "");
+  if (!record) return ["changed a custom field"];
+  const label = `${record.name}${record.archivedAt ? " (archived field)" : ""}`;
+  if (oldValue === null && newValue !== null) {
+    return [
+      "set ",
+      { strong: label },
+      " to ",
+      { strong: customValueText(record, newValue) },
+      " (from empty)",
+    ];
+  }
+  if (newValue === null && oldValue !== null) {
+    return [
+      "cleared ",
+      { strong: label },
+      " (was ",
+      { strong: customValueText(record, oldValue), old: true },
+      ", now empty)",
+    ];
+  }
+  return [
+    "changed ",
+    { strong: label },
+    " from ",
+    { strong: customValueText(record, oldValue ?? ""), old: true },
+    " to ",
+    { strong: customValueText(record, newValue ?? "") },
+  ];
+}
 
 export interface HistoryEntry {
   id: string;
@@ -56,8 +117,15 @@ const SOURCES: Record<ChangeSource, string> = {
   IMPORT: "Import",
   EMAIL: "Email",
   WHATSAPP: "WhatsApp",
-  AUTOMATIC: "automatic reminder",
+  // What the system itself does: a reminder (below) or a repeating task (E08 S66).
+  AUTOMATIC: "repeating task",
 };
+
+/** An automatic entry about the approval reminder says so; any other is a rule's. */
+const sourceOf = (entry: ActivityRecord): string =>
+  entry.source === "AUTOMATIC" && isReminderField(entry.field)
+    ? "automatic reminder"
+    : SOURCES[entry.source];
 
 const FIELD_NAMES: Record<string, string> = {
   title: "title",
@@ -94,7 +162,11 @@ export function describe(
   { field, oldValue, newValue }: ActivityRecord,
   name: Name,
   isAdmin: (membershipId: string) => boolean = () => false,
+  custom: HistoryFields = new Map(),
 ): Words {
+  if (fieldOfHistory(field) !== null) {
+    return customWords({ field, oldValue, newValue }, custom);
+  }
   if (isReminderField(field)) {
     const words = describeReminder(
       field,
@@ -154,6 +226,41 @@ export function describe(
         : "added an internal comment",
     ];
   }
+  if (field === "checklist") {
+    if (oldValue === null) {
+      return ["added checklist item ", { strong: newValue ?? "" }];
+    }
+    return newValue === null
+      ? ["removed checklist item ", { strong: oldValue }]
+      : [
+          "changed checklist item ",
+          { strong: oldValue },
+          " to ",
+          { strong: newValue },
+        ];
+  }
+  // Subtasks (E08 S64): "T-142" on the subtask, "T-151 Title" on the parent.
+  if (field === "subtaskOf") {
+    return ["made this a subtask of ", { strong: newValue ?? "" }];
+  }
+  if (field === "subtask") {
+    return ["added subtask ", { strong: newValue ?? "" }];
+  }
+  if (field === "subtasksOpen") {
+    const count = Number(newValue);
+    return [
+      `completed it with ${count} ${count === 1 ? "subtask" : "subtasks"} still open`,
+    ];
+  }
+  if (field === "checklistTick") {
+    // "done:Send the draft" or "open:Send the draft".
+    const text = (newValue ?? "").replace(/^(done|open):/, "");
+    return [
+      newValue?.startsWith("done:") ? "ticked " : "unticked ",
+      { strong: text },
+      " on the checklist",
+    ];
+  }
   if (field === "watcher" || field === "tag") {
     const value = newValue ?? oldValue;
     return [
@@ -196,7 +303,10 @@ export async function getHistory(
       // Always the same person and moment as the owner entry beside it.
       without: ["assignedBy"],
       // Creation wrote one entry per field; it reads as one line.
-      fold: createdAt ? { at: createdAt, keep: "created" } : undefined,
+      // A subtask's own line ("made this a subtask of T-142") is written then too.
+      fold: createdAt
+        ? { at: createdAt, keep: ["created", "subtaskOf"] }
+        : undefined,
     });
   } catch (error) {
     if (error instanceof NotFoundError) return null;
@@ -205,6 +315,11 @@ export async function getHistory(
   const people = new Map(
     (await data.members.people()).map((person) => [person.id, person]),
   );
+  // Field names are the current ones, archived fields included (E08 S69).
+  const custom: HistoryFields = new Map();
+  if (rows.some((entry) => fieldOfHistory(entry.field) !== null)) {
+    for (const record of await data.customFields.list()) custom.set(record.id, record);
+  }
   const name: Name = (membershipId) => {
     const person = people.get(membershipId ?? "");
     return person ? (person.name ?? person.email) : "Someone";
@@ -246,11 +361,14 @@ export async function getHistory(
               { strong: shown("status", entry.newValue, name) },
               after,
             ]
-          : describe(
-              entry,
-              name,
-              (id) => people.get(id)?.role === "ADMIN",
-            ),
+          : automatic && entry.field === "created"
+            ? ["Created by a repeat rule"]
+            : describe(
+                entry,
+                name,
+                (id) => people.get(id)?.role === "ADMIN",
+                custom,
+              ),
         // An automatic entry has no person to put in front of it.
         standalone: after || automatic ? true : undefined,
         automatic: automatic ? true : undefined,
@@ -263,7 +381,7 @@ export async function getHistory(
               }
             : null,
         at: when(entry.createdAt, now),
-        source: SOURCES[entry.source],
+        source: sourceOf(entry),
       };
     }),
     more: rows.length > HISTORY_SHOWN,

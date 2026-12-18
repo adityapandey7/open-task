@@ -98,8 +98,16 @@ export const WATCH_ONLY =
   "You can move only tasks you own. You are watching this one.";
 
 /** What a refused or failed move says on the card. */
-export function refusalText(outcome: string, key: string, to: string): string {
+export function refusalText(
+  outcome: string,
+  key: string,
+  to: string,
+  /** How many open subtasks stopped a completion (E08 S64). */
+  open = 0,
+): string {
   switch (outcome) {
+    case "open-subtasks":
+      return `Not moved to ${to}: ${open} open ${open === 1 ? "subtask" : "subtasks"}. Complete them first, or open the task to confirm.`;
     case "needs-deliverable":
       return `Not moved. No deliverable is attached, which ${to} needs.`;
     case "review-pending":

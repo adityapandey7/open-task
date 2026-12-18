@@ -51,7 +51,7 @@ export type BulkOutcome =
   | { status: "ok"; updated: string[]; skipped: Skipped[] };
 
 /** What the per-task step found: it was written, or why it was left alone. */
-type Step = "updated" | BulkReason;
+type Step = "updated" | BulkReason | { reason: "open-subtasks"; open: string[] };
 
 const dayOf = (date: Date | null) => date?.toISOString().slice(0, 10) ?? "";
 
@@ -96,7 +96,11 @@ async function editOne(
 
   if (change.kind === "status") {
     if (task.statusId === change.statusId) return "unchanged";
-    const outcome = await applyStatus(actor, held, change.statusId, seen, tx);
+    // No confirm step here (E08 S64): a parent with open subtasks is skipped,
+    // and the person opens that task to confirm completing it.
+    const outcome = await applyStatus(actor, held, change.statusId, seen, tx, {
+      confirmOpenSubtasks: false,
+    });
     switch (outcome.status) {
       case "ok":
         return "updated";
@@ -106,6 +110,11 @@ async function editOne(
         return "review-pending";
       case "needs-deliverable":
         return "needs-deliverable";
+      case "open-subtasks":
+        return {
+          reason: "open-subtasks",
+          open: outcome.open.map((one) => one.key),
+        };
       default:
         return "changed";
     }
@@ -198,6 +207,7 @@ export async function bulkUpdate(
       step = "failed";
     }
     if (step === "updated") updated.push(key);
+    else if (typeof step === "object") skipped.push({ key, ...step });
     else skipped.push({ key, reason: step });
   }
   return { status: "ok", updated, skipped };

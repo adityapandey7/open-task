@@ -9,10 +9,13 @@ import { logFailure } from "@/server/log";
 import type { WorkActor } from "@/server/work/actor";
 import * as approvalMessages from "@/server/work/approval-messages";
 import * as approvalReminder from "@/server/work/approval-reminder";
+import * as checklist from "@/server/work/checklist";
 import * as clientApproval from "@/server/work/client-approval";
 import * as comments from "@/server/work/comments";
+import * as customValues from "@/server/work/custom-values";
 import * as deliverables from "@/server/work/deliverables";
 import * as history from "@/server/work/history";
+import * as subtasks from "@/server/work/subtasks";
 import * as taskStatus from "@/server/work/task-status";
 import * as watchersTags from "@/server/work/watchers-tags";
 
@@ -71,6 +74,110 @@ export async function removeTag(screen: unknown, key: unknown, tagId: unknown) {
   return changing(screen, (actor) => watchersTags.removeTag(actor, key, tagId));
 }
 
+// The checklist (E08 S63) holds its own list on the page, so none of these
+// refreshes it: each returns the list as it is stored.
+export async function loadChecklist(screen: unknown, key: unknown) {
+  return asViewer(screen, async (actor) => {
+    const view = await checklist.getChecklist(actor, key);
+    return view
+      ? ({ status: "ok", view } as const)
+      : ({ status: "denied" } as const);
+  });
+}
+
+export async function addChecklistItem(
+  screen: unknown,
+  key: unknown,
+  text: unknown,
+) {
+  return asViewer(screen, (actor) =>
+    checklist.addChecklistItem(actor, key, text),
+  );
+}
+
+export async function tickChecklistItem(
+  screen: unknown,
+  key: unknown,
+  id: unknown,
+  ticked: unknown,
+) {
+  return asViewer(screen, (actor) =>
+    checklist.tickChecklistItem(actor, key, id, ticked),
+  );
+}
+
+export async function editChecklistItem(
+  screen: unknown,
+  key: unknown,
+  id: unknown,
+  text: unknown,
+) {
+  return asViewer(screen, (actor) =>
+    checklist.editChecklistItem(actor, key, id, text),
+  );
+}
+
+export async function removeChecklistItem(
+  screen: unknown,
+  key: unknown,
+  id: unknown,
+) {
+  return asViewer(screen, (actor) =>
+    checklist.removeChecklistItem(actor, key, id),
+  );
+}
+
+export async function restoreChecklistItem(
+  screen: unknown,
+  key: unknown,
+  removed: unknown,
+) {
+  return asViewer(screen, (actor) =>
+    checklist.restoreChecklistItem(actor, key, removed),
+  );
+}
+
+// Custom field values (E08 S69). The panel holds its own values: a read returns
+// the card as it is stored, and a save returns the one value it stored.
+export async function loadCustomPanel(screen: unknown, key: unknown) {
+  return asViewer(screen, async (actor) => {
+    const panel = await customValues.getCustomPanel(actor, key);
+    return panel
+      ? ({ status: "ok", panel } as const)
+      : ({ status: "denied" } as const);
+  });
+}
+
+export async function saveCustomValue(
+  screen: unknown,
+  key: unknown,
+  fieldId: unknown,
+  input: unknown,
+) {
+  return asViewer(screen, (actor) =>
+    customValues.setCustomValue(actor, key, fieldId, input),
+  );
+}
+
+// Subtasks (E08 S64). The panel holds its own list: a read returns it as it is
+// stored, and an add also brings the page up to date (the side panel's count).
+export async function loadSubtasks(screen: unknown, key: unknown) {
+  return asViewer(screen, async (actor) => {
+    const view = await subtasks.getSubtasks(actor, key);
+    return view
+      ? ({ status: "ok", view } as const)
+      : ({ status: "denied" } as const);
+  });
+}
+
+export async function addSubtask(
+  screen: unknown,
+  key: unknown,
+  input: unknown,
+) {
+  return changing(screen, (actor) => subtasks.addSubtask(actor, key, input));
+}
+
 export async function saveDeliverableLink(
   screen: unknown,
   key: unknown,
@@ -109,14 +216,26 @@ async function moving<T extends { status: string }>(
   });
 }
 
+/**
+ * `confirmOpenSubtasks` is sent only after the person confirmed the warning
+ * dialog (E08 S64); without it, completing a parent with open subtasks saves
+ * nothing and answers "open-subtasks" with the list (the page is left alone
+ * for the dialog).
+ */
 export async function setTaskStatus(
   screen: unknown,
   key: unknown,
   statusId: unknown,
   version: unknown,
+  confirmOpenSubtasks?: unknown,
 ) {
-  return moving(screen, (actor) =>
-    taskStatus.setStatus(actor, key, statusId, version),
+  return moving(
+    screen,
+    (actor) =>
+      taskStatus.setStatus(actor, key, statusId, version, undefined, {
+        confirmOpenSubtasks: confirmOpenSubtasks === true,
+      }),
+    ["open-subtasks"],
   );
 }
 

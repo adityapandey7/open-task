@@ -15,7 +15,8 @@ import {
 import {
   applyBlocker,
   datesChange,
-  REASONS,
+  reasonHint,
+  reasonTitle,
   taskCount,
   type BulkChange,
   type DateChoice,
@@ -417,7 +418,8 @@ export function BulkPanel({
           <p>{report.text}</p>
           {report.skipped.length > 0 && (
             <ul className="skips" aria-label="Skipped tasks">
-              {report.skipped.map(({ key, reason }) => {
+              {report.skipped.map((skip) => {
+                const { key } = skip;
                 const row = byKey.get(key);
                 return (
                   <li key={key} data-key={key}>
@@ -427,8 +429,8 @@ export function BulkPanel({
                       {row?.client && <small>{row.client}</small>}
                     </span>
                     <span className="why">
-                      <strong>{REASONS[reason].title}</strong>
-                      <span>{REASONS[reason].hint}</span>
+                      <strong>{reasonTitle(skip)}</strong>
+                      <span>{reasonHint(skip)}</span>
                     </span>
                   </li>
                 );

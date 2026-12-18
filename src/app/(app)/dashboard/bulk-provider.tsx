@@ -5,7 +5,7 @@
 // changes, the choice is dropped and a notice says so. The rows and the bar
 // share it through context; the table and its rows stay server-rendered.
 import { useState, type ReactNode } from "react";
-import { keysBetween, REASONS } from "@/lib/bulk-edit";
+import { keysBetween, reasonTitle } from "@/lib/bulk-edit";
 import type { BulkOptions } from "@/server/work/bulk";
 import { BulkPanel, type Report } from "./bulk-panel";
 import {
@@ -62,10 +62,10 @@ export function BulkProvider({
     for (const key of report.updated) {
       notes.set(key, { tone: "ok", text: report.updatedText });
     }
-    for (const { key, reason } of report.skipped) {
-      notes.set(key, {
+    for (const skip of report.skipped) {
+      notes.set(skip.key, {
         tone: "warn",
-        text: `Skipped: ${REASONS[reason].title.toLowerCase()}`,
+        text: `Skipped: ${reasonTitle(skip).toLowerCase()}`,
       });
     }
   }

@@ -12,6 +12,10 @@ export const NOTIFICATION_EVENTS = [
   "APPROVAL_DECIDED",
   "OVERDUE_OWNER",
   "OVERDUE_MANAGER",
+  /** A recurring rule skipped a day (E08 S65); about a rule, told to the Admins. */
+  "RECURRENCE_SKIPPED",
+  /** A template turned Advanced mode on (E09 S71); about the workspace, told to the Admins. */
+  "TEMPLATE_MODE",
 ] as const;
 export type NotificationEventKind = (typeof NOTIFICATION_EVENTS)[number];
 

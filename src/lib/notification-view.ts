@@ -22,13 +22,21 @@ export type NoticeKind =
   /** The owner's overdue alert (S62): no actor, the text starts with the task. */
   | "overdue"
   /** The manager's alert, N days later (S62). */
-  | "escalated";
+  | "escalated"
+  /** An Admin's notice that a recurring task was skipped for its owner (E08 S66). */
+  | "skipped"
+  /** An Admin's notice that a template turned Advanced mode on (E09 S71). */
+  | "template";
 
 export function noticeKind(
   event: NotificationEventKind,
   decision: "APPROVED" | "CHANGES_REQUESTED" | null,
 ): NoticeKind {
   switch (event) {
+    case "RECURRENCE_SKIPPED":
+      return "skipped";
+    case "TEMPLATE_MODE":
+      return "template";
     case "ASSIGNED":
       return "assigned";
     case "MENTIONED":
@@ -43,7 +51,10 @@ export function noticeKind(
 }
 
 /** The kinds that name a person doing something to the task. */
-export type ActorKind = Exclude<NoticeKind, "overdue" | "escalated">;
+export type ActorKind = Exclude<
+  NoticeKind,
+  "overdue" | "escalated" | "skipped" | "template"
+>;
 export const isAlert = (kind: NoticeKind): kind is "overdue" | "escalated" =>
   kind === "overdue" || kind === "escalated";
 
@@ -63,7 +74,36 @@ export const KIND_LABELS: Record<NoticeKind, string> = {
   changes: "Approval decision.",
   overdue: "Overdue.",
   escalated: "Still overdue.",
+  skipped: "Recurring task skipped.",
+  template: "Workspace mode.",
 };
+
+/** The day a skipped-recurrence notice is about: its once-only key ends with it. */
+export function skippedDayOfKey(dedupeKey: string): Date | null {
+  const day = /^recurrence-skip:[^:]+:(\d{4}-\d{2}-\d{2})$/.exec(dedupeKey)?.[1];
+  if (!day) return null;
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * What a skipped-day notice says (S66 mockup 18a): the heading, and the line
+ * under it. The owner is named as they are now.
+ */
+export function skippedWords(
+  title: string,
+  ownerName: string,
+  ownerDeactivated: boolean,
+  dayText: string | null,
+): { heading: string; text: string } {
+  const reason = ownerDeactivated
+    ? `the owner ${ownerName} is deactivated`
+    : `the owner ${ownerName} could not be given the task`;
+  return {
+    heading: `Recurring task skipped: ${title}`,
+    text: `No task was created${dayText ? ` on ${dayText}` : ""} because ${reason}. We try again tomorrow. Choose a new owner to fix it.`,
+  };
+}
 
 /**
  * What an overdue alert says after the task's key and title (S62 mockup):

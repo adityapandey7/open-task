@@ -13,16 +13,17 @@ const EXPECTED: Record<Role, string[]> = {
     "My Work",
     "Dashboard",
     "Tasks",
+    "Recurring",
     "Projects",
     "Clients",
     "People",
     "Settings",
   ],
-  MANAGER: ["My Work", "Dashboard", "Tasks", "Projects", "Clients"],
-  MEMBER: ["My Work", "Tasks", "Projects", "Clients"],
+  MANAGER: ["My Work", "Dashboard", "Tasks", "Recurring", "Projects", "Clients"],
+  MEMBER: ["My Work", "Tasks", "Recurring", "Projects", "Clients"],
   // A client user has the portal instead (S30).
   CLIENT: [],
-  GUEST: ["My Work", "Tasks"],
+  GUEST: ["My Work", "Tasks", "Recurring"],
 };
 
 describe("navigation per role", () => {

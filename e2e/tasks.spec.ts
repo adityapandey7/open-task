@@ -476,11 +476,18 @@ test("a choice that is no longer allowed creates nothing", async ({ page }) => {
 
   // With no client left, there is no form to offer.
   await page.goto("/tasks/new");
-  await expect(page.getByText("No clients assigned to you")).toBeVisible();
+  // A role query skips the hidden copy of the page that streaming (or React,
+  // while it swaps content in) keeps in the document; getByText matched both
+  // and failed in strict mode (S119).
   await expect(
-    page.getByText(
-      "You can create tasks once a workspace Admin assigns you to a client.",
-    ),
+    page.getByRole("heading", { level: 2, name: "No clients assigned to you" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByText(
+        "You can create tasks once a workspace Admin assigns you to a client.",
+      )
+      .filter({ visible: true }),
   ).toBeVisible();
   await shot(page, "S15", "manager-none");
   await page.goto("/tasks");

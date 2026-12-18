@@ -2,11 +2,11 @@
 id: S79
 epic: E09
 title: Export view to PDF
-status: ready
+status: mockup-approved
 ui: true
 size: S
 depends_on: [S78]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S79-export-pdf.html"
 ---
 
 ## User story

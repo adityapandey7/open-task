@@ -1,6 +1,7 @@
 // One row of the task table (S17), shared by /tasks and the dashboard. A
 // grouping (S51) drops or renames the column its heading already says.
 import Link from "next/link";
+import { chipFor } from "@/lib/checklist";
 import { PRIORITY_LABELS } from "@/lib/task";
 import { columnsFor } from "@/lib/task-groups";
 import { APPROVAL_STATE_LABELS } from "@/lib/task-filters";
@@ -8,6 +9,8 @@ import type { GroupBy } from "@/lib/task-query";
 import type { TaskListRow } from "@/server/work/tasks";
 import { RowCheck, RowMark } from "../dashboard/bulk-select";
 import { StatusPill } from "./pill";
+import { RepeatMarker } from "./repeat-marker";
+import { SubtaskMarker, SubtaskProgress } from "./subtask-marker";
 
 export function TaskRow({
   task,
@@ -20,6 +23,7 @@ export function TaskRow({
   bulk?: boolean;
 }) {
   const columns = columnsFor(group);
+  const chip = task.checklist ? chipFor(task.checklist) : null;
   return (
     <tr>
       {bulk && (
@@ -30,6 +34,30 @@ export function TaskRow({
       <td className="tid">{task.key}</td>
       <td className="title">
         <Link href={`/tasks/${task.key}`}>{task.title}</Link>
+        {chip && (
+          <span
+            className={chip.all ? "clmini all" : "clmini"}
+            role="img"
+            aria-label={chip.name}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <path d="m8 12.5 3 3 5-6" />
+            </svg>
+            {chip.label}
+          </span>
+        )}
+        {task.parentKey && <SubtaskMarker parentKey={task.parentKey} />}
+        {task.subtasks && <SubtaskProgress subtasks={task.subtasks} />}
+        {task.repeat && <RepeatMarker repeat={task.repeat} />}
         {task.watching && (
           <>
             {" "}

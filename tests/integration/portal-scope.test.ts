@@ -42,9 +42,14 @@ import type { WorkActor } from "../../src/server/work/actor";
 import * as bulk from "../../src/server/work/bulk";
 import * as approvalMessages from "../../src/server/work/approval-messages";
 import * as approvalReminder from "../../src/server/work/approval-reminder";
+import * as checklist from "../../src/server/work/checklist";
+import * as customFields from "../../src/server/work/custom-fields";
+import * as customValues from "../../src/server/work/custom-values";
 import * as clientApproval from "../../src/server/work/client-approval";
 import * as clients from "../../src/server/work/clients";
 import * as comments from "../../src/server/work/comments";
+import * as recurrence from "../../src/server/work/recurrence";
+import * as subtasksWork from "../../src/server/work/subtasks";
 import * as deliverables from "../../src/server/work/deliverables";
 import * as history from "../../src/server/work/history";
 import * as calendar from "../../src/server/work/calendar";
@@ -54,11 +59,16 @@ import * as notifications from "../../src/server/work/notifications";
 import * as preferences from "../../src/server/work/notification-preferences";
 import * as projects from "../../src/server/work/projects";
 import * as quickAdd from "../../src/server/work/quick-add";
+import * as rulePages from "../../src/server/work/rule-pages";
 import * as savedViews from "../../src/server/work/saved-views";
 import * as split from "../../src/server/work/split";
 import * as statusSettings from "../../src/server/work/status-settings";
 import * as taskPanels from "../../src/server/work/task-panels";
 import * as taskStatus from "../../src/server/work/task-status";
+import * as workspaceMode from "../../src/server/work/workspace-mode";
+import * as templates from "../../src/server/work/templates";
+import * as templateSetup from "../../src/server/work/template-setup";
+import { TEST_TEMPLATE } from "../support/test-template";
 import * as tasks from "../../src/server/work/tasks";
 import * as dashboard from "../../src/server/work/dashboard";
 import * as taskQuery from "../../src/server/work/task-query";
@@ -1515,6 +1525,101 @@ const staffProbes: Record<string, Probe> = {
     watchersTags.removeWatcher(u, x.key, u.membershipId, db),
   addTag: (u, x) => watchersTags.addTag(u, x.key, "hostile", db),
   removeTag: (u, x) => watchersTags.removeTag(u, x.key, randomUUID(), db),
+  // checklist.ts (E08 S63): a client user has no checklist to read or change
+  getChecklist: (u, x) => checklist.getChecklist(u, x.key, db),
+  addChecklistItem: (u, x) =>
+    checklist.addChecklistItem(u, x.key, "hostile step", db),
+  tickChecklistItem: (u, x) =>
+    checklist.tickChecklistItem(u, x.key, randomUUID(), true, db),
+  editChecklistItem: (u, x) =>
+    checklist.editChecklistItem(u, x.key, randomUUID(), "hostile step", db),
+  removeChecklistItem: (u, x) =>
+    checklist.removeChecklistItem(u, x.key, randomUUID(), db),
+  restoreChecklistItem: (u, x) =>
+    checklist.restoreChecklistItem(
+      u,
+      x.key,
+      { text: "hostile step", done: false, position: 1 },
+      db,
+    ),
+  // recurrence.ts (E08 S65): a client user has no rules to read, make, edit or stop
+  createRule: (u) =>
+    recurrence.createRule(
+      u,
+      {
+        title: "hostile rule",
+        clientId: u.clientId,
+        ownerId: u.membershipId,
+        freq: "DAILY",
+        startDate: "2099-01-01",
+      },
+      new Date("2026-12-18T05:00:00Z"),
+      db,
+    ),
+  editRule: (u, x) =>
+    recurrence.editRule(u, x.id, { title: "hostile rule" }, new Date("2026-12-18T05:00:00Z"), db),
+  stopRule: (u, x) => recurrence.stopRule(u, x.id, new Date("2026-12-18T05:00:00Z"), db),
+  getRule: (u, x) => recurrence.getRule(u, x.id, db),
+  listRules: (u) => recurrence.listRules(u, db),
+  // rule-pages.ts (E08 S66): the rule screens' view models are for staff
+  getRuleList: (u) => rulePages.getRuleList(u, undefined, new Date("2026-12-18T05:00:00Z"), db),
+  getRulePage: (u, x) => rulePages.getRulePage(u, x.id, new Date("2026-12-18T05:00:00Z"), db),
+  getRuleForm: (u, x) =>
+    rulePages.getRuleForm(u, { rule: x.id }, new Date("2026-12-18T05:00:00Z"), db),
+  getRepeatPanel: (u, x) => rulePages.getRepeatPanel(u, x.key, db),
+  // subtasks.ts (E08 S64): a client user has no subtask panel to read or add to
+  getSubtasks: (u, x) => subtasksWork.getSubtasks(u, x.key, db),
+  addSubtask: (u, x) =>
+    subtasksWork.addSubtask(
+      u,
+      x.key,
+      {
+        title: "hostile subtask",
+        ownerId: u.membershipId,
+        statusId: randomUUID(),
+        dueDate: "",
+        visibility: "SHARED",
+      },
+      db,
+    ),
+  // kanban.ts (S64): the drop of a card, as a client user
+  moveCard: (u, x) => kanban.moveCard(u, x.key, randomUUID(), 1, db),
+  // workspace-mode.ts (E08 S67): a client user never sees or changes the mode
+  getWorkspaceMode: (u) => workspaceMode.getWorkspaceMode(u, db),
+  readAdvancedMode: (u) => workspaceMode.readAdvancedMode(u, db),
+  setWorkspaceMode: (u) => workspaceMode.setWorkspaceMode(u, true, db),
+  // custom-fields.ts (E08 S68): a client user sees and defines no custom field
+  getCustomFields: (u) => customFields.getCustomFields(u, db),
+  getCustomField: (u) => customFields.getCustomField(u, randomUUID(), db),
+  createCustomField: (u) =>
+    customFields.createCustomField(
+      u,
+      { name: "Hostile field", type: "TEXT" },
+      db,
+    ),
+  updateCustomField: (u) =>
+    customFields.updateCustomField(u, randomUUID(), { name: "Hostile" }, db),
+  moveCustomField: (u) =>
+    customFields.moveCustomField(u, randomUUID(), "up", db),
+  archiveCustomField: (u) =>
+    customFields.archiveCustomField(u, randomUUID(), db),
+  restoreCustomField: (u) =>
+    customFields.restoreCustomField(u, randomUUID(), db),
+  // custom-values.ts (E08 S69): a client user sees and fills no custom field
+  getCustomPanel: (u, x) => customValues.getCustomPanel(u, x.key, db),
+  setCustomValue: (u, x) =>
+    customValues.setCustomValue(u, x.key, randomUUID(), "Hostile", db),
+  // templates.ts (E09 S70): a client user applies no template, whatever it holds
+  applyTemplate: (u) =>
+    templates.applyTemplate(u, TEST_TEMPLATE.id, { clientName: "Hostile Co" }, db, {
+      registry: [TEST_TEMPLATE],
+    }),
+  // template-setup.ts (E09 S71): a client user reads no picker, no hint, no notice
+  getTemplatePicker: (u) => templateSetup.getTemplatePicker(u, db, [TEST_TEMPLATE]),
+  showsTemplateHint: (u) => templateSetup.showsTemplateHint(u, db, [TEST_TEMPLATE]),
+  getModeNotice: (u) => templateSetup.getModeNotice(u, "Hostile Studio", db),
+  dismissModeNotice: (u) =>
+    templateSetup.dismissModeNotice(u, randomUUID(), new Date(), db),
 };
 
 /** Exported by src/server/work but not a function that serves an actor. */
@@ -1523,6 +1628,7 @@ const NOT_FOR_ACTORS = [
   "changesBetween",
   "recordChanges", // takes a transaction from its caller
   "usableConditions", // pure: takes the viewer's options and a parsed query (My Work, scopedFilter)
+  "ignoredWithCustom", // pure: takes the viewer's options and a parsed query (E08 S69)
   "taskPage", // takes a filter built from the viewer's scope (listTasks, getDashboardList)
   "maySee", // pure
   "insertComment", // takes a transaction from its caller
@@ -1549,6 +1655,14 @@ const NOT_FOR_ACTORS = [
   "mayBeGiven", // takes a transaction from its caller
   "listRow", // pure: shapes a line its caller has read (taskPage, kanbanBoard)
   "mayMoveCard", // pure: the role table on a line its caller has read (kanbanBoard)
+  "recurrenceGenerateHandler", // a job handler: it takes a job, not an actor
+  "insertTask", // takes a transaction from its caller (createTask, addSubtask, the recurrence engine)
+  "openSubtasksOf", // takes scoped data from its caller (setStatus, applyFields)
+  "mayManage", // takes scoped data and a client id from its caller (the recurrence engine)
+  "maySetUp", // takes scoped data from its caller (the rule form, the Repeat panel)
+  "ruleNumbers", // takes scoped data from its caller (rule pages, getTask)
+  "askWords", // pure: joins names
+  "RULE_TABS", // a constant
 ];
 
 const workDir = join(__dirname, "..", "..", "src", "server", "work");
@@ -1585,6 +1699,20 @@ describe("every staff function, called directly as a client user", () => {
       tags: await db.tag.count({ where: { workspaceId: a.workspaceId } }),
       members: await db.membership.count({ where: { workspaceId: a.workspaceId } }),
       savedViews: await db.savedView.count({ where: { workspaceId: a.workspaceId } }),
+      checklistItems: await db.checklistItem.count({ where: { workspaceId: a.workspaceId } }),
+      rules: await db.recurrenceRule.count({ where: { workspaceId: a.workspaceId } }),
+      runs: await db.recurrenceRun.count({ where: { workspaceId: a.workspaceId } }),
+      customFields: await db.customField.count({ where: { workspaceId: a.workspaceId } }),
+      customFieldOptions: await db.customFieldOption.count({
+        where: { workspaceId: a.workspaceId },
+      }),
+      customFieldValues: await db.customFieldValue.count({
+        where: { workspaceId: a.workspaceId },
+      }),
+      modeNotices: await db.modeNotice.count({ where: { workspaceId: a.workspaceId } }),
+      advanced: await db.workspace.count({
+        where: { id: a.workspaceId, advancedMode: true },
+      }),
       notifications: await db.notification.count({ where: { workspaceId: a.workspaceId } }),
       preferences: await db.notificationPreference.count({
         where: { workspaceId: a.workspaceId },
@@ -1809,6 +1937,92 @@ describe("notifications and a client user", () => {
     expect(await notifications.openNotification(a.x.user, row.id, now, db)).toBeNull();
     expect((await db.notification.findUniqueOrThrow({ where: { id: row.id } })).readAt).toBeNull();
     await db.notification.delete({ where: { id: row.id } });
+  });
+});
+
+// E08 S63: a checklist is for staff. Nothing about it is in a whitelist, so a
+// Client reads none of it: not the task, the activity, the lists or the home.
+describe("checklists and a client user", () => {
+  it("never reach the portal, though the team has ticked and edited them", async () => {
+    const SECRET = `CHECKLIST-STEP-${randomUUID()}`;
+    const added = await checklist.addChecklistItem(a.admin, a.x.shared.key, SECRET, db);
+    expect(added.status).toBe("ok");
+    if (added.status !== "ok" || !added.added) throw new Error("not added");
+    await checklist.tickChecklistItem(a.admin, a.x.shared.key, added.added, true, db);
+    await checklist.editChecklistItem(a.admin, a.x.shared.key, added.added, `${SECRET}-edited`, db);
+
+    // The team does see it.
+    const seen = await checklist.getChecklist(a.admin, a.x.shared.key, db);
+    expect(seen!.items.map((item) => item.text)).toContain(`${SECRET}-edited`);
+
+    const user = a.x.user;
+    const task = await getPortalTask(user, a.x.shared.key, db);
+    expect(Object.keys(task!)).not.toContain("checklist");
+    const reads = {
+      company: await getPortalCompany(user, db),
+      projects: await getPortalProjects(user, db),
+      home: await getPortalHome(user, db),
+      activity: await getPortalActivity(user, undefined, db),
+      task,
+      comments: await getPortalComments(user, a.x.shared.key, undefined, db),
+      deliverable: await getPortalDeliverable(user, a.x.shared.key, db),
+      decision: await getPortalDecision(user, a.x.shared.key, db),
+    };
+    for (const [name, read] of Object.entries(reads)) {
+      const text = JSON.stringify(read);
+      expect(text, name).not.toContain(SECRET);
+      expect(text.toLowerCase(), name).not.toContain("checklist");
+    }
+    // And the client's own call for it answers nothing.
+    expect(await checklist.getChecklist(user, a.x.shared.key, db)).toBeNull();
+  });
+});
+
+// E08 S65: a recurrence rule is for staff. Even a task a rule made and the team
+// then shared shows the client nothing of the rule, its checklist or its history.
+describe("recurrence rules and a client user", () => {
+  it("never reach the portal, though the team shares a task a rule made", async () => {
+    const SECRET = `RULE-STEP-${randomUUID()}`;
+    const made = await recurrence.createRule(
+      a.admin,
+      {
+        title: `Rule ${randomUUID()}`,
+        clientId: a.x.id,
+        ownerId: a.admin.membershipId,
+        freq: "DAILY",
+        startDate: "2026-12-18",
+        checklist: [SECRET],
+      },
+      new Date("2026-12-18T05:00:00Z"),
+      db,
+    );
+    if (made.status !== "ok") throw new Error(JSON.stringify(made));
+    const row = await db.task.findFirstOrThrow({
+      where: { workspaceId: a.workspaceId, recurrenceRuleId: made.id },
+    });
+    await db.task.update({ where: { id: row.id }, data: { visibility: "SHARED" } });
+    const key = `T-${row.number}`;
+
+    const user = a.x.user;
+    const task = await getPortalTask(user, key, db);
+    expect(task).not.toBeNull();
+    const reads = {
+      projects: await getPortalProjects(user, db),
+      home: await getPortalHome(user, db),
+      activity: await getPortalActivity(user, undefined, db),
+      task,
+      comments: await getPortalComments(user, key, undefined, db),
+    };
+    for (const [name, read] of Object.entries(reads)) {
+      const text = JSON.stringify(read);
+      expect(text, name).not.toContain(SECRET);
+      expect(text, name).not.toContain(made.id);
+      expect(text.toLowerCase(), name).not.toContain("recurr");
+    }
+    // No notice about a rule reaches a client user's inbox either.
+    expect(
+      await notifications.getPanel(user, new Date("2026-12-18T06:00:00Z"), db),
+    ).toBeNull();
   });
 });
 

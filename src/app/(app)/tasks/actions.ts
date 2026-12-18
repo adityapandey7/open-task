@@ -11,7 +11,6 @@ import * as kanban from "@/server/work/kanban";
 import * as quickAdd from "@/server/work/quick-add";
 import * as split from "@/server/work/split";
 import { filteredTasks } from "@/server/work/task-query";
-import * as taskStatus from "@/server/work/task-status";
 import * as tasks from "@/server/work/tasks";
 
 export async function createForAllClients(
@@ -99,7 +98,8 @@ export async function moveCard(
   const actor = await requireActor();
   if (screen !== actor.membershipId) return { status: "stale" } as const;
   try {
-    return await taskStatus.setStatus(actor, key, statusId, version);
+    // No confirm step on the board: a parent with open subtasks is refused.
+    return await kanban.moveCard(actor, key, statusId, version);
   } catch (error) {
     logFailure("task-action-failed", error);
     return { status: "failed" } as const;

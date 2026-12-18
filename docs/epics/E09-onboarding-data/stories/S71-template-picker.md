@@ -2,11 +2,11 @@
 id: S71
 epic: E09
 title: Pick a template during setup
-status: ready
+status: in-progress
 ui: true
 size: M
 depends_on: [S09, S70]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S71-template-picker.html"
 ---
 
 ## User story

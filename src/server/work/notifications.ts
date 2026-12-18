@@ -17,6 +17,8 @@ import {
   NOTIFICATIONS_PAGE_SIZE,
   PANEL_SIZE,
   quoteOf,
+  skippedDayOfKey,
+  skippedWords,
   whenInList,
   whenInPanel,
   type NoticeKind,
@@ -29,6 +31,13 @@ import {
   type ScopedData,
 } from "../data";
 import { can } from "../policy/permissions";
+import { offeredTemplates } from "../template-registry";
+import type { TemplateDefinition } from "../../lib/templates";
+import {
+  NOTIFICATION_HEADING,
+  notificationText,
+  templateOfKey,
+} from "../../lib/templates/setup";
 import type { Db, WorkActor } from "./actor";
 
 /** What a row says, for a task the viewer may still see. */
@@ -46,6 +55,12 @@ export interface NoticeDetail {
   client: string | null;
   /** The start of the comment, for a mention. */
   quote: string | null;
+  /** Where opening it goes: the task, or the rule page for a skipped-day notice. */
+  href: string;
+  /** A skipped-day notice's words (E08 S66); null for any other row. */
+  skipped: { heading: string; text: string } | null;
+  /** A template notice's words (E09 S71); null for any other row. */
+  template: { heading: string; text: string } | null;
 }
 
 export interface NotificationItem {
@@ -74,6 +89,17 @@ async function seeing(actor: WorkActor, data: Pick<ScopedData, "clients">) {
       : [],
   );
   return (line: NotificationLine) => {
+    // A template notice is about the workspace: only an Admin may still see it.
+    if (line.event === "TEMPLATE_MODE") return can(actor, "template.apply");
+    // A skipped recurring day is about a rule: whoever may manage it may see it.
+    if (!line.task) {
+      return (
+        !!line.rule &&
+        can(actor, "recurrence.manage", {
+          inAssignedClient: managed.has(line.rule.clientId),
+        })
+      );
+    }
     const facts = {
       inAssignedClient: line.task.clientId !== null && managed.has(line.task.clientId),
       isTaskOwner: line.task.ownerId === actor.membershipId,
@@ -94,6 +120,7 @@ function toItem(
   line: NotificationLine,
   mayStillSee: boolean,
   now: Date,
+  templates: readonly TemplateDefinition[],
 ): NotificationItem {
   const base = {
     id: line.id,
@@ -103,6 +130,55 @@ function toItem(
   };
   if (!mayStillSee) return { ...base, detail: null };
   const kind = noticeKind(line.event, line.decision);
+  if (line.event === "TEMPLATE_MODE") {
+    // About the workspace: it names the template and where to look, no task.
+    const id = templateOfKey(line.dedupeKey);
+    const name = (id && templates.find((one) => one.id === id)?.name) || "template";
+    return {
+      ...base,
+      detail: {
+        kind,
+        who: null,
+        tail: null,
+        wasDue: null,
+        key: "",
+        title: NOTIFICATION_HEADING,
+        client: null,
+        quote: null,
+        href: "/settings/mode",
+        skipped: null,
+        template: {
+          heading: NOTIFICATION_HEADING,
+          text: notificationText(name),
+        },
+      },
+    };
+  }
+  if (!line.task) {
+    if (!line.rule) return { ...base, detail: null };
+    const day = skippedDayOfKey(line.dedupeKey);
+    return {
+      ...base,
+      detail: {
+        kind,
+        who: null,
+        tail: null,
+        wasDue: null,
+        key: "",
+        title: line.rule.title,
+        client: null,
+        quote: null,
+        href: `/recurring/${line.rule.id}`,
+        skipped: skippedWords(
+          line.rule.title,
+          line.rule.ownerName,
+          line.rule.ownerDeactivated,
+          day ? weekdayDay(day) : null,
+        ),
+        template: null,
+      },
+    };
+  }
   const alert = isAlert(kind) ? kind : null;
   const due = alert ? dueOfKey(line.dedupeKey) : null;
   return {
@@ -126,6 +202,9 @@ function toItem(
       title: line.task.title,
       client: actor.role === "GUEST" ? null : line.task.clientName,
       quote: kind === "mentioned" && line.comment ? quoteOf(line.comment.body) : null,
+      href: `/tasks/${taskKey(line.task.number)}`,
+      skipped: null,
+      template: null,
     },
   };
 }
@@ -137,7 +216,12 @@ async function build(
   now: Date,
 ): Promise<NotificationItem[]> {
   const mayStillSee = await seeing(actor, data);
-  return lines.map((line) => toItem(actor, line, mayStillSee(line), now));
+  const templates = lines.some((line) => line.event === "TEMPLATE_MODE")
+    ? await offeredTemplates()
+    : [];
+  return lines.map((line) =>
+    toItem(actor, line, mayStillSee(line), now, templates),
+  );
 }
 
 /** The bell's badge: unread, counted up to one past the cap. Null for a client user. */
@@ -238,6 +322,10 @@ export async function readAllNotifications(
 export type OpenOutcome =
   /** Opened: marked read, and the viewer may still see the task. */
   | { status: "task"; key: string }
+  /** Opened: a skipped-day notice, which goes to its rule's page (E08 S66). */
+  | { status: "rule"; id: string }
+  /** Opened: a template notice, which goes to Workspace mode (E09 S71). */
+  | { status: "mode" }
   /** Marked read, but the viewer may no longer see the task (or it is gone). */
   | { status: "no-access" };
 
@@ -265,7 +353,11 @@ export async function openNotification(
   if (!line) return { status: "no-access" };
   await data.notifications.markRead(actor.membershipId, id, now);
   const mayStillSee = await seeing(actor, data);
-  return mayStillSee(line)
+  if (!mayStillSee(line)) return { status: "no-access" };
+  if (line.event === "TEMPLATE_MODE") return { status: "mode" };
+  return line.task
     ? { status: "task", key: taskKey(line.task.number) }
-    : { status: "no-access" };
+    : line.rule
+      ? { status: "rule", id: line.rule.id }
+      : { status: "no-access" };
 }

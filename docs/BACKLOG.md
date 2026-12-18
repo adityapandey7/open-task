@@ -66,23 +66,23 @@
 | E07 | S60 | Instant email and WhatsApp alerts | true | M | done |
 | E07 | S61 | Daily digest | true | M | done |
 | E07 | S62 | Overdue escalation | true | S | done |
-| E08 | S63 | Checklists | true | S | ready |
-| E08 | S64 | Subtasks | true | M | ready |
-| E08 | S65 | Recurrence engine | false | M | ready |
-| E08 | S66 | Set up recurring tasks and filter them | true | M | ready |
-| E08 | S67 | Simple and Advanced mode | true | S | ready |
-| E08 | S68 | Define custom fields | true | M | ready |
-| E08 | S69 | Fill and filter custom fields | true | M | ready |
-| E09 | S70 | Template engine | false | M | ready |
-| E09 | S71 | Pick a template during setup | true | M | ready |
-| E09 | S72 | Marketing agency template | true | S | ready |
-| E09 | S73 | Design/Development agency template | true | S | ready |
-| E09 | S74 | Upload CSV or Excel for import | true | M | ready |
-| E09 | S75 | Map columns and preview | true | M | ready |
-| E09 | S76 | Run import with error report | true | M | ready |
-| E09 | S77 | Import from Google Sheets | true | S | ready |
-| E09 | S78 | Export view to CSV and Excel | true | S | ready |
-| E09 | S79 | Export view to PDF | true | S | ready |
+| E08 | S63 | Checklists | true | S | done |
+| E08 | S64 | Subtasks | true | M | done |
+| E08 | S65 | Recurrence engine | false | M | done |
+| E08 | S66 | Set up recurring tasks and filter them | true | M | done |
+| E08 | S67 | Simple and Advanced mode | true | S | done |
+| E08 | S68 | Define custom fields | true | M | done |
+| E08 | S69 | Fill and filter custom fields | true | M | done |
+| E09 | S70 | Template engine | false | M | done |
+| E09 | S71 | Pick a template during setup | true | M | in-progress |
+| E09 | S72 | Marketing agency template | true | S | mockup-approved |
+| E09 | S73 | Design/Development agency template | true | S | mockup-approved |
+| E09 | S74 | Upload CSV or Excel for import | true | M | mockup-approved |
+| E09 | S75 | Map columns and preview | true | M | mockup-approved |
+| E09 | S76 | Run import with error report | true | M | mockup-approved |
+| E09 | S77 | Import from Google Sheets | true | S | mockup-approved |
+| E09 | S78 | Export view to CSV and Excel | true | S | mockup-approved |
+| E09 | S79 | Export view to PDF | true | S | mockup-approved |
 | E10 | S80 | Forwarding addresses and allowed senders | true | M | ready |
 | E10 | S81 | Inbound email pipeline with fake provider | false | M | ready |
 | E10 | S82 | Create task from forwarded email | true | M | ready |
@@ -125,6 +125,7 @@
 | E04 | S118 | Test the failed-read states (S37 states 6 and 42) and let the post-approval setting load on its own without unlocking Remove | true | S | draft |
 | E05 | S120 | Polish small differences from the mockups on the approval link page and the sent list | true | S | draft |
 | E06 | S122 | Match the E06 mockups on small content gaps (S47-S56 visual QA nits) | true | S | draft |
-| E06 | S123 | Rule out a double-send race in the approval reminder and fix the remaining load-only test failures | false | S | draft |
+| E06 | S123 | Rule out a double-send race in the approval reminder and fix the remaining load-only test failures | false | S | done |
 | E07 | S125 | Close small mockup gaps in notifications | true | S | draft |
-| E07 | S126 | Explain the integration-suite timeout burst and the 4 skipped e2e tests (retro E07 #7, #8; no story file yet) | false | S | draft |
+| E07 | S126 | Explain the integration-suite timeout burst and the 4 skipped e2e tests (retro E07 #7, #8) | false | S | done |
+| E08 | S127 | Close small mockup gaps in richer planning (collected from E08 visual QA) | true | S | draft |

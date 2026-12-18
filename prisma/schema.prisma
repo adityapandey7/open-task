@@ -45,12 +45,22 @@ model Workspace {
   savedViews   SavedView[]
   notifications Notification[]
   notificationPreferences NotificationPreference[]
+  checklistItems ChecklistItem[]
+  recurrenceRules RecurrenceRule[]
+  recurrenceRuns RecurrenceRun[]
+  customFields CustomField[]
+  modeNotices ModeNotice[]
+  customFieldOptions CustomFieldOption[]
+  customFieldValues CustomFieldValue[]
   /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
   lastTaskNumber Int @default(0) @map("last_task_number")
   /// The status a task moves to when a client approves it (S37); null means the
   /// first Completed-category status. No foreign key: removing the chosen status
   /// is refused by the settings code under the workspace lock.
   postApprovalStatusId String? @map("post_approval_status_id")
+  /// Simple (false, the default) or Advanced mode (E08 S67). Advanced makes
+  /// custom fields available; only an Admin changes it.
+  advancedMode Boolean @default(false) @map("advanced_mode")
 
   @@map("workspaces")
 }
@@ -158,6 +168,10 @@ model Membership {
   notifications      Notification[] @relation("NotificationRecipient")
   notificationsCaused Notification[] @relation("NotificationActor")
   notificationPreferences NotificationPreference[]
+  modeNotices        ModeNotice[]
+  ownedRules        RecurrenceRule[] @relation("RuleOwner")
+  createdRules       RecurrenceRule[] @relation("RuleCreator")
+  stoppedRules       RecurrenceRule[] @relation("RuleStopper")
 
   @@unique([workspaceId, id])
   @@index([workspaceId, clientId])
@@ -213,6 +227,7 @@ model ClientCompany {
   /// Client users (memberships with role CLIENT) and invitations for them.
   members     Membership[]
   invitations Invitation[]
+  recurrenceRules RecurrenceRule[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, name])
@@ -249,6 +264,7 @@ model Project {
   workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   client      ClientCompany @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
   tasks       Task[]
+  recurrenceRules RecurrenceRule[]
 
   @@unique([workspaceId, id])
   /// For tasks: their project must be one of their client.
@@ -357,7 +373,24 @@ model Task {
   deliverables Deliverable[]
   approvals    Approval[]
   notifications Notification[]
+  checklistItems ChecklistItem[]
+  customValues CustomFieldValue[]
+  /// Set when a recurrence rule made this task (E08 S65), with the day it was for.
+  recurrenceRuleId String?    @map("recurrence_rule_id")
+  occurrenceDate DateTime?    @map("occurrence_date") @db.Date
+  recurrenceRule RecurrenceRule? @relation(fields: [workspaceId, recurrenceRuleId], references: [workspaceId, id], onDelete: Restrict)
+  recurrenceRuns RecurrenceRun[]
+  /// Set for a subtask (E08 S64): a real task under one parent, one level only.
+  /// The database checks the rules (same client, one level, Shared only under a
+  /// Shared parent) in a trigger.
+  parentId     String?        @map("parent_id")
+  parent       Task?          @relation("Subtasks", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict)
+  subtasks     Task[]         @relation("Subtasks")
 
+  /// A parent's subtasks, for the list's counts and the panel (E08 S64).
+  @@index([workspaceId, parentId])
+  /// One task per rule and day, however often or by whom it is generated.
+  @@unique([workspaceId, recurrenceRuleId, occurrenceDate])
   @@unique([workspaceId, id])
   @@unique([workspaceId, number])
   /// For the list: someone's own tasks, by due date.
@@ -776,6 +809,10 @@ enum NotificationEvent {
   APPROVAL_DECIDED
   OVERDUE_OWNER
   OVERDUE_MANAGER
+  /// A recurring rule skipped a day (E08 S65); told to the Admins, about a rule, not a task.
+  RECURRENCE_SKIPPED
+  /// A template turned Advanced mode on (E09 S71); told to the Admins, about the workspace, not a task.
+  TEMPLATE_MODE
 }
 
 /// One thing that happened that one person should hear about (E07 S124): the
@@ -789,7 +826,9 @@ model Notification {
   workspaceId String            @map("workspace_id")
   recipientId String            @map("recipient_id")
   event       NotificationEvent
-  taskId      String            @map("task_id")
+  /// Null only for RECURRENCE_SKIPPED (about `recurrenceRuleId`) and TEMPLATE_MODE (about the workspace).
+  taskId      String?           @map("task_id")
+  recurrenceRuleId String?      @map("recurrence_rule_id")
   /// Who caused it; null for a scheduled event such as an escalation.
   actorId     String?           @map("actor_id")
   dedupeKey   String            @map("dedupe_key")
@@ -802,7 +841,8 @@ model Notification {
   workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   recipient   Membership        @relation("NotificationRecipient", fields: [workspaceId, recipientId], references: [workspaceId, id], onDelete: Restrict)
   actor       Membership?       @relation("NotificationActor", fields: [workspaceId, actorId], references: [workspaceId, id], onDelete: Restrict)
-  task        Task              @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  task        Task?             @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  recurrenceRule RecurrenceRule? @relation(fields: [workspaceId, recurrenceRuleId], references: [workspaceId, id], onDelete: Restrict)
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, recipientId, dedupeKey])
@@ -840,6 +880,225 @@ model NotificationPreference {
   @@unique([workspaceId, id])
   @@unique([workspaceId, membershipId, event, channel])
   @@map("notification_preferences")
+}
+
+/// One step on a task's checklist (E08 S63). Plain text, one level, in the order
+/// added (`position`); never shown to Clients.
+model ChecklistItem {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  taskId      String    @map("task_id")
+  text        String
+  done        Boolean   @default(false)
+  position    Int
+  /// When it was last ticked; null while it is not.
+  doneAt      DateTime? @map("done_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task        Task      @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, taskId, position])
+  @@map("checklist_items")
+}
+
+/// "A template turned Advanced mode on", shown on Workspace mode to one Admin
+/// until they dismiss it (E09 S71). One row per active Admin, written in the
+/// transaction that applied the template and only when it changed the mode.
+/// Staff only: the portal reads none of it.
+model ModeNotice {
+  id           String     @id @default(uuid())
+  workspaceId  String     @map("workspace_id")
+  membershipId String     @map("membership_id")
+  templateId   String     @map("template_id")
+  templateName String     @map("template_name")
+  /// How many custom fields the template created.
+  fieldCount   Int        @map("field_count")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Null until this Admin dismisses it.
+  dismissedAt  DateTime?  @map("dismissed_at") @db.Timestamptz(3)
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  membership   Membership @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, membershipId, createdAt])
+  @@map("mode_notices")
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  DROPDOWN
+}
+
+/// A workspace-wide extra detail on tasks (E08 S68). Staff only: the portal
+/// reads none of it. Archived, never deleted; the type never changes. Values are
+/// stored by S69 in typed columns of their own table.
+model CustomField {
+  id          String          @id @default(uuid())
+  workspaceId String          @map("workspace_id")
+  /// citext: unique in the workspace ignoring case; archived fields keep theirs.
+  name        String          @db.Citext
+  type        CustomFieldType
+  position    Int
+  /// Null while active.
+  archivedAt  DateTime?       @map("archived_at") @db.Timestamptz(3)
+  archivedById String?        @map("archived_by_id")
+  /// A one-time key from the form, so a retried create cannot make two.
+  createKey   String?         @map("create_key")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  options     CustomFieldOption[]
+  values      CustomFieldValue[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, name])
+  @@unique([workspaceId, createKey])
+  @@index([workspaceId, position])
+  @@map("custom_fields")
+}
+
+/// One choice of a dropdown field. Tasks will store its id, so renaming or
+/// reordering never breaks a value; "retired" hides it from new choices.
+model CustomFieldOption {
+  id          String      @id @default(uuid())
+  workspaceId String      @map("workspace_id")
+  fieldId     String      @map("field_id")
+  name        String
+  position    Int
+  retiredAt   DateTime?   @map("retired_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  field       CustomField @relation(fields: [workspaceId, fieldId], references: [workspaceId, id], onDelete: Restrict)
+  values      CustomFieldValue[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, fieldId, position])
+  @@map("custom_field_options")
+}
+
+/// What one task holds for one field (E08 S69): a row exists only while a value
+/// is set (clearing deletes it), in the one typed column of the field's type. A
+/// database check allows exactly one column to be set. Staff only: the portal
+/// reads none of it. Never deleted with its field: archiving keeps values.
+model CustomFieldValue {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  taskId      String    @map("task_id")
+  fieldId     String    @map("field_id")
+  textValue   String?   @map("text_value")
+  /// Up to 12 digits before the point and 2 after.
+  numberValue Decimal?  @map("number_value") @db.Decimal(14, 2)
+  /// A calendar day, no time.
+  dateValue   DateTime? @map("date_value") @db.Date
+  optionId    String?   @map("option_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  task        Task      @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  field       CustomField @relation(fields: [workspaceId, fieldId], references: [workspaceId, id], onDelete: Restrict)
+  option      CustomFieldOption? @relation(fields: [workspaceId, optionId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, taskId, fieldId])
+  @@index([workspaceId, fieldId, numberValue])
+  @@index([workspaceId, fieldId, dateValue])
+  @@index([workspaceId, fieldId, optionId])
+  @@map("custom_field_values")
+}
+
+enum RecurrenceFreq {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+/// A rule that creates a task on a schedule (E08 S65). Staff only: the portal
+/// reads none of it. "Custom" is `interval` above 1, or chosen weekdays.
+model RecurrenceRule {
+  id            String         @id @default(uuid())
+  workspaceId   String         @map("workspace_id")
+  title         String
+  description   String         @default("")
+  clientId      String         @map("client_id")
+  projectId     String?        @map("project_id")
+  priority      Priority       @default(MEDIUM)
+  visibility    Visibility     @default(INTERNAL)
+  ownerId       String         @map("owner_id")
+  createdById   String         @map("created_by_id")
+  freq          RecurrenceFreq
+  /// Every N days, weeks or months; 1 to 99.
+  interval      Int            @default(1)
+  /// 1 = Monday ... 7 = Sunday. Weekly rules.
+  weekdays      Int[]
+  /// 1 to 31. Monthly rules; null means the start date's day.
+  dayOfMonth    Int?           @map("day_of_month")
+  startDate     DateTime       @map("start_date") @db.Date
+  endDate       DateTime?      @map("end_date") @db.Date
+  /// Final: a stopped rule creates nothing and cannot be restarted.
+  stoppedAt     DateTime?      @map("stopped_at") @db.Timestamptz(3)
+  stoppedById   String?        @map("stopped_by_id")
+  /// Days after the occurrence the new task is due.
+  dueOffsetDays Int            @default(0) @map("due_offset_days")
+  /// Item texts copied, unticked, into each new task.
+  checklist     String[]
+  /// The first day not yet handled; null when stopped or past its end date.
+  nextOccurrence DateTime?     @map("next_occurrence") @db.Date
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  client        ClientCompany  @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+  project       Project?       @relation(fields: [workspaceId, clientId, projectId], references: [workspaceId, clientId, id], onDelete: Restrict)
+  owner         Membership     @relation("RuleOwner", fields: [workspaceId, ownerId], references: [workspaceId, id], onDelete: Restrict)
+  createdBy     Membership     @relation("RuleCreator", fields: [workspaceId, createdById], references: [workspaceId, id], onDelete: Restrict)
+  stoppedBy     Membership?    @relation("RuleStopper", fields: [workspaceId, stoppedById], references: [workspaceId, id], onDelete: Restrict)
+  tasks         Task[]
+  runs          RecurrenceRun[]
+  notifications Notification[]
+
+  @@unique([workspaceId, id])
+  /// For the day's run: the rules that are due.
+  @@index([workspaceId, nextOccurrence])
+  @@map("recurrence_rules")
+}
+
+enum RecurrenceRunKind {
+  /// A task was made for the day.
+  CREATED
+  /// A task was made and earlier missed days were not (after an outage or a skip).
+  CAUGHT_UP
+  /// Nothing was made: the owner could not be given the task.
+  SKIPPED
+}
+
+/// What a rule did on one day, for its page (S66): one row per rule and run day.
+model RecurrenceRun {
+  id            String            @id @default(uuid())
+  workspaceId   String            @map("workspace_id")
+  ruleId        String            @map("rule_id")
+  /// The workspace-local day the run was for.
+  runDay        DateTime          @map("run_day") @db.Date
+  kind          RecurrenceRunKind
+  /// SKIPPED: an earlier day was skipped too, so this is a retry.
+  retry         Boolean           @default(false)
+  /// The day the task was made for (CREATED, CAUGHT_UP).
+  occurrenceDate DateTime?        @map("occurrence_date") @db.Date
+  taskId        String?           @map("task_id")
+  /// The owner's name as it was.
+  ownerName     String?           @map("owner_name")
+  /// CAUGHT_UP: how many earlier days were not created, and the latest of them.
+  skippedCount  Int               @default(0) @map("skipped_count")
+  skippedDates  DateTime[]        @map("skipped_dates") @db.Date
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  rule          RecurrenceRule    @relation(fields: [workspaceId, ruleId], references: [workspaceId, id], onDelete: Restrict)
+  task          Task?             @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, ruleId, runDay])
+  @@map("recurrence_runs")
 }
 
 /// Infrastructure key/value table. Holds no product data.

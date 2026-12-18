@@ -27,10 +27,13 @@ import {
   refusalText,
   WATCH_ONLY,
 } from "@/lib/kanban";
+import { openWords } from "@/lib/subtasks";
 import { PRIORITY_LABELS } from "@/lib/task";
 import { APPROVAL_STATE_LABELS } from "@/lib/task-filters";
 import type { KanbanCard, KanbanColumn } from "@/server/work/kanban";
 import { loadColumn, moveCard } from "./actions";
+import { RepeatMarker } from "./repeat-marker";
+import { SubtaskMarker, SubtaskProgress } from "./subtask-marker";
 
 type More = "idle" | "loading" | "failed";
 interface Column extends KanbanColumn {
@@ -120,11 +123,14 @@ export function KanbanBoard({
     setFlash(null);
     let outcome: string;
     let name = to.name;
+    // How many open subtasks a refused completion lists (E08 S64).
+    let open = 0;
     try {
       const result = await moveCard(viewerId, card.key, toId, card.version);
       if (result.status === "stale") return window.location.reload();
       outcome = result.status;
       if (result.status === "ok") name = result.name;
+      if (result.status === "open-subtasks") open = result.open.length;
     } catch (error) {
       unstable_rethrow(error); // The redirect to sign in.
       outcome = "failed";
@@ -166,11 +172,17 @@ export function KanbanBoard({
     // Refused or failed: the card stays where it was, with the reason.
     setNotes((now) => ({
       ...now,
-      [card.key]: { tone: "bad", text: refusalText(outcome, card.key, to.name) },
+      [card.key]: {
+        tone: "bad",
+        text: refusalText(outcome, card.key, to.name, open),
+      },
     }));
     setNotice({
       tone: "danger",
-      text: `${card.key} was not moved. Nothing was changed.`,
+      text:
+        outcome === "open-subtasks"
+          ? `${card.key} stays ${card.status.name}: ${openWords(open)}.`
+          : `${card.key} was not moved. Nothing was changed.`,
     });
     // Someone else changed it: show where it is now.
     if (outcome === "changed") router.refresh();
@@ -356,9 +368,18 @@ function ColumnView({
   const Heading = level === 2 ? "h2" : "h3";
   const target = drag !== null && drag.from !== column.id;
   const left = column.total - column.cards.length;
+  // A parent with open subtasks is refused by a Done column (E08 S64): said in
+  // words while it is dragged. The server decides; a drop still asks it.
+  const dragged = drag
+    ? columns
+        .find((one) => one.id === drag.from)
+        ?.cards.find((card) => card.key === drag.key)
+    : undefined;
+  const refuses =
+    target && column.category === "DONE" && hasOpenSubtasks(dragged);
   return (
     <section
-      className={`col kcol${target && over ? " drop" : ""}`}
+      className={`col kcol${target && over ? " drop" : ""}${refuses ? " badrop" : ""}`}
       aria-labelledby={headingId}
       data-status={column.name}
       onDragOver={(event) => {
@@ -387,8 +408,13 @@ function ColumnView({
           {column.total}
         </span>
       </div>
-      {target && over && (
-        <p className="droptext">Drop here to move to {column.name}</p>
+      {refuses && dragged ? (
+        <p className="droptext">
+          Can&apos;t drop here: {dragged.key} has open subtasks
+        </p>
+      ) : (
+        target &&
+        over && <p className="droptext">Drop here to move to {column.name}</p>
       )}
       {column.cards.length === 0 ? (
         <p className="colempty">No tasks in this status</p>
@@ -446,6 +472,13 @@ function ColumnView({
     </section>
   );
 }
+
+/** A parent with subtasks that are not Done (what a Done column refuses). */
+const hasOpenSubtasks = (card: KanbanCard | undefined) =>
+  !!card?.subtasks &&
+  card.subtasks.total > card.subtasks.done &&
+  // Already Done: moving between Done statuses completes nothing new.
+  card.status.category !== "DONE";
 
 const Dots = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -560,9 +593,12 @@ function CardView({
       <Link className="ktitle" href={`/tasks/${card.key}`} draggable={false}>
         {card.title}
       </Link>
+      {card.parentKey && <SubtaskMarker parentKey={card.parentKey} />}
       <div className="kmeta">
         {card.client ?? "No client"} / {card.project ?? "No project"}
       </div>
+      {card.subtasks && <SubtaskProgress short subtasks={card.subtasks} />}
+      {card.repeat && <RepeatMarker repeat={card.repeat} />}
       {(card.tags.length > 0 || card.watching) && (
         <ul className="ttags" aria-label="Tags">
           {card.watching && (
@@ -669,6 +705,12 @@ function CardMenu({
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [sheet] = useState(() => window.matchMedia(SHEET_MEDIA).matches);
+  // A Done status is not offered to a parent with open subtasks (E08 S64).
+  const refusedDone = hasOpenSubtasks(card)
+    ? columns.find(
+        (column) => column.category === "DONE" && column.id !== columnId,
+      )
+    : undefined;
   // Placed once its size is known (below); hidden until then.
   const start: CSSProperties | undefined = sheet
     ? undefined
@@ -763,10 +805,22 @@ function CardMenu({
             </>
           )}
         </div>
+        {refusedDone && (
+          <div className="alert alert-warning" role="alert">
+            {refusedDone.name} isn&apos;t available: {card.key} has{" "}
+            {card.subtasks!.total - card.subtasks!.done} open{" "}
+            {card.subtasks!.total - card.subtasks!.done === 1
+              ? "subtask"
+              : "subtasks"}
+            . Complete them first, or open the task and confirm there.
+          </div>
+        )}
         <ul role="none">
           {columns.map((column) => {
             const current = column.id === columnId;
-            const off = current || !card.movable;
+            const blocked =
+              !current && column.category === "DONE" && hasOpenSubtasks(card);
+            const off = current || !card.movable || blocked;
             return (
               <li role="none" key={column.id}>
                 <button
@@ -780,6 +834,7 @@ function CardMenu({
                   }}
                 >
                   {column.name}
+                  {blocked && <small>unavailable</small>}
                   {current && (
                     <>
                       <Tick />

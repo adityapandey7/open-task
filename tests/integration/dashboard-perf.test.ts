@@ -222,4 +222,43 @@ describe("dashboard server work at 5,000 tasks", () => {
     expect(month!.total).toBe(PERF_SEED.main.tasks);
     expect(month!.noDue).toBe(seed.main.tasks.filter((t) => t.dueDate === null).length);
   });
+
+  // E08 S64: subtasks are rows of their own, and a list line carries its parent's
+  // number and its done/total from two grouped reads. Last, because it changes
+  // the seed: it makes some tasks subtasks of others of the same client.
+  it("lists stay in time with subtasks in the 5,000", async () => {
+    const made = await db.$executeRawUnsafe(
+      `WITH sized AS (
+         SELECT id, client_id, number, visibility,
+                count(*) OVER (PARTITION BY client_id) AS size,
+                row_number() OVER (PARTITION BY client_id ORDER BY number) AS asc_rn,
+                row_number() OVER (PARTITION BY client_id ORDER BY number DESC) AS desc_rn
+           FROM tasks
+          WHERE workspace_id = $1 AND client_id IS NOT NULL AND parent_id IS NULL
+       ), parents AS (
+         SELECT id, client_id, asc_rn FROM sized WHERE size > 60 AND asc_rn <= 5
+       ), kids AS (
+         SELECT id, client_id, desc_rn FROM sized
+          WHERE size > 60 AND desc_rn <= 40 AND visibility = 'INTERNAL'
+       )
+       UPDATE tasks t SET parent_id = p.id
+         FROM kids k JOIN parents p
+           ON p.client_id = k.client_id AND p.asc_rn = (k.desc_rn % 5) + 1
+        WHERE t.id = k.id AND t.workspace_id = $1`,
+      seed.main.workspace.id,
+    );
+    expect(made).toBeGreaterThan(100);
+    for (const query of ["priority=urgent&priority=high", "due=overdue&open=1&page=3", ""]) {
+      const ms = await timed(() =>
+        getDashboardList(admin, new URLSearchParams(query), NOW, db),
+      );
+      report(`list with subtasks ${query}`, ms, SERVER_BUDGET_MS.filteredList);
+      expect(ms, query).toBeLessThan(SERVER_BUDGET_MS.filteredList);
+    }
+    const list = await getDashboardList(admin, new URLSearchParams(""), NOW, db);
+    // Subtasks stay in the total: they are tasks.
+    expect(list!.list.total).toBe(PERF_SEED.main.tasks);
+    const grouped = await getDashboardBoard(admin, new URLSearchParams("view=kanban"), NOW, db);
+    expect(grouped).not.toBeNull();
+  });
 });

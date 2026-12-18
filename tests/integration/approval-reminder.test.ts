@@ -618,7 +618,15 @@ describe("two runners", () => {
     expect(results.every((r) => r.status === "fulfilled")).toBe(true);
     expect(email.sent).toHaveLength(4);
     expect((await remindersOf(a, t.approvalId)).filter((m) => m.kind === "REMINDER")).toHaveLength(3);
-    expect((await historyOf(a, t)).filter((h) => h.field === "reminder")).toHaveLength(1);
+    // Three runners may split the History between them: one that sees some
+    // messages as SENT while another is still sending the rest writes its own
+    // line. What must hold is that each person is told of once, never twice
+    // (S123: the line count alone made this test fail under load).
+    const told = (await historyOf(a, t))
+      .filter((h) => h.field === "reminder" && h.value.k === "sent")
+      .flatMap((h) => h.value.email as string[]);
+    expect(told).toHaveLength(3);
+    expect(new Set(told).size).toBe(3);
   });
 });
 

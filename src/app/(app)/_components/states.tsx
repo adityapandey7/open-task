@@ -140,11 +140,15 @@ export const Denied = () => (
 );
 
 /** The role went while the page was open, and an action was refused (S11). */
-export const PermissionLost = () => (
+export const PermissionLost = ({
+  what = "manage people",
+}: {
+  /** "manage people": what the person may no longer do. */
+  what?: string;
+}) => (
   <>
     <div className="alert alert-danger" role="alert">
-      <strong>Nothing changed.</strong> You no longer have permission to manage
-      people.
+      <strong>Nothing changed.</strong> You no longer have permission to {what}.
     </div>
     <BackHome title={DENIED_TITLE} />
   </>

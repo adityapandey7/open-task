@@ -1,6 +1,7 @@
 // Tasks. Every function checks the actor itself, and takes only ids of this
 // workspace's records. No Next.js imports.
-import { day as shortDay } from "../../lib/dates";
+import { day as shortDay, weekdayDay } from "../../lib/dates";
+import { markerWords, ruleNumber } from "../../lib/recurrence-view";
 import {
   checkTask,
   checkTaskEdit,
@@ -20,6 +21,11 @@ import {
   parseListQuery,
   type ListQuery,
 } from "../../lib/task-list";
+import {
+  openWords,
+  parentInternalLine,
+  sharedSubtasksBlock,
+} from "../../lib/subtasks";
 import { groupName, orderGroups, sliceGroups } from "../../lib/task-groups";
 import type { GroupBy } from "../../lib/task-query";
 import {
@@ -29,6 +35,7 @@ import {
   type Person,
   type ProjectRecord,
   type ScopedData,
+  type SubtaskRecord,
   type TaskFilter,
   type TaskLine,
   type TaskRecord,
@@ -43,6 +50,7 @@ import { changesBetween, recordChanges } from "./activity";
 import { assignment, type Db, type WorkActor } from "./actor";
 import { listClients } from "./clients";
 import { listProjects } from "./projects";
+import { maySee, ruleNumbers } from "./rule-access";
 import { defaultStatus, workspaceStatuses } from "./statuses";
 
 /** Client users never own tasks. */
@@ -238,41 +246,93 @@ export async function createTask(
       if (asking?.deactivatedAt !== null || asking.role !== actor.role) {
         return { status: "denied" };
       }
-      const choices = await checkChoices(actor, values, tx);
-      if (choices.status === "invalid") return choices;
-      const { clientId, projectId, ownerId, statusId } = choices;
-
-      const task: NewTask = {
-        number: await tx.tasks.nextNumber(),
-        title: values.title,
-        description: values.description,
-        clientId,
-        projectId,
-        ownerId,
-        assignedById: actor.membershipId,
-        statusId,
-        priority: values.priority,
-        visibility: "INTERNAL",
-        startDate: values.startDate,
-        dueDate: values.dueDate,
-      };
-      const { id } = await tx.tasks.create(task);
-      await recordChanges(
-        tx,
-        { actorId: actor.membershipId, source: "APP" },
-        { entityType: "task", entityId: id },
-        changesBetween({}, logged(task, choices.names)),
-      );
-      // A new task is at version 0. Giving it to yourself tells nobody.
-      await notifyAssigned(tx, {
-        taskId: id,
-        ownerId,
-        actorId: actor.membershipId,
-        version: 0,
-      });
-      return { status: "ok", key: taskKey(task.number) };
+      const made = await insertTask(actor, tx, values, {});
+      return made.status === "ok"
+        ? { status: "ok", key: made.key }
+        : made;
     },
   );
+}
+
+/** What makes a new task a subtask (E08 S64). */
+export interface SubtaskOf {
+  parentId: string;
+  /** "T-142": for the History of both tasks. */
+  parentKey: string;
+  /** Shared only under a Shared parent; the caller has checked. */
+  visibility: "INTERNAL" | "SHARED";
+}
+
+/**
+ * The inside of createTask, once the transaction holds the workspace and the
+ * actor's membership: every choice is checked again, the task and its activity
+ * are written and its owner is told. A subtask (E08 S64) goes through the very
+ * same path, so its owner is checked and told like any task's.
+ */
+export async function insertTask(
+  actor: WorkActor,
+  tx: ScopedData,
+  values: Extract<ReturnType<typeof checkTask>, { status: "ok" }>["values"],
+  under: Partial<SubtaskOf>,
+): Promise<
+  | { status: "invalid"; errors: TaskErrors }
+  | { status: "ok"; key: string; id: string }
+> {
+  const choices = await checkChoices(actor, values, tx);
+  if (choices.status === "invalid") return choices;
+  const { clientId, projectId, ownerId, statusId } = choices;
+
+  const task: NewTask = {
+    number: await tx.tasks.nextNumber(),
+    title: values.title,
+    description: values.description,
+    clientId,
+    projectId,
+    ownerId,
+    assignedById: actor.membershipId,
+    statusId,
+    priority: values.priority,
+    visibility: under.visibility ?? "INTERNAL",
+    startDate: values.startDate,
+    dueDate: values.dueDate,
+    ...(under.parentId ? { parentId: under.parentId } : {}),
+  };
+  const { id } = await tx.tasks.create(task);
+  await recordChanges(
+    tx,
+    { actorId: actor.membershipId, source: "APP" },
+    { entityType: "task", entityId: id },
+    [
+      ...changesBetween({}, logged(task, choices.names)),
+      // How a subtask came to be, on its own History...
+      ...(under.parentKey
+        ? [{ field: "subtaskOf", oldValue: null, newValue: under.parentKey }]
+        : []),
+    ],
+  );
+  // ...and on its parent's.
+  if (under.parentId) {
+    await recordChanges(
+      tx,
+      { actorId: actor.membershipId, source: "APP" },
+      { entityType: "task", entityId: under.parentId },
+      [
+        {
+          field: "subtask",
+          oldValue: null,
+          newValue: `${taskKey(task.number)} ${task.title}`,
+        },
+      ],
+    );
+  }
+  // A new task is at version 0. Giving it to yourself tells nobody.
+  await notifyAssigned(tx, {
+    taskId: id,
+    ownerId,
+    actorId: actor.membershipId,
+    version: 0,
+  });
+  return { status: "ok", key: taskKey(task.number), id };
 }
 
 interface ChosenNames {
@@ -511,6 +571,23 @@ export interface TaskView {
   canOpenClient: boolean;
   /** What the one edit button offers. */
   edit: "details" | "progress" | null;
+  /** Set for a subtask (E08 S64); `title` is null if the actor cannot see the parent. */
+  parent: { key: string; title: string | null } | null;
+  /** Done and all subtasks of a parent; null with none. */
+  subtasks: { done: number; total: number } | null;
+  /** Set for a task a recurrence rule made (E08 S66). */
+  repeat: {
+    ruleId: string;
+    /** "Repeats weekly", or "Repeated weekly, stopped". */
+    words: string;
+    stopped: boolean;
+    /** "R-7" */
+    number: string;
+    /** "Mon 14 Dec": the day the rule made it for. */
+    on: string | null;
+    /** The viewer may open the rule's page. */
+    linked: boolean;
+  } | null;
 }
 
 /** "details" for the whole form, "progress" for status and dates. */
@@ -524,10 +601,35 @@ export async function getTask(
   key: unknown,
   db?: Db,
 ): Promise<TaskView | null> {
-  const found = await findVisibleTask(actor, key, forWorkspace(actor, db));
+  const data = forWorkspace(actor, db);
+  const found = await findVisibleTask(actor, key, data);
   if (!found) return null;
   const { task, facts } = found;
+  // The parent's title only for someone who may see the parent.
+  const parentKey = task.parent ? taskKey(task.parent.number) : null;
+  const parentSeen = parentKey
+    ? await findVisibleTask(actor, parentKey, data)
+    : null;
+  const subtasks =
+    task.subtaskCount > 0
+      ? ((await data.tasks.subtaskCounts([task.id])).get(task.id) ?? null)
+      : null;
+  const repeat = task.repeat
+    ? {
+        ruleId: task.repeat.ruleId,
+        words: markerWords(task.repeat),
+        stopped: task.repeat.stopped,
+        number: ruleNumber(
+          (await ruleNumbers(data)).get(task.repeat.ruleId) ?? 0,
+        ),
+        on: task.repeat.occurrenceDate
+          ? weekdayDay(task.repeat.occurrenceDate)
+          : null,
+        linked: task.client ? await maySee(actor, task.client.id, data) : false,
+      }
+    : null;
   return {
+    repeat,
     key: taskKey(task.number),
     title: task.title,
     description: task.description,
@@ -543,6 +645,10 @@ export async function getTask(
     project: task.project,
     canOpenClient: can(actor, "client.view", facts),
     edit: editMode(editableFields(actor, facts)),
+    parent: parentKey
+      ? { key: parentKey, title: parentSeen?.task.title ?? null }
+      : null,
+    subtasks,
   };
 }
 
@@ -693,6 +799,20 @@ export async function updateTask(
   );
 }
 
+/**
+ * A parent's subtasks that are not Done (a Done category), in the order they
+ * were made. The completion check of the task page, the board and the bulk edit
+ * all read it, so they cannot disagree on what "open" means.
+ */
+export async function openSubtasksOf(
+  data: Pick<ScopedData, "tasks">,
+  taskId: string,
+): Promise<SubtaskRecord[]> {
+  return (await data.tasks.subtasksOf(taskId)).filter(
+    (one) => one.status.category !== "DONE",
+  );
+}
+
 /** What an owner must be to be given this task; locked until the end. */
 export async function mayBeGiven(
   tx: ScopedData,
@@ -743,6 +863,37 @@ export async function applyFields(
     (await tx.approvals.hasPending(task.id))
   ) {
     errors.visibility = WITHDRAW_FIRST;
+  }
+  // Subtasks (E08 S64): the same rules the database holds, said in words.
+  if (
+    next.visibility === "SHARED" &&
+    task.visibility !== "SHARED" &&
+    task.parentId
+  ) {
+    const parent = await tx.tasks.findById(task.parentId);
+    if (parent && parent.visibility !== "SHARED" && !errors.visibility) {
+      errors.visibility = parentInternalLine(taskKey(parent.number));
+    }
+  }
+  if (next.visibility === "INTERNAL" && task.visibility === "SHARED") {
+    const shared = await tx.tasks.subtasksOf(task.id, { sharedOnly: true });
+    if (shared.length > 0 && !errors.visibility) {
+      errors.visibility = sharedSubtasksBlock(
+        shared.map((one) => taskKey(one.number)),
+      );
+    }
+  }
+  const was = statuses.find((s) => s.id === task.statusId);
+  if (
+    status?.category === "DONE" &&
+    was?.category !== "DONE" &&
+    next.statusId !== task.statusId
+  ) {
+    // The edit form has no confirm step: that is on the task page.
+    const open = await openSubtasksOf(tx, task.id);
+    if (open.length > 0) {
+      errors.statusId = `${taskKey(task.number)} has ${openWords(open.length)}. Complete them first, or change its status on the task page, where you can confirm.`;
+    }
   }
   if (Object.keys(errors).length > 0 || !status) {
     return { status: "invalid", errors };
@@ -802,6 +953,20 @@ export interface TaskListRow {
   approval: TaskLine["approvalState"];
   /** Tag names, in the order they were added. */
   tags: string[];
+  /** Ticked and all checklist items (E08 S63); absent with no checklist. */
+  checklist?: { done: number; total: number };
+  /** "T-142" for a subtask (E08 S64): the marker's link. */
+  parentKey?: string;
+  /** Done and all subtasks of a parent; absent with none. */
+  subtasks?: { done: number; total: number };
+  /** The rule that made it (E08 S66); absent for a one-time task. */
+  repeat?: {
+    ruleId: string;
+    words: string;
+    stopped: boolean;
+    /** The viewer may open the rule's page. */
+    linked: boolean;
+  };
 }
 
 /** One heading of a grouped page and the rows of it that are on this page. */
@@ -882,11 +1047,17 @@ export async function taskPage(
     take: PAGE_SIZE,
     watcherId: filter.involving,
   });
-  return { asked, page, pages, total, rows: lines.map(listRow) };
+  return {
+    asked,
+    page,
+    pages,
+    total,
+    rows: lines.map((line) => listRow(line, filter.involving)),
+  };
 }
 
 /** One line as a list row shows it (also the base of a Kanban card, S55). */
-export const listRow = (line: TaskLine): TaskListRow => ({
+export const listRow = (line: TaskLine, involving?: string): TaskListRow => ({
   key: taskKey(line.number),
   title: line.title,
   version: line.version,
@@ -900,6 +1071,22 @@ export const listRow = (line: TaskLine): TaskListRow => ({
   watching: line.watching,
   approval: line.approvalState,
   tags: line.tags,
+  ...(line.checklist ? { checklist: line.checklist } : {}),
+  ...(line.parentNumber ? { parentKey: taskKey(line.parentNumber) } : {}),
+  ...(line.subtasks ? { subtasks: line.subtasks } : {}),
+  ...(line.repeat ? { repeat: repeatOf(line, involving) } : {}),
+});
+
+/**
+ * The marker of a task a rule made (E08 S66). Its link goes to the rule page
+ * when the viewer may open it: in a list of a Member's or Guest's own and
+ * watched tasks (`involving`) only their own tasks lead to a rule they see.
+ */
+const repeatOf = (line: TaskLine, involving?: string) => ({
+  ruleId: line.repeat!.ruleId,
+  words: markerWords(line.repeat!),
+  stopped: line.repeat!.stopped,
+  linked: involving === undefined || line.ownerId === involving,
 });
 
 /**
@@ -946,7 +1133,7 @@ async function groupedPage(
           sub: group.sub,
           count: group.count,
           before,
-          rows: lines.map(listRow),
+          rows: lines.map((line) => listRow(line, filter.involving)),
         };
       },
     ),

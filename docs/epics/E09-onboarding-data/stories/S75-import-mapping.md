@@ -2,11 +2,11 @@
 id: S75
 epic: E09
 title: Map columns and preview
-status: ready
+status: mockup-approved
 ui: true
 size: M
 depends_on: [S74]
-mockup: ""
+mockup: "docs/epics/E09-onboarding-data/mockups/S75-import-mapping.html"
 ---
 
 ## User story

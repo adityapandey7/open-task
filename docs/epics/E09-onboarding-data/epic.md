@@ -2,7 +2,7 @@
 id: E09
 slug: onboarding-data
 title: Onboarding and data
-status: ready   # ready | in-progress | done
+status: in-progress   # ready | in-progress | done
 ---
 
 ## Outcome

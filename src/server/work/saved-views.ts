@@ -23,9 +23,10 @@ import {
   type SavedViewRecord,
   type ScopedData,
 } from "../data";
-import { parseTaskQuery } from "../../lib/task-query";
+import { parseTaskQuery, serialiseTaskQuery } from "../../lib/task-query";
 import { scopeFor } from "../policy/permissions";
 import type { Db, WorkActor } from "./actor";
+import { readAdvancedMode } from "./workspace-mode";
 
 export interface SavedViewItem {
   id: string;
@@ -155,6 +156,23 @@ function cleaned(surface: Surface, search: unknown): string | null {
 }
 
 /**
+ * In Simple mode a custom field filter is not part of what the page shows, so a
+ * save never takes one from the request: a new view has none, and an update
+ * keeps those the view already holds (E08 S69 mockup 22).
+ */
+async function inMode(
+  actor: WorkActor,
+  query: string,
+  kept: string,
+  db?: Db,
+): Promise<string> {
+  if (await readAdvancedMode(actor, db)) return query;
+  const parsed = parseTaskQuery(new URLSearchParams(query));
+  const stored = parseTaskQuery(new URLSearchParams(kept));
+  return serialiseTaskQuery({ ...parsed, cf: stored.cf });
+}
+
+/**
  * Saves what the page shows now under a name; `share` (Admin and Manager only)
  * shares it with the team in the same step.
  */
@@ -176,8 +194,9 @@ export async function saveView(
         : { error: "too-long", length: checked.length },
     );
   }
-  const query = cleaned(surface, search);
-  if (query === null) return invalid({ error: "nothing" });
+  const asked = cleaned(surface, search);
+  if (asked === null) return invalid({ error: "nothing" });
+  const query = await inMode(actor, asked, "", db);
   if (!canSave(parseTaskQuery(new URLSearchParams(query)))) {
     return invalid({ error: "nothing" });
   }
@@ -265,7 +284,9 @@ export async function updateView(
   const data = forWorkspace(actor, db);
   const row = await changeable(actor, id, data);
   if (!row) return invalid({ error: "gone" });
-  const query = cleaned(row.surface, search);
+  const asked = cleaned(row.surface, search);
+  const query =
+    asked === null ? null : await inMode(actor, asked, row.query, db);
   if (query === null || !canSave(parseTaskQuery(new URLSearchParams(query)))) {
     return invalid({ error: "nothing" });
   }

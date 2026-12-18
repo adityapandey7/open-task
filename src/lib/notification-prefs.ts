@@ -90,7 +90,12 @@ export function parseChoices(input: unknown): Choices | null {
 export function preferenceEventOf(
   event: NotificationEventKind | "DAILY_DIGEST",
 ): PreferenceEvent | null {
-  return event === "OVERDUE_OWNER" || event === "OVERDUE_MANAGER" ? null : event;
+  return event === "OVERDUE_OWNER" ||
+    event === "OVERDUE_MANAGER" ||
+    event === "RECURRENCE_SKIPPED" ||
+    event === "TEMPLATE_MODE"
+    ? null
+    : event;
 }
 
 /**

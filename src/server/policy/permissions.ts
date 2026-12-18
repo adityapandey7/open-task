@@ -18,6 +18,16 @@ export const ACTIONS = [
   "task.editDetails",
   "task.editStatus",
   "task.editDates",
+  /** Adding, editing, ticking and removing checklist items (E08 S63); same scope as task.editDates. */
+  "checklist.edit",
+  /** Adding subtasks to a task (E08 S64): whoever can edit the parent; same scope as task.editDates. */
+  "subtask.edit",
+  /** Setting up, editing and stopping a recurring rule (E08 S65): Admin, or the client's Manager. */
+  "recurrence.manage",
+  /** Defining, editing, ordering and archiving custom fields (E08 S68): Admin only. */
+  "customfield.manage",
+  /** Filling, changing and clearing a task's custom field values (E08 S69): whoever can edit the task; same scope as task.editDates. */
+  "customvalue.edit",
   /** Adding and removing watchers and tags. */
   "task.editWatchersTags",
   "task.viewHistory",
@@ -30,6 +40,8 @@ export const ACTIONS = [
   "comment.viewInternal",
   "users.manage",
   "settings.manage",
+  /** Applying an industry template to the workspace (E09 S70): Admin only. */
+  "template.apply",
   "clientUser.invite",
   /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
   "clientUser.manage",
@@ -80,6 +92,11 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "task.editDetails": "all",
     "task.editStatus": "all",
     "task.editDates": "all",
+    "checklist.edit": "all",
+    "subtask.edit": "all",
+    "recurrence.manage": "all",
+    "customfield.manage": "all",
+    "customvalue.edit": "all",
     "task.editWatchersTags": "all",
     "task.viewHistory": "all",
     "task.editDeliverable": "all",
@@ -89,6 +106,7 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "comment.viewInternal": "all",
     "users.manage": "all",
     "settings.manage": "all",
+    "template.apply": "all",
     "clientUser.invite": "all",
     "clientUser.manage": "all",
     "dashboard.view": "all",
@@ -103,6 +121,10 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "task.editDetails": "assignedClients",
     "task.editStatus": "assignedClients",
     "task.editDates": "assignedClients",
+    "checklist.edit": "assignedClients",
+    "subtask.edit": "assignedClients",
+    "recurrence.manage": "assignedClients",
+    "customvalue.edit": "assignedClients",
     "task.editWatchersTags": "assignedClients",
     "task.viewHistory": "assignedClients",
     "task.editDeliverable": "assignedClients",
@@ -124,6 +146,9 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "task.assign": "own",
     "task.editStatus": "own",
     "task.editDates": "own",
+    "checklist.edit": "own",
+    "subtask.edit": "own",
+    "customvalue.edit": "own",
     "task.editDeliverable": "own",
     "comment.viewInternal": "ownOrWatched",
   },
@@ -140,6 +165,8 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "task.view": "ownOrWatched",
     "task.editStatus": "own",
     "task.editDates": "own",
+    "checklist.edit": "own",
+    "customvalue.edit": "own",
     "task.editDeliverable": "own",
   },
 };

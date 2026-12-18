@@ -5,7 +5,7 @@ import Link from "next/link";
 import { attentionOf, GROUP_TEXT } from "@/lib/attention-view";
 import { dashboardHref, formatCount, PRESET_LABELS } from "@/lib/dashboard";
 import { boardQuery } from "@/lib/kanban";
-import { clearFilters } from "@/lib/task-filters";
+import { clearFilters, customEmpty } from "@/lib/task-filters";
 import {
   EMPTY_QUERY,
   hasFilters,
@@ -137,6 +137,7 @@ export function DashboardBoard({
       ) : forcedEmpty || filtered ? (
         <FilterEmpty
           forced={forcedEmpty}
+          custom={customEmpty("/dashboard", query, options)}
           fromSharedView={view.opened !== null && !view.opened.mine}
           clearHref={clear}
         />
