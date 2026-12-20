@@ -18,7 +18,10 @@ export default defineConfig({
             extends: true,
             test: {
               name: "timing",
-              include: ["tests/integration/dashboard-perf.test.ts"],
+              include: [
+                "tests/integration/dashboard-perf.test.ts",
+                "tests/integration/import-perf.test.ts",
+              ],
               globalSetup: ["tests/integration/global-setup.ts"],
               setupFiles: ["tests/support/app-env.ts"],
               fileParallelism: false,
@@ -40,7 +43,10 @@ export default defineConfig({
             test: {
               name: "integration",
               include: ["tests/integration/**/*.test.ts"],
-              exclude: ["tests/integration/dashboard-perf.test.ts"],
+              exclude: [
+                "tests/integration/dashboard-perf.test.ts",
+                "tests/integration/import-perf.test.ts",
+              ],
               globalSetup: ["tests/integration/global-setup.ts"],
               setupFiles: ["tests/support/app-env.ts"],
               testTimeout: 60_000,

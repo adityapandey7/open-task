@@ -239,6 +239,9 @@ test("tasks of others and of other workspaces do not appear", async ({
 
 test("nothing due shows one message", async ({ page }) => {
   const admin = await newAdmin();
+  // With a client the workspace is not empty, so the template hint (S71) is
+  // not shown and the usual message is.
+  await addClient(admin, `Acme ${admin.email.slice(0, 12)}`);
   await openAs(page, admin, "/home");
   await expect(
     page.getByRole("heading", {

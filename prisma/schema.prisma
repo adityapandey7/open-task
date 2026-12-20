@@ -50,6 +50,8 @@ model Workspace {
   recurrenceRuns RecurrenceRun[]
   customFields CustomField[]
   modeNotices ModeNotice[]
+  importBatches ImportBatch[]
+  importRows ImportRow[]
   customFieldOptions CustomFieldOption[]
   customFieldValues CustomFieldValue[]
   /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
@@ -169,7 +171,8 @@ model Membership {
   notificationsCaused Notification[] @relation("NotificationActor")
   notificationPreferences NotificationPreference[]
   modeNotices        ModeNotice[]
-  ownedRules        RecurrenceRule[] @relation("RuleOwner")
+  importBatches      ImportBatch[]
+  ownedRules       RecurrenceRule[] @relation("RuleOwner")
   createdRules       RecurrenceRule[] @relation("RuleCreator")
   stoppedRules       RecurrenceRule[] @relation("RuleStopper")
 
@@ -374,6 +377,7 @@ model Task {
   approvals    Approval[]
   notifications Notification[]
   checklistItems ChecklistItem[]
+  importRows   ImportRow[]
   customValues CustomFieldValue[]
   /// Set when a recurrence rule made this task (E08 S65), with the day it was for.
   recurrenceRuleId String?    @map("recurrence_rule_id")
@@ -923,6 +927,100 @@ model ModeNotice {
   @@unique([workspaceId, id])
   @@index([workspaceId, membershipId, createdAt])
   @@map("mode_notices")
+}
+
+enum ImportBatchStatus {
+  UPLOADED
+  MAPPED
+  RUNNING
+  DONE
+}
+
+enum ImportRowStatus {
+  /// Read from the file; nothing made from it yet.
+  PENDING
+  /// A task was made (taskId is set).
+  CREATED
+  /// Rejected with a reason (S76).
+  SKIPPED
+  /// The row could not be made into a task for a reason of its own (S76).
+  FAILED
+  /// An earlier import of the same file already made this row's task (taskId
+  /// points at it); nothing new was made (S76).
+  ALREADY
+}
+
+/// One uploaded spreadsheet (E09 S74): its parsed text, never the file itself.
+/// Mapped in S75, run in S76. Staff only: the portal reads none of it.
+model ImportBatch {
+  id          String            @id @default(uuid())
+  workspaceId String            @map("workspace_id")
+  /// The person who uploaded it.
+  createdById String            @map("created_by_id")
+  fileName    String            @map("file_name")
+  /// Lower-case hex sha256 of the uploaded file, to warn about a repeat.
+  fileSha256  String            @map("file_sha256")
+  fileSize    Int               @map("file_size")
+  /// "CSV" or "XLSX".
+  fileKind    String            @map("file_kind")
+  /// The first sheet's name; null for a CSV.
+  sheetName   String?           @map("sheet_name")
+  headers     String[]
+  rowCount    Int               @map("row_count")
+  columnCount Int               @map("column_count")
+  status      ImportBatchStatus @default(UPLOADED)
+  /// S75: one entry per column, a task field key or "" (do not import).
+  mapping     String[]          @default([])
+  /// S75: "dmy" or "mdy"; null until chosen.
+  dateOrder   String?           @map("date_order")
+  /// S75: "field<TAB>value<TAB>id" for values pointed at an existing record.
+  fixes       String[]          @default([])
+  mappedAt    DateTime?         @map("mapped_at") @db.Timestamptz(3)
+  /// S76: who saved the mapping (a membership id of this workspace).
+  mappedById  String?           @map("mapped_by_id")
+  /// S76: who started the run, and so whose rights it runs under (a membership
+  /// id of this workspace; a resume hands it to the person who resumed).
+  startedById String?           @map("started_by_id")
+  startedAt   DateTime?         @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime?         @map("finished_at") @db.Timestamptz(3)
+  /// S76: how many times the run was started (a resume raises it); part of the
+  /// key of its jobs.
+  runNo       Int               @default(0) @map("run_no")
+  /// S76: why a run stopped by itself ("role" or "deactivated"); null otherwise.
+  stoppedReason String?         @map("stopped_reason")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  createdBy   Membership        @relation(fields: [workspaceId, createdById], references: [workspaceId, id], onDelete: Restrict)
+  rows        ImportRow[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, fileSha256])
+  @@index([workspaceId, createdAt])
+  @@map("import_batches")
+}
+
+/// One data row of a batch, as text in column order. A re-run skips the rows
+/// that have a taskId (S76).
+model ImportRow {
+  id          String          @id @default(uuid())
+  workspaceId String          @map("workspace_id")
+  batchId     String          @map("batch_id")
+  /// 1 for the first data row (the header row is not counted).
+  rowNumber   Int             @map("row_number")
+  cells       String[]
+  status      ImportRowStatus @default(PENDING)
+  taskId      String?         @map("task_id")
+  /// Why a row was skipped.
+  reason      String?
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  batch       ImportBatch     @relation(fields: [workspaceId, batchId], references: [workspaceId, id], onDelete: Restrict)
+  task        Task?           @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([batchId, rowNumber])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, batchId, rowNumber])
+  @@map("import_rows")
 }
 
 enum CustomFieldType {

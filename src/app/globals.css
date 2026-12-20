@@ -13519,3 +13519,1164 @@ td.title .rcmarker,
     padding: var(--space-4);
   }
 }
+
+/* Import: step 1, upload a file (E09 S74 mockup). */
+.imp {
+  max-width: 1040px;
+}
+
+.imp-steps {
+  list-style: none;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.imp-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  min-width: 0;
+}
+
+.imp-steps .n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-input);
+  flex: none;
+  font-size: 0.75rem;
+}
+
+.imp-steps li.cur {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.imp-steps li.cur .n {
+  background: var(--color-accent);
+  color: #fff;
+  border-color: var(--color-accent);
+}
+
+.imp-lead {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.imp-drop {
+  border: 2px dashed var(--color-border-input);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+
+.imp-drop .imp-ico {
+  width: 32px;
+  height: 32px;
+  color: var(--color-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.imp-drop h2 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.imp-drop p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.imp-drop.over {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.imp-drop.bad {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.imp-drop.bad .imp-ico {
+  color: var(--color-danger);
+}
+
+.imp-drop.bad p {
+  color: var(--color-text);
+}
+
+.imp-rules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.imp-rules li {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+.imp-rules strong {
+  display: block;
+}
+
+.imp-rules span {
+  color: var(--color-text-muted);
+}
+
+.main p.imp-hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.imp-alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: 0 0 var(--space-4);
+}
+
+.imp-alert > .aico {
+  margin: 2px 0 0;
+  flex: none;
+}
+
+.imp-alert > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.imp-alert p {
+  margin: 0;
+}
+
+.imp-alert p + p {
+  margin-top: var(--space-1);
+}
+
+.imp-alert.alert-danger p {
+  color: var(--color-text);
+}
+
+.imp-alert.alert-danger p:first-child {
+  color: var(--color-danger);
+}
+
+.imp-alert.alert-warning p {
+  color: var(--color-text);
+}
+
+.imp-alert.alert-info p {
+  color: var(--color-text);
+}
+
+.imp-alert .btn {
+  margin-top: var(--space-2);
+}
+
+.imp-acts {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.imp-file {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+  flex-wrap: wrap;
+}
+
+.imp-file .fi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.imp-file .meta {
+  flex: 1;
+  min-width: 180px;
+}
+
+.imp-file .meta strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.imp-file .meta span {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.imp-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-border);
+  overflow: hidden;
+  margin: var(--space-2) 0;
+}
+
+.imp-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.imp h2.imp-h {
+  font-size: var(--text-base);
+  margin: 0 0 var(--space-2);
+}
+
+.imp-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.imp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  min-width: 640px;
+}
+
+.imp-table th,
+.imp-table td {
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.imp-table th {
+  background: var(--color-bg);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.imp-table td.rn,
+.imp-table th.rn {
+  color: var(--color-text-muted);
+  width: 44px;
+  text-align: right;
+}
+
+.imp-table caption {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  caption-side: top;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.imp-cards {
+  display: none;
+}
+
+.imp-cards .cap {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.imp-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.imp-card strong {
+  display: block;
+}
+
+.imp-btn-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.imp-bottom .btn {
+  white-space: nowrap;
+}
+
+.imp-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.main .imp-bottom p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  flex: 1;
+  min-width: 200px;
+}
+
+.imp .btn[aria-disabled="true"] {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.imp-gate {
+  max-width: 620px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-6);
+}
+
+.imp-gate h2 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.imp-gate p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.imp-gate .aico {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.imp-skel {
+  display: block;
+  height: 14px;
+  margin: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
+.imp-skel.lg {
+  height: 44px;
+  margin: 0 0 var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .imp-rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .imp-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .imp-steps li:not(.cur) {
+    display: none;
+  }
+
+  .imp-drop {
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .imp-gate {
+    padding: var(--space-4);
+  }
+
+  .imp-cards {
+    display: block;
+  }
+
+  .imp-scroll {
+    display: none;
+  }
+
+  .imp-bottom .btn {
+    width: 100%;
+  }
+}
+
+/* Import: step 2, map columns and preview (E09 S75 mockup). */
+.imp-steps li.done {
+  color: var(--color-text);
+}
+
+.imp-steps li.done .n {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.main p.imp-crumbs {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-2);
+}
+
+.imp-crumbs a {
+  font-weight: 400;
+}
+
+.imp h2.imp-h2 {
+  margin-top: var(--space-5);
+}
+
+.imp-maplist {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-4);
+}
+
+.imp-maprow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) 28px minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+.imp-maprow + .imp-maprow {
+  border-top: 1px solid var(--color-border);
+}
+
+.imp-maprow.bad {
+  background: var(--color-danger-soft);
+}
+
+.imp-src strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.imp-src span {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.imp-arrow {
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.imp-st {
+  font-size: var(--text-sm);
+}
+
+.imp-ok {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+}
+
+.imp-mut {
+  color: var(--color-text-muted);
+}
+
+.imp-err {
+  color: var(--color-danger);
+  font-weight: 600;
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+.imp-err-ico {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.imp-dates {
+  border: 0;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.imp-dates legend {
+  font-weight: 600;
+  padding: 0;
+  margin: 0 0 var(--space-1);
+}
+
+.imp-dates label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 400;
+  font-size: var(--text-base, 1rem);
+}
+
+/* The global input rule (full width, control height) must not reach radios. */
+.imp-dates input[type="radio"] {
+  width: auto;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-accent);
+}
+
+.imp-previewbox[data-checking] {
+  opacity: 0.5;
+}
+
+.imp-spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  display: inline-block;
+  flex: none;
+  animation: imp-spin 1s linear infinite;
+}
+
+@keyframes imp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-spin {
+    animation: none;
+  }
+}
+
+.imp-sumgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.imp-sum {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}
+
+.imp-sum strong {
+  display: block;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+
+.imp-sum span {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.imp-sum.g {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.imp-sum.r {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.imp-sum.y {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.imp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.imp-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.imp-chip.on {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+.imp-fixes {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  margin: 0 0 var(--space-4);
+}
+
+.imp-fixes h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.imp-fixes select {
+  min-width: 220px;
+  width: auto;
+}
+
+.imp-fixes td:last-child {
+  min-width: 232px;
+}
+
+.imp-table tr.imp-flag td {
+  background: var(--color-danger-soft);
+  color: var(--color-text);
+}
+
+.imp-table tr.imp-warnrow td {
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+}
+
+.imp-table td.cellbad {
+  box-shadow: inset 0 0 0 2px var(--color-danger);
+  font-weight: 600;
+}
+
+.imp-table td.cellwarn {
+  box-shadow: inset 0 0 0 2px var(--color-warning);
+  font-weight: 600;
+}
+
+.imp-table td.wrap,
+.imp-table th.wrap {
+  white-space: normal;
+  min-width: 220px;
+}
+
+/* The preview wraps its cells so that the Problem column stays in view. */
+.imp-wide .imp-table {
+  min-width: 880px;
+}
+
+.imp-wide .imp-table td,
+.imp-wide .imp-table th {
+  white-space: normal;
+}
+
+.imp-wide .imp-table td.rn,
+.imp-wide .imp-table th.rn {
+  white-space: nowrap;
+}
+
+.imp-badge {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.imp-why {
+  display: block;
+  color: var(--color-danger);
+  font-weight: 600;
+  white-space: normal;
+  font-size: 0.8rem;
+}
+
+.imp-why + .imp-why {
+  margin-top: var(--space-1);
+}
+
+.imp-why.w {
+  color: var(--color-warning);
+}
+
+.imp-rcards {
+  display: none;
+}
+
+.imp-rcard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.imp-rcard.imp-flag {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-text);
+}
+
+.imp-rcard.imp-warnrow {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+}
+
+.imp-rcard strong {
+  display: block;
+}
+
+.imp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+}
+
+.imp-pager .btn:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.imp .btn.busy {
+  cursor: progress;
+}
+
+@media (max-width: 900px) {
+  .imp-sumgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .imp-maprow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .imp-arrow {
+    display: none;
+  }
+
+  .imp-rcards {
+    display: block;
+  }
+
+  .imp-fixes {
+    padding: var(--space-4);
+  }
+
+  .imp-fixes .imp-scroll {
+    display: block;
+  }
+
+  /* Stack each unknown value so the select has the full card width. */
+  .imp-fixes .imp-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .imp-fixes .imp-table,
+  .imp-fixes .imp-table tbody,
+  .imp-fixes .imp-table tr,
+  .imp-fixes .imp-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .imp-fixes .imp-table td {
+    padding: var(--space-1) var(--space-3);
+    min-width: 0;
+  }
+
+  .imp-fixes .imp-table td:last-child {
+    min-width: 0;
+    padding-bottom: var(--space-3);
+  }
+
+  .imp-fixes .imp-table td.rn {
+    text-align: left;
+  }
+
+  .imp-fixes select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Import: step 3, run the import with an error report (E09 S76 mockup). */
+.imp-run {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  margin: 0 0 var(--space-4);
+}
+
+.imp-run h2.imp-h {
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-3);
+}
+
+.main p.imp-progress {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.imp-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.imp-sechead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-2);
+}
+
+.imp-sechead h2.imp-h {
+  margin: 0;
+}
+
+/* Said once when a run finishes while the page is open; gone after a few seconds. */
+.imp-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--space-4);
+  z-index: 30;
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: #fff;
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-card);
+}
+
+.imp-toast .aico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  margin-top: 1px;
+}
+
+/* Import: step 1 from a Google Sheets link (E09 S77 mockup). The global input
+   and label rules are overridden here: the label sits at the top of its card. */
+.imp-sheetform {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  margin: 0 0 var(--space-4);
+}
+
+.imp-field {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+}
+
+.imp-field label {
+  margin: 0 0 var(--space-1);
+}
+
+.imp-field input {
+  min-height: var(--control-height);
+}
+
+.main p.imp-sheeterr {
+  color: var(--color-danger);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.imp-help {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.imp .imp-help h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.imp-help ol {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.main .imp-help p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}
+
+.imp-sheetform .imp-acts {
+  align-items: center;
+}
+
+@media (max-width: 700px) {
+  .imp-sheetform {
+    padding: var(--space-4);
+  }
+
+  .imp-help {
+    padding: var(--space-4);
+  }
+
+  .imp-sheetform .imp-acts .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .imp-run {
+    padding: var(--space-4);
+  }
+
+  .imp-toast {
+    left: var(--space-3);
+    right: var(--space-3);
+    transform: none;
+    width: auto;
+    max-width: none;
+    bottom: var(--space-3);
+  }
+
+  .imp-bottom .btn {
+    width: 100%;
+  }
+}
+
+/* Export control of the task lists (E09 S78 mockup). Prefixed exp-, and its
+   buttons are plain classes, so no global button, input or label rule reaches
+   the menu. */
+.exp-actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.exp-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.exp-btn {
+  white-space: nowrap;
+}
+
+.exp-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.exp-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.exp-menu li {
+  margin: 0;
+}
+
+.exp-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exp-item small {
+  font-weight: 400;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.exp-item:hover,
+.exp-item:focus-visible {
+  background: var(--color-accent-soft);
+}
+
+.exp-item:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.exp-menu .exp-foot {
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.exp-acts {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.imp-toast .exp-again {
+  color: #fff;
+  font-weight: 600;
+}
+
+.main p.exp-hint {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 760px) {
+  .exp-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .exp-actions > .btn,
+  .exp-wrap {
+    width: 100%;
+  }
+
+  .exp-wrap {
+    display: block;
+  }
+
+  .exp-menu {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: var(--space-2);
+  }
+
+  .exp-acts .btn {
+    flex: 1;
+  }
+}

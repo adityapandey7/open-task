@@ -194,7 +194,7 @@ test("an invited person joins with the invited role", async ({
     [
       "MANAGER",
       "Manager",
-      ["My Work", "Dashboard", "Tasks", "Recurring", "Projects", "Clients"],
+      ["My Work", "Dashboard", "Tasks", "Recurring", "Projects", "Clients", "Import"],
     ],
     ["GUEST", "Guest", ["My Work", "Tasks", "Recurring"]],
   ] as const) {

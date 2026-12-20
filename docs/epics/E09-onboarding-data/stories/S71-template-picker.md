@@ -2,7 +2,7 @@
 id: S71
 epic: E09
 title: Pick a template during setup
-status: in-progress
+status: done
 ui: true
 size: M
 depends_on: [S09, S70]
@@ -24,3 +24,9 @@ TM-8. User decision on Advanced mode. Success target: first project in under 10 
 ## Test plan
 - Unit: permission and mode notice condition.
 - E2E (Playwright): one test per acceptance criterion, using a test template.
+
+## Progress
+- Built: picker (`/settings/templates`, `?setup=1` for the sign-up step), preview, client name validation, apply with Created/Kept result, merge, status and field caps, failure and retry, loading and error states, denied page and denied apply, Settings Templates row, My Work hint, S67 mode notice with per-Admin dismissal, in-app TEMPLATE_MODE notification to Admins.
+- New model `ModeNotice` (migration `20261219500000_template_mode_notice`), new enum value `TEMPLATE_MODE`.
+- Tests: `tests/unit/template-setup.test.ts`, `tests/unit/template-registry.test.ts`, `tests/integration/template-picker.test.ts` (11), `e2e/template-picker.spec.ts` (22 tests, both projects). Screenshots `e2e/__screenshots__/S71-*`.
+- With the S72/S73 templates registered the picker lists 4 cards under the e2e flag; the first e2e test expects 4.

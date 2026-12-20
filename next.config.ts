@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // `next dev` would otherwise print server action arguments (names, email
   // addresses, link tokens) to the terminal.
   logging: { serverFunctions: false },
+  // pdfkit reads its own data files at run time (E09 S79).
+  serverExternalPackages: ["pdfkit"],
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {

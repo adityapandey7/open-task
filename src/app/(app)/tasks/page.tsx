@@ -17,6 +17,7 @@ import { logFailure } from "@/server/log";
 import { calendarMonth } from "@/server/work/calendar";
 import { kanbanBoard } from "@/server/work/kanban";
 import { getSplit } from "@/server/work/split";
+import { mayExport } from "@/server/work/export";
 import { filteredTasks } from "@/server/work/task-query";
 import { mayCreateTask } from "@/server/work/tasks";
 import { AreaPage } from "../_components/area-page";
@@ -31,6 +32,7 @@ import {
   type OpenedView,
 } from "../_components/saved-view-page";
 import { SavedViews } from "../_components/saved-views";
+import { EXPORT_WHY_ID, ExportControl } from "../_components/export-control";
 import { Denied } from "../_components/states";
 import { shownView, ViewSwitch } from "../_components/view-switch";
 import { CalendarView } from "./calendar-view";
@@ -120,6 +122,7 @@ async function Tasks({
   const query = withMarker(found.query, view);
   const [title, text] = emptyText(actor.role, canCreate);
   const filtered = hasFilters(query) || query.group !== null;
+  const canExport = mayExport(actor);
   const bar = (
     <>
       <ViewSwitch path="/tasks" query={query} />
@@ -181,6 +184,7 @@ async function Tasks({
         query={query}
         subtitle={SUBTITLES[actor.role]}
         canCreate={canCreate}
+        canExport={canExport}
         bar={bar}
         empty={
           <>
@@ -189,15 +193,25 @@ async function Tasks({
                 <h1>Tasks</h1>
                 {filtered && <p>{SUBTITLES[actor.role]}</p>}
               </div>
-              {filtered && canCreate && (
-                <Link className="btn btn-primary" href="/tasks/new">
-                  New task
-                </Link>
+              {filtered && (canExport || canCreate) && (
+                <div className="exp-actions">
+                  {canExport && <ExportControl query="" total={0} />}
+                  {canCreate && (
+                    <Link className="btn btn-primary" href="/tasks/new">
+                      New task
+                    </Link>
+                  )}
+                </div>
               )}
             </div>
             {filtered ? (
               <>
                 {bar}
+                {canExport && (
+                  <p id={EXPORT_WHY_ID} className="exp-hint">
+                    Export is unavailable: no tasks match these filters.
+                  </p>
+                )}
                 <FilterEmpty
                   forced={forcedEmpty}
                   custom={customEmpty("/tasks", query, options)}

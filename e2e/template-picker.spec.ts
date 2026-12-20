@@ -114,8 +114,9 @@ test("a new Admin sees step 2 of 2 with nothing chosen, and Skip leads to My Wor
   await expect(title(page)).toBeVisible();
   await expect(root(page).getByText("Setup, step 2 of 2", { exact: true })).toBeVisible();
   await expect(root(page)).toContainText("Pick a ready-made setup for your first client");
-  // Both templates, with their counts and the custom fields tag; nothing chosen.
-  await expect(page.locator("main label.tp-pick")).toHaveCount(2);
+  // The launch templates plus the two test templates (E2E flag), with counts
+  // and the custom fields tag; nothing chosen.
+  await expect(page.locator("main label.tp-pick")).toHaveCount(4);
   await expect(card(page, "Test template")).toContainText("2 statuses, 2 projects, 2 fields, 1 checklist");
   await expect(card(page, "Test template")).toContainText("Includes custom fields");
   await expect(card(page, "Test template plain")).not.toContainText("Includes custom fields");

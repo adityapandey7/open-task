@@ -117,6 +117,38 @@ export async function jobProgress(
   });
 }
 
+/**
+ * Whether a job of this kind in this workspace, with a key starting with
+ * `keyPrefix`, is still going to run: waiting (with attempts left) or running
+ * (with attempts left, or a lease that has not run out). A chain of jobs that
+ * make each other (the import run) is alive while any of its jobs is.
+ */
+export async function hasLiveJob(
+  workspaceId: string,
+  kind: string,
+  keyPrefix: string,
+  now: Date,
+  db: PrismaClient = defaultDbClient(),
+): Promise<boolean> {
+  if (!workspaceId || !kind || !keyPrefix) return false;
+  const job = await db.scheduledJob.findFirst({
+    where: {
+      workspaceId,
+      kind,
+      dedupeKey: { startsWith: keyPrefix },
+      OR: [
+        { status: "PENDING", attempts: { lt: MAX_ATTEMPTS } },
+        {
+          status: "RUNNING",
+          OR: [{ attempts: { lt: MAX_ATTEMPTS } }, { leaseUntil: { gt: now } }],
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  return job !== null;
+}
+
 export interface RunSummary {
   claimed: number;
   done: number;

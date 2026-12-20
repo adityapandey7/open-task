@@ -41,6 +41,7 @@ const ICONS: Record<AreaId | "menu" | "close" | "user", string> = {
     "M4 21V5a2 2 0 0 1 2-2h8v18M14 9h4a2 2 0 0 1 2 2v10M3 21h18M8 7h2M8 11h2M8 15h2",
   people:
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M18 14.5a7 7 0 0 1 4 6.5",
+  import: "M12 4v11M7 10l5 5 5-5M5 20h14",
   settings: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "M6 6l12 12M18 6L6 18",
@@ -70,6 +71,10 @@ function NavList({
   onChoose?: () => void;
 }) {
   const pathname = usePathname();
+  // Only the deepest match is current: Import lives inside /settings.
+  const current = items
+    .filter((item) => isWithin(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
   return (
     <ul className="navlist">
       {items.map((item) => (
@@ -77,7 +82,7 @@ function NavList({
           <Link
             className="navlink"
             href={item.href}
-            aria-current={isWithin(pathname, item.href) ? "page" : undefined}
+            aria-current={item === current ? "page" : undefined}
             onClick={onChoose}
           >
             <Glyph name={item.id} />

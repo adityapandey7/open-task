@@ -23,6 +23,10 @@ export const AREAS = {
   recurring: { href: "/recurring", label: "Recurring", action: null },
   projects: { href: "/projects", label: "Projects", action: "project.view" },
   clients: { href: "/clients", label: "Clients", action: "client.view" },
+  // Settings / Import tasks (E09 S74). Here as well as on the Settings index,
+  // because a Manager, who may import, has no Settings. Before "settings" so
+  // that the page inside it belongs to this area.
+  import: { href: "/settings/import", label: "Import", action: "import.manage" },
   people: { href: "/people", label: "People", action: "users.manage" },
   settings: { href: "/settings", label: "Settings", action: "settings.manage" },
 } as const satisfies Record<string, Area>;

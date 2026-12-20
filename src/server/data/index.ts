@@ -62,6 +62,69 @@ export interface ModeNoticeRecord {
   createdAt: Date;
 }
 
+/** A parsed file to keep for mapping and running (E09 S74). */
+export interface NewImportBatch {
+  createdById: string;
+  fileName: string;
+  /** Lower-case hex sha256 of the uploaded file. */
+  fileSha256: string;
+  fileSize: number;
+  fileKind: "CSV" | "XLSX";
+  sheetName: string | null;
+  headers: string[];
+  rowCount: number;
+  columnCount: number;
+}
+
+/** An import batch as stored (the rows are read apart). */
+export interface ImportBatchRecord extends NewImportBatch {
+  id: string;
+  status: "UPLOADED" | "MAPPED" | "RUNNING" | "DONE";
+  createdAt: Date;
+  /** E09 S75: a task field key per column, "" for none; empty until mapped. */
+  mapping: string[];
+  dateOrder: "dmy" | "mdy" | null;
+  /** "field<TAB>value<TAB>id" entries. */
+  fixes: string[];
+  mappedAt: Date | null;
+  /** E09 S76: who saved the mapping. */
+  mappedById: string | null;
+  /** Who started the run, and so whose rights it runs under. */
+  startedById: string | null;
+  startedAt: Date | null;
+  finishedAt: Date | null;
+  /** How many times the run was started; part of the key of its jobs. */
+  runNo: number;
+  /** Why the run stopped by itself; null otherwise. */
+  stoppedReason: "role" | "deactivated" | null;
+}
+
+/** What step 2 stores on the batch, and for each row whether it is skipped. */
+export interface ImportMappingSave {
+  mapping: string[];
+  dateOrder: "dmy" | "mdy";
+  fixes: string[];
+  mappedAt: Date;
+  mappedById: string;
+  rows: { rowNumber: number; skipped: boolean; reason: string | null }[];
+}
+
+export type ImportRowState = "PENDING" | "CREATED" | "SKIPPED" | "FAILED" | "ALREADY";
+
+/** One stored row of a batch. */
+export interface ImportRowRecord {
+  rowNumber: number;
+  cells: string[];
+  status: ImportRowState;
+  taskId: string | null;
+  reason: string | null;
+}
+
+/** What the run decided for one row (E09 S76). */
+export type ImportRowResult =
+  | { rowNumber: number; status: "CREATED" | "ALREADY"; taskId: string; reason: string | null }
+  | { rowNumber: number; status: "SKIPPED" | "FAILED"; reason: string };
+
 /** A notification to store (E07 S124). */
 export interface NewNotification {
   recipientId: string;
@@ -515,6 +578,26 @@ export interface TaskFilter {
   inGroup?: { by: GroupBy; key: string | null };
   /** Only these task numbers (the Calendar's chips, S56). ANDed like the rest. */
   inNumbers?: number[];
+}
+
+/** Where an export page ends: the due date (null if undated) and number of its last task. */
+export interface ExportCursor {
+  dueDate: Date | null;
+  number: number;
+}
+
+/** One task as an export reads it: the columns of the file, nothing else. */
+export interface ExportTaskRow extends ExportCursor {
+  title: string;
+  priority: Priority;
+  visibility: Visibility;
+  approvalState: TaskApprovalState;
+  startDate: Date | null;
+  owner: { name: string | null; email: string };
+  status: { name: string };
+  client: { name: string } | null;
+  project: { name: string } | null;
+  tags: string[];
 }
 
 /** How many of a filter's tasks are due on one day (S56). */
@@ -1163,6 +1246,20 @@ export interface ScopedData {
       },
     ): Promise<TaskLine[]>;
     /**
+     * The next `take` tasks a filter holds after `after`, in the order of `page`
+     * (due date, undated last either way, then number) but by keyset, not by
+     * skipping, for an export (E09 S78). `after` is the last row of the page
+     * before (null for the first page); `take` is at most 1,000.
+     */
+    exportRows(
+      filter: TaskFilter,
+      options: {
+        latestFirst: boolean;
+        after: ExportCursor | null;
+        take: number;
+      },
+    ): Promise<ExportTaskRow[]>;
+    /**
      * Writes only if the task is still at `version`, and raises it. False if it
      * has moved on.
      */
@@ -1207,6 +1304,80 @@ export interface ScopedData {
     latestFor(membershipId: string): Promise<ModeNoticeRecord | null>;
     /** Dismisses the person's own notice. False if it is not theirs or unknown. */
     dismiss(id: string, membershipId: string, now: Date): Promise<boolean>;
+  };
+  /**
+   * Uploaded spreadsheets as parsed text (E09 S74). Staff only. Call
+   * `createBatch` inside a transaction, so that a batch never exists without
+   * all of its rows.
+   */
+  imports: {
+    /** The batches of this workspace made from a file with this hash. */
+    repeatsOf(fileSha256: string): Promise<{ times: number; lastAt: Date | null }>;
+    /** Stores the batch (UPLOADED) and its rows; returns the batch id. */
+    createBatch(
+      batch: NewImportBatch,
+      rows: readonly { rowNumber: number; cells: string[] }[],
+    ): Promise<string>;
+    /** Null if it is not in this workspace. */
+    batch(id: string): Promise<ImportBatchRecord | null>;
+    /** In row order, from the row after `afterRow`. */
+    rows(batchId: string, afterRow: number, take: number): Promise<ImportRowRecord[]>;
+    /**
+     * Keeps the mapping, marks the batch MAPPED and sets each row PENDING or
+     * SKIPPED with its reason. Only while the batch is UPLOADED or MAPPED:
+     * false, with nothing written, if it has been run since. Call inside a
+     * transaction.
+     */
+    saveMapping(id: string, save: ImportMappingSave): Promise<boolean>;
+    /**
+     * MAPPED to RUNNING, once: false (nothing written) if the batch is in any
+     * other state, so two starts make one run. `runNo` becomes 1.
+     */
+    start(id: string, startedById: string, now: Date): Promise<boolean>;
+    /**
+     * A run that is RUNNING and not finished goes on under `startedById`: the
+     * run number rises and a stop is forgotten. False if the batch is not
+     * RUNNING or its run number is no longer `runNo`.
+     */
+    resume(id: string, runNo: number, startedById: string): Promise<boolean>;
+    /** Notes that a RUNNING batch stopped by itself and why. */
+    stop(id: string, runNo: number, reason: "role" | "deactivated"): Promise<void>;
+    /** RUNNING to DONE. False if it was not RUNNING. */
+    finish(id: string, now: Date): Promise<boolean>;
+    /** The next `take` rows still PENDING, in row order. */
+    pendingRows(batchId: string, take: number): Promise<ImportRowRecord[]>;
+    /** Writes what the run decided for each row (they must still be PENDING). */
+    settleRows(batchId: string, results: readonly ImportRowResult[]): Promise<void>;
+    /** How many rows each state has; states with none are left out. */
+    rowCounts(batchId: string): Promise<Partial<Record<ImportRowState, number>>>;
+    /**
+     * The rows in one of these states, in row order, from the row after
+     * `afterRow`; `take` of them.
+     */
+    rowsIn(
+      batchId: string,
+      states: readonly ImportRowState[],
+      afterRow: number,
+      take: number,
+    ): Promise<ImportRowRecord[]>;
+    /**
+     * The tasks that earlier runs of a file with this hash made, by row number
+     * (never this batch's own).
+     */
+    earlierTasks(
+      fileSha256: string,
+      exceptBatchId: string,
+    ): Promise<{ rowNumber: number; taskId: string }[]>;
+    /** The batches that are RUNNING. */
+    running(): Promise<{ id: string; runNo: number }[]>;
+    /**
+     * The earlier runs (started, whatever came of them) of a file with this
+     * hash, newest first, with how many tasks each made.
+     */
+    earlierRuns(
+      fileSha256: string,
+      exceptBatchId: string,
+    ): Promise<{ id: string; startedAt: Date | null; startedById: string | null; created: number }[]>;
   };
   /**
    * Checklist items (E08 S63). Call the writes inside a transaction that holds
@@ -1647,6 +1818,8 @@ type Delegates = Pick<
   | "notificationPreference"
   | "checklistItem"
   | "modeNotice"
+  | "importBatch"
+  | "importRow"
   | "customField"
   | "customFieldOption"
   | "customFieldValue"
@@ -3715,6 +3888,59 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           }),
         );
       },
+      async exportRows(filter, { latestFirst, after, take }) {
+        if (!Number.isInteger(take) || take < 1 || take > 1000) {
+          throw new RangeError("Not a usable page size.");
+        }
+        const direction = latestFirst ? "desc" : "asc";
+        const beyond = latestFirst ? "lt" : "gt";
+        // Strictly after `after` in (due date, undated last, number): the same
+        // order `page` lists in, so a page is never skipped or repeated.
+        const keyset: Prisma.TaskWhereInput[] =
+          after === null
+            ? []
+            : after.dueDate === null
+              ? [{ dueDate: null, number: { [beyond]: after.number } }]
+              : [
+                  {
+                    OR: [
+                      { dueDate: { [beyond]: after.dueDate } },
+                      { dueDate: after.dueDate, number: { [beyond]: after.number } },
+                      { dueDate: null },
+                    ],
+                  },
+                ];
+        const rows = await db.task.findMany({
+          where: { workspaceId, AND: [taskWhere(filter), ...keyset] },
+          select: {
+            number: true,
+            title: true,
+            priority: true,
+            visibility: true,
+            approvalState: true,
+            startDate: true,
+            dueDate: true,
+            owner: { select: { user: { select: { name: true, email: true } } } },
+            status: { select: { name: true } },
+            client: { select: { name: true } },
+            project: { select: { name: true } },
+            tags: {
+              select: { tag: { select: { name: true } } },
+              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            },
+          },
+          orderBy: [
+            { dueDate: { sort: direction, nulls: "last" } },
+            { number: direction },
+          ],
+          take,
+        });
+        return rows.map(({ owner, tags, ...row }) => ({
+          ...row,
+          owner: owner.user,
+          tags: tags.map(({ tag }) => tag.name),
+        }));
+      },
       // Fields are picked one by one.
       async update(id, version, next) {
         if (!Number.isInteger(version)) return false;
@@ -4082,6 +4308,277 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         });
         return (await db.modeNotice.count({ where })) > 0;
       },
+    },
+    imports: {
+      async repeatsOf(fileSha256) {
+        const where = { workspaceId, fileSha256: requireName(fileSha256) };
+        const [times, latest] = await Promise.all([
+          db.importBatch.count({ where }),
+          db.importBatch.findFirst({
+            where,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            select: { createdAt: true },
+          }),
+        ]);
+        return { times, lastAt: latest?.createdAt ?? null };
+      },
+      async createBatch(batch, rows) {
+        const created = await orRefused(
+          db.importBatch.create({
+            data: {
+              workspaceId,
+              createdById: requireId(batch.createdById),
+              fileName: requireName(batch.fileName),
+              fileSha256: requireName(batch.fileSha256),
+              fileSize: batch.fileSize,
+              fileKind: batch.fileKind,
+              sheetName: batch.sheetName,
+              headers: batch.headers,
+              rowCount: batch.rowCount,
+              columnCount: batch.columnCount,
+            },
+            select: { id: true },
+          }),
+        );
+        // In pieces, so that one statement never holds the whole file.
+        for (let from = 0; from < rows.length; from += 500) {
+          await orRefused(
+            db.importRow.createMany({
+              data: rows.slice(from, from + 500).map((row) => ({
+                workspaceId,
+                batchId: created.id,
+                rowNumber: row.rowNumber,
+                cells: row.cells,
+              })),
+            }),
+          );
+        }
+        return created.id;
+      },
+      async batch(id) {
+        if (!isUsableId(id)) return null;
+        return db.importBatch.findFirst({
+          where: { workspaceId, id },
+          select: {
+            id: true,
+            createdById: true,
+            fileName: true,
+            fileSha256: true,
+            fileSize: true,
+            fileKind: true,
+            sheetName: true,
+            headers: true,
+            rowCount: true,
+            columnCount: true,
+            status: true,
+            createdAt: true,
+            mapping: true,
+            dateOrder: true,
+            fixes: true,
+            mappedAt: true,
+            mappedById: true,
+            startedById: true,
+            startedAt: true,
+            finishedAt: true,
+            runNo: true,
+            stoppedReason: true,
+          },
+        }) as Promise<ImportBatchRecord | null>;
+      },
+      async saveMapping(id, save) {
+        const batchId = requireId(id);
+        const { count } = await db.importBatch.updateMany({
+          where: { workspaceId, id: batchId, status: { in: ["UPLOADED", "MAPPED"] } },
+          data: {
+            status: "MAPPED",
+            mapping: save.mapping,
+            dateOrder: save.dateOrder,
+            fixes: save.fixes,
+            mappedAt: save.mappedAt,
+            mappedById: requireId(save.mappedById),
+          },
+        });
+        if (count === 0) return false;
+        const where = { workspaceId, batchId };
+        await db.importRow.updateMany({
+          where,
+          data: { status: "PENDING", reason: null },
+        });
+        // One statement for each distinct reason, not one for each row.
+        const groups = new Map<string, { skipped: boolean; reason: string | null; numbers: number[] }>();
+        for (const row of save.rows) {
+          if (!row.skipped && row.reason === null) continue;
+          const key = `${row.skipped}\t${row.reason ?? ""}`;
+          const group = groups.get(key) ?? { skipped: row.skipped, reason: row.reason, numbers: [] };
+          group.numbers.push(row.rowNumber);
+          groups.set(key, group);
+        }
+        for (const group of groups.values()) {
+          await db.importRow.updateMany({
+            where: { ...where, rowNumber: { in: group.numbers } },
+            data: { status: group.skipped ? "SKIPPED" : "PENDING", reason: group.reason },
+          });
+        }
+        return true;
+      },
+      async start(id, startedById, now) {
+        const { count } = await db.importBatch.updateMany({
+          where: { workspaceId, id: requireId(id), status: "MAPPED" },
+          data: {
+            status: "RUNNING",
+            startedById: requireId(startedById),
+            startedAt: now,
+            finishedAt: null,
+            runNo: 1,
+            stoppedReason: null,
+          },
+        });
+        return count === 1;
+      },
+      async resume(id, runNo, startedById) {
+        const { count } = await db.importBatch.updateMany({
+          where: { workspaceId, id: requireId(id), status: "RUNNING", runNo },
+          data: { runNo: runNo + 1, startedById: requireId(startedById), stoppedReason: null },
+        });
+        return count === 1;
+      },
+      async stop(id, runNo, reason) {
+        await db.importBatch.updateMany({
+          where: { workspaceId, id: requireId(id), status: "RUNNING", runNo },
+          data: { stoppedReason: reason },
+        });
+      },
+      async finish(id, now) {
+        const { count } = await db.importBatch.updateMany({
+          where: { workspaceId, id: requireId(id), status: "RUNNING" },
+          data: { status: "DONE", finishedAt: now },
+        });
+        return count === 1;
+      },
+      pendingRows: (batchId, take) =>
+        db.importRow.findMany({
+          where: { workspaceId, batchId: requireId(batchId), status: "PENDING", taskId: null },
+          orderBy: { rowNumber: "asc" },
+          take,
+          select: { rowNumber: true, cells: true, status: true, taskId: true, reason: true },
+        }),
+      async settleRows(batchId, results) {
+        const where = { workspaceId, batchId: requireId(batchId), status: "PENDING" as const };
+        const rejected = new Map<string, { status: "SKIPPED" | "FAILED"; reason: string; numbers: number[] }>();
+        for (const result of results) {
+          if (!("taskId" in result)) {
+            const key = `${result.status}\t${result.reason}`;
+            const group = rejected.get(key) ?? { status: result.status, reason: result.reason, numbers: [] };
+            group.numbers.push(result.rowNumber);
+            rejected.set(key, group);
+          } else {
+            await db.importRow.updateMany({
+              where: { ...where, rowNumber: result.rowNumber },
+              data: { status: result.status, taskId: requireId(result.taskId), reason: result.reason },
+            });
+          }
+        }
+        for (const group of rejected.values()) {
+          await db.importRow.updateMany({
+            where: { ...where, rowNumber: { in: group.numbers } },
+            data: { status: group.status, reason: group.reason },
+          });
+        }
+      },
+      async rowCounts(batchId) {
+        const groups = await db.importRow.groupBy({
+          by: ["status"],
+          where: { workspaceId, batchId: requireId(batchId) },
+          _count: { _all: true },
+        });
+        const counts: Partial<Record<ImportRowState, number>> = {};
+        for (const group of groups) counts[group.status] = group._count._all;
+        return counts;
+      },
+      rowsIn: (batchId, states, afterRow, take) =>
+        db.importRow.findMany({
+          where: {
+            workspaceId,
+            batchId: requireId(batchId),
+            status: { in: [...states] },
+            rowNumber: { gt: afterRow },
+          },
+          orderBy: { rowNumber: "asc" },
+          take,
+          select: { rowNumber: true, cells: true, status: true, taskId: true, reason: true },
+        }),
+      async earlierTasks(fileSha256, exceptBatchId) {
+        const batches = await db.importBatch.findMany({
+          where: {
+            workspaceId,
+            fileSha256: requireName(fileSha256),
+            id: { not: requireId(exceptBatchId) },
+            status: { in: ["RUNNING", "DONE"] },
+          },
+          select: { id: true },
+        });
+        if (batches.length === 0) return [];
+        const rows = await db.importRow.findMany({
+          where: {
+            workspaceId,
+            batchId: { in: batches.map((b) => b.id) },
+            status: { in: ["CREATED", "ALREADY"] },
+            taskId: { not: null },
+          },
+          orderBy: [{ rowNumber: "asc" }, { id: "asc" }],
+          select: { rowNumber: true, taskId: true },
+        });
+        const first = new Map<number, string>();
+        for (const row of rows) {
+          if (row.taskId !== null && !first.has(row.rowNumber)) first.set(row.rowNumber, row.taskId);
+        }
+        return [...first].map(([rowNumber, taskId]) => ({ rowNumber, taskId }));
+      },
+      running: () =>
+        db.importBatch.findMany({
+          where: { workspaceId, status: "RUNNING" },
+          select: { id: true, runNo: true },
+        }),
+      async earlierRuns(fileSha256, exceptBatchId) {
+        const batches = await db.importBatch.findMany({
+          where: {
+            workspaceId,
+            fileSha256: requireName(fileSha256),
+            id: { not: requireId(exceptBatchId) },
+            startedAt: { not: null },
+          },
+          orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+          take: 5,
+          select: { id: true, startedAt: true, startedById: true },
+        });
+        const runs: { id: string; startedAt: Date | null; startedById: string | null; created: number }[] = [];
+        for (const batch of batches) {
+          runs.push({
+            ...batch,
+            created: await db.importRow.count({
+              where: { workspaceId, batchId: batch.id, status: "CREATED" },
+            }),
+          });
+        }
+        return runs;
+      },
+      rows: (batchId, afterRow, take) =>
+        db.importRow.findMany({
+          where: {
+            workspaceId,
+            batchId: requireId(batchId),
+            rowNumber: { gt: afterRow },
+          },
+          orderBy: { rowNumber: "asc" },
+          take,
+          select: {
+            rowNumber: true,
+            cells: true,
+            status: true,
+            taskId: true,
+            reason: true,
+          },
+        }),
     },
     checklist: {
       list: (taskId) =>
@@ -5356,6 +5853,8 @@ export function forWorkspace(
     transaction: (fn) =>
       db.$transaction((tx) => fn(scopedData(tx, workspaceId)), {
         maxWait: 10_000,
+        // The import mapping writes a statement for each distinct row reason.
+        timeout: 30_000,
       }),
   };
 }

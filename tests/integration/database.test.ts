@@ -58,6 +58,8 @@ describe("migrations", () => {
       "custom_field_values",
       "custom_fields",
       "deliverables",
+      "import_batches",
+      "import_rows",
       "invitations",
       "memberships",
       "mode_notices",

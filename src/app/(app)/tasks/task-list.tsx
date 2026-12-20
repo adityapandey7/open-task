@@ -19,6 +19,7 @@ import {
   type TaskQuery,
 } from "@/lib/task-query";
 import type { TaskList as List } from "@/server/work/tasks";
+import { EXPORT_NOTICES_ID, ExportControl } from "../_components/export-control";
 import { loadTasks } from "./actions";
 import { TaskTable } from "./task-table";
 
@@ -34,6 +35,7 @@ export function TaskList({
   query,
   subtitle,
   canCreate,
+  canExport,
   bar,
   empty,
 }: {
@@ -44,6 +46,8 @@ export function TaskList({
   query: TaskQuery;
   subtitle: string;
   canCreate: boolean;
+  /** An Admin or a Manager: the Export control is shown (E09 S78). */
+  canExport: boolean;
   /** The filter bar, drawn by the page. */
   bar: ReactNode;
   empty: ReactNode;
@@ -146,12 +150,23 @@ export function TaskList({
           <h1>Tasks</h1>
           <p>{subtitle}</p>
         </div>
-        {canCreate && (
-          <Link className="btn btn-primary" href="/tasks/new">
-            New task
-          </Link>
+        {(canExport || canCreate) && (
+          <div className="exp-actions">
+            {canExport && (
+              <ExportControl
+                query={serialiseTaskQuery({ ...shown, page: 1 })}
+                total={list.total}
+              />
+            )}
+            {canCreate && (
+              <Link className="btn btn-primary" href="/tasks/new">
+                New task
+              </Link>
+            )}
+          </div>
         )}
       </div>
+      <div id={EXPORT_NOTICES_ID} />
       {bar}
       {failed && (
         <div className="listfail">

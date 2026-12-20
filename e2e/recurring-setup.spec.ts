@@ -148,8 +148,10 @@ test("an Admin sets up a weekly rule on several weekdays and sees the next five 
   const title = `Client report ${hex()}`;
   await fillBasics(page, a, title);
   // Weekly with Monday and Wednesday ticked: the preview lists only those days.
-  await form(page).locator(".rc-day").filter({ hasText: "Mon" }).click();
-  await form(page).locator(".rc-day").filter({ hasText: "Wed" }).click();
+  // The form starts with the start date's weekday ticked (Monday on a Sunday),
+  // so set the boxes rather than toggle them.
+  await form(page).locator(".rc-day").filter({ hasText: "Mon" }).getByRole("checkbox").setChecked(true);
+  await form(page).locator(".rc-day").filter({ hasText: "Wed" }).getByRole("checkbox").setChecked(true);
   await expect(preview(page)).toContainText(/Every week on/);
   const dates = await previewRows(page).locator(".d").allTextContents();
   expect(dates).toHaveLength(5);

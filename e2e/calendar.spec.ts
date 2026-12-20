@@ -388,7 +388,8 @@ test("the grid is one tab stop: arrows move by day, Home and End by week, Page D
   await page.keyboard.press("End");
   await expect(cell(page, shift(6 - weekday))).toBeFocused();
   await expect(cell(page, shift(6 - weekday))).toHaveAttribute("tabindex", "0");
-  await expect(todayCell).toHaveAttribute("tabindex", "-1");
+  // On a Sunday End lands on today's own cell, which then is the tab stop.
+  if (weekday !== 6) await expect(todayCell).toHaveAttribute("tabindex", "-1");
   await page.keyboard.press("Home");
   for (let i = 0; i < weekday; i++) await page.keyboard.press("ArrowRight");
   await expect(todayCell).toBeFocused();

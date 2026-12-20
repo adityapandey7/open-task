@@ -42,6 +42,19 @@ export const ACTIONS = [
   "settings.manage",
   /** Applying an industry template to the workspace (E09 S70): Admin only. */
   "template.apply",
+  /**
+   * Importing tasks from a file (E09 S74 to S76): Admin, and a Manager, whose
+   * rows are limited to assigned clients (S75, S76). Opening the import is
+   * decided by the role alone (scopeFor), as for the dashboard; each row by
+   * `can` with inAssignedClient.
+   */
+  "import.manage",
+  /**
+   * Exporting a view of the task list to CSV or Excel (E09 S78, PDF in S79): Admin,
+   * and a Manager, whose file holds only tasks of assigned clients (the list's own
+   * scope). Decided by the role alone (scopeFor).
+   */
+  "export.manage",
   "clientUser.invite",
   /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
   "clientUser.manage",
@@ -107,6 +120,8 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "users.manage": "all",
     "settings.manage": "all",
     "template.apply": "all",
+    "import.manage": "all",
+    "export.manage": "all",
     "clientUser.invite": "all",
     "clientUser.manage": "all",
     "dashboard.view": "all",
@@ -132,6 +147,8 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "approval.decide": "assignedClients",
     "approval.send": "assignedClients",
     "comment.viewInternal": "assignedClients",
+    "import.manage": "assignedClients",
+    "export.manage": "assignedClients",
     "clientUser.invite": "assignedClients",
     "clientUser.manage": "assignedClients",
     "dashboard.view": "assignedClients",

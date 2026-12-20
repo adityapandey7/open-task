@@ -57,6 +57,10 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // "A template turned Advanced mode on" and who dismissed it (E09 S71); staff
   // only, never reaches the portal.
   ModeNotice: tenant,
+  // An uploaded spreadsheet as parsed text and its rows (E09 S74); staff only,
+  // never reaches the portal.
+  ImportBatch: tenant,
+  ImportRow: tenant,
   // A rule that makes tasks on a schedule, and what it did each day (E08 S65);
   // staff only, never reaches the portal.
   RecurrenceRule: tenant,

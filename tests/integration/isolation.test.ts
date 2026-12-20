@@ -177,6 +177,7 @@ describe("workspace isolation", () => {
       "customFields",
       "customValues",
       "deliverables",
+      "imports",
       "invitations",
       "members",
       "modeNotices",

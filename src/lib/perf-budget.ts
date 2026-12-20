@@ -72,7 +72,13 @@ export const SERVER_BUDGET_MS = {
    * dates that place the chips, the chips themselves, the counts and one day.
    */
   calendar: 100,
+  /** An import of IMPORT_PERF_ROWS rows (S76), Start to done, every chunk. Measured 20.7 s (26 chunks, one run, local Docker Postgres); bound about twice that. */
+  import: 40_000,
+  /** An export of 5,000 tasks (S78) to CSV, read to the last byte, and to Excel. */
+  export: 500,
 } as const;
+/** The rows of the import the budget above is measured at. */
+export const IMPORT_PERF_ROWS = 5000;
 export const SERVER_SAMPLES = 5;
 
 /** The middle value; the mean of the two middle values for an even count. */

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logFailure } from "@/server/log";
+import { canOpen } from "@/server/policy/areas";
 import { can } from "@/server/policy/permissions";
 import { readAdvancedMode } from "@/server/work/workspace-mode";
 import type { Viewer } from "@/server/auth/viewer";
@@ -33,6 +34,15 @@ export default function SettingsPage() {
                 </span>
                 <span className="meta">
                   Start from a ready-made setup. Only adds what is missing.
+                </span>
+              </li>
+            )}
+            {/* Import (E09 S74): Admin and Manager; a Manager has no Settings, so the sidebar also lists it. */}
+            {canOpen(viewer.actor.role, "import") && (
+              <li className="row">
+                <Link href="/settings/import">Import tasks</Link>
+                <span className="meta">
+                  Bring in tasks from a CSV or Excel file.
                 </span>
               </li>
             )}

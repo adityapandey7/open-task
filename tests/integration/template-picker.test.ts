@@ -4,6 +4,7 @@
 // Every assertion is on this test's own workspace.
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { weekdayDay } from "../../src/lib/dates";
 import { createDbClient } from "../../src/server/db";
 import type { WorkActor } from "../../src/server/work/actor";
 import {
@@ -272,8 +273,11 @@ describe("the Workspace mode notice", () => {
     expect(mine).toMatchObject({
       heading: "Advanced mode was turned on.",
     });
+    // The day is the notice row's own creation time (the database clock), so it
+    // is read back rather than hard-coded.
+    const row = await db.modeNotice.findUniqueOrThrow({ where: { id: mine!.id } });
     expect(mine?.text).toBe(
-      "The Test template template includes 2 custom fields, so Studio switched to Advanced on Fri 18 Dec. Nothing else changed.",
+      `The Test template template includes 2 custom fields, so Studio switched to Advanced on ${weekdayDay(row.createdAt)}. Nothing else changed.`,
     );
     expect(await getModeNotice(w.second, workspace, db)).not.toBeNull();
 

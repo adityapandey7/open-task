@@ -52,6 +52,10 @@ import * as recurrence from "../../src/server/work/recurrence";
 import * as subtasksWork from "../../src/server/work/subtasks";
 import * as deliverables from "../../src/server/work/deliverables";
 import * as history from "../../src/server/work/history";
+import * as imports from "../../src/server/work/imports";
+import * as importMapping from "../../src/server/work/import-mapping";
+import * as importRun from "../../src/server/work/import-run";
+import * as exportWork from "../../src/server/work/export";
 import * as calendar from "../../src/server/work/calendar";
 import * as kanban from "../../src/server/work/kanban";
 import * as myWork from "../../src/server/work/my-work";
@@ -1620,6 +1624,47 @@ const staffProbes: Record<string, Probe> = {
   getModeNotice: (u) => templateSetup.getModeNotice(u, "Hostile Studio", db),
   dismissModeNotice: (u) =>
     templateSetup.dismissModeNotice(u, randomUUID(), new Date(), db),
+  // imports.ts (E09 S74): a client user reads no import page and uploads nothing
+  getImportGate: (u) => imports.getImportGate(u, db),
+  uploadImportFile: (u) =>
+    imports.uploadImportFile(
+      u,
+      {
+        name: "hostile.csv",
+        size: 18,
+        content: (async function* () {
+          yield Buffer.from("Task\r\nHostile task\r\n");
+        })(),
+      },
+      db,
+    ),
+  // imports.ts (E09 S77): a client user reads no Google Sheet; the fetcher is never asked
+  importGoogleSheet: (u) =>
+    imports.importGoogleSheet(
+      u,
+      "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUpVa7TvB2q9HwPcEfGh/edit",
+      {
+        fetchCsv: async () => {
+          throw new Error("A client user's request reached the fetcher.");
+        },
+      },
+      db,
+    ),
+  // import-mapping.ts (E09 S75): a client user maps and previews nothing, whatever the id
+  openImportMapping: (u) => importMapping.openImportMapping(u, randomUUID(), db),
+  previewImport: (u) =>
+    importMapping.previewImport(u, randomUUID(), { mapping: ["title"], dateOrder: null, fixes: [] }, {}, db),
+  saveImportMapping: (u) =>
+    importMapping.saveImportMapping(u, randomUUID(), { mapping: ["title"], dateOrder: null, fixes: [] }, db),
+  // import-run.ts (E09 S76): a client user opens, starts, resumes, polls and downloads nothing
+  openImportRun: (u) => importRun.openImportRun(u, randomUUID(), db),
+  readImportProgress: (u) => importRun.readImportProgress(u, randomUUID(), db),
+  startImport: (u) => importRun.startImport(u, randomUUID(), db),
+  resumeImport: (u) => importRun.resumeImport(u, randomUUID(), db),
+  buildImportReport: (u) => importRun.buildImportReport(u, randomUUID(), db),
+  // export.ts (E09 S78): a client user exports nothing, however the view is asked for
+  openExport: (u) =>
+    exportWork.openExport(u, new URLSearchParams("format=csv"), new Date(), db),
 };
 
 /** Exported by src/server/work but not a function that serves an actor. */
@@ -1637,6 +1682,11 @@ const NOT_FOR_ACTORS = [
   "deliverRequest", // takes the ids sendToClient queued
   "approvalReminderHandler", // a job handler: it takes a job, not an actor
   "describe", // pure wording
+  "importLookups", // takes the data of its caller (openImportMapping, previewImport, saveImportMapping, the import run)
+  "mayExport", // pure: the role table (the Tasks page, the export route)
+  "importRunAlive", // takes ids of its caller (the run pages and startImport), reads no actor's data
+  "importRunHandler", // a job handler: it takes a job, not an actor
+  "createImportRunHandler", // makes a job handler
   "SECTION_LIMIT",
   "mayEverOwn",
   "GONE",
@@ -1710,6 +1760,8 @@ describe("every staff function, called directly as a client user", () => {
         where: { workspaceId: a.workspaceId },
       }),
       modeNotices: await db.modeNotice.count({ where: { workspaceId: a.workspaceId } }),
+      importBatches: await db.importBatch.count({ where: { workspaceId: a.workspaceId } }),
+      importRows: await db.importRow.count({ where: { workspaceId: a.workspaceId } }),
       advanced: await db.workspace.count({
         where: { id: a.workspaceId, advancedMode: true },
       }),

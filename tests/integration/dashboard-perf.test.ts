@@ -10,6 +10,8 @@ import {
   SERVER_SAMPLES,
 } from "../../src/lib/perf-budget";
 import { createDbClient } from "../../src/server/db";
+import { csvStream, xlsxBuffer } from "../../src/server/export/write-file";
+import { openExport } from "../../src/server/work/export";
 import type { WorkActor } from "../../src/server/work/actor";
 import {
   getAttention,
@@ -221,6 +223,42 @@ describe("dashboard server work at 5,000 tasks", () => {
     expect(grid).toBe(dated);
     expect(month!.total).toBe(PERF_SEED.main.tasks);
     expect(month!.noDue).toBe(seed.main.tasks.filter((t) => t.dueDate === null).length);
+  });
+
+  // E09 S78: a view of 5,000 tasks read in five keyset pages and written out, as
+  // the export route does, to the last byte of the CSV and the whole workbook.
+  it("an export of 5,000 tasks in time, with every task once", async () => {
+    const all = new URLSearchParams("");
+    const csv = async () => {
+      const opened = await openExport(admin, all, NOW, db);
+      if (opened.status !== "ok") throw new Error("denied");
+      const reader = (await csvStream(opened.pages(), null)).getReader();
+      let bytes = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return bytes;
+        bytes += value.byteLength;
+      }
+    };
+    const xlsx = async () => {
+      const opened = await openExport(admin, all, NOW, db);
+      if (opened.status !== "ok") throw new Error("denied");
+      return (await xlsxBuffer(opened.pages(), null)).length;
+    };
+    const csvMs = await timed(csv);
+    report("export csv", csvMs, SERVER_BUDGET_MS.export);
+    expect(csvMs).toBeLessThan(SERVER_BUDGET_MS.export);
+    const xlsxMs = await timed(xlsx);
+    report("export xlsx", xlsxMs, SERVER_BUDGET_MS.export);
+    expect(xlsxMs).toBeLessThan(SERVER_BUDGET_MS.export);
+    const opened = await openExport(admin, all, NOW, db);
+    if (opened.status !== "ok") throw new Error("denied");
+    expect(opened.count).toBe(PERF_SEED.main.tasks);
+    const numbers = new Set<number>();
+    for await (const page of opened.pages()) {
+      for (const task of page) numbers.add(task.number);
+    }
+    expect(numbers.size).toBe(PERF_SEED.main.tasks);
   });
 
   // E08 S64: subtasks are rows of their own, and a list line carries its parent's

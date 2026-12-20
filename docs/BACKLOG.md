@@ -74,15 +74,15 @@
 | E08 | S68 | Define custom fields | true | M | done |
 | E08 | S69 | Fill and filter custom fields | true | M | done |
 | E09 | S70 | Template engine | false | M | done |
-| E09 | S71 | Pick a template during setup | true | M | in-progress |
-| E09 | S72 | Marketing agency template | true | S | mockup-approved |
-| E09 | S73 | Design/Development agency template | true | S | mockup-approved |
-| E09 | S74 | Upload CSV or Excel for import | true | M | mockup-approved |
-| E09 | S75 | Map columns and preview | true | M | mockup-approved |
-| E09 | S76 | Run import with error report | true | M | mockup-approved |
-| E09 | S77 | Import from Google Sheets | true | S | mockup-approved |
-| E09 | S78 | Export view to CSV and Excel | true | S | mockup-approved |
-| E09 | S79 | Export view to PDF | true | S | mockup-approved |
+| E09 | S71 | Pick a template during setup | true | M | done |
+| E09 | S72 | Marketing agency template | true | S | done |
+| E09 | S73 | Design/Development agency template | true | S | done |
+| E09 | S74 | Upload CSV or Excel for import | true | M | done |
+| E09 | S75 | Map columns and preview | true | M | done |
+| E09 | S76 | Run import with error report | true | M | done |
+| E09 | S77 | Import from Google Sheets | true | S | done |
+| E09 | S78 | Export view to CSV and Excel | true | S | done |
+| E09 | S79 | Export view to PDF | true | S | done |
 | E10 | S80 | Forwarding addresses and allowed senders | true | M | ready |
 | E10 | S81 | Inbound email pipeline with fake provider | false | M | ready |
 | E10 | S82 | Create task from forwarded email | true | M | ready |

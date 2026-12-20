@@ -1,11 +1,13 @@
 // Industry templates (E09 S70): typed data, versioned in code, checked by
 // `checkTemplate` before anything is applied. Pure: no I/O, no framework. The
-// two launch templates are added to TEMPLATES by S72 and S73.
+// two launch templates (S72, S73) live in marketing.ts and design-dev.ts.
 import { checkProjectName } from "../client-work";
 import { CHECKLIST_MAX_ITEMS, checkItemText } from "../checklist";
 import { checkField, MAX_FIELDS, nameKey, type FieldType } from "../custom-fields";
 import { checkStatusName, type Category } from "../status";
 import { checkTask } from "../task";
+import { DESIGN_DEV_TEMPLATE } from "./design-dev";
+import { MARKETING_TEMPLATE } from "./marketing";
 
 export interface TemplateStatus {
   name: string;
@@ -50,8 +52,11 @@ export const TEMPLATE_LIMITS = {
   tasks: 10,
 } as const;
 
-/** The templates offered; S72 and S73 add the launch ones. */
-export const TEMPLATES: readonly TemplateDefinition[] = [];
+/** The templates offered: the two launch templates (S72, S73). */
+export const TEMPLATES: readonly TemplateDefinition[] = [
+  MARKETING_TEMPLATE,
+  DESIGN_DEV_TEMPLATE,
+];
 
 export const findTemplate = (
   id: unknown,
