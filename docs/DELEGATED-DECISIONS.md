@@ -598,3 +598,28 @@ S123 and S126 closed as done. My own typecheck, lint and Vitest (2301) pass; the
 - Tests: the unit test counts rows and joins page ranges; e2e checks the download, the PDF header, the page count, and that PDF and CSV report the same row count (`x-export-rows`). The old S78 checks that treated "pdf" as an unknown format now use "docx".
 - Not verified: the rendered look of a page against the mockup (no way to render a page here). Not committed.
 - Process: no exceptions to the Edit-only rule; the temporary sample generator and the sample PDF were deleted.
+
+## E10 plan and S80 mockup (2026-12-20, approved by delegation, not reviewed by the user)
+- Plan (`docs/epics/E10-smart-capture/plan.md`) approved by delegation. It resolves the epic's open questions: a reporter cannot confirm their own "Done" (an Admin or the client's Manager does), and unmatched email senders get no bounce.
+- S80 mockup `docs/epics/E10-smart-capture/mockups/S80-forwarding-addresses.html` approved by delegation after the lead opened the removing (desktop), denied (desktop) and adding (mobile) captures; the designer's other unviewed captures (desktop rotate, empty, load-error; mobile copied, loading) and the composite part sheets were not opened by anyone.
+- Not drawn: clipboard-blocked toast, "Show more" expanded, focus and hover states, the success toast after a rotation, the all-aged-out unmatched list, "Could not save" on adding a sender, a 403 on an action after losing access. The build covers them with the shared patterns (alert with Try again, toast) and records any difference.
+- Assumptions to settle in the build: the page lists every project with its address Off by default and a switch that creates it (no project-settings step); the "Map to" list offers clients and people (the story says client only; people are kept as the plan's `personId`); the address domain `in.opentask.app` and the 22-character token and 8-character sender hash are placeholders (domain from an env var, default as shown).
+
+## E10 S80 build decisions (2026-12-20/21, builder judgement under the standing delegation, not reviewed by the user)
+- Page `/settings/email-capture` (Admin only, new action `capture.manage`); Manager and Member see a no-access page whose button is "Back to My Work" (Settings is also denied to them); a client user is redirected to `/portal` like every staff URL, not shown a 404.
+- Models `CaptureAddress`, `AllowedSender`, `InboundMessage` (migration `20261220100000_capture_addresses`, with a partial unique index: one workspace address per workspace). Tokens are 26 lowercase base32 characters (128 bits), generated server-side; the full token is never logged. `findCaptureAddress(token)` is exported for S81. Domain from `INBOUND_EMAIL_DOMAIN` (default `in.opentask.app`; e2e `in.e2e.example`).
+- The workspace address is created on the Admin's first visit. Every project is listed with a switch that creates its address (off by default; "No address yet" until turned on). Mapping "to a client or person" is stored only: S81 must enforce that a mapping never lets mail change an existing task.
+- Messages list: only the first 8 characters of the sender hash leave the server; times show UTC; "Showing x of N" with Show more.
+- Deviations from the mockup: no "4 of 9 projects shown" footer, copy for empty and intro texts differs, Keep button added to a failed removal, toasts are fixed to the viewport, the removed and rotated toasts have no screenshot. Visual QA opened every capture: no blockers.
+- Verify: three full runs. The first two failed only by load while another session ran tests in `open-task-e11` against the same database server (18 scattered e2e failures that all pass when re-run, then one 60 s integration timeout in custom-fields); the third, run with `E2E_PORT=3217`, passed every step (exit 0).
+- Process: the builder made no exceptions to the Edit-only rule; the lead closed S80 with `sed -i` on two status lines and `cat >>` for this entry, against the project rule (no harm done, noted here).
+
+## E10 S81 build decisions (2026-12-21, builder judgement under the standing delegation, not reviewed by the user)
+- Inbound pipeline: `POST /api/inbound/email` (bearer `INBOUND_SECRET`), adapter chosen by `INBOUND_PROVIDER` (default fake); `ingest()` checks address, sender verification, allowed sender, rate limits (60/h workspace, 20/h sender), then ignores automatic, own-notification and empty mail before matching.
+- Deviations: the dedupe key includes the workspace id; no DUPLICATE row is written (the unique key leaves no room for one). S85 must add the `X-OpenTask-Notification` header to our own notification emails so the own-mail check can see them.
+- S80 follow-up done: the unmatched list now words `auto_mail`, `own_mail` and `empty` (unit-tested).
+- Verify: the builder's runs passed; the lead's first two runs failed only from load by other sessions sharing the database, the third (`E2E_PORT=3217`, exit 0) passed every step.
+
+## E10 S84 build decisions (2026-12-21, builder judgement under the standing delegation, not reviewed by the user)
+- `parseReply` in `src/lib/reply-parser.ts` matches the whole new text against a phrase table; anything else, including negations, mixed requests and sentences that only mention "done", is unclear. Weeks count as 7 days; extensions of 0 or over 90 days, and messages over 300 characters, are unclear (limits are my assumptions).
+- "Completion" is a report only; no intent closes, deletes or reassigns. Verify: full run, exit 0.

@@ -10,6 +10,8 @@ import {
   NOTIFY_TICK_JOB,
 } from "../../lib/notification";
 import { IMPORT_RUN_JOB } from "../../lib/import-run";
+import { INBOUND_PRUNE_JOB } from "../../lib/inbound";
+import { inboundPruneHandler } from "../inbound/prune";
 import { RECURRENCE_JOB } from "../../lib/recurrence";
 import { importRunHandler } from "../work/import-run";
 import { recurrenceGenerateHandler } from "../work/recurrence";
@@ -59,6 +61,7 @@ export function jobHandlers(
     [NOTIFY_ESCALATION_JOB]: notifyEscalationHandler(),
     [RECURRENCE_JOB]: recurrenceGenerateHandler,
     [IMPORT_RUN_JOB]: importRunHandler,
+    [INBOUND_PRUNE_JOB]: inboundPruneHandler,
   };
   if (testClockEnabled(env)) {
     handlers["e2e.record"] = e2eRecord;

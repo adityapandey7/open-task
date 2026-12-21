@@ -29,7 +29,7 @@ b. **Implement**: set `in-progress`; `implementer` builds code + tests against a
 c. **Test**: `tester` runs `.claude/skills/_shared/verify-checklist.md` (typecheck, lint, Vitest, Playwright for UI).
 d. **Visual check — UI stories**: `visual-qa` captures screenshots at 1280px and 390px and compares with the approved mockup; fix blockers.
 e. **Fix loop**: max 3 iterations per story, then stop and ask the user how to proceed.
-f. **Close story**: only when all checks pass, set `done`, update `docs/BACKLOG.md`. Offer a per-story commit message; commit only if the user agrees.
+f. **Close story**: only when all checks pass, set `done`, update `docs/BACKLOG.md`. Offer a per-story commit message; commit only if the user agrees. If the user has not agreed by the next story, say once how many finished stories are uncommitted: later stories build on them and cannot be committed alone.
 
 ## Changing course
 At any approval gate, or whenever the user asks for a scope/approach change mid-epic, pause the story loop and invoke the `my-ship-replan` skill (Skill tool, args: epic id + the change). Then resume from the updated plan; stories reset to `mockup-pending` go back through the mockup gate.

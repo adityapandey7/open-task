@@ -37,6 +37,15 @@ export default function SettingsPage() {
                 </span>
               </li>
             )}
+            {/* Email capture (E10 S80): Admin only. */}
+            {can(viewer.actor, "capture.manage") && (
+              <li className="row">
+                <Link href="/settings/email-capture">Email capture</Link>
+                <span className="meta">
+                  Forwarding addresses and the senders whose mail becomes tasks.
+                </span>
+              </li>
+            )}
             {/* Import (E09 S74): Admin and Manager; a Manager has no Settings, so the sidebar also lists it. */}
             {canOpen(viewer.actor.role, "import") && (
               <li className="row">

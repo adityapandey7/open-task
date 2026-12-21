@@ -52,6 +52,9 @@ model Workspace {
   modeNotices ModeNotice[]
   importBatches ImportBatch[]
   importRows ImportRow[]
+  captureAddresses CaptureAddress[]
+  allowedSenders AllowedSender[]
+  inboundMessages InboundMessage[]
   customFieldOptions CustomFieldOption[]
   customFieldValues CustomFieldValue[]
   /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
@@ -172,7 +175,8 @@ model Membership {
   notificationPreferences NotificationPreference[]
   modeNotices        ModeNotice[]
   importBatches      ImportBatch[]
-  ownedRules       RecurrenceRule[] @relation("RuleOwner")
+  allowedSenders     AllowedSender[]
+  ownedRules      RecurrenceRule[] @relation("RuleOwner")
   createdRules       RecurrenceRule[] @relation("RuleCreator")
   stoppedRules       RecurrenceRule[] @relation("RuleStopper")
 
@@ -231,6 +235,7 @@ model ClientCompany {
   members     Membership[]
   invitations Invitation[]
   recurrenceRules RecurrenceRule[]
+  allowedSenders AllowedSender[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, name])
@@ -268,6 +273,7 @@ model Project {
   client      ClientCompany @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
   tasks       Task[]
   recurrenceRules RecurrenceRule[]
+  captureAddresses CaptureAddress[]
 
   @@unique([workspaceId, id])
   /// For tasks: their project must be one of their client.
@@ -384,6 +390,7 @@ model Task {
   occurrenceDate DateTime?    @map("occurrence_date") @db.Date
   recurrenceRule RecurrenceRule? @relation(fields: [workspaceId, recurrenceRuleId], references: [workspaceId, id], onDelete: Restrict)
   recurrenceRuns RecurrenceRun[]
+  inboundMessages InboundMessage[]
   /// Set for a subtask (E08 S64): a real task under one parent, one level only.
   /// The database checks the rules (same client, one level, Shared only under a
   /// Shared parent) in a trigger.
@@ -1197,6 +1204,107 @@ model RecurrenceRun {
   @@unique([workspaceId, id])
   @@unique([workspaceId, ruleId, runDay])
   @@map("recurrence_runs")
+}
+
+/// A forwarding address (E10 S80): `capture+<token>@<domain>`, one for the
+/// workspace (project null) and at most one per project. The token is 128
+/// random bits in base32, unique across all workspaces (mail arrives with no
+/// workspace). Rotating replaces the token on the same row, so the old one is
+/// unknown at once; `active` false keeps the token but rejects mail to it.
+/// The database also allows only one workspace address per workspace (a
+/// partial unique index the migration adds, which Prisma cannot say).
+model CaptureAddress {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  projectId   String?   @map("project_id")
+  token       String    @unique
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  rotatedAt   DateTime? @map("rotated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  project     Project?  @relation(fields: [workspaceId, projectId], references: [workspaceId, id], onDelete: Restrict)
+  messages    InboundMessage[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, projectId])
+  @@map("capture_addresses")
+}
+
+enum AllowedSenderKind {
+  EMAIL
+  DOMAIN
+  PHONE
+}
+
+/// Who may send mail (or WhatsApp) that becomes work (E10 S80): an exact email
+/// or a domain (S88 adds phone numbers), lowercased. It may name the client or
+/// the person the sender stands for; the mapping never lets a message change an
+/// existing task.
+model AllowedSender {
+  id           String            @id @default(uuid())
+  workspaceId  String            @map("workspace_id")
+  kind         AllowedSenderKind
+  /// Lowercased.
+  value        String
+  clientId     String?           @map("client_id")
+  membershipId String?           @map("membership_id")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  client       ClientCompany?    @relation(fields: [workspaceId, clientId], references: [workspaceId, id], onDelete: Restrict)
+  membership   Membership?       @relation(fields: [workspaceId, membershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, kind, value])
+  @@map("allowed_senders")
+}
+
+enum InboundChannel {
+  EMAIL
+  WHATSAPP
+}
+
+enum InboundOutcome {
+  CREATED
+  UPDATED
+  REPORTED
+  UNMATCHED
+  REJECTED_SENDER
+  REJECTED_ADDRESS
+  DUPLICATE
+}
+
+/// One inbound message (E10 S80 creates the table, S81 fills it). The sender is
+/// kept only as a SHA-256 hash. Subject and text are stored only when the
+/// message was matched to a task, so a rejected or unmatched row is metadata.
+model InboundMessage {
+  id          String         @id @default(uuid())
+  workspaceId String         @map("workspace_id")
+  channel     InboundChannel
+  /// The provider's message id (or the Message-ID header), when there is one.
+  externalId  String?        @map("external_id")
+  /// sha256 of channel and provider message id, or of sender, subject, date and body.
+  dedupeKey   String         @unique @map("dedupe_key")
+  receivedAt  DateTime       @map("received_at") @db.Timestamptz(3)
+  /// sha256 hex of the lowercased sender; shown shortened.
+  senderHash  String         @map("sender_hash")
+  outcome     InboundOutcome
+  /// A short code for why (not_allowed, unverified, rate_sender, rate_workspace,
+  /// address_off, no_match), never message text.
+  reason      String?
+  /// The address the message was sent to, when it was a known one.
+  addressId   String?        @map("address_id")
+  taskId      String?        @map("task_id")
+  /// Only for a message matched to a task.
+  subject     String?
+  body        String?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  address     CaptureAddress? @relation(fields: [workspaceId, addressId], references: [workspaceId, id], onDelete: Restrict)
+  task        Task?          @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, outcome, receivedAt])
+  @@map("inbound_messages")
 }
 
 /// Infrastructure key/value table. Holds no product data.

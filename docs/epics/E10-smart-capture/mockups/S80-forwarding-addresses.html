@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S80 Forwarding addresses and allowed senders - mockup</title>
+<style>
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.toc a{color:var(--color-accent);font-weight:600}
+.state{margin:var(--space-6) 0;scroll-margin-top:var(--space-4)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.plabel{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-4) 0 var(--space-1)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.bar .brand{font-weight:700;color:var(--color-accent)}
+.bar .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.bar .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.main{padding:var(--space-5);min-width:0}
+.phead{margin-bottom:var(--space-4)}
+.phead h3{font-size:var(--text-xl);margin:0}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted);max-width:760px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-danger{background:var(--color-danger);border-color:var(--color-danger);color:#fff}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn-link{border-color:transparent;background:transparent;color:var(--color-accent);padding:0 var(--space-2)}
+.btn-link.danger{color:var(--color-danger)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sk{animation:none!important}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}.alert p{margin:0}.alert>div{min-width:0;flex:1}
+.alert .acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2)}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.grey{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.badge.off{background:var(--color-border);color:var(--color-text-muted)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);margin:0 0 var(--space-4)}
+.card>h4{margin:0 0 var(--space-1);font-size:var(--text-lg)}
+.card>.sub{margin:0 0 var(--space-3);color:var(--color-text-muted);font-size:var(--text-sm);max-width:760px}
+.muted{color:var(--color-text-muted)}
+.small{font-size:var(--text-sm)}
+.empty{background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-4) var(--space-5)}
+.empty h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.empty p{margin:0 0 var(--space-2);color:var(--color-text-muted);font-size:var(--text-sm)}
+/* address rows */
+.addr{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto;gap:var(--space-3);align-items:center;padding:var(--space-3) 0;border-top:1px solid var(--color-border)}
+.addr:first-of-type{border-top:0}
+.addr .who{font-weight:600}
+.addr .who small{display:block;font-weight:400;color:var(--color-text-muted)}
+.addr code{display:block;font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-wrap:anywhere}
+.addr.is-off code{color:var(--color-text-muted);text-decoration:line-through}
+.addr .acts{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--control-height);font-weight:600;font-size:var(--text-sm)}
+.switch .track{width:40px;height:24px;border-radius:999px;background:var(--color-accent);position:relative;flex:none}
+.switch .track::after{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.switch.off .track{background:var(--color-border-input)}
+.switch.off .track::after{right:auto;left:3px}
+.rowfoot{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-2) 0 0}
+/* form */
+.form{display:grid;grid-template-columns:200px minmax(0,1fr) 240px auto;gap:var(--space-3);align-items:start;margin:0 0 var(--space-4)}
+.field label{display:block;font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.field input,.field select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.field.err input,.field.err select{border-color:var(--color-danger);border-width:2px}
+.field .msg{display:flex;gap:var(--space-1);margin:var(--space-1) 0 0;color:var(--color-danger);font-size:var(--text-sm);font-weight:600}
+.field .hint{margin:var(--space-1) 0 0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.form .go{padding-top:26px}
+/* tables */
+.tbl{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);font-size:var(--text-sm)}
+.tbl th{text-align:left;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);color:var(--color-text-muted)}
+.tbl td{padding:var(--space-3);border-top:1px solid var(--color-border);vertical-align:middle}
+.tbl td.k{font-weight:600;overflow-wrap:anywhere}
+.tbl td.r{text-align:right;white-space:nowrap}
+.tbl tr.confirm td{background:var(--color-danger-soft)}
+.tbl tr.removing td{color:var(--color-text-muted)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.sk{display:block;height:14px;border-radius:4px;background:linear-gradient(90deg,var(--color-border) 25%,#eef1ee 50%,var(--color-border) 75%);background-size:200% 100%;animation:sh 1.4s linear infinite}
+.skrow{display:grid;grid-template-columns:170px 1fr 220px;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border)}
+.skrow:first-of-type{border-top:0}
+/* modal */
+.scrim{background:rgba(28,40,38,.45);padding:var(--space-6) var(--space-4);display:flex;justify-content:center}
+.dialog{background:var(--color-surface);border-radius:var(--radius-md);box-shadow:0 8px 32px rgba(28,40,38,.3);padding:var(--space-5);max-width:520px;width:100%}
+.dialog h4{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.dialog p{margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.dialog code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.dialog .acts{display:flex;gap:var(--space-2);justify-content:flex-end;flex-wrap:wrap;margin-top:var(--space-4)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--space-4);background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);max-width:calc(100% - 32px);z-index:5;display:flex;gap:var(--space-3);align-items:center}
+.denied{max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-5);margin:var(--space-4) 0}
+.denied h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.denied p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+@media (max-width:760px){
+  .main{padding:var(--space-4)}
+  .card{padding:var(--space-4)}
+  .toc ol{columns:1}
+  .addr{grid-template-columns:1fr;gap:var(--space-2)}
+  .addr .acts .btn,.addr .acts .switch{flex:1}
+  .form{grid-template-columns:1fr}
+  .form .go{padding-top:0}
+  .form .go .btn{width:100%}
+  .skrow{grid-template-columns:1fr}
+  .tbl thead{position:absolute;left:-9999px}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-top:1px solid var(--color-border);padding:var(--space-3)}
+  .tbl tr:first-child{border-top:0}
+  .tbl td{border:0;padding:2px 0}
+  .tbl td.r{text-align:left;padding-top:var(--space-2)}
+  .tbl td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted);font-weight:400}
+  .toast{position:static;transform:none;margin:var(--space-3);max-width:none}
+  .alert .acts .btn,.dialog .acts .btn{flex:1}
+  .scrim{padding:var(--space-4) var(--space-3)}
+}
+</style></head><body><div class="page">
+<header><h1>S80 Forwarding addresses and allowed senders</h1>
+<p>Settings page at Settings &rsaquo; Email capture. An Admin sees one forwarding address per workspace and one per project (copy, rotate with confirmation, on or off), manages the allowed-sender list (an email or a whole domain, optionally mapped to a client or a person), and sees messages that were not turned into work as metadata only: a shortened sender hash, time, address used and reason, never any text. Admin only: Manager and Member see the shared "no access" page, Client gets the not-found page. Tokens and components follow the approved E08/E09 mockups.</p>
+<nav class="toc" aria-label="States"><strong>States</strong><ol>
+<li><a href="#populated">Populated (default)</a></li><li><a href="#empty">Empty (new workspace)</a></li><li><a href="#copied">Copied toast</a></li><li><a href="#rotate">Rotate confirm</a></li><li><a href="#adding">Adding with validation errors</a></li><li><a href="#removing">Removing</a></li><li><a href="#loading">Loading skeleton</a></li><li><a href="#load-error">Load error</a></li><li><a href="#denied">Denied (Manager, Member, Client)</a></li></ol></nav></header>
+
+<!-- ============ POPULATED ============ -->
+<section class="state" id="populated"><h2>Populated (default)</h2>
+<p class="note">Three blocks. Addresses first, because they are what people copy. Each project address is listed with its client so an Admin can tell them apart. Turning an address off keeps the token but rejects mail sent to it (shown struck through, with an "Off" badge); rotating makes a new token and the old one stops working at once. Allowed senders and unmatched messages follow. The unmatched list never shows subject or text; the sender appears only as a short hash so the same sender can be recognised across rows. Rows are kept 30 days.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs">Settings &rsaquo; Email capture</p>
+<div class="phead"><h3>Email capture</h3><p>Forward mail to an address below and it becomes a task. Only mail from the senders you allow is read.</p></div>
+
+<div class="card"><h4>Forwarding addresses</h4><p class="sub">Anyone who knows an address can send to it, but only allowed senders are read. Rotate an address if it has been shared too widely.</p>
+<div class="addr"><div class="who">Workspace<small>Tasks go to the Inbox</small></div><code>capture+8fK2mQ9xW4tR7vB3nZ6cY1@in.opentask.app</code><div class="acts"><button class="btn btn-small"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg> Copy</button><button class="btn btn-small">Rotate</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div>
+<div class="addr"><div class="who">Website build<small>Northwind Traders</small></div><code>capture+Qm3Zt7LpV2xN9cD4rH8wKa@in.opentask.app</code><div class="acts"><button class="btn btn-small">Copy</button><button class="btn btn-small">Rotate</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div>
+<div class="addr"><div class="who">Spring campaign<small>Harbor Dental</small></div><code>capture+Yb6Fh1TsJ5eW0uPq3GmRzC@in.opentask.app</code><div class="acts"><button class="btn btn-small">Copy</button><button class="btn btn-small">Rotate</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div>
+<div class="addr is-off"><div class="who">Brand refresh <span class="badge off">Off</span><small>Alder &amp; Finch</small></div><code>capture+Dn4Xk8VyA2sU7bJ1oLeTgH@in.opentask.app</code><div class="acts"><button class="btn btn-small">Copy</button><button class="btn btn-small">Rotate</button><span class="switch off"><span class="track" role="img" aria-label="Off"></span>Off</span></div></div>
+<p class="rowfoot">4 of 9 projects shown. Projects without a row have no address until one is turned on from the project's settings.</p></div>
+
+<div class="card"><h4>Allowed senders</h4><p class="sub">Add an email address or a whole domain. Optionally map a sender to a client or a person: the client is then set on tasks created from their mail. Mapping never lets mail change an existing task.</p>
+<form class="form" aria-label="Add an allowed sender" onsubmit="return false"><div class="field"><label for="p-type">Type</label><select id="p-type"><option>Email address</option><option>Domain</option></select></div><div class="field"><label for="p-val">Email address</label><input id="p-val" type="text" placeholder="name@example.com"></div><div class="field"><label for="p-map">Map to (optional)</label><select id="p-map"><option>No mapping</option><option>Client: Northwind Traders</option></select></div><div class="go"><button class="btn btn-primary">Add sender</button></div></form>
+<table class="tbl"><thead><tr><th>Sender</th><th>Type</th><th>Mapped to</th><th>Added</th><th><span style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>
+<tr><td class="k" data-l="Sender">orders@northwind.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to">Client: Northwind Traders</td><td data-l="Added">12 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr>
+<tr><td class="k" data-l="Sender">harborbydental.example</td><td data-l="Type"><span class="badge">Domain</span></td><td data-l="Mapped to">Client: Harbor Dental</td><td data-l="Added">12 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr>
+<tr><td class="k" data-l="Sender">priya.nair@brightside.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to">Person: Priya Nair</td><td data-l="Added">14 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr>
+<tr><td class="k" data-l="Sender">accounts@alderfinch.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to"><span class="muted">Not mapped</span></td><td data-l="Added">16 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr></tbody></table></div>
+
+<div class="card"><h4>Messages not turned into work</h4><p class="sub">The last 30 days. Only details about the message are kept: no subject and no text. Nothing here can be opened or replied to.</p>
+<table class="tbl"><thead><tr><th>Received</th><th>Sender (hash)</th><th>Sent to</th><th>Reason</th></tr></thead><tbody>
+<tr><td data-l="Received">20 Dec 2026, 09:14</td><td class="mono" data-l="Sender">7c41e9a2</td><td data-l="Sent to">Workspace</td><td data-l="Reason"><span class="badge warn">Sender not allowed</span></td></tr>
+<tr><td data-l="Received">20 Dec 2026, 08:02</td><td class="mono" data-l="Sender">b03d55f1</td><td data-l="Sent to">Website build</td><td data-l="Reason"><span class="badge warn">Not verified (SPF or DKIM failed)</span></td></tr>
+<tr><td data-l="Received">19 Dec 2026, 17:48</td><td class="mono" data-l="Sender">e2a9017c</td><td data-l="Sent to">Brand refresh</td><td data-l="Reason"><span class="badge warn">Address is off</span></td></tr>
+<tr><td data-l="Received">19 Dec 2026, 11:20</td><td class="mono" data-l="Sender">7c41e9a2</td><td data-l="Sent to">Workspace</td><td data-l="Reason"><span class="badge warn">Sender not allowed</span></td></tr>
+<tr><td data-l="Received">18 Dec 2026, 15:36</td><td class="mono" data-l="Sender">3f8d6b40</td><td data-l="Sent to">Spring campaign</td><td data-l="Reason"><span class="badge warn">Too many messages (limit 20 an hour)</span></td></tr>
+<tr><td data-l="Received">18 Dec 2026, 10:05</td><td class="mono" data-l="Sender">a519cc07</td><td data-l="Sent to">Website build</td><td data-l="Reason"><span class="badge grey">No matching task or client</span></td></tr></tbody></table>
+<p class="rowfoot">Showing 6 of 14. <a href="#" style="color:var(--color-accent);font-weight:600">Show more</a></p></div>
+</div></div></section>
+
+<!-- ============ EMPTY ============ -->
+<section class="state" id="empty"><h2>Empty (new workspace)</h2>
+<p class="note">Before any address is created the workspace address is already there (created with the workspace), the project list explains how to get one, the sender list says that nothing is read until a sender is added, and the unmatched list says nothing has arrived. The "Add sender" form stays visible so the next step is obvious.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs">Settings &rsaquo; Email capture</p>
+<div class="phead"><h3>Email capture</h3><p>Forward mail to an address below and it becomes a task. Only mail from the senders you allow is read.</p></div>
+<div class="card"><h4>Forwarding addresses</h4><p class="sub">Anyone who knows an address can send to it, but only allowed senders are read.</p>
+<div class="addr"><div class="who">Workspace<small>Tasks go to the Inbox</small></div><code>capture+2pR8vK5nQ1mXc7ZtB4wJeA@in.opentask.app</code><div class="acts"><button class="btn btn-small">Copy</button><button class="btn btn-small">Rotate</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div>
+<div class="empty" style="margin-top:var(--space-3)"><h5>No project addresses yet</h5><p>Turn on a project address from Project settings &rsaquo; Email capture to send mail straight to that project.</p></div></div>
+<div class="card"><h4>Allowed senders</h4><p class="sub">Add an email address or a whole domain. Optionally map a sender to a client or a person.</p>
+<form class="form" aria-label="Add an allowed sender" onsubmit="return false"><div class="field"><label for="e-type">Type</label><select id="e-type"><option>Email address</option><option>Domain</option></select></div><div class="field"><label for="e-val">Email address</label><input id="e-val" type="text" placeholder="name@example.com"></div><div class="field"><label for="e-map">Map to (optional)</label><select id="e-map"><option>No mapping</option></select></div><div class="go"><button class="btn btn-primary">Add sender</button></div></form>
+<div class="empty"><h5>No senders allowed yet</h5><p>Until you add one, every message is rejected unread. Start with your own address or a client's domain.</p></div></div>
+<div class="card"><h4>Messages not turned into work</h4><p class="sub">The last 30 days. Only details about the message are kept, never the text.</p>
+<div class="empty"><h5>Nothing here</h5><p>Messages that are rejected or do not match a task will be listed here.</p></div></div>
+</div></div></section>
+
+<!-- ============ COPIED ============ -->
+<section class="state" id="copied"><h2>Copied toast</h2>
+<p class="note">Copy puts the full address on the clipboard. The button briefly reads "Copied" and a toast confirms it, announced as a polite status. It fades after 4 seconds. If the browser blocks the clipboard the toast says "Could not copy. Select the address and copy it by hand." and the address text stays selectable.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs">Settings &rsaquo; Email capture</p>
+<div class="card"><h4>Forwarding addresses</h4>
+<div class="addr"><div class="who">Workspace<small>Tasks go to the Inbox</small></div><code>capture+8fK2mQ9xW4tR7vB3nZ6cY1@in.opentask.app</code><div class="acts"><button class="btn btn-small" aria-live="polite"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg> Copied</button><button class="btn btn-small">Rotate</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div>
+<div class="addr"><div class="who">Website build<small>Northwind Traders</small></div><code>capture+Qm3Zt7LpV2xN9cD4rH8wKa@in.opentask.app</code><div class="acts"><button class="btn btn-small">Copy</button><button class="btn btn-small">Rotate</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div></div>
+<div style="min-height:70px"></div>
+<div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>Workspace address copied to the clipboard.</span></div>
+</div></div></section>
+
+<!-- ============ ROTATE ============ -->
+<section class="state" id="rotate"><h2>Rotate confirm</h2>
+<p class="note">Rotating is destructive for anyone using the old address, so it needs a confirmation dialog (focus moves to Cancel, Escape cancels). The text says what stops working and that the old address cannot be restored. After confirming, the new address replaces the old one in the row and a toast says "Address rotated. Update anything that forwards to it."</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="rt" aria-describedby="rd"><h4 id="rt">Rotate the Website build address?</h4><p id="rd">A new address is created and this one stops working straight away. Mail sent to the old address will be rejected and listed under "Messages not turned into work". The old address cannot be restored.</p><p><span class="muted">Current address</span><br><code>capture+Qm3Zt7LpV2xN9cD4rH8wKa@in.opentask.app</code></p><p class="muted">Rules and forwarding set up in your mail app need the new address.</p><div class="acts"><button class="btn">Cancel</button><button class="btn btn-danger">Rotate address</button></div></div></div></div>
+<p class="plabel">After confirming: rotating in progress</p>
+<div class="frame"><div class="main"><div class="addr"><div class="who">Website build<small>Northwind Traders</small></div><code class="muted">Creating a new address...</code><div class="acts"><button class="btn btn-small" aria-disabled="true">Copy</button><button class="btn btn-small" aria-disabled="true" aria-busy="true"><span class="spin"></span> Rotating</button><span class="switch"><span class="track" role="img" aria-label="On"></span>On</span></div></div></div></div></section>
+
+<!-- ============ ADDING ============ -->
+<section class="state" id="adding"><h2>Adding with validation errors</h2>
+<p class="note">Validation runs on Add and again on the server. Each message sits under its field, is linked with aria-describedby, and the first invalid field gets focus. Errors: an email without a valid shape, a domain given with an address or a path, and a sender that is already on the list (same type and value, compared in lower case). Nothing is added while an error shows. A mapping to a client or person is optional.</p>
+<p class="plabel">Invalid email</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4>
+<form class="form" aria-label="Add an allowed sender" onsubmit="return false"><div class="field"><label for="a1-type">Type</label><select id="a1-type"><option>Email address</option></select></div><div class="field err"><label for="a1-val">Email address</label><input id="a1-val" type="text" value="orders@northwind" aria-invalid="true" aria-describedby="a1-msg"><p class="msg" id="a1-msg"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.01"/></svg>Enter a full email address, like name@example.com.</p></div><div class="field"><label for="a1-map">Map to (optional)</label><select id="a1-map"><option>Client: Northwind Traders</option></select></div><div class="go"><button class="btn btn-primary">Add sender</button></div></form></div></div></div>
+<p class="plabel">Invalid domain</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4>
+<form class="form" aria-label="Add an allowed sender" onsubmit="return false"><div class="field"><label for="a2-type">Type</label><select id="a2-type"><option>Domain</option></select></div><div class="field err"><label for="a2-val">Domain</label><input id="a2-val" type="text" value="@northwind.example/mail" aria-invalid="true" aria-describedby="a2-msg"><p class="msg" id="a2-msg"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.01"/></svg>Enter only the domain, like northwind.example. No @ and no path.</p></div><div class="field"><label for="a2-map">Map to (optional)</label><select id="a2-map"><option>No mapping</option></select></div><div class="go"><button class="btn btn-primary">Add sender</button></div></form></div></div></div>
+<p class="plabel">Duplicate</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4>
+<form class="form" aria-label="Add an allowed sender" onsubmit="return false"><div class="field"><label for="a3-type">Type</label><select id="a3-type"><option>Email address</option></select></div><div class="field err"><label for="a3-val">Email address</label><input id="a3-val" type="text" value="Orders@Northwind.example" aria-invalid="true" aria-describedby="a3-msg"><p class="msg" id="a3-msg"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.01"/></svg>orders@northwind.example is already allowed.</p></div><div class="field"><label for="a3-map">Map to (optional)</label><select id="a3-map"><option>No mapping</option></select></div><div class="go"><button class="btn btn-primary">Add sender</button></div></form>
+<table class="tbl"><thead><tr><th>Sender</th><th>Type</th><th>Mapped to</th><th>Added</th><th></th></tr></thead><tbody><tr><td class="k" data-l="Sender">orders@northwind.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to">Client: Northwind Traders</td><td data-l="Added">12 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr></tbody></table></div></div></div>
+<p class="plabel">Saving, then added</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4>
+<form class="form" aria-label="Add an allowed sender" onsubmit="return false"><div class="field"><label for="a4-type">Type</label><select id="a4-type"><option>Domain</option></select></div><div class="field"><label for="a4-val">Domain</label><input id="a4-val" type="text" value="cedarbooks.example"></div><div class="field"><label for="a4-map">Map to (optional)</label><select id="a4-map"><option>Client: Cedar Books</option></select></div><div class="go"><button class="btn btn-primary" aria-disabled="true" aria-busy="true"><span class="spin"></span> Adding</button></div></form>
+<div class="alert alert-info" role="status" style="margin:0"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><div><p><strong>cedarbooks.example added.</strong> Mail from this domain is now read and tasks are set to Cedar Books. This message appears after saving; the form is cleared.</p></div></div></div></div></div></section>
+
+<!-- ============ REMOVING ============ -->
+<section class="state" id="removing"><h2>Removing</h2>
+<p class="note">Removing a sender asks inline first (no dialog, the row itself changes): the row turns red and says what happens. Existing tasks are not changed; later mail from that sender is rejected. Then the row shows "Removing..." while saving and disappears on success, with a toast. If saving fails the row returns with an inline error and Try again.</p>
+<p class="plabel">Confirm inline</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4><table class="tbl"><thead><tr><th>Sender</th><th>Type</th><th>Mapped to</th><th>Added</th><th></th></tr></thead><tbody>
+<tr><td class="k" data-l="Sender">orders@northwind.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to">Client: Northwind Traders</td><td data-l="Added">12 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr>
+<tr class="confirm" role="alert"><td class="k" colspan="4" style="display:table-cell"><strong>Stop reading mail from harborbydental.example?</strong><br><span style="font-weight:400">Existing tasks stay as they are. New mail from this domain will be rejected and listed below.</span></td><td class="r"><button class="btn btn-small">Keep</button> <button class="btn btn-danger btn-small">Remove sender</button></td></tr>
+<tr><td class="k" data-l="Sender">accounts@alderfinch.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to"><span class="muted">Not mapped</span></td><td data-l="Added">16 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr></tbody></table></div></div></div>
+<p class="plabel">Removing (saving)</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4><table class="tbl"><tbody>
+<tr><td class="k" data-l="Sender">orders@northwind.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to">Client: Northwind Traders</td><td data-l="Added">12 Dec 2026</td><td class="r"><button class="btn btn-link danger btn-small">Remove</button></td></tr>
+<tr class="removing" aria-busy="true"><td class="k" data-l="Sender">harborbydental.example</td><td data-l="Type"><span class="badge">Domain</span></td><td data-l="Mapped to">Client: Harbor Dental</td><td data-l="Added">12 Dec 2026</td><td class="r"><span class="spin"></span> Removing...</td></tr></tbody></table></div></div></div>
+<p class="plabel">Removed, and remove failed</p>
+<div class="frame"><div class="main"><div class="card" style="margin:0"><h4>Allowed senders</h4><table class="tbl"><tbody>
+<tr class="confirm" role="alert"><td class="k" colspan="4" style="display:table-cell"><strong>Could not remove accounts@alderfinch.example.</strong><br><span style="font-weight:400">Nothing was changed. Check your connection and try again.</span></td><td class="r"><button class="btn btn-primary btn-small">Try again</button></td></tr></tbody></table></div></div>
+<div class="toast" style="position:static;transform:none;margin:var(--space-3) auto var(--space-4);width:max-content" role="status"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>harborbydental.example removed.</span></div></div></section>
+
+<!-- ============ LOADING ============ -->
+<section class="state" id="loading"><h2>Loading skeleton</h2>
+<p class="note">Headings and card titles render at once; address rows, sender rows and message rows show shimmering placeholders. The region is aria-busy with a visually hidden "Loading email capture settings". Controls are not shown until data arrives, so nothing can be clicked half-loaded.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main" aria-busy="true">
+<p class="crumbs">Settings &rsaquo; Email capture</p>
+<div class="phead"><h3>Email capture</h3><p>Forward mail to an address below and it becomes a task. Only mail from the senders you allow is read.</p></div>
+<div class="card"><h4>Forwarding addresses</h4><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div></div>
+<div class="card"><h4>Allowed senders</h4><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div></div>
+<div class="card"><h4>Messages not turned into work</h4><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div><div class="skrow"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div></div>
+</div></div></section>
+
+<!-- ============ LOAD ERROR ============ -->
+<section class="state" id="load-error"><h2>Load error</h2>
+<p class="note">If the settings cannot be loaded, the page keeps its title and shows one plain message with Try again. Nothing is shown from a stale or partial load, so an Admin never copies an address that is out of date. Try again repeats the request and shows the skeleton while it runs.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs">Settings &rsaquo; Email capture</p>
+<div class="phead"><h3>Email capture</h3></div>
+<div class="alert alert-error" role="alert"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>Email capture settings did not load.</strong></p><p>Nothing was changed. Check your connection and try again.</p><div class="acts"><button class="btn btn-primary btn-small">Try again</button></div></div></div>
+</div></div></section>
+
+<!-- ============ DENIED ============ -->
+<section class="state" id="denied"><h2>Denied (Manager, Member, Client)</h2>
+<p class="note">Only an Admin can open this page or change anything on it. Manager and Member see the shared "no access" page used by other Admin settings (the Settings menu hides the Email capture entry from them; this is for a direct link). The same rule is enforced on the server for every change, so a typed request is refused as well. A Client gets the standard not-found page and no hint that the page exists.</p>
+<p class="plabel">Manager or Member (shared denied page, 403)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><div class="denied"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><h4>You do not have access to this page</h4><p>Only an Admin can manage forwarding addresses and allowed senders. Ask an Admin if you need a change.</p><a class="btn" href="#">Back to Settings</a></div></div></div>
+<p class="plabel">Client (not found, 404)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Client portal</span><span class="role">Client</span></div><div class="main"><div class="denied"><h4>Page not found</h4><p>We could not find the page you asked for. It may have moved or the address may be wrong.</p><a class="btn" href="#">Go to your portal</a></div></div></div></section>
+</div></body></html>

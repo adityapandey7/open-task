@@ -27,6 +27,11 @@ const env = {
   CRON_SECRET: process.env.E2E_CRON_SECRET,
   // Lets e2e seed approval links with a token it knows; playwright.config.ts chose it.
   APPROVAL_LINK_SECRET: process.env.E2E_APPROVAL_LINK_SECRET,
+  // The domain of forwarding addresses (E10 S80); e2e/email-capture.spec.ts checks it is used.
+  INBOUND_EMAIL_DOMAIN: "in.e2e.example",
+  // Inbound mail (E10 S81): the fake provider and a throwaway secret; e2e/helpers/inbound.ts sends it.
+  INBOUND_PROVIDER: "fake",
+  INBOUND_SECRET: "e2e-inbound-secret-0123456789abcdef",
   // The test clock: lets a request set "now" for the job runner (and registers
   // the e2e-only job handlers). Never set outside e2e; see src/server/jobs/test-clock.ts.
   E2E_TEST_CLOCK: "1",

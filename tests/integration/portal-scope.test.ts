@@ -57,6 +57,7 @@ import * as importMapping from "../../src/server/work/import-mapping";
 import * as importRun from "../../src/server/work/import-run";
 import * as exportWork from "../../src/server/work/export";
 import * as calendar from "../../src/server/work/calendar";
+import * as capture from "../../src/server/work/capture";
 import * as kanban from "../../src/server/work/kanban";
 import * as myWork from "../../src/server/work/my-work";
 import * as notifications from "../../src/server/work/notifications";
@@ -1624,6 +1625,18 @@ const staffProbes: Record<string, Probe> = {
   getModeNotice: (u) => templateSetup.getModeNotice(u, "Hostile Studio", db),
   dismissModeNotice: (u) =>
     templateSetup.dismissModeNotice(u, randomUUID(), new Date(), db),
+  // capture.ts (E10 S80): a client user reads no address, sender or unmatched message and changes none
+  getCaptureSettings: (u) => capture.getCaptureSettings(u, new Date(), db),
+  setAddressActive: (u) =>
+    capture.setAddressActive(u, { projectId: randomUUID() }, true, db),
+  rotateAddress: (u) => capture.rotateAddress(u, randomUUID(), new Date(), db),
+  addSender: (u) =>
+    capture.addSender(
+      u,
+      { kind: "EMAIL", value: "hostile@example.com", mapTo: "" },
+      db,
+    ),
+  removeSender: (u) => capture.removeSender(u, randomUUID(), db),
   // imports.ts (E09 S74): a client user reads no import page and uploads nothing
   getImportGate: (u) => imports.getImportGate(u, db),
   uploadImportFile: (u) =>
@@ -1713,6 +1726,7 @@ const NOT_FOR_ACTORS = [
   "ruleNumbers", // takes scoped data from its caller (rule pages, getTask)
   "askWords", // pure: joins names
   "RULE_TABS", // a constant
+  "UNMATCHED_READ", // a constant
 ];
 
 const workDir = join(__dirname, "..", "..", "src", "server", "work");
@@ -1762,6 +1776,9 @@ describe("every staff function, called directly as a client user", () => {
       modeNotices: await db.modeNotice.count({ where: { workspaceId: a.workspaceId } }),
       importBatches: await db.importBatch.count({ where: { workspaceId: a.workspaceId } }),
       importRows: await db.importRow.count({ where: { workspaceId: a.workspaceId } }),
+      captureAddresses: await db.captureAddress.count({ where: { workspaceId: a.workspaceId } }),
+      allowedSenders: await db.allowedSender.count({ where: { workspaceId: a.workspaceId } }),
+      inboundMessages: await db.inboundMessage.count({ where: { workspaceId: a.workspaceId } }),
       advanced: await db.workspace.count({
         where: { id: a.workspaceId, advancedMode: true },
       }),

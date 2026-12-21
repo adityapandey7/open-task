@@ -57,6 +57,11 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // "A template turned Advanced mode on" and who dismissed it (E09 S71); staff
   // only, never reaches the portal.
   ModeNotice: tenant,
+  // Forwarding addresses, who may send mail that becomes work, and the messages
+  // that arrived (E10 S80, S81); staff only, never reach the portal.
+  CaptureAddress: tenant,
+  AllowedSender: tenant,
+  InboundMessage: tenant,
   // An uploaded spreadsheet as parsed text and its rows (E09 S74); staff only,
   // never reaches the portal.
   ImportBatch: tenant,

@@ -168,9 +168,11 @@ describe("workspace isolation", () => {
   it("does not expose global or system data", () => {
     expect(Object.keys(forWorkspace(a.ctx, db)).sort()).toEqual([
       "activity",
+      "allowedSenders",
       "approvalLinks",
       "approvalMessages",
       "approvals",
+      "captureAddresses",
       "checklist",
       "clients",
       "comments",
@@ -178,6 +180,7 @@ describe("workspace isolation", () => {
       "customValues",
       "deliverables",
       "imports",
+      "inboundMessages",
       "invitations",
       "members",
       "modeNotices",

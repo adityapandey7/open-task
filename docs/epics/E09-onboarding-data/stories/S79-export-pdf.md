@@ -30,7 +30,4 @@ WD-7.
 - Not done: no rendered-page look at the PDF against the mockup (no page-to-image tool here); layout is covered by the unit test (every row once, ranges join, page count equals page objects).
 - Deviations: heading omits workspace name, filter summary and exporter name; dates are ISO as in the CSV.
 
-## Progress (2026-12-20)
-Built: `format=pdf` on `/api/export` (`src/server/export/write-pdf.ts`, pdfkit 0.21.0 MIT in `serverExternalPackages`, bundled Geist Regular, OFL, in `src/server/export/fonts/`), PDF item in the Export menu. A4 landscape, 12 columns, title, export date and time, headings repeated per page, footer "Rows a to b of N" and "Page n of N", whole rows only, cap notice on the last page. Unit tests (rows once, ranges join, empty, odd text) and `e2e/export-pdf.spec.ts` (one test per criterion) pass; S78 specs updated for the third format.
-Deviations from the mockup sample: the heading has no workspace name, filter summary or exporter name; dates are ISO as in CSV; Visibility says Shared (product word).
-Not done: `npm run verify` stops at e2e with 3 failures in untouched E08 specs that depend on today being a Sunday (calendar.spec.ts:366, recurring-setup.spec.ts:137, both fail on this date). The performance budget step was not reached, and no PDF timing test exists yet. Not marked done.
+- No PDF timing test exists: the performance budget step does not time a 5,000-row PDF (see the E09 retro).

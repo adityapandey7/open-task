@@ -4,7 +4,7 @@ import nextTs from "eslint-config-next/typescript";
 
 const databaseImports = {
   message:
-    "Reach tenant data through forWorkspace (@/server/data). Only src/server/{data,identity,email,whatsapp,jobs} may import the database client.",
+    "Reach tenant data through forWorkspace (@/server/data). Only src/server/{data,identity,email,whatsapp,jobs,inbound} may import the database client.",
   regexes: [
     // A module called db, by alias or relative path, however the path winds
     // (for example "@/server/data/../db").
@@ -51,7 +51,7 @@ const eslintConfig = defineConfig([
     files: [`src/**/${source}`],
     ignores: [
       "src/server/db.ts",
-      "src/server/{data,identity,email,whatsapp,auth,jobs}/**",
+      "src/server/{data,identity,email,whatsapp,auth,jobs,inbound}/**",
     ],
     rules: restrict(databaseImports, identityImports),
   },

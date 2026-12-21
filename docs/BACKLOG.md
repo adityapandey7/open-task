@@ -83,11 +83,11 @@
 | E09 | S77 | Import from Google Sheets | true | S | done |
 | E09 | S78 | Export view to CSV and Excel | true | S | done |
 | E09 | S79 | Export view to PDF | true | S | done |
-| E10 | S80 | Forwarding addresses and allowed senders | true | M | ready |
-| E10 | S81 | Inbound email pipeline with fake provider | false | M | ready |
+| E10 | S80 | Forwarding addresses and allowed senders | true | M | done |
+| E10 | S81 | Inbound email pipeline with fake provider | false | M | done |
 | E10 | S82 | Create task from forwarded email | true | M | ready |
 | E10 | S83 | Match inbound email to a task | false | S | ready |
-| E10 | S84 | Rules-based reply parser | false | S | ready |
+| E10 | S84 | Rules-based reply parser | false | S | done |
 | E10 | S85 | Reply to a notification email to update | true | M | ready |
 | E10 | S86 | Confirm reported completion | true | M | ready |
 | E10 | S87 | WhatsApp task reminders | true | S | ready |

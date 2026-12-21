@@ -55,6 +55,8 @@ export const ACTIONS = [
    * scope). Decided by the role alone (scopeFor).
    */
   "export.manage",
+  /** Forwarding addresses and allowed senders for email capture (E10 S80): Admin only. */
+  "capture.manage",
   "clientUser.invite",
   /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
   "clientUser.manage",
@@ -122,6 +124,7 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "template.apply": "all",
     "import.manage": "all",
     "export.manage": "all",
+    "capture.manage": "all",
     "clientUser.invite": "all",
     "clientUser.manage": "all",
     "dashboard.view": "all",

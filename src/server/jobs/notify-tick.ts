@@ -23,6 +23,7 @@ import {
   tickKey,
   TICK_KEEP_MS,
 } from "../../lib/notification";
+import { INBOUND_PRUNE_JOB } from "../../lib/inbound";
 import { RECURRENCE_JOB, recurrenceJobKey } from "../../lib/recurrence";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { forWorkspace } from "../data";
@@ -69,6 +70,13 @@ export const notifyTickHandler: JobHandler = async (job, { now, db }) => {
     due.push({
       kind: RECURRENCE_JOB,
       dedupeKey: recurrenceJobKey(workspaceId, daily.day),
+      runAt: daily.runAt,
+      workspaceId,
+    });
+    // Old unmatched and rejected mail metadata (E10 S81), once per day.
+    due.push({
+      kind: INBOUND_PRUNE_JOB,
+      dedupeKey: `inbound-prune:${workspaceId}:${day}`,
       runAt: daily.runAt,
       workspaceId,
     });

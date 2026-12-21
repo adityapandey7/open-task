@@ -2,7 +2,7 @@
 id: E10
 slug: smart-capture
 title: Smart Capture
-status: ready   # ready | in-progress | done
+status: in-progress   # ready | in-progress | done
 ---
 
 ## Outcome
@@ -47,6 +47,6 @@ Email and WhatsApp create and update tasks.
 - Only single-task messages accept replies (or replies containing the task ID), because a digest covers many tasks.
 - Email-created tasks are owned by the project's client Manager, else the Admin.
 
-## Open questions
-- Should a task owner be allowed to confirm their own reported "Done"?
-- Should the sender of unmatched mail get a bounce reply?
+## Open questions (resolved in plan.md by recommendation on 2026-12-20, not reviewed by the user)
+- Should a task owner be allowed to confirm their own reported "Done"? No, not when they reported it; an Admin or the client's Manager confirms.
+- Should the sender of unmatched mail get a bounce reply? No. Unmatched metadata is listed for the Admin.

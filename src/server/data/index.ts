@@ -62,6 +62,37 @@ export interface ModeNoticeRecord {
   createdAt: Date;
 }
 
+/** A forwarding address (E10 S80). The token is a secret: never log it in full. */
+export interface CaptureAddressRecord {
+  id: string;
+  /** Null for the workspace's own address. */
+  projectId: string | null;
+  token: string;
+  active: boolean;
+  createdAt: Date;
+  rotatedAt: Date | null;
+}
+
+/** An allowed sender and what it stands for (E10 S80). */
+export interface AllowedSenderRecord {
+  id: string;
+  kind: "EMAIL" | "DOMAIN" | "PHONE";
+  value: string;
+  client: { id: string; name: string } | null;
+  person: { id: string; name: string | null; email: string } | null;
+  createdAt: Date;
+}
+
+/** A message that was not turned into work, as metadata only (E10 S80). */
+export interface UnmatchedMessageRecord {
+  id: string;
+  receivedAt: Date;
+  senderHash: string;
+  outcome: "UNMATCHED" | "REJECTED_SENDER" | "REJECTED_ADDRESS";
+  reason: string | null;
+  addressId: string | null;
+}
+
 /** A parsed file to keep for mapping and running (E09 S74). */
 export interface NewImportBatch {
   createdById: string;
@@ -1305,6 +1336,71 @@ export interface ScopedData {
     /** Dismisses the person's own notice. False if it is not theirs or unknown. */
     dismiss(id: string, membershipId: string, now: Date): Promise<boolean>;
   };
+  /** Forwarding addresses (E10 S80). Staff only; never reaches the portal. */
+  captureAddresses: {
+    /** The workspace's own address first, then the projects' in creation order. */
+    list(): Promise<CaptureAddressRecord[]>;
+    /** The workspace's own address; made with this token if there is none. */
+    ensureWorkspace(token: string): Promise<CaptureAddressRecord>;
+    /**
+     * The project's address, made with this token (on) if it has none. Throws
+     * NotFoundError for a project that is not here and NameTakenError if the
+     * token is taken or the project has an address already.
+     */
+    createForProject(projectId: string, token: string): Promise<CaptureAddressRecord>;
+    /** Null if it is not here. */
+    get(id: string): Promise<CaptureAddressRecord | null>;
+    /** False if it is not here. */
+    setActive(id: string, active: boolean): Promise<boolean>;
+    /** Replaces the token; the old one is unknown from then on. False if not here. */
+    rotate(id: string, token: string, now: Date): Promise<boolean>;
+  };
+  /** Who may send mail that becomes work (E10 S80). Staff only. */
+  allowedSenders: {
+    /** Oldest first. */
+    list(): Promise<AllowedSenderRecord[]>;
+    /**
+     * `value` is stored as given (the caller lowercases and validates it).
+     * NameTakenError if the workspace has it already; NotFoundError if the
+     * client or person is not here.
+     */
+    add(
+      kind: "EMAIL" | "DOMAIN",
+      value: string,
+      mapping: { clientId?: string | null; membershipId?: string | null },
+    ): Promise<AllowedSenderRecord>;
+    /** False if it is not here. */
+    remove(id: string): Promise<boolean>;
+    /** The entry that allows this sender: the exact email, else its domain. */
+    match(email: string, domain: string): Promise<AllowedSenderRecord | null>;
+  };
+  /** Inbound messages (E10 S80 reads them; S81 writes them). Staff only. */
+  inboundMessages: {
+    /** Rejected or unmatched messages since `since`, newest first, with the full count. */
+    listUnmatched(
+      since: Date,
+      take: number,
+    ): Promise<{ rows: UnmatchedMessageRecord[]; total: number }>;
+    /**
+     * Writes the message row (metadata only). Null when the dedupe key is taken
+     * already (the same message twice, also two at once): the unique insert is
+     * the lock, and nothing else is written.
+     */
+    record(input: {
+      channel: "EMAIL" | "WHATSAPP";
+      externalId: string | null;
+      dedupeKey: string;
+      receivedAt: Date;
+      senderHash: string;
+      outcome: "UNMATCHED" | "REJECTED_SENDER" | "REJECTED_ADDRESS";
+      reason: string | null;
+      addressId: string | null;
+    }): Promise<{ id: string } | null>;
+    /** Messages that were read (not rejected) since `since`, optionally one sender's. */
+    countProcessed(since: Date, senderHash?: string): Promise<number>;
+    /** Deletes unmatched and rejected rows received before `before`. Returns how many. */
+    prune(before: Date): Promise<number>;
+  };
   /**
    * Uploaded spreadsheets as parsed text (E09 S74). Staff only. Call
    * `createBatch` inside a transaction, so that a batch never exists without
@@ -1818,6 +1914,9 @@ type Delegates = Pick<
   | "notificationPreference"
   | "checklistItem"
   | "modeNotice"
+  | "captureAddress"
+  | "allowedSender"
+  | "inboundMessage"
   | "importBatch"
   | "importRow"
   | "customField"
@@ -1836,6 +1935,54 @@ type Delegates = Pick<
   | "outboundWhatsApp"
   | "scheduledJob"
 >;
+
+// What the forwarding addresses screen (E10 S80) reads.
+const CAPTURE_ADDRESS = {
+  id: true,
+  projectId: true,
+  token: true,
+  active: true,
+  createdAt: true,
+  rotatedAt: true,
+} as const;
+
+const ALLOWED_SENDER = {
+  id: true,
+  kind: true,
+  value: true,
+  createdAt: true,
+  client: { select: { id: true, name: true } },
+  membership: {
+    select: { id: true, user: { select: { name: true, email: true } } },
+  },
+} as const;
+
+const UNMATCHED_OUTCOMES: ("UNMATCHED" | "REJECTED_SENDER" | "REJECTED_ADDRESS")[] =
+  ["UNMATCHED", "REJECTED_SENDER", "REJECTED_ADDRESS"];
+
+function toAllowedSender(row: {
+  id: string;
+  kind: AllowedSenderRecord["kind"];
+  value: string;
+  createdAt: Date;
+  client: { id: string; name: string } | null;
+  membership: { id: string; user: { name: string | null; email: string } } | null;
+}): AllowedSenderRecord {
+  return {
+    id: row.id,
+    kind: row.kind,
+    value: row.value,
+    createdAt: row.createdAt,
+    client: row.client,
+    person: row.membership
+      ? {
+          id: row.membership.id,
+          name: row.membership.user.name,
+          email: row.membership.user.email,
+        }
+      : null,
+  };
+}
 
 // What the overdue escalation (S62) needs of a task.
 const ESCALATION_TASK = {
@@ -4307,6 +4454,179 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           data: { dismissedAt: now },
         });
         return (await db.modeNotice.count({ where })) > 0;
+      },
+    },
+    captureAddresses: {
+      list: () =>
+        db.captureAddress.findMany({
+          where: { workspaceId },
+          // The workspace address (no project) is first.
+          orderBy: [{ projectId: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }, { id: "asc" }],
+          select: CAPTURE_ADDRESS,
+        }),
+      async ensureWorkspace(token) {
+        const find = () =>
+          db.captureAddress.findFirst({
+            where: { workspaceId, projectId: null },
+            select: CAPTURE_ADDRESS,
+          });
+        const here = await find();
+        if (here) return here;
+        try {
+          return await db.captureAddress.create({
+            data: { workspaceId, token: requireName(token) },
+            select: CAPTURE_ADDRESS,
+          });
+        } catch (error) {
+          // Made meanwhile by another request: the partial unique index.
+          if (hasCode(error, "P2002")) {
+            const now = await find();
+            if (now) return now;
+          }
+          throw error;
+        }
+      },
+      createForProject: (projectId, token) =>
+        orRefused(
+          db.captureAddress.create({
+            data: {
+              workspaceId,
+              projectId: requireId(projectId),
+              token: requireName(token),
+            },
+            select: CAPTURE_ADDRESS,
+          }),
+        ),
+      get: (id) =>
+        db.captureAddress.findFirst({
+          where: { workspaceId, id: requireId(id) },
+          select: CAPTURE_ADDRESS,
+        }),
+      async setActive(id, active) {
+        const { count } = await db.captureAddress.updateMany({
+          where: { workspaceId, id: requireId(id) },
+          data: { active },
+        });
+        return count > 0;
+      },
+      async rotate(id, token, now) {
+        const { count } = await orRefused(
+          db.captureAddress.updateMany({
+            where: { workspaceId, id: requireId(id) },
+            data: { token: requireName(token), rotatedAt: now },
+          }),
+        );
+        return count > 0;
+      },
+    },
+    allowedSenders: {
+      async list() {
+        const rows = await db.allowedSender.findMany({
+          where: { workspaceId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: ALLOWED_SENDER,
+        });
+        return rows.map(toAllowedSender);
+      },
+      async add(kind, value, { clientId, membershipId }) {
+        const row = await orRefused(
+          db.allowedSender.create({
+            data: {
+              workspaceId,
+              kind,
+              value: requireName(value),
+              clientId: clientId == null ? null : requireId(clientId),
+              membershipId: membershipId == null ? null : requireId(membershipId),
+            },
+            select: ALLOWED_SENDER,
+          }),
+        );
+        return toAllowedSender(row);
+      },
+      async remove(id) {
+        const { count } = await db.allowedSender.deleteMany({
+          where: { workspaceId, id: requireId(id) },
+        });
+        return count > 0;
+      },
+      async match(email, domain) {
+        const rows = await db.allowedSender.findMany({
+          where: {
+            workspaceId,
+            OR: [
+              { kind: "EMAIL", value: requireName(email) },
+              { kind: "DOMAIN", value: requireName(domain) },
+            ],
+          },
+          select: ALLOWED_SENDER,
+        });
+        // The exact address wins over its domain.
+        const row = rows.find((r) => r.kind === "EMAIL") ?? rows[0];
+        return row ? toAllowedSender(row) : null;
+      },
+    },
+    inboundMessages: {
+      async record(input) {
+        try {
+          const row = await db.inboundMessage.create({
+            data: { workspaceId, ...input },
+            select: { id: true },
+          });
+          return { id: row.id };
+        } catch (error) {
+          if (hasCode(error, "P2002")) return null;
+          throw error;
+        }
+      },
+      countProcessed: (since, senderHash) =>
+        db.inboundMessage.count({
+          where: {
+            workspaceId,
+            receivedAt: { gte: since },
+            outcome: { in: ["UNMATCHED", "CREATED", "UPDATED", "REPORTED"] },
+            ...(senderHash ? { senderHash } : {}),
+          },
+        }),
+      async prune(before) {
+        const { count } = await db.inboundMessage.deleteMany({
+          where: {
+            workspaceId,
+            outcome: { in: UNMATCHED_OUTCOMES },
+            taskId: null,
+            receivedAt: { lt: before },
+          },
+        });
+        return count;
+      },
+      async listUnmatched(since, take) {
+        const where = {
+          workspaceId,
+          outcome: { in: UNMATCHED_OUTCOMES },
+          receivedAt: { gte: since },
+        };
+        const [rows, total] = await Promise.all([
+          db.inboundMessage.findMany({
+            where,
+            orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+            take,
+            select: {
+              id: true,
+              receivedAt: true,
+              senderHash: true,
+              outcome: true,
+              reason: true,
+              addressId: true,
+            },
+          }),
+          db.inboundMessage.count({ where }),
+        ]);
+        return {
+          rows: rows.map((row) => ({
+            ...row,
+            outcome: row.outcome as UnmatchedMessageRecord["outcome"],
+          })),
+          total,
+        };
       },
     },
     imports: {
