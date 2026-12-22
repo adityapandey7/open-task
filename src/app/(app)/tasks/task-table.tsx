@@ -13,6 +13,7 @@ import type { DueOrder } from "@/lib/task-list";
 import type { GroupBy } from "@/lib/task-query";
 import type { TaskList } from "@/server/work/tasks";
 import { HeaderCheck } from "../dashboard/bulk-select";
+import { StatusPill } from "./pill";
 import { TaskRow } from "./task-row";
 
 export function TaskTable({
@@ -88,7 +89,15 @@ export function TaskTable({
               <tr className="gh">
                 <th colSpan={span} scope="rowgroup">
                   <div className="ghin">
-                    <span className="gname">{section.name}</span>
+                    <span className="gname">
+                      {by === "status" && section.rows.length > 0 ? (
+                        // Its first row carries the status, so its colour too. (No
+                        // row: the last one moved on between the count and the read.)
+                        <StatusPill status={section.rows[0].status} />
+                      ) : (
+                        section.name
+                      )}
+                    </span>
                     {section.sub && <span className="gsub">{section.sub}</span>}
                     <span className="gcount">
                       {groupCountText(section.count, formatCount)}

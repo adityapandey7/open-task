@@ -111,7 +111,8 @@ export function BulkProvider({
         onClear={() => select([], null)}
         onChoose={(keys) => select(keys, null)}
       />
-      {children}
+      {/* The rows dim while a request runs, as they do for a change of filter. */}
+      <div className={busy ? "bulkbusy" : undefined}>{children}</div>
     </BulkContext.Provider>
   );
 }

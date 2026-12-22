@@ -5,7 +5,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Viewer } from "@/server/auth/viewer";
 import { getRulePage, type RulePageView } from "@/server/work/rule-pages";
+import { WORKSPACE_TZ } from "@/lib/work-day";
 import { AreaPage } from "../../_components/area-page";
+import { InfoIcon, WarnIcon } from "../../_components/state-icons";
 import { NextDates } from "../next-dates";
 import { RuleButtons } from "../rule-buttons";
 import { RuleToast } from "../rule-toast";
@@ -101,18 +103,25 @@ function Body({
 
       {stopped && view.stopped && (
         <div className="rc-alert info">
+          <InfoIcon />
           <div>
             <p>
               <strong>This rule was stopped.</strong> Stopped on {view.stopped.on} by{" "}
               {view.stopped.by}. It made {view.taskCount}{" "}
-              {view.taskCount === 1 ? "task" : "tasks"} and they stay in the Tasks list. A
-              stopped rule can&apos;t be restarted.
+              {view.taskCount === 1 ? "task" : "tasks"} and they stay in the Tasks list
+              {view.taskCount > 0 && (
+                <>
+                  : <Link href={view.tasksHref}>show them</Link>
+                </>
+              )}
+              . A stopped rule can&apos;t be restarted.
             </p>
           </div>
         </div>
       )}
       {!view.canManage && !stopped && (
         <div className="rc-alert info" id="rc-why">
+          <InfoIcon />
           <div>
             <p>
               <strong>You can see this rule but not change it.</strong> Only an Admin or the
@@ -124,6 +133,7 @@ function Body({
       )}
       {view.ownerWarning && (
         <div className="rc-alert warn">
+          <WarnIcon />
           <div>
             <p>
               <strong>{view.ownerWarning.name} is deactivated.</strong>{" "}
@@ -177,6 +187,10 @@ function Body({
               <div>
                 <dt>Ends</dt>
                 <dd>{view.ends}</dd>
+              </div>
+              <div>
+                <dt>Time zone</dt>
+                <dd>{WORKSPACE_TZ}, weeks start on Monday</dd>
               </div>
               {view.ran && (
                 <div>

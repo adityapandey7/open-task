@@ -13,7 +13,7 @@ import {
   approvalRequestEmail,
   approvalRequestWhatsApp,
 } from "../../lib/approval-message";
-import { fullDay, moment } from "../../lib/dates";
+import { localFullDay, moment } from "../../lib/dates";
 import { approvalLinkUrl, mintApprovalLink } from "../auth/approval-link-mint";
 import {
   forWorkspace,
@@ -195,7 +195,7 @@ export interface SentView {
   approvalId: string;
   /** Still waiting for the client: Retry is only offered then. */
   pending: boolean;
-  /** "10 Dec 2026, 09:12 UTC" */
+  /** "10 Dec 2026, 14:42" */
   sentAt: string;
   /** "24 Dec 2026" while the links work; null once the request is closed. */
   expires: string | null;
@@ -282,7 +282,7 @@ export async function getSentMessages(
     approvalId: latest.id,
     pending,
     sentAt: moment(latest.requestedAt),
-    expires: pending ? fullDay(approvalLinkExpiry(latest.requestedAt)) : null,
+    expires: pending ? localFullDay(approvalLinkExpiry(latest.requestedAt)) : null,
     retriedAt: retried ? moment(retried) : null,
     people: [...people.values()],
   };

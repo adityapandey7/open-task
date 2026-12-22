@@ -22,7 +22,8 @@ import {
 } from "./client-work-db";
 import { button, heading, isNarrow } from "./helpers";
 import { dueShort } from "../src/lib/portal";
-import { localDay, monthStart, monthStartLabel } from "../src/lib/portal-home";
+import { localWeekdayDay } from "../src/lib/dates";
+import { monthStart, monthStartLabel } from "../src/lib/portal-home";
 import { addDays, localToday } from "../src/lib/work-day";
 
 const DAY = 86_400_000;
@@ -88,7 +89,8 @@ async function share(a: Agency, spec: Spec, clientId = a.acme): Promise<string> 
   return key;
 }
 
-const main = (page: Page) => page.locator("main");
+// By its id: while the page streams in, the loading page's own main is there too.
+const main = (page: Page) => page.locator("main#content");
 const summary = (page: Page) =>
   page.getByRole("list", { name: "Summary of shared work" });
 const card = (page: Page, label: string) =>
@@ -208,12 +210,12 @@ test("Home shows what is in progress, what awaits approval and what was complete
   await expect(needs).toHaveCount(2);
   await expect(needs.nth(0)).toContainText(`${keys.homepage} Homepage design, round 2`);
   await expect(needs.nth(0)).toContainText(
-    `Version 3 sent ${localDay(new Date(Date.now() - DAY))}`,
+    `Version 3 sent ${localWeekdayDay(new Date(Date.now() - DAY))}`,
   );
   await expect(needs.nth(0)).toContainText(`Due ${dueShort(iso(2))}`);
   await expect(needs.nth(1)).toContainText(`${keys.newsletter} Patient newsletter layout`);
   await expect(needs.nth(1)).toContainText(
-    `Version 1 sent ${localDay(new Date(Date.now() - 2 * DAY))}`,
+    `Version 1 sent ${localWeekdayDay(new Date(Date.now() - 2 * DAY))}`,
   );
   await expect(needs.nth(0).getByRole("link")).toHaveAttribute(
     "href",
@@ -235,7 +237,7 @@ test("Home shows what is in progress, what awaits approval and what was complete
   ]);
   await expect(recent.nth(0)).toContainText("General");
   await expect(recent.nth(0)).toContainText(
-    `Shared ${localDay(new Date(Date.now() - DAY))}`,
+    `Shared ${localWeekdayDay(new Date(Date.now() - DAY))}`,
   );
   await expect(recent.nth(0).locator(".pill")).toHaveText("In progress");
   await expect(recent.nth(0).locator(".pill")).toHaveClass(/active/);
@@ -610,6 +612,7 @@ test("Home shows a loading skeleton, then a calm error with Try again", async ({
   await expect(status(page)).toHaveText("Loading your summary...");
   await expect(heading(page, "Home")).toBeVisible();
   await expect(summary(page)).toHaveCount(0);
+  await expect(main(page)).toContainText("Where your work with Brightlane Studio stands.");
   await shot(page, "S38", "home-loading");
   release();
   await expect(card(page, "Awaiting your approval")).toContainText("1Awaiting your approval");

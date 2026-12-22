@@ -7,7 +7,7 @@
 // made the page asks how far it has got every few seconds.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { fullDay, moment } from "@/lib/dates";
+import { localFullDay, moment } from "@/lib/dates";
 import {
   ACCESS_FAILURE_TEXT,
   DATA_POLL_MS,
@@ -241,7 +241,9 @@ export function RequestPanel({
             }`.trim()}
           >
             {phase === "preparing"
-              ? "In progress"
+              ? kind === "ERASURE"
+                ? "In progress"
+                : "Preparing"
               : phase === "failed"
                 ? "Failed"
                 : phase === "expired"
@@ -394,7 +396,7 @@ export function RequestPanel({
                 ? "Erasure failed. Nothing was changed. Try again."
                 : "Access copy failed. No download was made. Try again."
               : phase === "expired"
-                ? `Access copy expired on ${view.expiresAt ? fullDay(new Date(view.expiresAt)) : ""}.`
+                ? `Access copy expired on ${view.expiresAt ? localFullDay(new Date(view.expiresAt)) : ""}.`
                 : kind === "ERASURE"
                   ? `Erasure ${view.reference} complete.`
                   : `Access copy ready, ${view.sizeText}, expires ${when(view.expiresAt)}.`}

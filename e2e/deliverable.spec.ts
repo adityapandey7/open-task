@@ -159,7 +159,7 @@ test("a new file or link becomes the next version and earlier ones stay viewable
   await expect(titles(page)).toHaveText(["Version 1 (current)"]);
   await expect(versions(page).first()).toContainText(NAME);
   await expect(versions(page).first()).toContainText(
-    /PDF, 4\.9 KB\. Added by Neha Iyer, \d+ \w+ \d{4}, \d\d:\d\d UTC\. Not shared with the client yet\./,
+    /PDF, 4\.9 KB\. Added by Neha Iyer, \d+ \w+ \d{4}, \d\d:\d\d\. Not shared with the client yet\./,
   );
   await expect(versions(page).first()).toContainText("Internal only");
   await page.reload();
@@ -286,7 +286,7 @@ test("a shared version cannot be removed, and removing one that was just shared 
   await expect(titles(page)).toHaveText(["Version 2 (current)", "Version 1"]);
   await expect(versions(page).nth(1)).toContainText("Shared with client");
   await expect(versions(page).nth(1)).toContainText(
-    "Shared with GreenLeaf Foods, 4 Dec 2026, 11:00 UTC.",
+    "Shared with GreenLeaf Foods, 4 Dec 2026, 16:30.",
   );
   await expect(versions(page).nth(1)).toContainText(
     "Cannot be removed. It was shared with GreenLeaf Foods on 4 Dec 2026, so it stays in the history.",
@@ -431,13 +431,13 @@ test("a decision shows who decided and when, against the version it was made on"
   const [four, v3, v2, v1] = [0, 1, 2, 3].map((n) => versions(page).nth(n));
   await expect(four.locator(".decision")).toHaveCount(0);
   await expect(v3.locator(".decision")).toContainText(
-    "Approved by Anita Rao (GreenLeaf Foods), 9 Dec 2026, 10:05 UTC",
+    "Approved by Anita Rao (GreenLeaf Foods), 9 Dec 2026, 15:35",
   );
   await expect(v3.locator(".decision blockquote")).toHaveText(
     "Looks great. Please go live on Friday.",
   );
   await expect(v2.locator(".decision")).toContainText(
-    "Changes requested by Anita Rao (GreenLeaf Foods), 8 Dec 2026, 16:20 UTC",
+    "Changes requested by Anita Rao (GreenLeaf Foods), 8 Dec 2026, 21:50",
   );
   await expect(v2.locator(".decision blockquote")).toHaveText(
     "The headline is too small.\nUse the brand green.",
@@ -453,7 +453,7 @@ test("a decision shows who decided and when, against the version it was made on"
   await openAs(page, dev, "/tasks/T-1");
   await expect(titles(page)).toHaveCount(4);
   await expect(versions(page).nth(1).locator(".decision")).toContainText(
-    "Approved by Anita Rao (GreenLeaf Foods), 9 Dec 2026, 10:05 UTC",
+    "Approved by Anita Rao (GreenLeaf Foods), 9 Dec 2026, 15:35",
   );
   await expect(panel(page).getByRole("button")).toHaveCount(0);
   await expect(panel(page).locator(".vwhy")).toHaveCount(0);
@@ -479,7 +479,7 @@ test("a version awaiting the client's decision stays so while a newer one is add
   });
   await openAs(page, admin, "/tasks/T-1");
   await expect(versions(page).first().locator(".decision")).toContainText(
-    "Awaiting decision.Sent to GreenLeaf Foods by Priya Sharma, 4 Dec 2026, 11:00 UTC",
+    "Awaiting decision.Sent to GreenLeaf Foods by Priya Sharma, 4 Dec 2026, 16:30",
   );
   await button(page, "Add new version").click();
   await expect(adding(page).getByRole("note")).toHaveText(

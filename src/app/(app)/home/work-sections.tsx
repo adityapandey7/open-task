@@ -14,6 +14,7 @@ import {
   type WorkSection,
 } from "@/server/work/my-work";
 import { StatusPill } from "../tasks/pill";
+import { CutNote } from "./cut-note";
 import { SectionBoundary } from "./section-boundary";
 
 const HINTS: Record<WorkSectionId, string> = {
@@ -81,6 +82,10 @@ export function WorkSections({
   );
 }
 
+/** To confirm is one card around its heading and rows (E10 S86 mockup). */
+const className = (id: WorkSectionId) =>
+  id === "confirm" ? "mw-sec mw-card" : "mw-sec";
+
 function SectionSkeleton({
   id,
   announce,
@@ -90,7 +95,7 @@ function SectionSkeleton({
 }) {
   return (
     <section
-      className="mw-sec"
+      className={className(id)}
       aria-labelledby={`h-${id}`}
       aria-busy="true"
       data-section={id}
@@ -136,13 +141,15 @@ async function Section({
   const empty = EMPTY[id];
   return (
     <section
-      className="mw-sec"
+      className={className(id)}
       aria-labelledby={`h-${id}`}
       data-section={id}
     >
       <header>
         <h2 id={`h-${id}`}>{WORK_SECTION_TITLES[id]}</h2>
-        <span className="count">{rows.length}</span>
+        <span className={id === "confirm" && section.total > 0 ? "badge warn" : "count"}>
+          {section.total}
+        </span>
       </header>
       {rows.length > 0 ? (
         <>
@@ -152,6 +159,7 @@ async function Section({
               <Item key={row.key} id={id} row={row} section={section} />
             ))}
           </ul>
+          <CutNote shown={rows.length} total={section.total} />
         </>
       ) : (
         <div className="mw-empty">
@@ -173,12 +181,42 @@ function Item({
   section: WorkSection;
 }) {
   const href = `/tasks/${row.key}`;
+  if (id === "confirm") {
+    // Four columns: the task, who reported it when, its status, Review (S86 mockup).
+    const place = [row.client, row.project].filter(Boolean).join(" / ");
+    return (
+      <li className="mw-item confirm">
+        <div>
+          <Link className="mw-title" href={href}>
+            <span className="tid">{row.key}</span> {row.title}
+          </Link>
+          {section.showClient && place && <span className="mw-meta">{place}</span>}
+        </div>
+        <div>
+          {row.reported && (
+            <>
+              <span className="sr">Reported by </span>
+              {row.reported.by}
+              <span className="mw-meta">{row.reported.at}</span>
+            </>
+          )}
+        </div>
+        <StatusPill status={row.status} />
+        <Link
+          className="btn btn-secondary btn-small"
+          href={href}
+          aria-label={`Review ${row.key}, opens the task`}
+        >
+          Review
+        </Link>
+      </li>
+    );
+  }
   const meta = [
     row.key,
     section.showClient ? row.client : null,
     section.showClient ? row.project : null,
-    id === "waiting" || id === "confirm" ? null : `Owner: ${row.owner}`,
-    row.reported ? `Reported by ${row.reported.by}, ${row.reported.at}` : null,
+    id === "waiting" ? null : `Owner: ${row.owner}`,
   ]
     .filter(Boolean)
     .join(" / ");
@@ -213,19 +251,6 @@ function Item({
               aria-label={`Request changes on ${row.key}, opens the task`}
             >
               Request changes
-            </Link>
-          </div>
-        </>
-      ) : id === "confirm" ? (
-        <>
-          <StatusPill status={row.status} />
-          <div className="mw-links">
-            <Link
-              className="btn btn-secondary btn-small"
-              href={href}
-              aria-label={`Review ${row.key}, opens the task`}
-            >
-              Review
             </Link>
           </div>
         </>

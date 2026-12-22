@@ -8,10 +8,15 @@ import { AREAS, type AreaId, type NavItem } from "@/server/policy/areas";
 interface Shell {
   /** The membership whose name and workspace the header shows. */
   identity: string;
+  workspaceName: string;
   items: NavItem[];
 }
 
 export const ShellContext = createContext<Shell | null>(null);
+
+/** The workspace as the header names it, or "your workspace". */
+export const useWorkspaceName = (): string =>
+  useContext(ShellContext)?.workspaceName ?? "your workspace";
 
 /** The area's name for this viewer, as the navigation has it. */
 export function useAreaLabel(area: AreaId): string {

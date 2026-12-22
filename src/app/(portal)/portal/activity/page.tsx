@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { PortalViewer } from "@/server/auth/viewer";
 import { logFailure } from "@/server/log";
 import { getPortalActivity } from "@/server/portal/read";
+import { ActivityHeading } from "../../_components/portal-headings";
 import { PortalPage } from "../../_components/portal-page";
 import { ActivityLoading } from "../../_components/portal-states";
 import { RetryButton } from "../../_components/retry-button";
@@ -22,7 +23,7 @@ export default function PortalActivityPage() {
 }
 
 async function Activity({
-  viewer: { actor, workspaceName, companyName },
+  viewer: { actor, workspaceName },
 }: {
   viewer: PortalViewer;
 }) {
@@ -32,11 +33,7 @@ async function Activity({
   });
   return (
     <>
-      <h1>Activity</h1>
-      <p className="lead">
-        What has happened on the work {workspaceName} has shared with{" "}
-        {companyName}, newest first. Times are in India Standard Time.
-      </p>
+      <ActivityHeading />
       {first === "failed" || first === null ? (
         <div className="alert alert-danger" role="alert">
           <strong>We could not load your activity.</strong> Check your

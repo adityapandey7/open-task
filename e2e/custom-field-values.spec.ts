@@ -564,7 +564,10 @@ test("a view keeps its field filters, still works after the field is archived, a
   page,
 }) => {
   const { admin, fields, old } = await filterWorld();
-  const search = `cf.${fields.brand.id}=nova&cf.${fields.budget.id}=50000..200000`;
+  // In the order the app itself saves them; any other reads as "you changed it".
+  const search = [`cf.${fields.brand.id}=nova`, `cf.${fields.budget.id}=50000..200000`]
+    .sort()
+    .join("&");
   const id = await addSavedView(admin, "TASKS", "Nova big budgets", search);
   await openAs(page, admin, `/tasks?savedView=${id}&${search}`);
   const strip = page.getByTestId("viewing");
@@ -583,6 +586,12 @@ test("a view keeps its field filters, still works after the field is archived, a
     "Legacy PO number (archived) contains",
   );
   expect(await titles(page)).toEqual(["Print run for Nova"]);
+  // The view says so (S127, mockup state 21).
+  await expect(
+    page.getByTestId("saved-views").getByRole("status").filter({ hasText: "archived" }),
+  ).toHaveText(
+    "Legacy PO number was archived on Thu 10 Dec 2026. This view still filters on its kept values.",
+  );
   await shot(page, "S69", "s21-view-field-archived");
 
   // Simple mode: the filters are ignored, said so, and the view cannot be re-saved.

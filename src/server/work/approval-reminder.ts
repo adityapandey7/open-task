@@ -22,7 +22,6 @@ import {
   alertEmail,
   ALERT_FIELD,
   askedOn,
-  clockTime,
   joinNames,
   reminderEmail,
   reminderWhatsApp,
@@ -32,6 +31,7 @@ import {
   type ReminderLog,
   type Words,
 } from "../../lib/approval-reminder";
+import { localTime } from "../../lib/dates";
 import { escalationTargets } from "../../lib/escalation-target";
 import { MAX_ATTEMPTS } from "../../lib/jobs";
 import { taskKey } from "../../lib/task";
@@ -395,7 +395,7 @@ export interface ReminderRow {
   /** A message of the reminder. */
   id: string;
   name: string;
-  /** "Email, Fri 11 Dec 05:00 UTC" and what went wrong, if anything. */
+  /** "Email, Fri 11 Dec 10:30" and what went wrong, if anything. */
   detail: string;
   /** Never colour alone: the label says it too. */
   tone: "ok" | "warn" | "bad" | "plain";
@@ -576,7 +576,7 @@ async function sentBlock(
         const service = message.channel === "EMAIL" ? "the email service" : "the WhatsApp service";
         target.push({
           ...row,
-          detail: `${who}: ${service} did not accept it. Attempt ${job?.attempts ?? 1} of ${MAX_ATTEMPTS}${job ? `, next try about ${clockTime(job.runAt)}` : ""}`,
+          detail: `${who}: ${service} did not accept it. Attempt ${job?.attempts ?? 1} of ${MAX_ATTEMPTS}${job ? `, next try about ${localTime(job.runAt)}` : ""}`,
           tone: "warn",
           label: "Failed, retrying",
         });

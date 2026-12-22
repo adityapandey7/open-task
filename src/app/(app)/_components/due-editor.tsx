@@ -18,15 +18,9 @@ import {
 } from "@/lib/task-filters";
 import type { DuePreset, TaskQuery } from "@/lib/task-query";
 import { localToday } from "@/lib/work-day";
+import { AlertIcon } from "./state-icons";
 
 export type DueValue = Pick<TaskQuery, "due" | "dueFrom" | "dueTo">;
-
-const Alert = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-    <path d="M12 7v6M12 16.5v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
 
 const keyOf = (value: DueValue) =>
   `${value.due ?? ""}|${value.dueFrom ?? ""}|${value.dueTo ?? ""}`;
@@ -153,7 +147,7 @@ export function DueEditor({
       </div>
       {error && (
         <p className="tf-err" id={`${id}-err`} role="alert">
-          <Alert />
+          <AlertIcon />
           <span>{error}</span>
         </p>
       )}

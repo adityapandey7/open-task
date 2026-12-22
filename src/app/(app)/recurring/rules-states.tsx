@@ -3,6 +3,7 @@
 // The list's loading and failed states (E08 S66 mockup 14b and 14c).
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { AlertIcon } from "../_components/state-icons";
 
 export function RulesLoading() {
   return (
@@ -38,6 +39,7 @@ export function RulesFailed() {
         </div>
       </div>
       <div className="rc-alert error" role="alert">
+        <AlertIcon />
         <div>
           <p>
             <strong>We couldn&apos;t load the rules.</strong> Your rules are safe and

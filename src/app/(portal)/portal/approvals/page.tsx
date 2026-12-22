@@ -2,15 +2,17 @@
 // to decide, and what was decided. /portal/approvals?tab=decided&id=...
 import type { Metadata } from "next";
 import Link from "next/link";
-import { countLabel, parseTab, type InboxTab } from "@/lib/portal-approvals";
+import { parseTab } from "@/lib/portal-approvals";
 import type { PortalViewer } from "@/server/auth/viewer";
 import { logFailure } from "@/server/log";
 import { getPortalApproval, getPortalApprovals } from "@/server/portal/read";
 import type { PortalApproval } from "@/server/portal/serialise";
+import { ApprovalsHeading } from "../../_components/portal-headings";
 import { PortalPage } from "../../_components/portal-page";
 import { ApprovalsLoading } from "../../_components/portal-states";
 import { RetryButton } from "../../_components/retry-button";
 import { ApprovalDetail, ApprovalList } from "./inbox";
+import { Tabs } from "./tabs";
 
 export const metadata: Metadata = {
   title: "Approvals - Open Task",
@@ -53,30 +55,8 @@ function Gone({ item }: { item: PortalApproval }) {
   );
 }
 
-function Tabs({ tab, waiting }: { tab: InboxTab; waiting: number | null }) {
-  return (
-    <nav className="tabsnav" aria-label="Approvals views">
-      <Link
-        href="/portal/approvals"
-        aria-current={tab === "waiting" ? "page" : undefined}
-      >
-        Waiting for you
-        {waiting !== null && waiting > 0 && (
-          <span className="badge warn">{countLabel(waiting)}</span>
-        )}
-      </Link>
-      <Link
-        href="/portal/approvals?tab=decided"
-        aria-current={tab === "decided" ? "page" : undefined}
-      >
-        Decided
-      </Link>
-    </nav>
-  );
-}
-
 async function Approvals({
-  viewer: { actor, workspaceName, companyName },
+  viewer: { actor, workspaceName },
   searchParams,
 }: {
   viewer: PortalViewer;
@@ -90,19 +70,10 @@ async function Approvals({
     return "failed" as const;
   });
 
-  const heading = (
-    <>
-      <h1>Approvals</h1>
-      <p className="lead">
-        Versions your team has sent for your decision. Anyone at {companyName}{" "}
-        can decide.
-      </p>
-    </>
-  );
   if (inbox === "failed" || inbox === null) {
     return (
       <>
-        {heading}
+        <ApprovalsHeading />
         <Tabs tab={tab} waiting={null} />
         <div className="alert alert-danger" role="alert">
           <strong>
@@ -135,7 +106,7 @@ async function Approvals({
 
   return (
     <>
-      {heading}
+      <ApprovalsHeading />
       <Tabs tab={tab} waiting={waiting} />
       {selected === null ? (
         <>

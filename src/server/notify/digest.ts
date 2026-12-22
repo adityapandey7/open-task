@@ -5,15 +5,21 @@
 // - `notify.digest` (one per person and day, scheduled by the tick) builds it
 //   and queues the messages. The lines come from My Work's own queries, run as
 //   the recipient, so they hold exactly the tasks that person may see. A day with
-//   nothing to report queues and stores nothing. The messages and the once-only
-//   record (a `notify.digest-send` job keyed `digest:<membership>:<day>`) are
-//   written in one transaction, so two runners or a retry queue one set.
+//   nothing to report queues and stores nothing. The messages, the entry in the
+//   bell (S140) and the once-only record (a `notify.digest-send` job keyed
+//   `digest:<membership>:<day>`) are written in one transaction, so two runners
+//   or a retry make one set.
 // - `notify.digest-send` delivers them after that commit, asking again whether
 //   the person is still here and active. The WhatsApp sender checks the number and
 //   the opt-in once more, so consent withdrawn after queuing ends SKIPPED.
 //
 // Clients get no digest. There is no reply-to-update. No Next.js imports.
-import { digestMessage, type DigestFacts } from "../../lib/digest";
+import {
+  digestMessage,
+  MY_WORK_PATH,
+  summaryKey,
+  type DigestFacts,
+} from "../../lib/digest";
 import { MAX_ATTEMPTS } from "../../lib/jobs";
 import {
   digestKey,
@@ -123,7 +129,8 @@ export function notifyDigestHandler(): JobHandler {
     const sendEmail = choices.EMAIL;
     // Only the person's choice here; the sender checks the opt-in again.
     const sendChat = choices.WHATSAPP && contact.whatsapp;
-    if (!sendEmail && !sendChat) return;
+    const inApp = choices.IN_APP;
+    if (!sendEmail && !sendChat && !inApp) return;
 
     const origin = appOrigin();
     const message = digestMessage({
@@ -131,7 +138,7 @@ export function notifyDigestHandler(): JobHandler {
       recipientName: contact.name,
       workspaceName: (await data.workspace.get()).name,
       day: dayDate,
-      myWorkUrl: new URL("/my-work", origin).toString(),
+      myWorkUrl: new URL(MY_WORK_PATH, origin).toString(),
       settingsUrl: new URL("/profile#notifications", origin).toString(),
     });
     if (!message) return;
@@ -158,6 +165,22 @@ export function notifyDigestHandler(): JobHandler {
             template: message.whatsapp.template,
             params: message.whatsapp.params,
           });
+        }
+        // The entry in the bell (S140). Its counts are of this moment, so its own
+        // key could differ in a second run: the claim below is what stops that.
+        if (inApp) {
+          await tx.notifications.insertMany(
+            [
+              {
+                recipientId: membershipId,
+                event: "DAILY_DIGEST",
+                taskId: null,
+                actorId: null,
+                dedupeKey: summaryKey(dayDate, message.counts),
+              },
+            ],
+            now,
+          );
         }
         // The once-only claim: the job exists for this person and day or it does not.
         const claimed = await tx.outbox.job({

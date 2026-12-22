@@ -1,5 +1,6 @@
 // Shared by the sign-up form and the server, so both agree on what is accepted.
 import { emailError, normalizeEmail } from "./email-address";
+import { termsError } from "./terms";
 
 export const NAME_MAX_LENGTH = 100;
 
@@ -10,7 +11,10 @@ export interface SignUpDetails {
 }
 
 /** The message to show under each field that needs one. */
-export type SignUpErrors = Partial<SignUpDetails>;
+export type SignUpErrors = Partial<SignUpDetails> & {
+  /** Under the Terms box (S102). */
+  terms?: string;
+};
 
 export type SignUpCheck =
   | { status: "ok"; details: SignUpDetails }
@@ -83,5 +87,20 @@ export function checkSignUp(input: unknown): SignUpCheck {
   return {
     status: "ok",
     details: { businessName, name, email: normalizeEmail(raw.email) },
+  };
+}
+
+/**
+ * The whole form: the details, and the Terms box (S102) as `terms`, the version
+ * it was ticked for. Every problem is reported at once.
+ */
+export function checkSignUpForm(input: unknown): SignUpCheck {
+  const check = checkSignUp(input);
+  if (check.status === "malformed") return check;
+  const terms = termsError((input as { terms?: unknown }).terms);
+  if (!terms) return check;
+  return {
+    status: "invalid",
+    errors: { ...(check.status === "invalid" ? check.errors : {}), terms },
   };
 }

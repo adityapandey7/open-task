@@ -137,6 +137,11 @@ describe("the portal DTO whitelists", () => {
     expect(JSON.stringify(unnamed)).not.toContain("@");
   });
 
+  it("dates a comment by the workspace's clock, with no zone name (S106)", () => {
+    const late = { ...comment, createdAt: new Date("2026-12-08T20:30:00Z") };
+    expect(portalComment(late, "viewer").at).toBe("9 Dec 2026, 02:00");
+  });
+
   it("says whose side a comment is on, and whether the viewer wrote it", () => {
     expect(portalComment(comment, "m1")).toMatchObject({
       side: "team",
@@ -184,7 +189,7 @@ describe("the portal DTO whitelists", () => {
       version: 1,
       current: true,
       sharedBy: "Arjun Mehta",
-      sharedAt: "9 Dec 2026, 10:30 UTC",
+      sharedAt: "9 Dec 2026, 16:00",
       decision: null,
     });
   });
@@ -252,6 +257,7 @@ describe("portalVersions (S34)", () => {
     decidedVia: "PORTAL",
     note: null,
     supersededByVersion: null,
+    settledAt: new Date("2026-12-05T12:15:00Z"),
     ...over,
   });
 
@@ -289,7 +295,7 @@ describe("portalVersions (S34)", () => {
       status: "approved",
       by: "Anita Rao",
       you: true,
-      at: "5 Dec 2026, 12:15 UTC",
+      at: "5 Dec 2026, 17:45",
       note: null,
     });
     expect(two.decision).toMatchObject({
@@ -313,7 +319,7 @@ describe("portalVersions (S34)", () => {
     expect(one.decision).toEqual({ status: "superseded", byVersion: 2 });
     expect(two.decision).toEqual({
       status: "pending",
-      sentAt: "4 Dec 2026, 09:00 UTC",
+      sentAt: "4 Dec 2026, 14:30",
     });
     expect(JSON.stringify([one, two])).not.toContain("agency.example");
   });

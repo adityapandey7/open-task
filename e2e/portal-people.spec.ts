@@ -23,11 +23,13 @@ import {
   breakServerCalls,
   button,
   captureCall,
+  expectRealHeights,
   heading,
+  heights,
   holdServerCalls,
   isNarrow,
 } from "./helpers";
-import { weekdayDay } from "../src/lib/dates";
+import { localWeekdayDay } from "../src/lib/dates";
 
 const DAY = 24 * 60 * 60 * 1000;
 const baseURL = () => test.info().project.use.baseURL!;
@@ -295,7 +297,7 @@ test("the page lists colleagues by name and only the invitations the viewer sent
     expect(html).not.toContain(hidden);
   }
   const when = (ageDays: number, offset = 0) =>
-    weekdayDay(new Date(Date.now() - ageDays * DAY + offset * DAY));
+    localWeekdayDay(new Date(Date.now() - ageDays * DAY + offset * DAY));
   await expect(rowOf(page, nisha)).toContainText(
     `Invited ${when(2)}. Expires ${when(2, 7)}.`,
   );
@@ -357,9 +359,18 @@ test("the page shows loading, and says so when the list cannot load", async ({
   await ready;
   await goToTeam(page);
   await expect(status(page)).toHaveText("Loading your team...");
+  // S115: the heading and the lead text too, and rows as high as real ones. (The
+  // page left behind stays in the document, hidden.)
+  await expect(people(page)).toHaveText("People at Acme Retail");
+  await expect(page.locator("main#content p.lead:visible")).toHaveText(
+    "Colleagues who can see the work Brightlane Studio shares with Acme Retail.",
+  );
+  const skeleton = await heights(page.locator("main#content ul.pplist > li:visible"));
   await shot(page, "S32", "loading");
   release();
+  await expect(names(page)).toHaveCount(4);
   await expect(people(page)).toHaveText("People at Acme Retail");
+  expectRealHeights(skeleton, await heights(team(page).locator("ul.pplist > li")));
   await page.unrouteAll({ behavior: "wait" });
 
   // A date the app cannot read breaks only this list; the shell stays.
@@ -473,7 +484,7 @@ test("a client user invites a colleague, who joins the same company", async ({
     tarun,
   ]);
   await expect(rowOf(page, email)).toContainText(
-    `Invited ${weekdayDay(new Date())}. Expires ${weekdayDay(new Date(Date.now() + 7 * DAY))}.`,
+    `Invited ${localWeekdayDay(new Date())}. Expires ${localWeekdayDay(new Date(Date.now() + 7 * DAY))}.`,
   );
   await expect(rowOf(page, email).locator(".badge")).toHaveText("Invited");
   await shot(page, "S32", "sent");
@@ -767,7 +778,7 @@ test("Resend issues a new link and the old one stops working", async ({
   await expect(banner(page)).toBeFocused();
   await expect(rowOf(page, tarun)).not.toContainText("Invitation expired");
   await expect(rowOf(page, tarun)).toContainText(
-    `Expires ${weekdayDay(new Date(Date.now() + 7 * DAY))}.`,
+    `Expires ${localWeekdayDay(new Date(Date.now() + 7 * DAY))}.`,
   );
   await expect(rowOf(page, nisha).getByRole("alert")).toHaveCount(0);
   await shot(page, "S32", "resent");

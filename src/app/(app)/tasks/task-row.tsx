@@ -129,7 +129,18 @@ export function TaskRow({
           {PRIORITY_LABELS[task.priority]}
         </span>
       </td>
-      <td data-l="Due">{task.due ?? "No date"}</td>
+      <td data-l="Due">
+        {task.late ? (
+          <div>
+            <span className="urgent">{task.due}</span>
+            <span className="sub">
+              {task.late} {task.late === 1 ? "day" : "days"} late
+            </span>
+          </div>
+        ) : (
+          (task.due ?? "No date")
+        )}
+      </td>
       <td data-l="Approval">{APPROVAL_STATE_LABELS[task.approval]}</td>
     </tr>
   );

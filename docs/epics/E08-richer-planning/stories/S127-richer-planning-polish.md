@@ -2,7 +2,7 @@
 id: S127
 epic: E08
 title: Close small mockup gaps in richer planning
-status: draft
+status: done
 ui: true
 size: S
 depends_on: [S63]
@@ -90,6 +90,45 @@ From S69 (2026-12-18, two visual passes; the first compared only 5 states):
 From the E08 wrap-up verify (2026-12-18):
 - `e2e/subtasks.spec.ts:357` (mobile) failed once in a full run: `toBeFocused` on the T-1 status button after the confirm dialog closed (focus returned nowhere). It passed 5 of 5 alone and the next full run passed. Same pattern as the unexplained S58 bell-focus flake; cause not found. Look at where focus goes when `complete-dialog.tsx` closes.
 - A first verify run showed 16 failures caused by another Playwright run sharing the database and `test-results` at the same time (not started by this session); the re-run was clean.
+
+From S125 (2026-12-23):
+- The lost focus above is fixed: `useFocusNext` waits for the drawn page (`home/row-status.tsx`, `tasks/[id]/status-panel.tsx`, `tasks/[id]/subtasks-panel.tsx`), with the test "focus returns also when the page is drawn late".
+- Completing a task on My Work takes its row away, and with it the focus. The page area should get it then, as on People (`useLostFocus`).
+
+## Outcome (2026-12-23)
+Decided by delegation: each item is fixed or accepted, not reviewed by the user.
+
+| From | Item | Result |
+|---|---|---|
+| S63 | "Adding..." without a spinner, grey field; faint "Saving..." | Fixed: the spinner was white on white |
+| S63 | An open History tab does not refresh | Fixed |
+| S63 | Tick colour | Accepted: the near-black is the browser's hover shade; the accent colour is set |
+| S63 | Chip on My Work, chip on a second line, status line that stays, placeholder in the error state, counter wrap | Accepted |
+| S63 | Focus ring after Remove | Accepted: the focus is there; browsers draw the ring for keyboard use only |
+| S63 | States without a screenshot | Accepted: covered by tests, not by pictures |
+| S64 | "(deactivated)" broken mid-word | Fixed |
+| S64 | "Subtask of T-1" without the parent's title | Fixed on the subtask's page; the breadcrumb keeps the key only |
+| S64 | Focus lost when a dialog closes, and when a completed row leaves My Work | Fixed (S125, and here) |
+| S64 | No header Add button when empty, workspace status names, Reassign opens the edit page, form error instead of a modal, marker on two My Work sections, plain portal rows | Accepted |
+| S64 | Approval moves and bulk edits do not ask about open subtasks | Accepted: left as built in E08 |
+| S66 | Marker pill, also for a stopped rule | Fixed |
+| S66 | Narrow phone toast | Fixed. It still lies over the page for 8 seconds, as the mockup's does. |
+| S66 | Red Stop rule, Time zone row, "show them" link, icons in alerts, "Back to the rule" | Fixed |
+| S66 | "Show tasks that are" heading; empty result naming the client, with "Clear Repeats filter" | Fixed |
+| S66 | "Counts from tomorrow" | Accepted: it is what the engine does; the mockup's "from today" is not |
+| S66 | Native date fields, separate day chips, wide preview, panel in the sidebar, chip wording, link inside Summary, missing captures | Accepted |
+| S66 | "Try again" after a lost answer can create a second rule | Accepted as a known limit |
+| S67 | Alert and "data is kept" icons | Fixed |
+| S67 | "Define your first custom field" shown when fields exist | Fixed: "See custom fields" (found here) |
+| S67 | Phone dialog near the top, two-column settings, denied page | Accepted: the app's own patterns |
+| S68 | All items | Accepted: the live-region bar is the app's toast, the preview beside the form is useful, the rest are captures |
+| S69 | Notice for a view whose field or option was archived, archive icon on its chip | Fixed |
+| S69 | "filters was removed" | Fixed |
+| S69 | "You changed the filters" on an unchanged view | Fixed in the test, which saved the keys in random order |
+| S69 | Fields in the create and edit forms, filter menu loading and error states, menu headings, sheet summaries, native select, wording of chips | Accepted |
+
+Found by the S122 builder and fixed here: the dashboard's "Tasks that may slip" line and the
+cards' hints had lost their space below.
 
 ## Test plan
 - Playwright screenshots per item.

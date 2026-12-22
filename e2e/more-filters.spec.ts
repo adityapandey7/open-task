@@ -8,9 +8,11 @@ import {
   addMember,
   addProject,
   addTasks,
+  DANGER,
   openAs,
   shot,
   studio,
+  viewShot,
   type Member,
 } from "./client-work-db";
 import { isNarrow } from "./helpers";
@@ -23,7 +25,8 @@ const rows = (page: Page) => page.locator("main table.tasks tbody tr");
 const titles = (page: Page) => rows(page).locator("td.title a");
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Filters" });
 const count = (page: Page) => bar(page).locator("p.tf-count");
-const notice = (page: Page) => bar(page).locator(".tf-notice");
+// Above the toolbar on the list, in the bar on the other views.
+const notice = (page: Page) => page.locator("main .tf-notice");
 
 const now = new Date();
 const today = localToday(now);
@@ -246,7 +249,11 @@ test("a range that ends before it starts cannot be applied and changes nothing",
   } else {
     await expect(apply_button(where)).toBeDisabled();
   }
+  // In red, with its icon (S122).
+  await expect(where.getByRole("alert")).toHaveCSS("color", DANGER);
+  await expect(where.getByRole("alert").locator("svg")).toBeVisible();
   await shot(page, "S50", "due-invalid-range");
+  await viewShot(page, "S122", "due-invalid-range");
   // The address and the list are as they were.
   await expect(page).toHaveURL(/\/tasks$/);
   await expect(chips(page)).toHaveCount(0);

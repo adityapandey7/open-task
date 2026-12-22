@@ -4,7 +4,7 @@
 // through the same path as creating a task (so the owner is checked and told),
 // inside a transaction that holds the parent. A Client reads none of this file:
 // the portal has its own whitelisted read. No Next.js imports.
-import { day as shortDay, weekdayDay } from "../../lib/dates";
+import { localDay, weekdayDay } from "../../lib/dates";
 import {
   subtaskProgress,
   type Counted,
@@ -118,7 +118,7 @@ function rowOf(
     version: sub.version,
     due: sub.dueDate && weekdayDay(sub.dueDate),
     overdue: !!sub.dueDate && !done && daysBetween(sub.dueDate, today) > 0,
-    doneOn: done ? shortDay(sub.statusChangedAt) : null,
+    doneOn: done ? localDay(sub.statusChangedAt) : null,
     canChange: can(actor, "task.editStatus", facts),
     canReassign:
       can(actor, "task.editDetails", facts) && can(actor, "task.assign", facts),

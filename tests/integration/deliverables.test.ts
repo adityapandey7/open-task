@@ -469,7 +469,7 @@ describe("versions, removing and downloading", () => {
       [2, "shared", "8 Dec 2026"],
       [1, "newer", null],
     ]);
-    expect(shown.versions[0]).toMatchObject({ sharedAt: "8 Dec 2026, 11:30 UTC" });
+    expect(shown.versions[0]).toMatchObject({ sharedAt: "8 Dec 2026, 17:00" });
     for (const actor of [a.admin, a.manager, a.owner]) {
       expect(await removeDeliverable(actor, key, two.id, db, store)).toEqual({
         status: "shared",
@@ -545,13 +545,13 @@ describe("versions, removing and downloading", () => {
     expect(shown.versions[0].decision).toEqual({
       status: "pending",
       sentBy: "The MANAGER",
-      sentAt: "9 Dec 2026, 09:55 UTC",
+      sentAt: "9 Dec 2026, 15:25",
     });
     expect(shown.versions[1].decision).toEqual({
       status: "approved",
       by: "The CLIENT",
       company: "Acme Retail",
-      at: "5 Dec 2026, 12:15 UTC",
+      at: "5 Dec 2026, 17:45",
       note: "Looks great",
     });
     // The same for a Guest or a watcher: they read decisions, not change them.

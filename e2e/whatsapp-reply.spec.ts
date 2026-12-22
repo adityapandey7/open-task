@@ -155,6 +155,10 @@ test("a reply 'Done' to the reminder raises Reported done by WhatsApp, never clo
   await expect(marker(page)).toContainText("Reported done by WhatsApp, waiting for confirmation.");
   await expect(marker(page)).toContainText("The task is still open");
   await shot(page, "S88", "banner");
+  // View message is in the banner itself (S132).
+  await marker(page).getByRole("button", { name: "View message" }).click();
+  await expect(original(page).getByLabel("Message text")).toHaveText("Done");
+  await expect(original(page)).toContainText(`In reply to reminder for ${r.key}`);
 
   // History has the WhatsApp mark and the message, by name, with no number.
   await openAs(page, a.neha, `/tasks/${r.key}?tab=history`);
@@ -165,6 +169,13 @@ test("a reply 'Done' to the reminder raises Reported done by WhatsApp, never clo
   await expect(original(page).getByLabel("Message text")).toHaveText("Done");
   await expect(original(page)).not.toContainText(neha.phone.slice(3));
   await shot(page, "S88", "history-message");
+
+  // The Admin's page: the same banner with the two decisions.
+  await openAs(page, a.admin, `/tasks/${r.key}`);
+  await expect(marker(page)).toContainText('Neha Iyer replied "Done"');
+  await expect(marker(page).getByRole("button", { name: "Confirm and complete" })).toBeVisible();
+  await expect(marker(page).getByRole("button", { name: "View message" })).toBeVisible();
+  await shot(page, "S132", "confirmer");
 
   // And the list row.
   await openAs(page, a.admin, "/tasks");
@@ -204,8 +215,35 @@ test("'Need 2 more days' moves the due date at once, as the owner, and History s
   await openAs(page, a.neha, `/tasks/${r.key}?tab=history`);
   const entry = history(page).locator("li").filter({ hasText: "moved the due date" });
   await expect(entry).toContainText("Neha Iyer");
+  // With the weekday, and its icon (S132).
+  await expect(entry).toContainText("Tue 22 Dec 2026 to Thu 24 Dec 2026");
+  await expect(entry.locator(".dot.accent svg")).toBeVisible();
   await expect(entry.locator(".emailmark")).toContainText("WhatsApp");
   await shot(page, "S88", "history-extend");
+});
+
+test("a client sees the new date, and nothing of the message, the comment or the report", async ({ page }) => {
+  const a = await agency();
+  const neha = await registered(a, a.neha);
+  const title = `Send revised quote ${hex()}`;
+  const [key] = await addTasks(a.admin, [
+    { title, owner: neha, clientId: a.acme, due: TODAY, status: "In progress", visibility: "SHARED" },
+  ]);
+  const words = `Printer called back ${hex()}`;
+  await say(page, neha.phone, `${key} Need 2 more days`);
+  await say(page, neha.phone, `${key} ${words}`);
+  await say(page, neha.phone, `${key} Done`);
+  await openAs(page, a.meera, `/portal/tasks/${key}`);
+  const main = page.locator("main#content");
+  await expect(main).toContainText(title);
+  await expect(main).toContainText("24 Dec 2026");
+  await shot(page, "S132", "client");
+  // Not on the page, and not in what it was sent.
+  const sent = await (await page.request.get(`/portal/tasks/${key}`)).text();
+  for (const word of ["WhatsApp", "Reported done", "View message", words, neha.phone.slice(3)]) {
+    await expect(main).not.toContainText(word);
+    expect(sent).not.toContain(word);
+  }
 });
 
 // ---- Anything else ----
@@ -231,6 +269,7 @@ test("anything else on a known task becomes an Internal comment and changes noth
   await openAs(page, a.neha, `/tasks/${r.key}?tab=history`);
   const entry = history(page).locator("li").filter({ hasText: "added an internal comment" });
   await expect(entry.locator(".emailmark")).toContainText("WhatsApp");
+  await expect(entry.locator(".badge")).toHaveText("Internal");
   await shot(page, "S88", "history-comment");
 });
 
@@ -301,6 +340,36 @@ test("a registered number with no identifiable task gets one 'send the task ID' 
     ["wa_id_requested", null, null],
     ["wa_id_no_reply", null, null],
   ]);
+
+  // The Admin's page: the ask is a row in the list, the number is in the allowed
+  // senders as its owner's, and it cannot be removed here (S132).
+  await openAs(page, a.admin, "/settings/email-capture");
+  const rows = page
+    .locator("main .ec section", { has: page.getByRole("heading", { name: "Messages not turned into work" }) })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().locator(".emailmark")).toHaveText("WhatsApp");
+  const mine = page.locator("main .ec-tbl tbody tr").filter({ hasText: "Person: Neha Iyer" });
+  await expect(mine).toContainText("Phone");
+  await expect(mine).not.toContainText("Not reviewed");
+  await expect(mine.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(neha.phone.slice(3));
+  await shot(page, "S132", "ask-and-number");
+});
+
+test("a number kept while WhatsApp is off: the profile says so and the Admin's list does not have it", async ({ page }) => {
+  const a = await agency();
+  await query("UPDATE users SET phone = $2 WHERE id = $1", [a.neha.userId, mobile()]);
+  await openAs(page, a.neha, "/profile");
+  const form = page.locator("main form#phone-whatsapp");
+  await expect(form).toContainText("WhatsApp is off. We have your number but will not send WhatsApp messages to it");
+  await expect(form.locator(".pfstatus.on")).toHaveCount(0);
+  await shot(page, "S132", "number-off");
+  await openAs(page, a.admin, "/settings/email-capture");
+  await expect(page.getByRole("heading", { name: "Allowed senders" })).toBeVisible();
+  await expect(
+    page.locator("main .ec-tbl tbody tr").filter({ hasText: "Person: Neha Iyer" }),
+  ).toHaveCount(0);
 });
 
 test("someone who may not edit the task changes nothing and gets no reply; the owner sees a History note", async ({
@@ -322,6 +391,22 @@ test("someone who may not edit the task changes nothing and gets no reply; the o
 
   await openAs(page, a.neha, `/tasks/${r.key}?tab=history`);
   await expect(history(page)).toContainText("WhatsApp message not applied: sender cannot edit this task");
+
+  // A finished task: the note says what was asked for (S132).
+  await query(
+    `UPDATE tasks SET status_id = (SELECT id FROM task_statuses WHERE workspace_id = $1 AND name = 'Completed')
+     WHERE id = $2`,
+    [a.admin.workspaceId, r.taskId],
+  );
+  await say(page, neha.phone, "Need 2 more days", { quoted: r.messageId });
+  await openAs(page, a.admin, `/tasks/${r.key}?tab=history`);
+  const notes = history(page).locator("li.viamail.warn");
+  await expect(notes).toHaveCount(2);
+  await expect(notes.nth(0)).toContainText("WhatsApp message not applied: task already completed");
+  await expect(notes.nth(0)).toContainText('"Need 2 more days" ignored · no change made, no reply sent');
+  await expect(notes.nth(1)).toContainText("from Dev Nair (Member, no edit rights on ");
+  await expect(notes.locator(".dot.warn svg")).toHaveCount(2);
+  await shot(page, "S132", "silent");
 });
 
 test("the same message delivered twice is applied once", async ({ page }) => {
@@ -362,6 +447,8 @@ test("the consent text says replies are read, and Save on the profile is the rev
   await expect(form).not.toContainText("Replies are not read");
   await expect(form).not.toContainText("no chat");
   await expect(form.getByRole("status").filter({ hasText: "Replies are now read" })).toBeVisible();
+  await expect(form.getByRole("status").locator("svg")).toBeVisible();
+  await expect(form.locator(".pfstatus.on")).toContainText("WhatsApp is on");
   await shot(page, "S88", "consent-review");
 
   await form.getByRole("button", { name: "Save", exact: true }).click();

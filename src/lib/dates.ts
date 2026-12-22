@@ -1,26 +1,94 @@
-import { WORKSPACE_TZ } from "./work-day";
+import { localToday, WORKSPACE_TZ } from "./work-day";
 
-// The formatters below use UTC: a workspace has no time zone of its own yet.
+// Two kinds of value are worded here. Pick the function by the kind:
+//
+// - A CALENDAR DAY (due and start dates, recurrence days, custom date fields,
+//   digest days) is stored as midnight UTC and belongs to no time zone. It is
+//   read in UTC and never shifted: day, weekdayDay, fullDay, fullWeekdayDay.
+// - An INSTANT (created, sent, decided, received, expires ...) is a moment that
+//   falls on some day only once a zone is chosen. It is read on the workspace's
+//   clock (WORKSPACE_TZ): localDay, localWeekdayDay, localFullDay,
+//   localFullWeekdayDay, localTime, moment, momentWithZone, isSameLocalDay.
+
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const WEEKDAYS = "Sun Mon Tue Wed Thu Fri Sat".split(" ");
+const two = (value: number) => String(value).padStart(2, "0");
 
-/** "2 Dec" */
+// ---- Calendar days (stored as midnight UTC): never shifted ----
+
+/** A calendar day as "2 Dec". For an instant use localDay. */
 export const day = (date: Date) =>
   `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 
-const WEEKDAYS = "Sun Mon Tue Wed Thu Fri Sat".split(" ");
-
-/** "Wed 2 Dec" */
+/** A calendar day as "Wed 2 Dec". For an instant use localWeekdayDay. */
 export const weekdayDay = (date: Date) =>
   `${WEEKDAYS[date.getUTCDay()]} ${day(date)}`;
 
-/** "2 Dec 2026" */
+/** A calendar day as "2 Dec 2026". For an instant use localFullDay. */
 export const fullDay = (date: Date) => `${day(date)} ${date.getUTCFullYear()}`;
 
-const two = (value: number) => String(value).padStart(2, "0");
+/** A calendar day as "Wed 2 Dec 2026". For an instant use localFullWeekdayDay. */
+export const fullWeekdayDay = (date: Date) =>
+  `${weekdayDay(date)} ${date.getUTCFullYear()}`;
 
-/** "10 Dec 2026, 09:12 UTC" */
-export const moment = (date: Date) =>
-  `${fullDay(date)}, ${two(date.getUTCHours())}:${two(date.getUTCMinutes())} UTC`;
+// ---- Instants: on the workspace's clock ----
+
+/** What the workspace's clock reads at `at`, held in the UTC fields of a date. */
+function onLocalClock(at: Date): Date {
+  const w = wallClock(at, WORKSPACE_TZ);
+  return new Date(Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute));
+}
+
+const clock = (local: Date) =>
+  `${two(local.getUTCHours())}:${two(local.getUTCMinutes())}`;
+
+/** An instant's local day, "2 Dec". */
+export const localDay = (at: Date) => day(onLocalClock(at));
+
+/** An instant's local day, "Wed 2 Dec". */
+export const localWeekdayDay = (at: Date) => weekdayDay(onLocalClock(at));
+
+/** An instant's local day, "2 Dec 2026". */
+export const localFullDay = (at: Date) => fullDay(onLocalClock(at));
+
+/** An instant's local day, "Wed 2 Dec 2026". */
+export const localFullWeekdayDay = (at: Date) =>
+  fullWeekdayDay(onLocalClock(at));
+
+/** An instant's local time, "15:28". */
+export const localTime = (at: Date) => clock(onLocalClock(at));
+
+/** An instant in the app and the portal: "9 Dec 2026, 15:28". */
+export function moment(at: Date): string {
+  const local = onLocalClock(at);
+  return `${fullDay(local)}, ${clock(local)}`;
+}
+
+// en-IN is the locale that knows "IST"; en-US would say "GMT+5:30".
+const zoneNames = new Intl.DateTimeFormat("en-IN", {
+  timeZone: WORKSPACE_TZ,
+  timeZoneName: "short",
+});
+
+/** The short name of the workspace's zone at that instant: "IST". */
+export const zoneName = (at: Date): string =>
+  zoneNames.formatToParts(at).find((part) => part.type === "timeZoneName")!.value;
+
+/**
+ * An instant for a reader who may be elsewhere (approval links, emails and
+ * messages that leave the app): "9 Dec 2026, 15:28 IST".
+ */
+export const momentWithZone = (at: Date) => `${moment(at)} ${zoneName(at)}`;
+
+/** Whether two instants fall on the same local day ("today"). */
+export const isSameLocalDay = (a: Date, b: Date) =>
+  localToday(a).getTime() === localToday(b).getTime();
+
+/**
+ * An instant in the readme of an exported file, whose times are all in UTC:
+ * "9 Dec 2026, 09:58 UTC". Not for screens or messages.
+ */
+export const utcMoment = (at: Date) => `${fullDay(at)}, ${clock(at)} UTC`;
 
 // ---- Recurring run times in a time zone (S45) ----
 

@@ -18,6 +18,7 @@ import {
   type Member,
 } from "./client-work-db";
 import { button, isNarrow, menu } from "./helpers";
+import { localFullDay } from "../src/lib/dates";
 import { bigCsv, buildXlsx, zipBomb } from "../tests/support/import-fixtures";
 
 const hex = () => randomBytes(8).toString("hex");
@@ -225,7 +226,7 @@ test("duplicate and blank headers are made distinct, and the same file again war
   await expect(button(page, "Choose another file")).toBeVisible();
   await choose(page, "dupes-copy.csv", bytes);
   const repeat = note(page, "You uploaded this same file before.");
-  await expect(repeat).toContainText("It was read on");
+  await expect(repeat).toContainText(`It was read on ${localFullDay(new Date())}.`);
   await expect(repeat).toContainText("You can go on");
   await expect(card(page)).toContainText("dupes-copy.csv");
   await shot(page, "S74", "repeat");

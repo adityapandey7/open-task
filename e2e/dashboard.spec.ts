@@ -1,5 +1,6 @@
 // S47: the dashboard summary bar and the My Work / Dashboard toggle.
 import { expect, test, type Page } from "@playwright/test";
+import { presetHref } from "../src/lib/dashboard.ts";
 import { addDays, localToday } from "../src/lib/work-day.ts";
 import { query } from "./auth-db";
 import {
@@ -8,6 +9,7 @@ import {
   addTasks,
   addVersion,
   alert,
+  DANGER,
   newAdmin,
   openAs,
   shot,
@@ -204,7 +206,14 @@ test("clicking a count shows a list with exactly that many tasks", async ({
     if (expectedTitles.length) {
       await expect(titles(page)).toHaveText(expectedTitles);
     }
-    if (preset === "overdue") await shot(page, "S47", "overdue");
+    if (preset === "overdue") {
+      // Red, and in words: how late each one is (S122).
+      const due = rows(page).locator("td .urgent + .sub");
+      await expect(due).toHaveText(["4 days late", "1 day late"]);
+      await expect(due.first().locator("xpath=../span[1]")).toHaveCSS("color", DANGER);
+      await shot(page, "S47", "overdue");
+      await shot(page, "S122", "overdue");
+    }
   }
 
   // Only one card is chosen at a time; Clear filter shows everything again.
@@ -233,11 +242,22 @@ test("a count of 0 can be clicked and shows an honest empty list", async ({
   await expect(number(page, "due-today")).toHaveText("0");
   await card(page, "due-today").click();
   await expect(page).toHaveURL(/due=today/);
-  await expect(page.getByText("No tasks match this filter")).toBeVisible();
+  // Named after the count that was clicked, with a way back (S122).
+  const list = page.locator("main section.dashlist");
+  await expect(
+    list.getByRole("heading", { name: "No tasks due today", exact: true }),
+  ).toBeVisible();
+  await expect(list).toContainText(
+    "None of your clients' tasks are due today. Completed and parked tasks are not counted.",
+  );
   await expect(chip(page)).toContainText("Due today");
   await expect(number(page, "due-today")).toHaveText("0");
   await expect(rows(page)).toHaveCount(0);
   await shot(page, "S47", "click-zero");
+  await shot(page, "S122", "click-zero");
+  await list.getByRole("link", { name: "Show all tasks" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(rows(page)).not.toHaveCount(0);
 });
 
 test("a hand-made address filters too, and a Manager's scope still holds", async ({
@@ -268,8 +288,14 @@ test("a workspace with no tasks shows real zeros and the empty copy", async ({
   // The list says so too (the attention panel above it has its own copy, S48).
   const list = page.locator("main section.dashlist");
   await expect(list.getByText("No tasks yet")).toBeVisible();
-  await expect(list.getByRole("link", { name: "New task" })).toHaveCount(0);
+  // The first thing to do is right there, and no "0 tasks" beside the heading (S122).
+  await expect(list.getByRole("link", { name: "New task" })).toHaveAttribute(
+    "href",
+    "/tasks/new",
+  );
+  await expect(list.locator("#list-h")).toHaveText("All tasks");
   await shot(page, "S47", "empty-workspace");
+  await shot(page, "S122", "empty-workspace");
 });
 
 test("a Manager with no client has zeros and is told why", async ({ page }) => {
@@ -346,12 +372,34 @@ test("when the list cannot load the counts stay and no zero is drawn for it", as
   await expect(failed).toHaveCount(1);
   await shot(page, "S47", "error-list");
 
+  // Behind a chosen count, the message says which tasks and keeps the chip (S122).
+  await query(
+    `UPDATE tasks SET status_id = s.id FROM task_statuses s
+     WHERE tasks.workspace_id = $1 AND tasks.title = 'Overdue C'
+       AND s.workspace_id = $1 AND s.name = 'Waiting for client'`,
+    [admin.workspaceId],
+  );
+  await page.goto(presetHref("overdue"));
+  await expect(failed).toHaveText(
+    "We could not load the overdue tasks. The count above is still correct.",
+  );
+  await expect(chip(page)).toContainText("Overdue");
+  await expect(chip(page).getByRole("link", { name: "Clear filter" })).toBeVisible();
+  await expect(page.locator("main .dashlist .status-note")).toHaveText(
+    "The list is not showing 2 tasks yet.",
+  );
+  await expect(card(page, "overdue")).toHaveAttribute("aria-current", "true");
+  await expect(number(page, "overdue")).toHaveText("2");
+  await shot(page, "S122", "error-overdue-list");
+
   // Fixed, Try again brings it back.
   await query(
     "UPDATE task_statuses SET category = 'WAITING' WHERE workspace_id = $1 AND name = 'Waiting for client'",
     [admin.workspaceId],
   );
   await button(page, "Try again").click();
+  await expect(titles(page)).toHaveText(["Overdue C", "Overdue B"]);
+  await chip(page).getByRole("link", { name: "Clear filter" }).click();
   await expect(titles(page)).toHaveCount(7);
 });
 

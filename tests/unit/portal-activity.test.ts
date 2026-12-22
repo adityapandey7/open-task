@@ -1,4 +1,6 @@
-// S39: the Activity log's whitelist, windows, wording, ordering and paging.
+// S39: the Activity log's whitelist, windows, wording, ordering and paging. The
+// rules are checked on the full feed in tests/support/portal-feed-full.ts, which
+// the app's query must equal (S117: tests/integration/portal-activity-paging).
 import { describe, expect, it } from "vitest";
 import {
   ACTIVITY_PAGE,
@@ -7,8 +9,9 @@ import {
   parseCursor,
   whenOf,
 } from "../../src/lib/portal-activity";
-import type { PortalFeedSource } from "../../src/server/data";
-import { portalActivity } from "../../src/server/portal/serialise";
+import type { PortalFeedRow } from "../../src/server/data";
+import { portalActivity, statusWording } from "../../src/server/portal/serialise";
+import { fullFeedPage, type PortalFeedSource } from "../support/portal-feed-full";
 
 const NOW = new Date("2026-12-09T08:00:00Z");
 const at = (iso: string) => new Date(iso);
@@ -67,7 +70,7 @@ const task = (id: string, number: number, title: string, created = "2026-11-01T0
 });
 
 function build(source: PortalFeedSource, cursor = null as ReturnType<typeof parseCursor>) {
-  return portalActivity(source, STATUSES, VIEWER, NOW, cursor);
+  return fullFeedPage(source, STATUSES, VIEWER, NOW, cursor);
 }
 
 describe("the times of the log", () => {
@@ -464,6 +467,70 @@ describe("ordering and paging", () => {
       entries: [entry(T, "visibility", "INTERNAL", "SHARED", "2026-11-01T00:00:00Z")],
     };
     expect(build(source, { ms: 1, rank: 1, id: uuid() })).toEqual({ events: [], next: null });
+  });
+});
+
+describe("a page from the query's rows (S117)", () => {
+  const row = (kind: PortalFeedRow["kind"], more: Partial<PortalFeedRow> = {}): PortalFeedRow => ({
+    kind,
+    id: uuid(),
+    at: at("2026-12-09T10:42:00Z"),
+    number: 12,
+    title: "Homepage design",
+    personId: null,
+    personName: null,
+    version: null,
+    status: null,
+    ...more,
+  });
+
+  it("names every field itself, so that nothing else of a row can ride along", () => {
+    const extra = { ...row("comment", { personId: "m-neha", personName: " Neha Iyer " }), email: "neha@example.test" };
+    const { events } = portalActivity([extra], VIEWER, NOW, 50);
+    expect(events).toEqual([
+      {
+        id: `comment-${extra.id}`,
+        kind: "comment",
+        at: "2026-12-09T16:12+05:30",
+        day: "2026-12-09",
+        dayLabel: "Wed 9 Dec",
+        dayNote: "Today",
+        time: "4:12 pm",
+        by: { name: "Neha Iyer", you: false },
+        key: "T-12",
+        title: "Homepage design",
+        version: null,
+        status: null,
+      },
+    ]);
+  });
+
+  it("names who shared, decided or commented, the viewer as the viewer, and nobody else", () => {
+    const by = (kind: PortalFeedRow["kind"], more?: Partial<PortalFeedRow>) =>
+      portalActivity([row(kind, more)], VIEWER, NOW, 50).events[0].by;
+    for (const kind of ["shared", "approved", "changes", "comment"] as const) {
+      expect(by(kind, { personId: VIEWER, personName: "Priya Raman" })).toEqual({ name: "Priya Raman", you: true });
+      expect(by(kind, { personId: "m1", personName: " " })).toEqual({ name: "Team member", you: false });
+      expect(by(kind)).toEqual({ name: "Team member", you: false });
+    }
+    expect(by("version")).toBeNull();
+    expect(by("status")).toBeNull();
+  });
+
+  it("gives a cursor for the last event shown, only when there is a row beyond the page", () => {
+    const rows = [row("status", { status: "Completed" }), row("changes", { version: 2 }), row("version", { version: 2 })];
+    const page = portalActivity(rows, VIEWER, NOW, 2);
+    expect(page.events.map((event) => event.kind)).toEqual(["status", "changes"]);
+    expect(page.next).toBe(`${rows[1].at.getTime()}:3:${rows[1].id}`);
+    expect(portalActivity(rows, VIEWER, NOW, 3).next).toBeNull();
+    expect(portalActivity([], VIEWER, NOW, 2)).toEqual({ events: [], next: null });
+  });
+
+  it("gives the query the client's words for each status, never the internal review's name", () => {
+    expect(STATUSES.map(statusWording).filter((s) => s.said !== s.name || s.awaiting !== s.name)).toEqual([
+      { name: "Under review", said: "In progress", awaiting: "In progress" },
+      { name: "Waiting for client", said: "Waiting for client", awaiting: "Awaiting your approval" },
+    ]);
   });
 });
 

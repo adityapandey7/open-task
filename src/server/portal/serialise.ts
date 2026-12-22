@@ -4,16 +4,18 @@
 // owners, priorities, tags, watchers, email addresses or internal notes.
 // Pure: no I/O, no Next.js imports.
 import { FILE_TYPES, extensionOf } from "../../lib/deliverable";
-import { day, fullDay, moment } from "../../lib/dates";
+import {
+  localDay,
+  localFullDay,
+  localWeekdayDay,
+  moment,
+  momentWithZone,
+} from "../../lib/dates";
 import { latestRequest } from "../../lib/deliverable-versions";
 import {
-  ACTIVITY_PAGE,
   ACTIVITY_RANK,
   formatCursor,
-  isOlder,
-  newestFirst,
   whenOf,
-  type ActivityCursor,
   type ActivityKind,
   type PortalActivityEvent,
 } from "../../lib/portal-activity";
@@ -21,7 +23,6 @@ import { previewKind } from "../../lib/portal-approvals";
 import {
   HOME_LIST,
   homeCounts,
-  localDay,
   monthStartLabel,
   type HomeCounts,
 } from "../../lib/portal-home";
@@ -33,11 +34,12 @@ import type {
   DeliverableRecord,
   HomeTaskLine,
   InboxApproval,
-  PortalFeedSource,
+  PortalFeedRow,
   SharedSubtaskLine,
   SharedTaskLine,
   StatusCategory,
   StatusRecord,
+  StatusWording,
   TaskRecord,
 } from "../data";
 
@@ -376,7 +378,7 @@ export function portalHome(
       key: taskKey(row.task.number),
       title: row.task.title,
       version: row.deliverable.version,
-      sentOn: localDay(row.requestedAt),
+      sentOn: localWeekdayDay(row.requestedAt),
       dueDate: row.task.dueDate?.toISOString().slice(0, 10) ?? null,
     })),
     recent: [...tasks]
@@ -389,7 +391,7 @@ export function portalHome(
         key: taskKey(task.number),
         title: task.title,
         project: task.project?.name ?? null,
-        sharedOn: localDay(task.sharedAt),
+        sharedOn: localWeekdayDay(task.sharedAt),
         status: clientStatus(task.status, task.awaiting),
         category: task.status.category,
       })),
@@ -403,188 +405,62 @@ export interface PortalActivityPage {
   next: string | null;
 }
 
-type FeedEntry = PortalFeedSource["entries"][number];
+/** The words of the Activity log for a status of the workspace. */
+export const statusWording = (
+  status: Pick<StatusRecord, "name" | "role">,
+): StatusWording => ({
+  name: status.name,
+  said: clientStatus(status),
+  awaiting: clientStatus(status, true),
+});
 
-interface SharedWindow {
-  from: number;
-  /** Exclusive; Infinity while the task is still shared. */
-  to: number;
-  /** The entry that shared the task; null when the log has none. */
-  opener: FeedEntry | null;
-}
-
-/**
- * When the task was Shared, from its log: from each time it was made Shared
- * until it was made Internal again. No status change outside these is told to
- * a client, so the log starts at the first sharing. A Shared task whose log has no such
- * entry (or that the log lost track of) counts as shared since it was created
- * or since it was last made Internal, with no "shared" event to tell.
- */
-function sharedWindows(createdAt: Date, entries: readonly FeedEntry[]) {
-  const windows: SharedWindow[] = [];
-  let open: { from: number; opener: FeedEntry } | null = null;
-  let lastEnd = createdAt.getTime();
-  const visibility = entries
-    .filter((entry) => entry.field === "visibility")
-    .sort(
-      (a, b) =>
-        a.createdAt.getTime() - b.createdAt.getTime() || a.sequence - b.sequence,
-    );
-  for (const entry of visibility) {
-    const ms = entry.createdAt.getTime();
-    if (entry.newValue === "SHARED" && !open) {
-      open = { from: ms, opener: entry };
-    } else if (entry.newValue === "INTERNAL" && open) {
-      windows.push({ from: open.from, to: ms, opener: open.opener });
-      lastEnd = ms;
-      open = null;
-    }
-  }
-  windows.push(
-    open
-      ? { from: open.from, to: Infinity, opener: open.opener }
-      : { from: lastEnd, to: Infinity, opener: null },
-  );
-  return windows;
-}
-
-/** How far apart, in milliseconds, a request and its status entry may be. */
-const SENT_TOGETHER = 2_000;
-
-const within = (windows: readonly SharedWindow[], ms: number) =>
-  windows.some((window) => ms >= window.from && ms < window.to);
-
-interface Raw extends ActivityCursor {
-  at: Date;
-  event: Pick<
-    PortalActivityEvent,
-    "kind" | "by" | "key" | "title" | "version" | "status"
-  >;
-}
+/** The events that name who did it. */
+const NAMED: ReadonlySet<ActivityKind> = new Set([
+  "shared",
+  "approved",
+  "changes",
+  "comment",
+]);
 
 /**
- * The Activity log of a client company, newest first, `ACTIVITY_PAGE` events
- * from `cursor`. Built from a whitelist of events only: a task being shared, a
- * version being shared, the status changing (in the client's words, and only
- * when that reads differently), a decision on a version, and a Shared comment.
- * Internal comments, Internal versions, assignees, priorities, edits and every
- * other entry of the task's history never get here, and nothing is said of what
- * happened before a task was first shared. People appear by name only.
+ * A page of `size` events of a client company's Activity log, from the rows the
+ * query gave (newest first, one more than a page when another page follows).
+ * The query decides what may be told (src/server/data/portal-feed.ts): a task
+ * being shared, a version being shared, the status changing, a decision on a
+ * version, and a Shared comment. People appear by name only.
  */
 export function portalActivity(
-  source: PortalFeedSource,
-  statuses: readonly Pick<StatusRecord, "name" | "role">[],
+  rows: readonly PortalFeedRow[],
   viewerId: string,
   now: Date,
-  cursor: ActivityCursor | null,
+  size: number,
 ): PortalActivityPage {
-  const byName = new Map(
-    statuses.map((status) => [status.name.toLowerCase(), status]),
-  );
-  const worded = (name: string, awaiting: boolean) => {
-    const status = byName.get(name.toLowerCase());
-    return status ? clientStatus(status, awaiting) : name;
-  };
-  const named = (person: { membershipId: string; name: string | null }) => ({
-    name: person.name?.trim() || UNNAMED,
-    you: person.membershipId === viewerId,
-  });
-
-  const raws: Raw[] = [];
-  for (const task of source.tasks) {
-    const key = taskKey(task.number);
-    const here = (kind: ActivityKind, at: Date, id: string, more: Partial<Raw["event"]>) =>
-      raws.push({
-        ms: at.getTime(),
-        rank: ACTIVITY_RANK[kind],
-        id,
-        at,
-        event: {
-          kind,
-          by: null,
-          key,
-          title: task.title,
-          version: null,
-          status: null,
-          ...more,
-        },
-      });
-    const entries = source.entries.filter((entry) => entry.taskId === task.id);
-    const requests = source.approvals.filter((a) => a.taskId === task.id);
-    const windows = sharedWindows(task.createdAt, entries);
-
-    for (const window of windows) {
-      if (window.opener) {
-        here("shared", window.opener.createdAt, window.opener.id, {
-          by: named(window.opener.actor),
-        });
-      }
-    }
-    for (const entry of entries) {
-      const ms = entry.createdAt.getTime();
-      // No old value means the task was just created: not a change.
-      if (
-        entry.field !== "status" ||
-        entry.oldValue === null ||
-        entry.newValue === null ||
-        !within(windows, ms)
-      ) {
-        continue;
-      }
-      // Sending writes the request and this entry in one transaction, each
-      // stamped by the app a few milliseconds apart.
-      const awaiting = requests.some(
-        (a) => Math.abs(a.requestedAt.getTime() - ms) <= SENT_TOGETHER,
-      );
-      const to = worded(entry.newValue, awaiting);
-      // Internal review and the like read the same to a client: not news.
-      if (worded(entry.oldValue, false) === to) continue;
-      here("status", entry.createdAt, entry.id, { status: to });
-    }
-    // Versions, decisions and comments are records made for the client in the
-    // first place (shared versions, decided requests, Shared comments), so they
-    // are not cut by the windows: the app's clock and the database's may differ
-    // by a moment, which must not drop a version shared with the task.
-    for (const version of source.versions) {
-      if (version.taskId !== task.id) continue;
-      here("version", version.sharedAt, version.id, { version: version.version });
-    }
-    for (const request of requests) {
-      if (
-        (request.status !== "APPROVED" && request.status !== "CHANGES_REQUESTED") ||
-        request.decidedAt === null
-      ) {
-        continue;
-      }
-      here(
-        request.status === "APPROVED" ? "approved" : "changes",
-        request.decidedAt,
-        request.id,
-        {
-          by: request.decidedBy
-            ? named(request.decidedBy)
-            : { name: UNNAMED, you: false },
-          version: request.version,
-        },
-      );
-    }
-    for (const comment of source.comments) {
-      if (comment.taskId !== task.id) continue;
-      here("comment", comment.createdAt, comment.id, { by: named(comment.author) });
-    }
-  }
-
-  raws.sort(newestFirst);
-  const rest = cursor ? raws.filter((raw) => isOlder(raw, cursor)) : raws;
-  const page = rest.slice(0, ACTIVITY_PAGE);
-  const last = page[page.length - 1];
+  const page = rows.slice(0, size);
+  const last = page.at(-1);
   return {
-    events: page.map((raw) => ({
-      id: `${raw.event.kind}-${raw.id}`,
-      ...whenOf(raw.at, now),
-      ...raw.event,
+    events: page.map((row) => ({
+      id: `${row.kind}-${row.id}`,
+      ...whenOf(row.at, now),
+      kind: row.kind,
+      by: NAMED.has(row.kind)
+        ? {
+            name: row.personName?.trim() || UNNAMED,
+            you: row.personId === viewerId,
+          }
+        : null,
+      key: taskKey(row.number),
+      title: row.title,
+      version: row.version,
+      status: row.status,
     })),
-    next: rest.length > page.length && last ? formatCursor(last) : null,
+    next:
+      rows.length > size && last
+        ? formatCursor({
+            ms: last.at.getTime(),
+            rank: ACTIVITY_RANK[last.kind],
+            id: last.id,
+          })
+        : null,
   };
 }
 
@@ -605,7 +481,7 @@ export interface PortalApproval {
   sentBy: string;
   /** "9 Dec" */
   sentOn: string;
-  /** "9 Dec 2026, 09:58 UTC" */
+  /** "9 Dec 2026, 15:28" */
   sentAt: string;
   /** "2026-12-15", or null. */
   dueDate: string | null;
@@ -618,7 +494,9 @@ export interface PortalApproval {
     at: string;
     note: string | null;
   } | null;
-  /** "1 Dec 2026": when a newer version replaced it. */
+  /** "9 Dec 2026, 15:50": when the team withdrew it; null unless withdrawn. */
+  withdrawnAt: string | null;
+  /** "1 Dec 2026": when a newer version replaced it; null unless replaced. */
   replacedOn: string | null;
   /** The number of the version that replaced it. */
   replacedBy: number | null;
@@ -688,7 +566,7 @@ export interface LinkedApproval {
   /** "2026-12-15", or null. */
   dueDate: string | null;
   version: number;
-  /** "9 Dec 2026, 09:58 UTC" */
+  /** "9 Dec 2026, 15:28 IST": the zone is named, for the reader may be elsewhere. */
   sentAt: string;
   decision: {
     by: string;
@@ -727,7 +605,7 @@ export function linkedApproval(
     title: task.title,
     dueDate: task.dueDate?.toISOString().slice(0, 10) ?? null,
     version: deliverable.version,
-    sentAt: moment(approval.requestedAt),
+    sentAt: momentWithZone(approval.requestedAt),
     decision:
       decided && approval.decidedAt
         ? {
@@ -735,7 +613,7 @@ export function linkedApproval(
             company: decidedBy?.role === "CLIENT" ? view.company : null,
             byLink: approval.decidedVia === "TOKEN",
             you: decidedBy?.membershipId === membershipId,
-            at: moment(approval.decidedAt),
+            at: momentWithZone(approval.decidedAt),
           }
         : null,
     source: approvalSource(deliverable),
@@ -747,17 +625,18 @@ export function portalApproval(
   viewerId: string,
 ): PortalApproval {
   const { deliverable } = row;
+  const state = stateOf(row);
   const decided = row.status === "APPROVED" || row.status === "CHANGES_REQUESTED";
   return {
     id: row.id,
-    state: stateOf(row),
+    state,
     key: taskKey(row.task.number),
     title: row.task.title,
     project: row.task.project?.name ?? null,
     version: deliverable.version,
     versionId: deliverable.id,
     sentBy: row.requestedBy.name?.trim() || UNNAMED,
-    sentOn: day(row.requestedAt),
+    sentOn: localDay(row.requestedAt),
     sentAt: moment(row.requestedAt),
     dueDate: row.task.dueDate?.toISOString().slice(0, 10) ?? null,
     taskStatus: clientStatus(row.task.status, row.task.awaiting),
@@ -770,10 +649,10 @@ export function portalApproval(
             note: row.note,
           }
         : null,
+    withdrawnAt:
+      state === "withdrawn" && row.settledAt ? moment(row.settledAt) : null,
     replacedOn:
-      row.status === "SUPERSEDED" && row.replacedAt
-        ? fullDay(row.replacedAt)
-        : null,
+      state === "replaced" && row.settledAt ? localFullDay(row.settledAt) : null,
     replacedBy: row.supersededByVersion,
     source: approvalSource(deliverable),
   };

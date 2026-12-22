@@ -136,8 +136,23 @@ export function CalendarView({
     startTransition(() => router.push(monthHref(path, query, to, current)));
   }
 
+  const filtered = hasFilters(query);
+  const empty =
+    !loading && data?.inMonth === 0 ? emptyMonthText(month, filtered) : null;
+
   return (
     <div className="calview" data-month={shown}>
+      {empty && (
+        <div className="calempty">
+          <p className="calempty-title">{empty.title}</p>
+          {empty.hint && <p>{empty.hint}</p>}
+          {filtered && (
+            <Link className="btn btn-secondary" href={clearHref}>
+              Clear all
+            </Link>
+          )}
+        </div>
+      )}
       <div className="calhead">
         <span className="navb">
           <button
@@ -215,7 +230,6 @@ export function CalendarView({
           data={data}
           headingId={headingId}
           level={level}
-          clearHref={clearHref}
           onMonth={go}
         />
       )}
@@ -233,7 +247,6 @@ function MonthBody({
   data,
   headingId,
   level,
-  clearHref,
   onMonth,
 }: {
   viewerId: string;
@@ -245,7 +258,6 @@ function MonthBody({
   data: CalendarData;
   headingId: string;
   level: 2 | 3;
-  clearHref: string;
   onMonth: (to: string, focusDay?: string) => void;
 }) {
   const grid = monthGrid(month);
@@ -352,22 +364,10 @@ function MonthBody({
 
   const listHref = (iso: string) =>
     taskQueryHref(path, dayListQuery(query, iso));
-  const empty = emptyMonthText(month, filtered);
 
   return (
     <div className="calbody">
       <p className="calsum">{monthSummary(data.inMonth, month)}</p>
-      {data.inMonth === 0 && (
-        <div className="calempty">
-          <p className="calempty-title">{empty.title}</p>
-          {empty.hint && <p>{empty.hint}</p>}
-          {filtered && (
-            <Link className="btn btn-secondary" href={clearHref}>
-              Clear all
-            </Link>
-          )}
-        </div>
-      )}
 
       <div
         className="cal"
@@ -540,18 +540,21 @@ function MonthBody({
           </li>
         ))}
       </ul>
-      <p className="calnote">
-        {noDueText(data.noDue, filtered)}
-        {data.noDue > 0 && (
-          <>
-            {" "}
-            <Link href={taskQueryHref(path, viewQuery(query, "list"))}>
-              Open the List view
-            </Link>
-            , where they come last.
-          </>
-        )}
-      </p>
+      {/* On an empty month "every task is on the calendar" would only puzzle. */}
+      {(data.noDue > 0 || data.inMonth > 0) && (
+        <p className="calnote">
+          {noDueText(data.noDue, filtered)}
+          {data.noDue > 0 && (
+            <>
+              {" "}
+              <Link href={taskQueryHref(path, viewQuery(query, "list"))}>
+                Open the List view
+              </Link>
+              , where they come last.
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -720,16 +723,24 @@ function Agenda({
       </p>
     );
   }
+  const inList = (
+    <Link className="agenda-list" href={listHref}>
+      Open {total === 1 ? "this one" : `these ${total}`} in the list
+    </Link>
+  );
   if (state.state === "failed") {
     return (
-      <div className="daypop-fail">
-        <p className="alert alert-danger" role="alert">
-          We could not load this day&apos;s tasks.
-        </p>
-        <button type="button" className="btn btn-secondary" onClick={onRetry}>
-          Try again
-        </button>
-      </div>
+      <>
+        <div className="daypop-fail">
+          <p className="alert alert-danger" role="alert">
+            We could not load this day&apos;s tasks.
+          </p>
+          <button type="button" className="btn btn-secondary" onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+        {inList}
+      </>
     );
   }
   const shown = expanded ? state.tasks : state.tasks.slice(0, PHONE_CARDS);
@@ -765,9 +776,7 @@ function Agenda({
           {expanded ? "Show fewer" : `Show ${left} more`}
         </button>
       )}
-      <Link className="agenda-list" href={listHref}>
-        Open {total === 1 ? "this one" : `these ${total}`} in the list
-      </Link>
+      {inList}
     </>
   );
 }

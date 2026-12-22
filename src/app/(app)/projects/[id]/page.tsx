@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fullDay } from "@/lib/dates";
+import { localFullDay } from "@/lib/dates";
 import type { Viewer } from "@/server/auth/viewer";
 import { getProject } from "@/server/work/projects";
 import { AreaPage } from "../../_components/area-page";
@@ -54,7 +54,7 @@ async function Project({
         </div>
         <div>
           <dt>Added</dt>
-          <dd>{fullDay(project.createdAt)}</dd>
+          <dd>{localFullDay(project.createdAt)}</dd>
         </div>
       </dl>
     </>

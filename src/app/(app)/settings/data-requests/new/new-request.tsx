@@ -100,6 +100,8 @@ export function NewRequest({
         } else if (answer.status === "self" || answer.status === "last-admin") {
           setRefusal(answer.status);
         } else if (answer.status === "not-found") {
+          setSelected(null);
+          setQuery("");
           setProblem("not-found");
         } else if (answer.status === "stale-screen") window.location.reload();
         else setAnswered({ key: previewKey, result: { status: "failed" } });
@@ -131,9 +133,13 @@ export function NewRequest({
       case "stale-screen":
         window.location.reload();
         return true;
+      case "not-found":
+        setSelected(null);
+        setQuery("");
+        setProblem(status);
+        return true;
       case "signed-out":
       case "denied":
-      case "not-found":
       case "already":
         setProblem(status);
         return true;
@@ -152,7 +158,6 @@ export function NewRequest({
         router.push(`/settings/data-requests/${answer.id}`);
         return;
       }
-      if (answer.status === "not-found") setSelected(null);
       if (!fail(answer.status)) setProblem("failed");
     } catch {
       setProblem("failed");
@@ -192,7 +197,6 @@ export function NewRequest({
           return;
         default:
           setAsking(false);
-          if (answer.status === "not-found") setSelected(null);
           if (!fail(answer.status)) setProblem("failed");
       }
     } catch {
@@ -282,7 +286,7 @@ export function NewRequest({
       >
         <div className="dr-field">
           <label htmlFor={fieldId}>Person</label>
-          {!selected && (
+          {!selected && problem !== "not-found" && (
             <p id={hintId} className="dr-hint">
               Search by name or email. Only people in {workspaceName} are listed.
             </p>
@@ -432,15 +436,14 @@ export function NewRequest({
         )}
 
         <div className="xp-acts">
-          {kind === "ERASURE" ? (
+          {kind === "ERASURE" && selected ? (
             <button
               ref={opener}
               type="button"
               className="btn btn-danger"
-              aria-disabled={!selected || !!refused || preview.status !== "ok" || undefined}
-              aria-describedby={!selected ? `${fieldId}-why` : undefined}
+              aria-disabled={!!refused || preview.status !== "ok" || undefined}
               onClick={() => {
-                if (selected && !refused && preview.status === "ok") {
+                if (!refused && preview.status === "ok") {
                   setDialogProblem(null);
                   setAsking(true);
                 }
@@ -453,7 +456,9 @@ export function NewRequest({
               type="button"
               className={starting ? "btn btn-primary xp-busy" : "btn btn-primary"}
               aria-disabled={!ready || starting || undefined}
-              aria-describedby={!ready ? `${fieldId}-why` : undefined}
+              aria-describedby={
+                ready ? undefined : problem === "not-found" ? errorId : `${fieldId}-why`
+              }
               onClick={() => ready && void startAccess()}
             >
               {starting ? (
@@ -469,7 +474,7 @@ export function NewRequest({
           <Link className="btn btn-secondary" href="/settings/data-requests">
             Cancel
           </Link>
-          {!ready && (
+          {!ready && problem !== "not-found" && (
             <span id={`${fieldId}-why`} className="xp-muted xp-small">
               {why}
             </span>

@@ -1,5 +1,6 @@
 import type { TestProject } from "vitest/node";
 import { testDatabaseUrl } from "../support/env.ts";
+import { sweepBeforeRun } from "../support/leftovers.ts";
 import {
   createMigratedDatabase,
   databaseUrl,
@@ -17,6 +18,7 @@ declare module "vitest" {
 /** One fresh database per test run, dropped when the run ends. */
 export default async function setup(project: TestProject) {
   const configured = testDatabaseUrl();
+  await sweepBeforeRun(configured);
   const url = databaseUrl(configured, randomDatabaseName("test"));
   await createMigratedDatabase(url, configured);
   project.provide("databaseUrl", url);

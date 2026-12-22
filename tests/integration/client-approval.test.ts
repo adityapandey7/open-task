@@ -4,6 +4,7 @@
 // sees as a result.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { localWeekdayDay } from "../../src/lib/dates";
 import { forWorkspace } from "../../src/server/data";
 import { createDbClient } from "../../src/server/db";
 import {
@@ -591,7 +592,12 @@ describe("the panel the page is drawn from", () => {
     await sendToClient(a.arjun, t.key, await latestId(t.id), db);
     const owner = await getClientApproval(a.neha, t.key, db);
     expect(owner?.mayAct).toBe(false);
-    expect(owner?.pending).toMatchObject({ version: 1, sentBy: "Arjun Mehta", returnsTo: "In progress" });
+    expect(owner?.pending).toMatchObject({
+      version: 1,
+      sentBy: "Arjun Mehta",
+      sentOn: localWeekdayDay(new Date()),
+      returnsTo: "In progress",
+    });
     const admin = await getClientApproval(a.admin, t.key, db);
     expect(admin?.block).toBe("pending");
   });

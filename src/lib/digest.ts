@@ -7,6 +7,9 @@ import { firstName, oneLine } from "./approval-message";
 import { weekdayDay } from "./dates";
 import { PRIORITY_LABELS, type TaskPriority } from "./task";
 
+/** Where the summary's link and its entry in the bell lead: My Work. */
+export const MY_WORK_PATH = "/home";
+
 /** Lines shown per section; the heading still carries the true total. */
 export const DIGEST_CAP = 10;
 
@@ -50,7 +53,7 @@ export interface DigestFacts {
 }
 
 export interface DigestMessage {
-  counts: { due: number; overdue: number; waiting: number };
+  counts: DigestCounts;
   email: { subject: string; body: string };
   whatsapp: { template: "daily_digest"; params: Record<string, string> };
 }
@@ -96,6 +99,45 @@ function section(
 
 const count = (n: number, what: string) => `${n} ${what}`;
 
+export interface DigestCounts {
+  due: number;
+  overdue: number;
+  waiting: number;
+}
+
+/** "3 due today, 2 overdue": only what there is any of. */
+export const countWords = (counts: DigestCounts): string =>
+  [
+    ...(counts.due > 0 ? [count(counts.due, "due today")] : []),
+    ...(counts.overdue > 0 ? [count(counts.overdue, "overdue")] : []),
+    ...(counts.waiting > 0 ? [count(counts.waiting, "waiting on you")] : []),
+  ].join(", ");
+
+/**
+ * The key of the entry in the bell (S140). It carries what the entry says: the
+ * day and the counts of that moment. No task is named in it.
+ */
+export const summaryKey = (day: Date, counts: DigestCounts) =>
+  `daily-digest:${day.toISOString().slice(0, 10)}:${counts.due}:${counts.overdue}:${counts.waiting}`;
+
+/** What such a key says, or null for any other key. */
+export function summaryOfKey(
+  dedupeKey: string,
+): { day: Date; counts: DigestCounts } | null {
+  const parts = /^daily-digest:(\d{4}-\d{2}-\d{2}):(\d+):(\d+):(\d+)$/.exec(dedupeKey);
+  if (!parts) return null;
+  const day = new Date(`${parts[1]}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return null;
+  return {
+    day,
+    counts: {
+      due: Number(parts[2]),
+      overdue: Number(parts[3]),
+      waiting: Number(parts[4]),
+    },
+  };
+}
+
 /** The digest of one person for one day, or null when there is nothing to report. */
 export function digestMessage(facts: DigestFacts): DigestMessage | null {
   if (isEmptyDigest(facts)) return null;
@@ -106,12 +148,7 @@ export function digestMessage(facts: DigestFacts): DigestMessage | null {
   const date = weekdayDay(facts.day);
   const first = firstName(facts.recipientName);
 
-  const parts = [
-    ...(counts.due > 0 ? [count(counts.due, "due today")] : []),
-    ...(counts.overdue > 0 ? [count(counts.overdue, "overdue")] : []),
-    ...(counts.waiting > 0 ? [count(counts.waiting, "waiting on you")] : []),
-  ];
-  const subject = `Your day on ${date}: ${parts.join(", ")}`;
+  const subject = `Your day on ${date}: ${countWords(counts)}`;
 
   const blocks: string[][] = [];
   if (counts.due > 0) {

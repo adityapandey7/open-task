@@ -538,6 +538,141 @@ test("deactivating shows progress, and says if it failed", async ({ page }) => {
   expect((await memberOf(neha.email))[0].deactivated_at).not.toBeNull();
 });
 
+// ---- S104: something changed meanwhile, or a step failed ----
+
+const content = (page: Page) => page.locator("#content");
+const closeButton = (page: Page) =>
+  dialog(page).getByRole("button", { name: "Close", exact: true });
+const shot104 = async (page: Page, state: string) => {
+  await expectNoSidewaysScroll(page);
+  await saveScreenshot(page, "S104", state);
+};
+
+test("a failed step gives the focus back to the button, and Enter tries again", async ({ page }) => {
+  const admin = await newAdmin();
+  await addMember(admin, "Neha Iyer", "MEMBER");
+  await openPeople(page, admin);
+
+  await act(page, "Change role", "Neha Iyer").press("Enter");
+  await dialog(page).getByRole("radio", { name: /^Member/ }).press("ArrowUp");
+  await expect(dialog(page).getByRole("radio", { name: /^Manager/ })).toBeChecked();
+  let restore = await breakServerCalls(page);
+  await button(page, "Save role").press("Enter");
+  await expect(dialog(page).getByRole("alert")).toContainText("We could not change the role.");
+  await expect(button(page, "Save role")).toBeFocused();
+  await expect(button(page, "Save role")).toHaveCSS("outline-width", "3px");
+  await expect(dialog(page).getByRole("radio", { name: /^Manager/ })).toBeChecked();
+  await shot104(page, "role-failed");
+  await restore();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Neha Iyer is now a Manager.");
+  // The button that opened it is still there.
+  await expect(act(page, "Change role", "Neha Iyer")).toBeFocused();
+
+  await act(page, "Deactivate", "Neha Iyer").press("Enter");
+  const confirm = dialog(page).getByRole("button", { name: "Deactivate", exact: true });
+  restore = await breakServerCalls(page);
+  await confirm.press("Enter");
+  await expect(dialog(page).getByRole("alert")).toContainText("We could not deactivate Neha.");
+  await expect(confirm).toBeFocused();
+  await expect(confirm).toHaveCSS("outline-width", "3px");
+  await shot104(page, "failed");
+  await restore();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toContainText("Neha Iyer is deactivated.");
+  // Neha has left the list with the button, so the page area has the focus.
+  await expect(content(page)).toBeFocused();
+  // From there Tab goes on to the first control of the page.
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Type what needs doing")).toBeFocused();
+});
+
+test("changing the role of someone deactivated meanwhile says so", async ({ page }) => {
+  const admin = await newAdmin();
+  const neha = await addMember(admin, "Neha Iyer", "MEMBER");
+  await openPeople(page, admin);
+  await act(page, "Change role", "Neha Iyer").click();
+  await dialog(page).getByRole("radio", { name: /^Manager/ }).check();
+  await query("UPDATE memberships SET deactivated_at = now() WHERE id = $1", [neha.membershipId]);
+  await button(page, "Save role").click();
+
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "Nothing changed. Neha Iyer was deactivated while this was open. Reactivate them first, then change their role.",
+  );
+  await expect(heading2(page, "Change role for Neha Iyer")).toBeVisible();
+  await expect(dialog(page).getByRole("button")).toHaveText(["Close"]);
+  await expect(closeButton(page)).toBeFocused();
+  await shot104(page, "role-deactivated");
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(act(page, "Reactivate", "Neha Iyer")).toBeVisible();
+  await expect(content(page)).toBeFocused();
+  await shot104(page, "closed");
+  expect((await memberOf(neha.email))[0].role).toBe("MEMBER");
+});
+
+test("someone erased meanwhile is no longer here, for a role and for Reactivate", async ({ page }) => {
+  const admin = await newAdmin();
+  const neha = await addMember(admin, "Neha Iyer", "MEMBER");
+  const vikram = await addMember(admin, "Vikram Nair", "ADMIN", { deactivated: true });
+  await openPeople(page, admin);
+  const erase = async (member: Member) => {
+    await query("UPDATE memberships SET deactivated_at = coalesce(deactivated_at, now()) WHERE id = $1", [
+      member.membershipId,
+    ]);
+    await query("UPDATE users SET erased_at = now() WHERE id = $1", [member.userId]);
+  };
+
+  await act(page, "Change role", "Neha Iyer").click();
+  await dialog(page).getByRole("radio", { name: /^Manager/ }).check();
+  await erase(neha);
+  await button(page, "Save role").click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "Nothing changed. Neha Iyer is no longer in this workspace.",
+  );
+  await expect(closeButton(page)).toBeFocused();
+  await shot104(page, "gone");
+  await closeButton(page).click();
+  await expect(dialog(page)).toHaveCount(0);
+
+  await act(page, "Reactivate", "Vikram Nair").click();
+  await erase(vikram);
+  await dialog(page).getByRole("button", { name: "Reactivate", exact: true }).click();
+  await expect(heading2(page, "Reactivate Vikram Nair?")).toBeVisible();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "Nothing changed. Vikram Nair is no longer in this workspace.",
+  );
+  await shot104(page, "gone-reactivate");
+  await closeButton(page).click();
+  expect((await memberOf(vikram.email))[0].deactivated_at).not.toBeNull();
+
+  // From then on the list says so and offers nothing for them.
+  await page.reload();
+  await expect(intro(page)).toBeVisible();
+  for (const name of ["Neha Iyer", "Vikram Nair"]) {
+    await expect(row(page, name)).toBeVisible();
+    await expect(row(page, name)).toContainText("Personal data erased");
+    await expect(row(page, name).getByRole("button")).toHaveCount(0);
+  }
+  await shot104(page, "erased");
+});
+
+test("resending an invitation cancelled meanwhile says no email was sent", async ({ page }) => {
+  const admin = await newAdmin();
+  const email = address("rohan");
+  await addInvitation(admin, email);
+  await openPeople(page, admin);
+  await query("DELETE FROM invitations WHERE email = $1", [email]);
+  await act(page, "Resend", email).press("Enter");
+  await expect(alert(page)).toHaveText(
+    `The invitation to ${email} was cancelled. No email was sent. Use Invite someone to send a new one.`,
+  );
+  await expect(row(page, email)).toHaveCount(0);
+  await expect(content(page)).toBeFocused();
+  await shot104(page, "resend-gone");
+  expect(await query(`SELECT 1 FROM outbound_emails WHERE "to" = $1`, [email])).toEqual([]);
+});
+
 test("the list, its empty state and the dialog's errors", async ({ page }) => {
   const admin = await newAdmin();
   await openPeople(page, admin);

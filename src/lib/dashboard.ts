@@ -71,6 +71,42 @@ export function cardNote(preset: SummaryPreset, now: Date): string {
   }
 }
 
+/** What the list says when the count that opened it is 0: a title and a reason. */
+export function presetEmpty(
+  preset: SummaryPreset,
+  manager: boolean,
+): [title: string, text: string] {
+  const whose = manager ? "your clients' tasks" : "the workspace's tasks";
+  const closed = "Completed and parked tasks are not counted.";
+  switch (preset) {
+    case "open":
+      return ["No open tasks", `None of ${whose} are open. ${closed}`];
+    case "due-today":
+      return ["No tasks due today", `None of ${whose} are due today. ${closed}`];
+    case "overdue":
+      return ["No overdue tasks", `None of ${whose} are overdue. ${closed}`];
+    case "waiting":
+      return [
+        "No tasks waiting for client approval",
+        `None of ${whose} are with a client for a decision.`,
+      ];
+    case "completed-week":
+      return [
+        "No tasks completed this week",
+        `None of ${whose} were completed since Monday.`,
+      ];
+  }
+}
+
+/** The tasks a count stands for, as in "We could not load the overdue tasks." */
+export const PRESET_TASKS: Record<SummaryPreset, string> = {
+  open: "the open tasks",
+  "due-today": "the tasks due today",
+  overdue: "the overdue tasks",
+  waiting: "the tasks waiting for client approval",
+  "completed-week": "the tasks completed this week",
+};
+
 /** "Friday 11 Dec 2026", the workspace's own day. */
 export function longToday(now: Date): string {
   return new Intl.DateTimeFormat("en-GB", {

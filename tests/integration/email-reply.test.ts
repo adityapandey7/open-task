@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { newCaptureToken } from "../../src/lib/capture";
+import { localFullDay } from "../../src/lib/dates";
 import { INBOUND_PRUNE_JOB, type InboundMessage } from "../../src/lib/inbound";
 import { forWorkspace } from "../../src/server/data";
 import { createDbClient } from "../../src/server/db";
@@ -19,6 +20,7 @@ import type { WorkActor } from "../../src/server/work/actor";
 import { getHistory } from "../../src/server/work/history";
 import { getReply, getReplyNote } from "../../src/server/work/email-reply";
 import { workspaceStatuses } from "../../src/server/work/statuses";
+import { setStatus } from "../../src/server/work/task-status";
 import { companyFor } from "../support/client-user";
 import {
   createMigratedDatabase,
@@ -261,7 +263,28 @@ describe("S85: a finished task", () => {
     expect(await db.inboundMessage.findUniqueOrThrow({ where: { id: (result as { id: string }).id } }))
       .toMatchObject({ taskId: t.row.id, body: "Need 2 more days" });
     const note = await getReplyNote(w.owner, t.key, NOW, db);
-    expect(note).toMatchObject({ reason: "closed", you: true });
+    // It was made completed, so nothing says when.
+    expect(note).toMatchObject({ reason: "closed", you: true, completedOn: null });
+    // The line under the entry says what was asked for.
+    const history = await getHistory(w.owner, t.key, undefined, db);
+    expect(history!.entries[0]).toMatchObject({
+      icon: "warn",
+      tone: "warn",
+      email: { note: expect.stringContaining('"Need 2 more days" ignored') },
+    });
+  });
+
+  it("says the day it was completed when a status change did it (S130)", async () => {
+    const w = await world();
+    const t = await task(w);
+    const done = w.status("Completed").id;
+    const version = (await stored(t.row.id)).version;
+    expect(await setStatus(w.admin, t.key, done, version, db)).toMatchObject({ status: "ok" });
+    await run(reply(w, t, w.owner, "Need 2 more days"));
+    expect(await getReplyNote(w.owner, t.key, new Date(), db)).toMatchObject({
+      reason: "closed",
+      completedOn: localFullDay(new Date()),
+    });
   });
 });
 

@@ -12,6 +12,7 @@ import type {
   CaptureSettings,
   ProjectAddressView,
 } from "@/server/work/capture";
+import { EmailMark, WhatsAppMark } from "../../tasks/email-mark";
 import { rotateAddressAction, setAddressActiveAction } from "./actions";
 import { SendersCard } from "./senders-card";
 import { Head, Ico } from "./parts";
@@ -234,7 +235,7 @@ export function CaptureView({
                     <tr key={message.id}>
                       <td data-l="Received">{moment(message.receivedAt)}</td>
                       <td data-l="Channel">
-                        {message.channel === "WHATSAPP" ? "WhatsApp" : "Email"}
+                        {message.channel === "WHATSAPP" ? <WhatsAppMark /> : <EmailMark />}
                       </td>
                       <td className="mono" data-l="Sender">
                         {shortHash(message.senderHash)}

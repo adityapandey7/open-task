@@ -31,7 +31,7 @@ Each item is concrete and actionable. Target = where the change goes.
 | 3 | Never run `python -`, `node -` or another interpreter that reads a heredoc from stdin; it hangs. Stop any such process you started by its id. | agent (implementer) | adopted |
 | 4 | Unpack Playwright traces outside the project folder (the scratchpad), never under `test-results/`: `tsc` reads TypeScript inside it and fails. | agent (implementer, tester) | adopted |
 | 5 | A mockup's icons, chips and badges are part of the state: the brief lists them, the implementer reuses the shared icon component or pattern and the state table says "icon: built / not built". | agent (implementer), skill (my-ship-epic) | adopted |
-| 6 | Make the xlsx export timing stable or record a separate bound with a reason; find the cause of the UI-upload stall under 6 workers (S129). | tests, code (backlog S129) | open |
+| 6 | Make the xlsx export timing stable or record a separate bound with a reason; find the cause of the UI-upload stall under 6 workers (S129). | tests, code (backlog S129) | adopted |
 | 7 | Mockup approval notes list which captures nobody opened; before a delegated approval the lead opens at least the states with the most new behaviour (done in E10, keep doing it). | skill (my-ship-epic) | open |
 
 ## Metrics

@@ -272,11 +272,33 @@ describe("S89: a photo that names its task is attached to it", () => {
     });
 
     const history = await getHistory(w.admin, t.key, undefined, db);
-    const line = history!.entries.find((entry) => entry.what[0] === "added a photo ");
-    expect(line).toMatchObject({ source: "WhatsApp", email: { channel: "WHATSAPP", reply: "view" } });
+    const line = history!.entries.find((entry) => entry.what[0] === "added a photo");
+    expect(line).toMatchObject({
+      source: "WhatsApp",
+      icon: "photo",
+      chip: "Internal only",
+      email: { channel: "WHATSAPP", reply: "view", note: expect.stringMatching(/^version 1 · /) },
+    });
+    expect(history!.entries.find((entry) => entry.what[0] === "added an Internal comment")).toMatchObject({
+      icon: "comment",
+      chip: "Internal",
+      email: { note: "sent with the photo" },
+    });
     expect(await getReply(w.owner, t.key, idOf(result), db)).toMatchObject({
       status: "ok",
-      reply: { channel: "WHATSAPP", text: `${t.key} Looks right`, from: w.owner.name },
+      reply: {
+        channel: "WHATSAPP",
+        text: `${t.key} Looks right`,
+        from: w.owner.name,
+        attached: ["Version 1, Internal only"],
+      },
+    });
+    // Once it is shared, neither place still calls it Internal only.
+    await db.deliverable.updateMany({ where: { taskId: t.row.id }, data: { sharedAt: new Date() } });
+    const later = await getHistory(w.admin, t.key, undefined, db);
+    expect(later!.entries.find((entry) => entry.what[0] === "added a photo")?.chip).toBeUndefined();
+    expect(await getReply(w.owner, t.key, idOf(result), db)).toMatchObject({
+      reply: { attached: ["Version 1, Shared with client"] },
     });
   });
 

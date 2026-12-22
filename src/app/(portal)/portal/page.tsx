@@ -11,6 +11,7 @@ import type { PortalViewer } from "@/server/auth/viewer";
 import { logFailure } from "@/server/log";
 import { getPortalHome } from "@/server/portal/read";
 import type { PortalHome } from "@/server/portal/serialise";
+import { HomeHeading } from "../_components/portal-headings";
 import { PortalPage } from "../_components/portal-page";
 import { HomeLoading } from "../_components/portal-states";
 import { RetryButton } from "../_components/retry-button";
@@ -48,10 +49,7 @@ export default function PortalHomePage({ searchParams }: Props) {
               companyName={viewer.companyName}
             />
           </Suspense>
-          <h1>Home</h1>
-          <p className="lead">
-            Where your work with {viewer.workspaceName} stands.
-          </p>
+          <HomeHeading />
           <Summary viewer={viewer} />
         </>
       )}

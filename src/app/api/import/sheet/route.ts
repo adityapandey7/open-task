@@ -46,7 +46,9 @@ export async function POST(request: Request): Promise<Response> {
     };
     const outcome = await importGoogleSheet(actor, link, fetcher);
     if (outcome.status === "denied") return answer(403, outcome);
-    if (outcome.status === "invalid") return Response.json(outcome, { status: 400 });
+    if (outcome.status === "invalid" || outcome.status === "failed") {
+      return Response.json(outcome, { status: 400 });
+    }
     return Response.json(outcome);
   } catch (error) {
     logFailure("import-sheet-failed", error);

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S102 Terms on sign-up - mockup</title>
+<style>
+/* Tokens and components as in src/app/globals.css (S08, S09 and S92 mockups). */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c;
+  --color-border: #dde2de; --color-border-input: #76837e; --color-accent: #1f6b58; --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed; --color-on-accent: #ffffff; --color-danger: #a52a1e; --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01; --color-warning-soft: #fdf3dc; --color-focus: #1a5fd0; --color-placeholder: #66736f;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 6px; --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+a { color: var(--color-accent); font-weight: 600; }
+:focus-visible, .focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > h2 { max-width: 680px; margin: 0 auto var(--space-2); font-size: var(--text-lg); }
+.state > .note { max-width: 680px; margin: 0 auto var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.auth { display: flex; flex-direction: column; align-items: center; }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 650; font-size: var(--text-lg); margin: 0 0 var(--space-5); }
+.brand svg { width: 24px; height: 24px; color: var(--color-accent); }
+.card { width: 100%; max-width: 400px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-6); }
+.card p { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
+.card p strong { color: var(--color-text); overflow-wrap: anywhere; }
+.card > :last-child { margin-bottom: 0; }
+.card .small { font-size: var(--text-sm); }
+.card .center { text-align: center; margin-top: var(--space-4); }
+label { display: block; font-weight: 600; font-size: var(--text-sm); margin: var(--space-5) 0 var(--space-2); }
+input[type="text"], input[type="email"] { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+input::placeholder { color: var(--color-placeholder); }
+input[readonly] { background: var(--color-bg); color: var(--color-text-muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-primary:disabled { background: var(--color-accent-hover); cursor: progress; }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-block { width: 100%; margin-top: var(--space-4); }
+.spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.error-text { font-size: var(--text-sm); font-weight: 600; }
+.card .error-text { color: var(--color-danger); margin: var(--space-2) 0 0; }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-5); font-size: var(--text-sm); border: 1px solid; }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.alert-warning { background: var(--color-warning-soft); border-color: var(--color-warning); color: var(--color-warning); }
+
+/* New: the Terms box. The same 24px box and 44px target as the privacy notice (S92). */
+.suterms { display: flex; gap: var(--space-3); align-items: flex-start; margin: var(--space-4) 0 0; }
+.suterms input { width: 24px; height: 24px; flex: none; margin: 10px 0 0; padding: 0; accent-color: var(--color-accent); }
+.suterms label { flex: 1; min-width: 0; margin: 0; padding: 10px 0; min-height: var(--control-height); font-size: var(--text-base); font-weight: 400; cursor: pointer; }
+.suterms input[aria-invalid="true"] { outline: 2px solid var(--color-danger); outline-offset: 1px; }
+.card .suprivacy { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+
+/* As the public privacy notice (S92). */
+.card.pncard { max-width: 680px; }
+.pnwarn { display: flex; gap: var(--space-3); align-items: flex-start; margin: var(--space-3) 0 var(--space-4); }
+.card .pnwarn p, .card .pnwarn p strong { margin: 0; color: inherit; }
+.pnic { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.card .pnver { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+.pnbadge { padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--color-accent-soft); color: var(--color-accent-hover); font-weight: 600; }
+.pnbody { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); font-size: var(--text-sm); }
+.pnbody h2 { margin: 0 0 var(--space-1); font-size: var(--text-base); }
+.pnbody div + div h2 { margin-top: var(--space-3); }
+.card .pnbody p { margin: 0; color: var(--color-text); }
+@media (max-width: 480px) { .card { padding: var(--space-5); } }
+</style>
+</head>
+<body>
+
+<section class="state" id="default">
+  <h2>1. Default</h2>
+  <p class="note">The box is never ticked in advance. Both links open in a new tab, so nothing typed is lost.</p>
+  <div class="auth">
+    <p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Open Task</p>
+    <div class="card">
+      <h1>Create your workspace</h1>
+      <p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+      <form>
+        <label for="a1">Business name</label><input id="a1" type="text">
+        <label for="a2">Your name</label><input id="a2" type="text">
+        <label for="a3">Work email</label><input id="a3" type="email" placeholder="you@company.com">
+        <div class="suterms"><input id="a4" type="checkbox"><label for="a4">I agree to the <a href="#terms">Terms of use</a> for my business.</label></div>
+        <p class="suprivacy">How we handle personal data is in the <a href="#terms">Privacy notice</a>.</p>
+        <button class="btn btn-primary btn-block" type="button">Email me a confirmation link</button>
+      </form>
+      <p class="small center">Already have an account? <a href="#default">Sign in</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="unticked">
+  <h2>2. Sent without the tick</h2>
+  <p class="note">Shown with the other field errors. Focus goes to the first field with an error; here that is the box. Nothing is sent.</p>
+  <div class="auth">
+    <div class="card">
+      <h1>Create your workspace</h1>
+      <p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+      <form>
+        <label for="b1">Business name</label><input id="b1" type="text" value="Brightlane Studio">
+        <label for="b2">Your name</label><input id="b2" type="text" value="Priya Sharma">
+        <label for="b3">Work email</label><input id="b3" type="email" value="priya@brightlane.in">
+        <div class="suterms"><input id="b4" type="checkbox" aria-invalid="true" aria-describedby="b5"><label for="b4">I agree to the <a href="#terms">Terms of use</a> for my business.</label></div>
+        <p class="error-text" id="b5" role="alert">Tick the box to agree to the Terms of use.</p>
+        <p class="suprivacy">How we handle personal data is in the <a href="#terms">Privacy notice</a>.</p>
+        <button class="btn btn-primary btn-block" type="button">Email me a confirmation link</button>
+      </form>
+      <p class="small center">Already have an account? <a href="#default">Sign in</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="changed">
+  <h2>3. The Terms changed while the form was open</h2>
+  <p class="note">The box is cleared, because it was ticked for the older version.</p>
+  <div class="auth">
+    <div class="card">
+      <h1>Create your workspace</h1>
+      <p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+      <form>
+        <label for="c1">Business name</label><input id="c1" type="text" value="Brightlane Studio">
+        <label for="c2">Your name</label><input id="c2" type="text" value="Priya Sharma">
+        <label for="c3">Work email</label><input id="c3" type="email" value="priya@brightlane.in">
+        <div class="suterms"><input id="c4" type="checkbox" aria-invalid="true" aria-describedby="c5"><label for="c4">I agree to the <a href="#terms">Terms of use</a> for my business.</label></div>
+        <p class="error-text" id="c5" role="alert">The Terms of use were updated. Read them, then tick the box again.</p>
+        <p class="suprivacy">How we handle personal data is in the <a href="#terms">Privacy notice</a>.</p>
+        <button class="btn btn-primary btn-block" type="button">Email me a confirmation link</button>
+      </form>
+      <p class="small center">Already have an account? <a href="#default">Sign in</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="sending">
+  <h2>4. Sending</h2>
+  <p class="note">The box keeps its tick and cannot be changed, like the fields.</p>
+  <div class="auth">
+    <div class="card">
+      <h1>Create your workspace</h1>
+      <p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+      <form aria-busy="true">
+        <label for="d1">Business name</label><input id="d1" type="text" value="Brightlane Studio" readonly>
+        <label for="d2">Your name</label><input id="d2" type="text" value="Priya Sharma" readonly>
+        <label for="d3">Work email</label><input id="d3" type="email" value="priya@brightlane.in" readonly>
+        <div class="suterms"><input id="d4" type="checkbox" checked aria-disabled="true"><label for="d4">I agree to the <a href="#terms">Terms of use</a> for my business.</label></div>
+        <p class="suprivacy">How we handle personal data is in the <a href="#terms">Privacy notice</a>.</p>
+        <button class="btn btn-primary btn-block" type="button" disabled><span class="spinner" aria-hidden="true"></span>Sending link...</button>
+      </form>
+      <p class="small center">Already have an account? <a href="#default">Sign in</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="failed">
+  <h2>5. Could not send</h2>
+  <p class="note">The existing message. Everything typed and the tick stay.</p>
+  <div class="auth">
+    <div class="card">
+      <div class="alert alert-danger" role="alert"><strong>We could not send the link.</strong> Something went wrong on our side. Please try again in a minute.</div>
+      <h1>Create your workspace</h1>
+      <p>For your business and team. You will be its Admin. We will email you a link to confirm your address.</p>
+      <form>
+        <label for="e1">Business name</label><input id="e1" type="text" value="Brightlane Studio">
+        <label for="e2">Your name</label><input id="e2" type="text" value="Priya Sharma">
+        <label for="e3">Work email</label><input id="e3" type="email" value="priya@brightlane.in">
+        <div class="suterms"><input id="e4" type="checkbox" checked><label for="e4">I agree to the <a href="#terms">Terms of use</a> for my business.</label></div>
+        <p class="suprivacy">How we handle personal data is in the <a href="#terms">Privacy notice</a>.</p>
+        <button class="btn btn-primary btn-block" type="button">Email me a confirmation link</button>
+      </form>
+      <p class="small center">Already have an account? <a href="#default">Sign in</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="terms">
+  <h2>6. Terms of use page (/terms)</h2>
+  <p class="note">Public, like the Privacy notice page. The wording is a placeholder: it needs a lawyer before real users.</p>
+  <div class="auth">
+    <p class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Open Task</p>
+    <div class="card pncard">
+      <h1>Terms of use</h1>
+      <div class="alert alert-warning pnwarn" role="note">
+        <svg class="pnic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
+        <p><strong>Placeholder text, pending legal review.</strong> The wording below is not final legal text and must be replaced before launch.</p>
+      </div>
+      <p class="pnver"><span class="pnbadge">Version 1</span><span>Effective 22 Dec 2026</span></p>
+      <div class="pnbody">
+        <div><h2>Who agrees</h2><p>The person who creates the workspace agrees for their business. People they invite use the workspace under that agreement.</p></div>
+        <div><h2>Your content</h2><p>Your business owns what it puts in the workspace. We use it only to run the service for you.</p></div>
+        <div><h2>Fair use</h2><p>Do not use the service to break the law, to send unwanted messages, or to upload files you have no right to share.</p></div>
+        <div><h2>Ending</h2><p>An Admin can export everything in the workspace at any time.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

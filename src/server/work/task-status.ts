@@ -427,7 +427,7 @@ export interface StatusPanelView {
     /** The actor may approve or request changes. */
     | {
         kind: "decide";
-        /** "Neha Iyer sent this for review on 9 Dec 2026, 10:05 UTC." */
+        /** "Neha Iyer sent this for review on 9 Dec 2026, 15:35." */
         sent: string | null;
         approveTo: string;
         changesTo: string | null;

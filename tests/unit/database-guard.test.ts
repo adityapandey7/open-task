@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertDisposableDatabase } from "../support/database-guard";
+import { assertDisposableDatabase, assertLocalServer } from "../support/database-guard";
 import {
   createDatabase,
   dropDatabase,
@@ -95,5 +95,26 @@ describe("assertDisposableDatabase", () => {
     await expect(dropDatabase(on("opentask"), configured)).rejects.toThrow(
       /not a disposable test database/,
     );
+  });
+});
+
+describe("assertLocalServer", () => {
+  it.each(["127.0.0.1:5434", "localhost:5434", "localhost", "[::1]:5434"])(
+    "allows %s",
+    (server) => {
+      expect(() => assertLocalServer(on("opentask", server))).not.toThrow();
+    },
+  );
+
+  it.each([
+    on("opentask", "db.example.com:5434"),
+    on("opentask", "10.0.0.5:5434"),
+    on("opentask", "localhost.example.com:5434"),
+    `${on("opentask")}?host=db.example.com`,
+    "postgresql://127.0.0.1:5434@evil.example:5434/opentask",
+    "postgresql:///opentask",
+    "http://127.0.0.1:5434/opentask",
+  ])("refuses %s", (url) => {
+    expect(() => assertLocalServer(url)).toThrow(/Refusing/);
   });
 });

@@ -73,7 +73,7 @@ const row = (over: Partial<InboxApproval> = {}): InboxApproval => ({
   decidedAt: null,
   note: null,
   supersededByVersion: null,
-  replacedAt: null,
+  settledAt: null,
   requestedBy: { name: " Neha Iyer " },
   decidedBy: null,
   deliverable: {
@@ -107,10 +107,11 @@ describe("a request as the client reads it", () => {
       versionId: "v3",
       sentBy: "Neha Iyer",
       sentOn: "9 Dec",
-      sentAt: "9 Dec 2026, 09:00 UTC",
+      sentAt: "9 Dec 2026, 14:30",
       dueDate: "2026-12-11",
       taskStatus: "Awaiting your approval",
       decision: null,
+      withdrawnAt: null,
       replacedOn: null,
       replacedBy: null,
       source: { kind: "file", name: "homepage.pdf", type: "PDF", size: 2_400_000, preview: "pdf" },
@@ -121,27 +122,54 @@ describe("a request as the client reads it", () => {
     const decided = row({
       status: "APPROVED",
       decidedAt: new Date("2026-12-09T10:05:00Z"),
+      settledAt: new Date("2026-12-09T10:05:00Z"),
       decidedBy: { membershipId: "me", name: "Anita Rao" },
       note: "Fine",
       task: { ...row().task, awaiting: false },
     });
     expect(portalApproval(decided, "me")).toMatchObject({
       state: "approved",
-      decision: { by: "Anita Rao", you: true, at: "9 Dec 2026, 10:05 UTC", note: "Fine" },
+      decision: { by: "Anita Rao", you: true, at: "9 Dec 2026, 15:35", note: "Fine" },
       taskStatus: "Waiting for client",
+      withdrawnAt: null,
+      replacedOn: null,
     });
     expect(portalApproval(decided, "other").decision?.you).toBe(false);
     expect(JSON.stringify(portalApproval(decided, "me"))).not.toContain("@");
   });
 
+  it("gives the workspace's day, and leaves the due date alone (S106)", () => {
+    // 02:00 on 9 Dec in India; still 8 Dec in UTC.
+    const late = new Date("2026-12-08T20:30:00Z");
+    expect(portalApproval(row({ requestedAt: late }), "me")).toMatchObject({
+      sentOn: "9 Dec",
+      sentAt: "9 Dec 2026, 02:00",
+      dueDate: "2026-12-11",
+    });
+    const superseded = { status: "SUPERSEDED", settledAt: late } as const;
+    expect(portalApproval(row({ ...superseded, supersededByVersion: 4 }), "me").replacedOn).toBe(
+      "9 Dec 2026",
+    );
+    expect(portalApproval(row(superseded), "me").withdrawnAt).toBe("9 Dec 2026, 02:00");
+  });
+
   it("tells replaced from withdrawn, and names a link by its host", () => {
+    const settledAt = new Date("2026-12-09T10:20:00Z");
     expect(
-      portalApproval(
-        row({ status: "SUPERSEDED", supersededByVersion: 4, replacedAt: new Date("2026-12-01T00:00:00Z") }),
-        "me",
-      ),
-    ).toMatchObject({ state: "replaced", replacedBy: 4, replacedOn: "1 Dec 2026", decision: null });
-    expect(portalApproval(row({ status: "SUPERSEDED" }), "me").state).toBe("withdrawn");
+      portalApproval(row({ status: "SUPERSEDED", supersededByVersion: 4, settledAt }), "me"),
+    ).toMatchObject({
+      state: "replaced",
+      replacedBy: 4,
+      replacedOn: "9 Dec 2026",
+      withdrawnAt: null,
+      decision: null,
+    });
+    expect(portalApproval(row({ status: "SUPERSEDED", settledAt }), "me")).toMatchObject({
+      state: "withdrawn",
+      withdrawnAt: "9 Dec 2026, 15:50",
+      replacedOn: null,
+      decision: null,
+    });
     const link = portalApproval(
       row({
         deliverable: {

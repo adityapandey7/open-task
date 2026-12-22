@@ -21,6 +21,7 @@ import {
   chipGroups,
   clearFilters,
   filterCount,
+  repeatEmpty,
   repeatMode,
   withRepeat,
 } from "../../src/lib/task-filters";
@@ -56,6 +57,26 @@ describe("the Repeats filter in the task query", () => {
     expect(resolveTaskQuery(parseTaskQuery({ recurring: "yes" }), now).recurring).toBe(true);
     expect(resolveTaskQuery(parseTaskQuery({ recurring: "no" }), now).recurring).toBe(false);
     expect(resolveTaskQuery(parseTaskQuery({}), now).recurring).toBeUndefined();
+  });
+
+  it("has its own words for an empty list, naming a client chosen alone (S127)", () => {
+    const clients = [{ id: "c1", label: "Harbor Dental" }];
+    const named = repeatEmpty(
+      "/tasks",
+      parseTaskQuery({ recurring: "yes", client: "c1" }),
+      { clients },
+    );
+    expect(named?.title).toBe("No recurring tasks for Harbor Dental");
+    expect(named?.clearHref).toBe("/tasks?client=c1");
+    // With another filter on, that one may be the reason: the client is not named.
+    const more = repeatEmpty(
+      "/tasks",
+      parseTaskQuery({ recurring: "yes", client: "c1", priority: "high" }),
+      { clients },
+    );
+    expect(more?.title).toBe("No recurring tasks match these filters");
+    expect(repeatEmpty("/tasks", parseTaskQuery({ recurring: "no" }), { clients })).toBeNull();
+    expect(repeatEmpty("/tasks", EMPTY_QUERY, { clients })).toBeNull();
   });
 
   it("has Any, Recurring and One-time, a chip, and is cleared by Clear", () => {

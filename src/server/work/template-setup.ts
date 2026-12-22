@@ -2,7 +2,7 @@
 // is `applyTemplate` (S70). Reading the picker and applying need template.apply
 // (Admin only); a person who may not still learns who can, never anything else.
 // A client user has no role here at all. No Next.js imports.
-import { weekdayDay } from "../../lib/dates";
+import { localWeekdayDay } from "../../lib/dates";
 import { type TemplateDefinition } from "../../lib/templates";
 import { noticeWords } from "../../lib/templates/setup";
 import { advancedModeOn } from "../../lib/workspace-mode";
@@ -107,7 +107,7 @@ export async function getModeNotice(
     notice.templateName,
     notice.fieldCount,
     workspaceName,
-    weekdayDay(notice.createdAt),
+    localWeekdayDay(notice.createdAt),
   );
   return { id: notice.id, ...words };
 }

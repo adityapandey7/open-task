@@ -91,7 +91,11 @@ test("removing a status in use asks for a replacement and moves its tasks", asyn
   ]);
   await openAs(page, admin, "/settings/statuses");
 
-  // The only status of its category cannot go.
+  // Once the post-approval setting has loaded (S118), a free one can go...
+  await expect(
+    page.getByRole("button", { name: "Remove In progress" }),
+  ).not.toHaveAttribute("aria-disabled", "true");
+  // ...but the only status of its category cannot.
   await expect(
     page.getByRole("button", { name: "Remove Parked" }),
   ).toHaveAttribute("aria-disabled", "true");

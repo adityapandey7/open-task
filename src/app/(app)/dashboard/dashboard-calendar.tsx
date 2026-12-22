@@ -116,12 +116,8 @@ export function DashboardCalendar({
         </div>
       )}
       <div className="sechead">
-        <h2 id="list-h">
-          {title}{" "}
-          <span className="count">
-            {formatCount(total)} {total === 1 ? "task" : "tasks"}
-          </span>
-        </h2>
+        {/* No count here: the lines around the month already say it. */}
+        <h2 id="list-h">{title}</h2>
       </div>
       <CalendarView
         {...shared}

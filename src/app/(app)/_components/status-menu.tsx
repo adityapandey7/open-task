@@ -89,12 +89,15 @@ export function StatusMenu({
     } else if (event.key === "Tab") setOpen(false);
   }
 
+  // The current status is not a change, so nothing stands in its way (S114).
   const reasonFor = (choice: StatusChoice) =>
-    choice.needsDeliverable && !hasDeliverable
-      ? NEEDS_DELIVERABLE
-      : waitingForReviewer && choice.category === "DONE"
-        ? WAITING_FOR_REVIEWER
-        : null;
+    choice.id === current.id
+      ? null
+      : choice.needsDeliverable && !hasDeliverable
+        ? NEEDS_DELIVERABLE
+        : waitingForReviewer && choice.category === "DONE"
+          ? WAITING_FOR_REVIEWER
+          : null;
 
   function choose(choice: StatusChoice) {
     if (reasonFor(choice)) return;

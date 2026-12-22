@@ -235,6 +235,10 @@ test("a subtask's own page names its parent, and offers no subtasks of its own",
     "href",
     `/tasks/${parent}`,
   );
+  // With its title (S127).
+  await expect(page.locator("main .phead .submarker")).toHaveText(
+    new RegExp(`^Subtask of ${parent}: \\S`),
+  );
   await expect(page.locator("main .crumb").getByRole("link", { name: parent })).toBeVisible();
   await expect(panel(page)).toContainText(`already a subtask of ${parent}`);
   await expect(panel(page).getByRole("button", { name: "Add subtask" })).toHaveCount(0);
@@ -411,6 +415,58 @@ test("completing a parent with open subtasks warns first; Cancel changes nothing
   expect((await stored(admin, keys[2])).status).toBe("Not started");
   await page.reload();
   await expect(panel(page)).toContainText("This task is Done but 2 subtasks are still open.");
+});
+
+// S127: the focus was lost now and then on a busy machine, where the next frame
+// can come before React has drawn the answer. Here it always does.
+test("focus returns also when the page is drawn late", async ({ page }) => {
+  const { admin, dev, parent } = await seeded({ subtasks: "mixed" });
+  const late = () =>
+    page.evaluate(() => {
+      window.requestAnimationFrame = (draw) => {
+        queueMicrotask(() => draw(performance.now()));
+        return 0;
+      };
+    });
+  await openAs(page, admin, `/tasks/${parent}`);
+  await late();
+
+  const add = panel(page).getByRole("button", { name: "Add subtask" });
+  await add.click();
+  await form(page).getByLabel("Title").fill("Write the captions");
+  await form(page).getByLabel("Owner").selectOption({ label: dev.name });
+  await submit(page).click();
+  await expect(panel(page).getByText(/^Subtask T-\d+ added to T-1$/)).toBeVisible();
+  await expect(add).toBeFocused();
+
+  const trigger = statusButton(page, parent);
+  const answer = async (choice: "Complete anyway" | "Cancel") => {
+    await trigger.click();
+    await item(page, "Completed").click();
+    const dialog = completeDialog(page, parent, 3);
+    await dialog.getByRole("button", { name: choice }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await answer("Complete anyway");
+  await expect(trigger).toHaveAccessibleName(`${parent}. Status: Completed. Change status`);
+  await expect(trigger).toBeFocused();
+
+  // The same from a row of My Work.
+  await query(
+    `UPDATE tasks t SET owner_id = $2, due_date = $3, status_id = s.id FROM task_statuses s
+     WHERE t.workspace_id = $1 AND t.number = 1 AND s.workspace_id = $1 AND s.name = 'In progress'`,
+    [admin.workspaceId, admin.membershipId, iso(0)],
+  );
+  await page.goto("/home");
+  await expect(statusButton(page, parent)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await late();
+  await answer("Cancel");
+  await expect(trigger).toBeFocused();
+  // Completed, the task leaves the page: the focus goes to the page area.
+  await answer("Complete anyway");
+  await expect(trigger).toHaveCount(0);
+  await expect(page.locator("main#content")).toBeFocused();
 });
 
 test("when the confirmed save fails, the dialog says so and Try again completes it", async ({

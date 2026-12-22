@@ -27,7 +27,7 @@ Each item is concrete and actionable. Target = where the change goes.
 | 2 | A flaky-test story cannot be set to `done` without a root cause or a written decision to accept the flake; "N clean runs" alone is not enough, and the story keeps a `Recurrence` note if it returns. | skill (my-ship), template (verify-checklist) | adopted |
 | 3 | A new or changed e2e spec is run with `--repeat-each=3` (both projects) before the implementer or tester reports; a single pass is not evidence. | agent (implementer, tester), template (verify-checklist) | open |
 | 4 | Make the shared portal loading skeletons keep the page heading, lead text and tabs, and state that in the mockup guidelines, so loading states stop missing the mockup. | code (portal-states), template (mockup-guidelines) | open |
-| 5 | Add a test-only way to force a server read to fail (for example a header or cookie honoured only in the e2e build) so failed-read states can be tested. | code, tests (see S118) | open |
+| 5 | Add a test-only way to force a server read to fail (for example a header or cookie honoured only in the e2e build) so failed-read states can be tested. (Done in S118 without a switch in the app: a test breaks one of its own rows.) | code, tests (see S118) | adopted |
 | 6 | Implementers must open every screenshot they produce, or list the ones they did not open, in their report. | agent (implementer) | open |
 
 ## Metrics

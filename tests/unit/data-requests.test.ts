@@ -131,7 +131,8 @@ describe("words and file names", () => {
   });
 
   it("names the zip after the person and the day", () => {
-    const day = new Date("2026-12-21T11:24:00Z");
+    // Half an hour after midnight in India, still the day before in UTC.
+    const day = new Date("2026-12-20T19:00:00Z");
     expect(accessZipName({ name: "Meera Kapoor", email: "m@x.example" }, day)).toBe(
       "meera-kapoor-access-2026-12-21.zip",
     );
@@ -153,7 +154,9 @@ describe("words and file names", () => {
       tables: [{ file: "comments", label: "Comments they wrote", count: 2 }],
     });
     expect(text).toContain("Access copy for Meera Kapoor from Brightside Studio");
-    expect(text).toContain("21 Dec 2026, 11:24 UTC");
+    // A file for machines: its times stay in UTC and it says so (S136).
+    expect(text).toContain("Made on 21 Dec 2026, 11:24 UTC by Anita Rao.");
+    expect(text).toContain("Times are in UTC (ISO 8601).");
     expect(text).toContain("csv/comments.csv   Comments they wrote (2 records)");
     expect(text).toContain("Nothing from any other workspace");
   });

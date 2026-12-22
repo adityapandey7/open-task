@@ -147,7 +147,8 @@ export function groupSummary(
 export function columnsFor(group: GroupBy | null) {
   return {
     /** The client / project column: "Project" under a client, gone under a project. */
-    place: group === "project" ? null : group === "client" ? "Project" : "Client",
+    place:
+      group === "project" ? null : group === "client" ? "Project" : "Client / project",
     /** "Owner", or "Assigned by" under an assignee. */
     person: group === "assignee" ? "Assigned by" : "Owner",
     status: group !== "status",

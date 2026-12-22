@@ -6,11 +6,11 @@
 // its own whitelists and this file is not among them. No Next.js imports.
 import {
   checkValue,
-  dayShown,
   valueShown,
   type ValueField,
 } from "../../lib/custom-values";
 import type { FieldType } from "../../lib/custom-fields";
+import { localFullWeekdayDay } from "../../lib/dates";
 import { taskNumber } from "../../lib/task";
 import { advancedModeOn } from "../../lib/workspace-mode";
 import {
@@ -102,7 +102,7 @@ const panelField = (
   value: panelValue(field, held),
   archived: field.archivedAt
     ? {
-        on: dayShown(field.archivedAt.toISOString().slice(0, 10)),
+        on: localFullWeekdayDay(field.archivedAt),
         by: field.archivedByName,
       }
     : null,

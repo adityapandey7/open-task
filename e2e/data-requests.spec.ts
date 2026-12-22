@@ -23,8 +23,9 @@ import {
   signIn,
   type Member,
 } from "./client-work-db";
-import { breakServerCalls } from "./helpers";
+import { breakServerCalls, expectSizeLine, isNarrow } from "./helpers";
 import { saveScreenshot } from "./screenshot";
+import { emptySummary, summaryText } from "../src/lib/data-requests";
 import { unzipText } from "../tests/support/unzip";
 
 const hex = () => randomBytes(8).toString("hex");
@@ -152,6 +153,9 @@ test("an Admin asks for an access copy and downloads a zip of that person's data
   await expect(go).toHaveAttribute("aria-disabled", "true");
   await expect(root(page)).toContainText("Choose a person and a request type.");
   await expect(personField(page)).toHaveValue("");
+  // S138: the hint keeps its distance from the field below it.
+  const hint = (await root(page).locator("p.dr-hint").boundingBox())!;
+  expect((await personField(page).boundingBox())!.y - (hint.y + hint.height)).toBeCloseTo(8, 0);
   await shot(page, "S93", "start");
   await personField(page).fill("meera");
   await expect(root(page).getByRole("option")).toHaveCount(1);
@@ -183,6 +187,7 @@ test("an Admin asks for an access copy and downloads a zip of that person's data
   await expect(root(page).locator(".xp-badge")).toHaveText("Done");
   await expect(root(page)).toContainText("Meera Iyer, Member");
   await expect(statusLine(page, /Access copy ready/)).toBeVisible();
+  await expectSizeLine(page, root(page).locator(".xp-file"));
   await shot(page, "S93", "done-access");
 
   const saved = page.waitForEvent("download");
@@ -389,6 +394,128 @@ test("a request that is running shows its progress, and an erasure shows plain b
   await expect(statusLine(page, "1 request. 1 preparing.")).toBeVisible();
 });
 
+test("an access copy part way shows the step it is at", async ({ page }) => {
+  const { admin, meera } = await seed();
+  const id = randomUUID();
+  await query(
+    `INSERT INTO data_requests (id, workspace_id, number, kind, status, requested_by_id, subject_membership_id,
+       subject_role, step, progress, updated_at)
+     VALUES ($1, $2, 8, 'ACCESS', 'PREPARING', $3, $4, 'MEMBER', 'writing', 40, now())`,
+    [id, admin.workspaceId, admin.membershipId, meera.membershipId],
+  );
+  await openAs(page, admin, `${LIST}/${id}`);
+  // Mockup 7b, at 40 percent with the first step done.
+  await expect(root(page).locator(".xp-badge")).toHaveText("Preparing");
+  await expect(root(page).getByRole("progressbar", { name: "Access copy progress" })).toHaveAttribute(
+    "aria-valuenow",
+    "40",
+  );
+  const steps = root(page).locator(".xp-steps li");
+  await expect(steps).toHaveText(["Records about Meera gathered", "Writing spreadsheets", "Packing the zip file"]);
+  await expect(steps.nth(0).locator("svg.xp-ic")).toBeVisible();
+  await expect(steps.nth(1).locator(".xp-spin")).toBeVisible();
+  await expect(statusLine(page, "Preparing the access copy for Meera Iyer, 40 percent")).toBeVisible();
+  await shot(page, "S93", "progress-access-40");
+});
+
+// Mockup 2 in full (S138).
+test("the history shows requests that are preparing, failed, expired and done, and counts them", async ({ page }) => {
+  const admin = await newAdmin();
+  const rahul = await addMember(admin, "Rahul Mehta", "ADMIN");
+  const company = `Kapoor Interiors ${hex()}`;
+  const client = await addClient(admin, company);
+  const jonas = await addMember(admin, "Jonas Weber", "CLIENT", client);
+  const nair = await addMember(admin, "Priya Nair", "MEMBER");
+  const gone = await addMember(admin, "Dev Rao", "MEMBER");
+  const karan = await addMember(admin, "Karan Shah", "MEMBER");
+  const meera = await addMember(admin, "Meera Kapoor", "CLIENT", client);
+  await query(
+    "UPDATE users SET name = 'Erased person', email = $2, erased_at = now() WHERE id = $1",
+    [gone.userId, `erased-${hex()}@erased.invalid`],
+  );
+  const add = (number: number, at: string, by: Member, who: Member, role: string, rest: Record<string, unknown>) => {
+    const row: Record<string, unknown> = {
+      id: randomUUID(),
+      workspace_id: admin.workspaceId,
+      number,
+      created_at: at,
+      updated_at: new Date(),
+      requested_by_id: by.membershipId,
+      subject_membership_id: who.membershipId,
+      subject_role: role,
+      ...rest,
+    };
+    const names = Object.keys(row);
+    return query(
+      `INSERT INTO data_requests (${names.join(", ")}) VALUES (${names.map((_, i) => `$${i + 1}`).join(", ")})`,
+      Object.values(row),
+    );
+  };
+  const file = { step: "packing", progress: 100, file_name: "copy.zip", finished_at: "2026-12-09T03:45:00Z" };
+  await add(4, "2026-12-02T12:00:00Z", rahul, jonas, "CLIENT", {
+    ...file,
+    kind: "ACCESS",
+    status: "READY",
+    storage_key: `e2e/${randomUUID()}.zip`,
+    size: 1200,
+    table_count: 5,
+    record_count: 12,
+    expires_at: new Date(Date.now() + 60 * MINUTE),
+  });
+  await add(5, "2026-12-09T03:42:00Z", admin, nair, "MEMBER", {
+    ...file,
+    kind: "ACCESS",
+    status: "EXPIRED",
+    expires_at: "2026-12-10T03:45:00Z",
+  });
+  await add(6, "2026-12-14T10:18:00Z", rahul, gone, "MEMBER", {
+    kind: "ERASURE",
+    status: "DONE",
+    summary: summaryText(emptySummary()),
+    finished_at: "2026-12-14T10:19:00Z",
+  });
+  await add(7, "2026-12-21T04:35:00Z", admin, karan, "MEMBER", {
+    kind: "ERASURE",
+    status: "FAILED",
+    failure: "comments",
+    finished_at: "2026-12-21T04:36:00Z",
+  });
+  await add(8, "2026-12-21T05:50:00Z", admin, meera, "CLIENT", {
+    kind: "ACCESS",
+    status: "PREPARING",
+    step: "writing",
+    progress: 40,
+  });
+
+  await openAs(page, admin, LIST);
+  const rows = root(page).locator("table.dr-hist tbody tr");
+  await expect(rows).toHaveCount(5);
+  const expected = [
+    ["Meera Kapoor", `Client, ${company}`, "Access copy", "You", "Preparing", "xp-badge warn"],
+    ["Karan Shah", "Member", "Erasure", "You", "Failed", "xp-badge bad"],
+    ["Erased person", "Ref DR-0006", "Erasure", "Rahul Mehta", "Done", "xp-badge"],
+    ["Priya Nair", "Member", "Access copy", "You", "Expired", "xp-badge plain"],
+    ["Jonas Weber", `Client, ${company}`, "Access copy", "Rahul Mehta", "Done", "xp-badge"],
+  ];
+  for (const [index, [person, detail, kind, by, badge, look]] of expected.entries()) {
+    const cells = rows.nth(index).locator("td");
+    await expect(cells.nth(0).getByRole("link")).toHaveText(person);
+    await expect(cells.nth(0).locator("small")).toHaveText(detail);
+    await expect(cells.nth(1)).toContainText(kind);
+    await expect(cells.nth(2)).toHaveText(by);
+    // A phone has no room for who ran it.
+    await expect(cells.nth(2)).toBeVisible({ visible: !isNarrow(page) });
+    await expect(cells.nth(3).locator(".xp-badge")).toHaveText(badge);
+    await expect(cells.nth(3).locator(".xp-badge")).toHaveClass(look);
+  }
+  await expect(statusLine(page, /^5 requests\. 1 preparing, 1 failed\.$/)).toBeVisible();
+  await shot(page, "S93", "history-full");
+
+  // The failed one gives its reference to quote.
+  await rows.nth(1).getByRole("link", { name: "Karan Shah" }).click();
+  await expect(alertWith(page, "The erasure did not finish.")).toContainText("quote reference DR-0007");
+});
+
 test("an erasure that fails changes nothing, says where it stopped, and Try again finishes it", async ({ page }) => {
   const world = await seed();
   const { admin, meera } = world;
@@ -511,8 +638,19 @@ test("a person who disappeared since the page was opened is reported, and no req
   const missing = alertWith(page, /We could not find that person in Brightlane Studio\./);
   await expect(missing).toBeVisible();
   await expect(missing).toContainText("No request was made.");
-  await expect(root(page)).toContainText("Choose a person from the list.");
+  const wrong = root(page).locator("p.dr-err");
+  await expect(wrong).toHaveText("Choose a person from the list.");
+  await expect(wrong).toHaveCSS("color", "rgb(165, 42, 30)");
   await expect(personField(page)).toHaveAttribute("aria-invalid", "true");
+  // S138: the field is emptied, the choice of Erasure stays, and the button waits.
+  await expect(personField(page)).toHaveValue("");
+  await expect(root(page).locator("p.dr-hint")).toHaveCount(0);
+  await expect(kindRadio(page, "Erasure")).toBeChecked();
+  await expect(root(page).getByRole("button", { name: "Continue", exact: true })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await expect(root(page).getByRole("button", { name: "Continue to erasure" })).toHaveCount(0);
   await expect(statusLine(page, "That person could not be found. No request was made.")).toBeVisible();
   await shot(page, "S93", "refused-not-found");
   expect(await requests(admin.workspaceId)).toHaveLength(0);

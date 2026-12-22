@@ -18,9 +18,9 @@ import {
   type ScopedData,
   type StatusRecord,
 } from "../data";
-import { logFailure } from "../log";
 import { can } from "../policy/permissions";
 import type { Db, WorkActor } from "./actor";
+import { settleReport } from "./report-flag";
 import { workspaceStatuses } from "./statuses";
 
 /** What the person was looking at, so a stale page cannot overwrite. */
@@ -29,12 +29,6 @@ const revisionOf = (statuses: StatusRecord[]) =>
 
 export interface StatusSettings {
   revision: string;
-  /**
-   * The status a client's approval moves a task to: the chosen one, else the
-   * first Completed one. Null only if no status is in the Completed category.
-   * It cannot be removed. Undefined if the setting could not be read.
-   */
-  postApprovalId: string | null | undefined;
   statuses: {
     id: string;
     name: string;
@@ -55,17 +49,8 @@ export async function getStatusSettings(
   const counts = new Map(
     (await data.statuses.taskCounts()).map((c) => [c.statusId, c.count]),
   );
-  // Only this setting fails if it cannot be read; the list still works.
-  let postApprovalId: string | null | undefined;
-  try {
-    const chosen = (await data.workspace.get()).postApprovalStatusId;
-    postApprovalId = postApprovalTarget(statuses, chosen)?.id ?? null;
-  } catch (error) {
-    logFailure("post-approval-setting-load-failed", error);
-  }
   return {
     revision: revisionOf(statuses),
-    postApprovalId,
     statuses: statuses.map(({ id, name, category, role }) => ({
       id,
       name,
@@ -74,6 +59,21 @@ export async function getStatusSettings(
       tasks: counts.get(id) ?? 0,
     })),
   };
+}
+
+/**
+ * The status chosen for "After a client approves"; null if none was chosen, when
+ * the first Completed one is used (postApprovalTarget says which). Read apart
+ * from the list, so that only the setting fails with it (S118). Null for anyone
+ * who may not manage settings.
+ */
+export async function getPostApprovalSetting(
+  actor: WorkActor,
+  db?: Db,
+): Promise<{ chosenId: string | null } | null> {
+  if (!can(actor, "settings.manage")) return null;
+  const workspace = await forWorkspace(actor, db).workspace.get();
+  return { chosenId: workspace.postApprovalStatusId };
 }
 
 type Refused =
@@ -282,6 +282,15 @@ export async function removeStatus(
             newValue: next.name,
           })),
         );
+        // A completed task keeps no "Reported done" flag (E10 S131), as when
+        // someone completes it.
+        if (next.category === "DONE") {
+          for (const task of tasks) {
+            if (task.reported) {
+              await settleReport(tx, actor.membershipId, task.id, "cleared");
+            }
+          }
+        }
       }
       await tx.statuses.remove(status.id);
       await renumber(

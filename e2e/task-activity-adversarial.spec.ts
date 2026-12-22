@@ -477,7 +477,7 @@ test("markup and odd text are shown as typed, in every place", async ({
   await expect(posted.locator(".mention")).toHaveText(`@${name}`);
   await page.getByRole("tab", { name: "History" }).click();
   await expect(page.locator("main ol.history .what")).toContainText([
-    "added an internal comment",
+    "added an Internal comment",
     `added tag ${tag}`,
     `added watcher ${name}`,
   ]);

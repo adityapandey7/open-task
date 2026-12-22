@@ -70,6 +70,9 @@ export function NotificationBell({ identity }: { identity: string }) {
 
   function close(returnFocus: boolean) {
     loadId.current++;
+    // The effect of a load that has just ended may still be to come: it must not
+    // take the focus back into a panel that is going (S125).
+    needsFocus.current = false;
     setOpen(false);
     if (returnFocus) bell.current?.focus();
   }

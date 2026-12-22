@@ -182,7 +182,16 @@ test("a photo sent as a reply to the reminder is attached as an Internal version
   });
   const sentBefore = await sentCount(a);
 
-  await send(page, neha.phone, { text: "New dates are live on staging", quoted: t.messageId });
+  // A real picture, so that the panel can draw it.
+  await page.setContent(
+    '<body style="margin:0;background:linear-gradient(135deg,#1f6b57 55%,#fdf1dc 55%)"></body>',
+  );
+  const picture = await page.screenshot({ type: "jpeg", quality: 40 });
+  await send(page, neha.phone, {
+    text: "New dates are live on staging",
+    quoted: t.messageId,
+    media: [{ mimeType: "image/jpeg", contentBase64: picture.toString("base64") }],
+  });
   const rows = await versions(t);
   expect(rows).toHaveLength(2);
   expect(rows[1]).toMatchObject({ version: 2, shared_at: null, added_by_id: neha.membershipId });
@@ -206,6 +215,11 @@ test("a photo sent as a reply to the reminder is attached as an Internal version
   await expect(top).toContainText("Not shared with the client yet.");
   await expect(panel.locator("li.ver").nth(1)).toContainText("Shared with client");
   await expect(panel.locator("li.ver").nth(1)).not.toContainText("WhatsApp");
+  // A small picture of the photo itself (S133); the file added in the app has none.
+  await expect
+    .poll(() => top.locator(".vthumb img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(panel.locator(".vthumb")).toHaveCount(1);
   await shot(page, "S89", "photo");
 
   // The photo downloads like any file, as an image.
@@ -227,6 +241,8 @@ test("View message opens the original message from the version, and Close hands 
   await expect(original(page)).toContainText("Neha Iyer (WhatsApp, number not shown)");
   await expect(original(page).getByLabel("Message text")).toHaveText(`${t.key} Looks right on the live banner`);
   await expect(original(page)).not.toContainText(neha.phone.slice(3));
+  await expect(original(page)).toContainText("Attached Version 1, Internal only");
+  await expect(original(page)).toContainText("The file stays on the task until someone removes it");
   await shot(page, "S89", "view-message");
   await original(page).getByRole("button", { name: "Close" }).click();
   await expect(original(page)).toHaveCount(0);
@@ -250,6 +266,9 @@ test("History shows the photo and the caption's words, each with the WhatsApp ma
   await expect(photos).toHaveCount(3);
   await expect(photos.first().locator(".emailmark")).toContainText("WhatsApp");
   await expect(photos.first().getByRole("button", { name: "View message" })).toBeVisible();
+  await expect(photos.first().locator(".badge")).toHaveText("Internal only");
+  await expect(photos.first()).toContainText("version 3 · WhatsApp photo 2026-");
+  await expect(photos.first().locator(".dot.accent svg")).toBeVisible();
   await expect(history(page).locator("li").filter({ hasText: "reported this done" }).locator(".emailmark")).toContainText("WhatsApp");
   const comment = history(page).locator("li").filter({ hasText: "added an internal comment" });
   await expect(comment).toContainText("New dates are live on staging");
@@ -380,6 +399,9 @@ test("an unknown number, a colleague who may not edit, and a finished task: noth
 
   await openAs(page, a.neha, `/tasks/${open.key}?tab=history`);
   await expect(history(page)).toContainText("WhatsApp photo not added: sender cannot edit this task");
+  // One note: the unknown number left none.
+  await expect(history(page).locator("li.viamail.warn")).toHaveCount(1);
+  await shot(page, "S133", "silent-no-right");
   await openAs(page, a.admin, `/tasks/${done.key}?tab=history`);
   await expect(history(page)).toContainText("WhatsApp photo not added: task already completed");
   await shot(page, "S89", "silent");
@@ -402,6 +424,15 @@ test("staff who have not reviewed the new text and client users are treated as u
   ]);
   expect(await repliesTo(dev)).toEqual([]);
   expect(await repliesTo(meera)).toEqual([]);
+  // All that is seen of them: two rows on the Admin's list.
+  await openAs(page, a.admin, "/settings/email-capture");
+  const rows = page
+    .locator("main .ec section", { has: page.getByRole("heading", { name: "Messages not turned into work" }) })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Number not registered");
+  await expect(rows.first().locator(".emailmark svg")).toBeVisible();
+  await shot(page, "S133", "silent-unknown");
 });
 
 test("the same photo delivered twice is attached once; another workspace's task cannot be reached", async ({ page }) => {
@@ -480,6 +511,7 @@ test("a client user sees only the shared version: no photo, no WhatsApp, no mess
   await openAs(page, a.meera, `/portal/tasks/${t.key}`);
   const main = page.locator("main");
   await expect(main).toContainText("homepage-banner-copy-v1.pdf");
+  await expect(main.locator(".vhead .badge").first()).toHaveText("Shared with you");
   for (const word of ["WhatsApp", "Internal only", "View message", "Original message"]) {
     await expect(main).not.toContainText(word);
   }

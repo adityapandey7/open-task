@@ -79,7 +79,12 @@ export function ApprovalList({
               ) : (
                 <span className="m">
                   Replaced by version {item.replacedBy} before anyone decided.
-                  {item.replacedOn ? ` ${item.replacedOn}` : ""}
+                  {item.replacedOn && (
+                    <>
+                      {" "}
+                      <span className="pdate">{item.replacedOn}</span>
+                    </>
+                  )}
                 </span>
               )}
             </Link>
@@ -136,7 +141,12 @@ export function ApprovalDetail({
             <strong className="tag">
               Replaced by version {item.replacedBy} before anyone decided
             </strong>
-            {item.replacedOn && ` on ${item.replacedOn}`}
+            {item.replacedOn && (
+              <>
+                {" "}
+                on <span className="pdate">{item.replacedOn}</span>
+              </>
+            )}
           </p>
         </div>
       )}

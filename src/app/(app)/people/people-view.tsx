@@ -3,6 +3,7 @@
 // The People list (S11 mockup). The server enforces every rule shown here.
 import { useEffect, useState, type ReactNode } from "react";
 import { ROLE_LABELS } from "@/server/policy/areas";
+import { useLostFocus } from "../_components/use-lost-focus";
 import { resend } from "./actions";
 import {
   alreadyJoined,
@@ -93,6 +94,8 @@ export function PeopleView({
   const [open, setOpen] = useState<Open | null>(null);
   const [resending, setResending] = useState<string | null>(null);
   const { run } = useAction();
+  // A person or an invitation may leave its list with the button just used.
+  const remember = useLostFocus();
 
   // This page is kept while another is shown; come back to it clean.
   useEffect(
@@ -104,6 +107,7 @@ export function PeopleView({
   );
 
   const show = (next: Open) => {
+    remember();
     setNotice(null);
     setOpen(next);
   };
@@ -114,8 +118,9 @@ export function PeopleView({
   };
   const soleAdmin = active.filter((p) => p.role === "ADMIN").length === 1;
 
-  function resendTo({ id }: InvitationRow) {
+  function resendTo({ id, email }: InvitationRow) {
     if (resending) return;
+    remember();
     setNotice(null);
     setResending(id);
     const failed = () => {
@@ -140,6 +145,12 @@ export function PeopleView({
           setNotice(NOT_SENT);
         } else if (result.status === "joined") {
           setNotice(alreadyJoined(result.name));
+        } else {
+          setNotice({
+            tone: "danger",
+            title: `The invitation to ${email} was cancelled.`,
+            text: "No email was sent. Use Invite someone to send a new one.",
+          });
         }
       },
       failed,
@@ -246,18 +257,20 @@ export function PeopleView({
           <li className="person" key={person.id}>
             <div className="pid">
               <strong>{person.name}</strong>
-              <span>{person.email}</span>
+              <span>{person.erased ? "Personal data erased" : person.email}</span>
               <span>Deactivated {person.deactivated}</span>
             </div>
             <div className="prole">
               <span className="badge">{ROLE_LABELS[person.role]}</span>
             </div>
             <div className="pact">
-              <RowButton
-                label="Reactivate"
-                who={person.name}
-                onClick={() => show({ kind: "reactivate", person })}
-              />
+              {!person.erased && (
+                <RowButton
+                  label="Reactivate"
+                  who={person.name}
+                  onClick={() => show({ kind: "reactivate", person })}
+                />
+              )}
             </div>
           </li>
         ))}

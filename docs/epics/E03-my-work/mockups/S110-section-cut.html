@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S110 A My Work section that is cut - mockup</title>
+<style>
+/* Tokens and My Work styles as in src/app/globals.css (S25, S26). Only .mw-cut is new. */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c; --color-border: #dde2de;
+  --color-border-input: #76837e; --color-accent: #1f6b58; --color-danger: #a52a1e; --color-focus: #1a5fd0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-7: 48px;
+  --radius-md: 12px; --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+a { color: var(--color-accent); font-weight: 600; }
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > * { max-width: 880px; margin-left: auto; margin-right: auto; }
+.state > .t { margin-top: 0; margin-bottom: var(--space-1); font-size: var(--text-lg); }
+.state > .note { margin-top: 0; margin-bottom: var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.wsec > h2 { font-size: var(--text-lg); margin: 0 0 var(--space-2); display: flex; align-items: baseline; gap: var(--space-2); }
+.count { font-size: var(--text-sm); font-weight: 400; color: var(--color-text-muted); }
+.day > h3 { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); color: var(--color-text-muted); }
+.list { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.item + .item { border-top: 1px solid var(--color-border); }
+.item b { display: block; font-weight: 600; }
+.meta, .due { font-size: var(--text-sm); color: var(--color-text-muted); }
+.due { text-align: right; color: var(--color-text); }
+.more { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); font-size: var(--text-sm); color: var(--color-text-muted); font-style: italic; }
+.mw-sec > header { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); }
+.mw-sec > header h2 { margin: 0; font-size: var(--text-lg); }
+.mw-sec > .hint { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* New: the line under a section that is cut. */
+.mw-cut { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+</style>
+</head>
+<body>
+
+<section class="state" id="today">
+  <h2 class="t">1. Today holds more than 200 tasks</h2>
+  <p class="note">The heading gives the real number. The line comes after the last row. Italic text stands for rows left out of this drawing.</p>
+  <div class="wsec">
+    <h2>Today <span class="count">(243)</span></h2>
+    <ul class="list">
+      <li class="item"><div><b>Homepage banner copy</b><span class="meta">T-112 / Acme Retail / Website redesign</span></div><span class="due">Mon 14 Dec</span></li>
+      <li class="item"><div><b>Send the brand questionnaire</b><span class="meta">T-118 / GreenLeaf Foods</span></div><span class="due">Tue 15 Dec</span></li>
+      <li class="more">198 more rows</li>
+    </ul>
+    <p class="mw-cut">Showing the 200 tasks due first, out of 243. Filter this page to narrow the list, or see them all in <a href="#today">Tasks</a>.</p>
+  </div>
+</section>
+
+<section class="state" id="upcoming">
+  <h2 class="t">2. Upcoming holds more than 200 tasks</h2>
+  <p class="note">Upcoming has no number of its own today, so none is added. The line comes after the last day shown.</p>
+  <div class="wsec">
+    <h2>Upcoming</h2>
+    <div class="day">
+      <h3>Wed 23 Dec <span class="count">(200)</span></h3>
+      <ul class="list">
+        <li class="item"><div><b>Festive offer reels, 12 cuts</b><span class="meta">T-240 / Acme Retail / Festive campaign</span></div><span class="due">Wed 23 Dec</span></li>
+        <li class="more">199 more rows</li>
+      </ul>
+    </div>
+    <p class="mw-cut">Showing the 200 tasks due first, out of 310. Filter this page to narrow the list, or see them all in <a href="#upcoming">Tasks</a>.</p>
+  </div>
+</section>
+
+<section class="state" id="section">
+  <h2 class="t">3. A lower section holds more than 200 tasks</h2>
+  <p class="note">The same line under Waiting on others, To review, To confirm and Assigned by me.</p>
+  <div class="mw-sec">
+    <header><h2>Assigned by me</h2><span class="count">231</span></header>
+    <p class="hint">Open tasks you gave to someone else.</p>
+    <ul class="list">
+      <li class="item"><div><b>Resize the Diwali creatives</b><span class="meta">T-131 / Acme Retail / Owner: Neha Iyer</span></div><span class="due">4 Dec</span></li>
+      <li class="more">199 more rows</li>
+    </ul>
+    <p class="mw-cut">Showing the 200 tasks due first, out of 231. Filter this page to narrow the list, or see them all in <a href="#section">Tasks</a>.</p>
+  </div>
+</section>
+
+<section class="state" id="grouped">
+  <h2 class="t">4. Grouped by client, project or status</h2>
+  <p class="note">One line after the last group, for Today and Upcoming together.</p>
+  <div class="wsec">
+    <h2>Tasks <span class="count">(553)</span></h2>
+    <div class="day">
+      <h3>Acme Retail <span class="count">(400)</span></h3>
+      <ul class="list">
+        <li class="item"><div><b>Homepage banner copy</b><span class="meta">T-112 / Acme Retail / Website redesign</span></div><span class="due">Mon 14 Dec</span></li>
+        <li class="more">399 more rows</li>
+      </ul>
+    </div>
+    <p class="mw-cut">Showing 400 of 553 tasks. Filter this page to narrow the list, or see them all in <a href="#grouped">Tasks</a>.</p>
+  </div>
+</section>
+
+</body>
+</html>

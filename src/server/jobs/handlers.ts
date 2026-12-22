@@ -20,11 +20,15 @@ import { dataRequestExpireHandler } from "../work/data-requests";
 import { importRunHandler } from "../work/import-run";
 import { workspaceExpireHandler, workspaceExportHandler } from "../work/workspace-export";
 import { recurrenceGenerateHandler } from "../work/recurrence";
+import { STORAGE_SWEEP_JOB } from "../../lib/storage-sweep";
+import { storageSweepHandler } from "./storage-sweep";
 import { notifyDeliverHandler } from "../notify/deliver";
 import { notifyDigestHandler, notifyDigestSendHandler } from "../notify/digest";
 import { notifyEscalationHandler } from "../notify/escalation";
 import { NOTIFY_REMINDER_JOB, NOTIFY_REMINDER_SEND_JOB } from "../../lib/reminder-message";
 import { notifyReminderHandler, notifyReminderSendHandler } from "../notify/reminder";
+import { AUTH_PRUNE_JOB } from "../../lib/auth-prune";
+import { authPruneHandler } from "../auth/prune";
 import { notifyTickHandler } from "./notify-tick";
 import {
   approvalReminderHandler,
@@ -71,10 +75,12 @@ export function jobHandlers(
     [RECURRENCE_JOB]: recurrenceGenerateHandler,
     [IMPORT_RUN_JOB]: importRunHandler,
     [INBOUND_PRUNE_JOB]: inboundPruneHandler,
+    [AUTH_PRUNE_JOB]: authPruneHandler,
     [EXPORT_WORKSPACE_JOB]: workspaceExportHandler,
     [EXPORT_EXPIRE_JOB]: workspaceExpireHandler,
     [DATA_ACCESS_JOB]: dataRequestAccessHandler,
     [DATA_EXPIRE_JOB]: dataRequestExpireHandler,
+    [STORAGE_SWEEP_JOB]: storageSweepHandler,
   };
   if (testClockEnabled(env)) {
     handlers["e2e.record"] = e2eRecord;

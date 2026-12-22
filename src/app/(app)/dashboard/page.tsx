@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { longToday, presetOf } from "@/lib/dashboard";
-import { parseTaskQuery, type RawQuery } from "@/lib/task-query";
+import { dashboardHref, longToday, presetOf } from "@/lib/dashboard";
+import { EMPTY_QUERY, parseTaskQuery, type RawQuery } from "@/lib/task-query";
 import type { Viewer } from "@/server/auth/viewer";
 import { AREAS } from "@/server/policy/areas";
 import { logFailure } from "@/server/log";
@@ -28,6 +28,7 @@ import { PanelBoundary } from "./attention-boundary";
 import { DashboardBoard } from "./dashboard-board";
 import { DashboardCalendar } from "./dashboard-calendar";
 import { DashboardList } from "./dashboard-list";
+import { ListFailure } from "./list-failure";
 import {
   AttentionLoading,
   BoardLoading,
@@ -97,16 +98,18 @@ async function Dashboard({
       <SectionBoundary id="tasks" title="Tasks" what="the task list">
         <Suspense
           fallback={
-            <>
-              <p role="status">Loading tasks...</p>
-              {calendar ? (
-                <CalendarSkeleton month={shownMonth(query, now)} />
-              ) : board ? (
-                <BoardLoading />
-              ) : (
-                <GroupLoading />
-              )}
-            </>
+            calendar || board ? (
+              <>
+                <p role="status">Loading tasks...</p>
+                {calendar ? (
+                  <CalendarSkeleton month={shownMonth(query, now)} />
+                ) : (
+                  <BoardLoading />
+                )}
+              </>
+            ) : (
+              <GroupLoading />
+            )
           }
         >
           {calendar ? (
@@ -164,11 +167,31 @@ async function List({
   chosen: ReturnType<typeof presetOf>;
   view: OpenedView;
 }) {
-  const [data, canCreate, bulk] = await Promise.all([
+  const read = await Promise.all([
     getDashboardList(actor, raw, now),
     mayCreateTask(actor),
     getBulkOptions(actor),
-  ]);
+  ]).catch((error: unknown) => {
+    // Behind one of the counts the page says which tasks are missing; any
+    // other list keeps the section's own message.
+    if (!chosen) throw error;
+    logFailure("dashboard-list-failed", error);
+    return null;
+  });
+  if (!read) {
+    const counts = await getDashboardSummary(actor, now).catch(() => null);
+    return (
+      <ListFailure
+        chosen={chosen!}
+        count={counts && counts[chosen!]}
+        clearHref={dashboardHref({
+          ...EMPTY_QUERY,
+          order: parseTaskQuery(raw).order,
+        })}
+      />
+    );
+  }
+  const [data, canCreate, bulk] = read;
   if (!data) return <Denied />;
   return (
     <DashboardList

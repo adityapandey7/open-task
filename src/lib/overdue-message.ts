@@ -4,8 +4,8 @@
 // person to sign in. They are not a setting, so unlike the instant messages they
 // carry no "change what you get" address.
 import { firstName, oneLine } from "./approval-message";
-import { askedOn, joinNames } from "./approval-reminder";
-import { weekdayDay } from "./dates";
+import { joinNames } from "./approval-reminder";
+import { fullWeekdayDay, weekdayDay } from "./dates";
 import { ESCALATION_DAYS, managerDay } from "./escalation";
 import { instantSubject, shorten, SUBJECT_TITLE_MAX, WHATSAPP_TITLE_MAX } from "./instant-message";
 import { daysBetween } from "./work-day";
@@ -84,11 +84,11 @@ export function ownerOverdueMessage(
   const body = [
     hello(facts.recipientName),
     "",
-    `${facts.key} was due on ${askedOn(facts.due)} and is not done yet.`,
+    `${facts.key} was due on ${fullWeekdayDay(facts.due)} and is not done yet.`,
     "",
     ...lines([
       ...taskRows(facts),
-      ["Due", `${askedOn(facts.due)} (${daysAgo(facts.due, facts.today)})`],
+      ["Due", `${fullWeekdayDay(facts.due)} (${daysAgo(facts.due, facts.today)})`],
       ["Status", oneLine(facts.statusName)],
       ["Owner", "You"],
     ]),
@@ -124,7 +124,7 @@ export function ownerOverdueMessage(
 export interface ManagerOverdueFacts extends OverdueFacts {
   /** The owner's name; null when nobody (active) is assigned. */
   ownerName: string | null;
-  /** When the owner was alerted, if they were. */
+  /** The workspace-local day the owner was alerted (midnight UTC form), if they were. */
   ownerAlertedOn: Date | null;
   /** The client has no active Manager, so the Admins are told. */
   toAdmin: boolean;
@@ -151,13 +151,13 @@ export function managerOverdueMessage(facts: ManagerOverdueFacts): OverdueMessag
       ...(facts.client ? ([["Client", clientLabel(facts.client)]] as [string, string][]) : []),
       ["Task", `${facts.key} ${oneLine(facts.title)}`],
       ["Owner", owner ?? "Nobody is assigned"],
-      ["Due", `${askedOn(facts.due)} (${plural(days, "day")} overdue)`],
+      ["Due", `${fullWeekdayDay(facts.due)} (${plural(days, "day")} overdue)`],
       ["Status", oneLine(facts.statusName)],
       [
         "Owner alerted",
         owner
           ? facts.ownerAlertedOn
-            ? askedOn(facts.ownerAlertedOn)
+            ? fullWeekdayDay(facts.ownerAlertedOn)
             : "Not alerted"
           : "Not applicable",
       ],

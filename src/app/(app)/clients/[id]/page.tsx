@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { fullDay } from "@/lib/dates";
+import { localFullDay } from "@/lib/dates";
 import { listClientUsers } from "@/server/auth/client-users";
 import type { Viewer } from "@/server/auth/viewer";
 import { logFailure } from "@/server/log";
@@ -54,7 +54,7 @@ async function Client({
       <ClientHeader
         viewer={actor.membershipId}
         client={client}
-        added={fullDay(client.createdAt)}
+        added={localFullDay(client.createdAt)}
         choices={choices}
       />
       {/* Only for those who may manage client users: others see no section. */}

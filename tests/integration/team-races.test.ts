@@ -11,7 +11,15 @@ import {
   it,
   vi,
 } from "vitest";
-import { redeemInviteLink } from "../../src/server/auth/invites";
+import {
+  inviteClientUser,
+  reactivateClientUser,
+} from "../../src/server/auth/client-users";
+import {
+  inspectInviteLink,
+  redeemInviteLink,
+  resendPendingInvitations,
+} from "../../src/server/auth/invites";
 import {
   prepareSignUpEmail,
   redeemSignUpLink,
@@ -189,6 +197,150 @@ describe("accepting while something else happens", () => {
       ]);
       expect(await memberships(first.email)).toBe(1);
     }
+  });
+});
+
+/**
+ * The same database, with `between` run once when `operation` on invitations is
+ * next asked for: before the query goes out, so its moment does not vary.
+ */
+function interrupted(operation: string, between: () => Promise<unknown>) {
+  let done = false;
+  return db.$extends({
+    query: {
+      invitation: {
+        async $allOperations({ operation: asked, args, query }) {
+          if (asked === operation && !done) {
+            done = true;
+            await between();
+          }
+          return query(args);
+        },
+      },
+    },
+  }) as unknown as typeof db;
+}
+
+const invitationMails = (to: string) =>
+  db.outboundEmail.findMany({
+    where: { to, body: { contains: "token=" } },
+    orderBy: { createdAt: "asc" },
+  });
+
+describe("inviting and signing in at the wrong moment (S104)", () => {
+  it("inviting someone who accepts between the checks: one membership, no invitation", async () => {
+    const admin = await member();
+    const { email, token } = await invite(admin);
+    // After the look for a member, before the look for an invitation.
+    const at = interrupted("findFirst", () => accept(token));
+    expect(await inviteMember(admin, { email, role: "GUEST" }, at)).toEqual({
+      status: "invalid",
+      error: "Rohan Das is already in this workspace.",
+    });
+    expect(await memberships(email)).toBe(1);
+    expect(await db.invitation.count({ where: { email, acceptedAt: null } })).toBe(0);
+    expect(await invitationMails(email)).toHaveLength(1);
+  });
+
+  it("the same for a client user, who keeps their company", async () => {
+    const admin = await member();
+    const { workspaceId } = admin;
+    const { id: clientId } = await db.clientCompany.create({
+      data: { workspaceId, name: "Acme" },
+    });
+    const email = address();
+    await inviteClientUser(admin, { email, clientId }, db);
+    const token = await newestToken(email);
+    const at = interrupted("findFirst", () => accept(token));
+    expect(await inviteClientUser(admin, { email, clientId }, at)).toEqual({
+      status: "invalid",
+      error: "Rohan Das is already a client user of Acme.",
+    });
+    expect(await memberships(email)).toBe(1);
+    expect(await db.invitation.count({ where: { email, acceptedAt: null } })).toBe(0);
+  });
+
+  it.each([
+    ["before it makes its link", "updateMany"],
+    ["before it sends its link", "count"],
+  ])("a sign-in request overtaken %s sends nothing; the other's link works", async (_label, operation) => {
+    const admin = await member();
+    const { email } = await invite(admin);
+    const at = interrupted(operation, () => resendPendingInvitations(email, db));
+    await resendPendingInvitations(email, at);
+
+    // The first invitation, and one new link between the two requests.
+    expect(await invitationMails(email)).toHaveLength(2);
+    expect((await accept(await newestToken(email))).status).toBe("joined");
+  });
+
+  it("two sign-in requests at once always leave a link that works", async () => {
+    const admin = await member();
+    for (let round = 0; round < ROUNDS; round++) {
+      const { email } = await invite(admin);
+      await Promise.all([
+        resendPendingInvitations(email, db),
+        resendPendingInvitations(email, db),
+      ]);
+      const { tokenHash } = await db.invitation.findFirstOrThrow({ where: { email } });
+      const states = await Promise.all(
+        (await invitationMails(email)).map(async ({ body }) => {
+          const link = new URL(body.match(/^https?:\/\/\S+$/m)![0]);
+          return (await inspectInviteLink(link.searchParams.get("token"), db)).status;
+        }),
+      );
+      expect(states.filter((state) => state === "valid"), tokenHash.slice(0, 4)).toHaveLength(1);
+    }
+  });
+});
+
+describe("someone deactivated or erased meanwhile (S104)", () => {
+  it("a role change says they were deactivated, and changes nothing", async () => {
+    const admin = await member();
+    const neha = await member("MEMBER", admin.workspaceId);
+    await deactivateMember(admin, neha.membershipId, db);
+    expect(await changeRole(admin, neha.membershipId, "MANAGER", db)).toEqual({
+      status: "deactivated",
+    });
+    const stored = await db.membership.findUniqueOrThrow({ where: { id: neha.membershipId } });
+    expect(stored.role).toBe("MEMBER");
+  });
+
+  it("an erased person cannot be changed or let back in, on the team or at a client", async () => {
+    const admin = await member();
+    const { workspaceId } = admin;
+    const erased = await member("ADMIN", workspaceId);
+    const { id: clientId } = await db.clientCompany.create({
+      data: { workspaceId, name: "Acme" },
+    });
+    const asha = await db.user.create({ data: { email: address(), name: "Asha" } });
+    const { id: clientUser } = await db.membership.create({
+      data: { workspaceId, userId: asha.id, role: "CLIENT", clientId },
+    });
+    const at = new Date("2026-12-01T00:00:00Z");
+    await db.membership.updateMany({
+      where: { id: { in: [erased.membershipId, clientUser] } },
+      data: { deactivatedAt: at },
+    });
+    await db.user.updateMany({
+      where: { id: { in: [erased.userId, asha.id] } },
+      data: { erasedAt: at },
+    });
+
+    const gone = { status: "not-found" };
+    expect(await reactivateMember(admin, erased.membershipId, db)).toEqual(gone);
+    expect(await changeRole(admin, erased.membershipId, "MEMBER", db)).toEqual(gone);
+    expect(await deactivateMember(admin, erased.membershipId, db)).toEqual(gone);
+    expect(await reactivateClientUser(admin, clientId, clientUser, db)).toEqual({ status: "gone" });
+
+    const stored = await db.membership.findMany({
+      where: { id: { in: [erased.membershipId, clientUser] } },
+    });
+    expect(stored.map((row) => row.deactivatedAt)).toEqual([at, at]);
+    // So the only Admin left still counts as the last one.
+    expect(await deactivateMember(admin, admin.membershipId, db)).toEqual({
+      status: "last-admin",
+    });
   });
 });
 

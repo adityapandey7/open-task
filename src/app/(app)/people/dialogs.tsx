@@ -48,6 +48,42 @@ const LastAdmin = () => (
   </Alert>
 );
 
+/** They were erased while the dialog was open (S104). */
+const Gone = ({ name }: { name: string }) => (
+  <Alert title="Nothing changed.">{name} is no longer in this workspace.</Alert>
+);
+
+/** What is left of a dialog once its deed cannot be done: why, and Close. */
+export function Blocked({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Modal key="blocked" title={title} busy={false} onClose={onClose}>
+      {(close) => (
+        <>
+          {children}
+          <div className="dfoot">
+            <button
+              className="btn btn-secondary"
+              type="button"
+              data-autofocus
+              onClick={close}
+            >
+              Close
+            </button>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}
+
 export function InviteDialog({ viewer, onNotice, onClose }: DialogProps) {
   const { busy, run } = useAction();
   const [email, setEmail] = useState("");
@@ -259,8 +295,11 @@ export function RoleDialog({
   const { busy, run } = useAction();
   const current = person.role as TeamRole;
   const [role, setChosen] = useState<TeamRole>(current);
-  const [problem, setProblem] = useState<"failed" | "last-admin" | null>(null);
+  const [problem, setProblem] = useState<
+    "failed" | "last-admin" | "deactivated" | "gone" | null
+  >(null);
   const self = person.id === viewer;
+  const title = `Change role for ${person.name}`;
 
   function save(event: FormEvent, close: () => void) {
     event.preventDefault();
@@ -269,25 +308,37 @@ export function RoleDialog({
     void run(
       () => setRole(viewer, person.id, role),
       (result) => {
-        if (result.status === "last-admin") return setProblem("last-admin");
+        if (result.status === "not-found") return setProblem("gone");
+        if (result.status !== "ok") return setProblem(result.status);
         // Their own navigation has changed with their role.
-        if (result.status === "ok" && self && role !== "ADMIN") {
-          return loadAfresh("/home");
-        }
+        if (self && role !== "ADMIN") return loadAfresh("/home");
         close();
-        if (result.status === "ok") {
-          onNotice({
-            tone: "info",
-            title: `${person.name} is now ${withArticle(ROLE_LABELS[role])}.`,
-          });
-        }
+        onNotice({
+          tone: "info",
+          title: `${person.name} is now ${withArticle(ROLE_LABELS[role])}.`,
+        });
       },
       () => setProblem("failed"),
     );
   }
 
+  if (problem === "deactivated" || problem === "gone") {
+    return (
+      <Blocked title={title} onClose={onClose}>
+        {problem === "gone" ? (
+          <Gone name={person.name} />
+        ) : (
+          <Alert title="Nothing changed.">
+            {person.name} was deactivated while this was open. Reactivate them
+            first, then change their role.
+          </Alert>
+        )}
+      </Blocked>
+    );
+  }
+
   return (
-    <Modal title={`Change role for ${person.name}`} busy={busy} onClose={onClose}>
+    <Modal title={title} busy={busy} onClose={onClose}>
       {(close) => (
         <form onSubmit={(event) => save(event, close)}>
           {problem === "failed" && !busy && (
@@ -338,33 +389,23 @@ export function DeactivateDialog({
   onClose,
 }: DialogProps & { person: PersonRow }) {
   const { busy, run } = useAction();
-  const [problem, setProblem] = useState<"failed" | "last-admin" | null>(null);
+  const [problem, setProblem] = useState<
+    "failed" | "last-admin" | "gone" | null
+  >(null);
   const self = person.id === viewer;
 
   if (problem === "last-admin") {
     return (
-      <Modal
-        key="blocked"
-        title="Deactivate your account?"
-        busy={false}
-        onClose={onClose}
-      >
-        {(close) => (
-          <>
-            <LastAdmin />
-            <div className="dfoot">
-              <button
-                className="btn btn-secondary"
-                type="button"
-                data-autofocus
-                onClick={close}
-              >
-                Close
-              </button>
-            </div>
-          </>
-        )}
-      </Modal>
+      <Blocked title="Deactivate your account?" onClose={onClose}>
+        <LastAdmin />
+      </Blocked>
+    );
+  }
+  if (problem === "gone") {
+    return (
+      <Blocked title={`Deactivate ${person.name}?`} onClose={onClose}>
+        <Gone name={person.name} />
+      </Blocked>
     );
   }
 
@@ -386,17 +427,14 @@ export function DeactivateDialog({
             if (result.status === "last-admin") {
               return setProblem("last-admin");
             }
-            if (result.status === "ok" && self) {
-              return loadAfresh("/sign-in?notice=signed-out");
-            }
+            if (result.status !== "ok") return setProblem("gone");
+            if (self) return loadAfresh("/sign-in?notice=signed-out");
             close();
-            if (result.status === "ok") {
-              onNotice({
-                tone: "info",
-                title: `${person.name} is deactivated.`,
-                text: "They have been signed out.",
-              });
-            }
+            onNotice({
+              tone: "info",
+              title: `${person.name} is deactivated.`,
+              text: "They have been signed out.",
+            });
           },
           () => setProblem("failed"),
         );
@@ -424,9 +462,18 @@ export function ReactivateDialog({
 }: DialogProps & { person: PersonRow }) {
   const { busy, run } = useAction();
   const [failed, setFailed] = useState(false);
+  const [gone, setGone] = useState(false);
+  const title = `Reactivate ${person.name}?`;
+  if (gone) {
+    return (
+      <Blocked title={title} onClose={onClose}>
+        <Gone name={person.name} />
+      </Blocked>
+    );
+  }
   return (
     <Confirm
-      title={`Reactivate ${person.name}?`}
+      title={title}
       busy={busy}
       onClose={onClose}
       action="Reactivate"
@@ -436,13 +483,12 @@ export function ReactivateDialog({
         void run(
           () => reactivate(viewer, person.id),
           (result) => {
+            if (result.status !== "ok") return setGone(true);
             close();
-            if (result.status === "ok") {
-              onNotice({
-                tone: "info",
-                title: `${person.name} can sign in again.`,
-              });
-            }
+            onNotice({
+              tone: "info",
+              title: `${person.name} can sign in again.`,
+            });
           },
           () => setFailed(true),
         );

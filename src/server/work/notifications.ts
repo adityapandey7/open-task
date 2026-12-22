@@ -5,6 +5,7 @@
 // every time it is built; a task the viewer can no longer see shows no title,
 // key, client or person. No Next.js imports.
 import { weekdayDay } from "../../lib/dates";
+import { countWords, MY_WORK_PATH, summaryOfKey } from "../../lib/digest";
 import { ESCALATION_DAYS } from "../../lib/escalation";
 import { reportKeyIsWhatsApp } from "../../lib/report-confirm";
 import { taskKey } from "../../lib/task";
@@ -20,6 +21,7 @@ import {
   quoteOf,
   skippedDayOfKey,
   skippedWords,
+  summaryLine,
   whenInList,
   whenInPanel,
   type NoticeKind,
@@ -64,6 +66,8 @@ export interface NoticeDetail {
   template: { heading: string; text: string } | null;
   /** A report that came by WhatsApp says so (E10 S88); absent for email. */
   via?: "WhatsApp";
+  /** The day's summary (S140): its counts in words, and the line under them. */
+  summary?: { counts: string; line: string };
 }
 
 export interface NotificationItem {
@@ -94,6 +98,8 @@ async function seeing(actor: WorkActor, data: Pick<ScopedData, "clients">) {
   return (line: NotificationLine) => {
     // A template notice is about the workspace: only an Admin may still see it.
     if (line.event === "TEMPLATE_MODE") return can(actor, "template.apply");
+    // The day's summary names no task: it is always the reader's own (S140).
+    if (line.event === "DAILY_DIGEST") return true;
     // A skipped recurring day is about a rule: whoever may manage it may see it.
     if (!line.task) {
       return (
@@ -153,6 +159,30 @@ function toItem(
         template: {
           heading: NOTIFICATION_HEADING,
           text: notificationText(name),
+        },
+      },
+    };
+  }
+  if (line.event === "DAILY_DIGEST") {
+    const said = summaryOfKey(line.dedupeKey);
+    if (!said) return { ...base, detail: null };
+    return {
+      ...base,
+      detail: {
+        kind,
+        who: null,
+        tail: null,
+        wasDue: null,
+        key: "",
+        title: "Your daily summary",
+        client: null,
+        quote: null,
+        href: MY_WORK_PATH,
+        skipped: null,
+        template: null,
+        summary: {
+          counts: countWords(said.counts),
+          line: summaryLine(said.day, line.createdAt),
         },
       },
     };
@@ -338,6 +368,8 @@ export type OpenOutcome =
   | { status: "rule"; id: string }
   /** Opened: a template notice, which goes to Workspace mode (E09 S71). */
   | { status: "mode" }
+  /** Opened: the day's summary, which goes to My Work (S140). */
+  | { status: "my-work" }
   /** Marked read, but the viewer may no longer see the task (or it is gone). */
   | { status: "no-access" };
 
@@ -367,6 +399,7 @@ export async function openNotification(
   const mayStillSee = await seeing(actor, data);
   if (!mayStillSee(line)) return { status: "no-access" };
   if (line.event === "TEMPLATE_MODE") return { status: "mode" };
+  if (line.event === "DAILY_DIGEST") return { status: "my-work" };
   return line.task
     ? { status: "task", key: taskKey(line.task.number) }
     : line.rule

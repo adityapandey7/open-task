@@ -153,6 +153,17 @@ export async function shot(page: Page, id: string, state?: string) {
   await saveScreenshot(page, id, state);
 }
 
+/** What is on screen now, for a dialog or sheet: its scrim covers only that. */
+export async function viewShot(page: Page, id: string, state: string) {
+  await expectNoSidewaysScroll(page);
+  await page.screenshot({
+    path: `e2e/__screenshots__/${id}-${test.info().project.name}-${state}.png`,
+  });
+}
+
+/** --color-danger, as the browser computes it. */
+export const DANGER = "rgb(165, 42, 30)";
+
 /**
  * Resolves once the loading screen of `path` has been prefetched. Call it before
  * the link is first on screen, and await it before clicking: a click that beats
@@ -288,6 +299,8 @@ export interface SeedApproval {
   decided?: string;
   note?: string;
   supersededByVersion?: number;
+  /** When it was withdrawn or replaced; now if not said. */
+  settled?: string;
   /** How it was decided; the portal if not said. */
   via?: "PORTAL" | "TOKEN";
 }
@@ -307,9 +320,9 @@ export async function addApproval(
   await query(
     `INSERT INTO approvals (id, workspace_id, task_id, deliverable_id, status,
        requested_by_id, requested_at, decided_by_id, decided_at, decided_via,
-       note, superseded_by_version)
+       note, superseded_by_version, settled_at)
      SELECT $1, $2, id, $3, $4::"ApprovalStatus", $5, $6, $7, $8,
-       $9::"DecisionChannel", $10, $11
+       $9::"DecisionChannel", $10, $11, $13::timestamptz
      FROM tasks WHERE workspace_id = $2 AND number = $12`,
     [
       id,
@@ -324,6 +337,8 @@ export async function addApproval(
       seed.note ?? null,
       seed.supersededByVersion ?? null,
       Number(taskKey.slice(2)),
+      // Left out, the database fills it in: when it was decided, or now.
+      seed.settled ?? null,
     ],
   );
   return id;

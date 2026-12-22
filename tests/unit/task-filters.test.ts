@@ -8,6 +8,7 @@ import {
   EMPTY_OPTIONS,
   filterCount,
   ignoredNotice,
+  partlyUsable,
   splitUnusable,
   toggleValue,
   weekLong,
@@ -96,6 +97,15 @@ describe("values the viewer may not use", () => {
     expect(split.emptied).toEqual(["clients"]);
     expect(split.usable.clients).toEqual([]);
     expect(split.usable.priorities).toEqual(["high"]);
+  });
+
+  it("tells a field that lost some of its values from one that lost all", () => {
+    const partly = (search: string) =>
+      partlyUsable(parseTaskQuery(new URLSearchParams(search)), options, "clients");
+    expect(partly("client=acme&client=foreign")).toBe(true);
+    expect(partly("client=foreign")).toBe(false);
+    expect(partly("client=acme")).toBe(false);
+    expect(partly("client=acme&project=foreign")).toBe(false);
   });
 
   it("leaves a query with only usable values alone", () => {

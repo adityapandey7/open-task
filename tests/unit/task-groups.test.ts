@@ -120,7 +120,12 @@ describe("the words", () => {
   it("labels the choices and drops the column a heading repeats", () => {
     expect(groupLabel(null)).toBe("None");
     expect(groupLabel("project")).toBe("Project");
-    expect(columnsFor(null)).toEqual({ place: "Client", person: "Owner", status: true });
+    expect(columnsFor(null)).toEqual({
+      place: "Client / project",
+      person: "Owner",
+      status: true,
+    });
+    expect(columnsFor("status").place).toBe("Client / project");
     expect(columnsFor("client").place).toBe("Project");
     expect(columnsFor("assignee").person).toBe("Assigned by");
     expect(columnsFor("status").status).toBe(false);

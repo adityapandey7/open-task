@@ -20,6 +20,8 @@ As an agency, I want an encrypted production environment, so that my data is pro
 ## Notes
 NEEDS ACCOUNTS: hosting, database, file storage, domain. Provider and data region are not chosen. Backups are set up in S95, so recheck backup encryption there.
 
+Set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (S101), and check it on the deployed app: until then the limit per network address is off.
+
 ## Test plan
 - Unit: secret scan.
 - E2E (Playwright): redirect check against the deployed environment.

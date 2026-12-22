@@ -4,6 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { INVITE_LIFETIME_DAYS, withArticle } from "../../lib/invite";
 import { checkPersonName } from "../../lib/sign-up";
+import { WORKSPACE_TZ } from "../../lib/work-day";
 import { forWorkspace, type Role } from "../data";
 import { sendEmail } from "../email";
 import {
@@ -51,10 +52,11 @@ export interface InvitationMail {
   keptExpiry?: Date;
 }
 
+/** An expiry (an instant) as its local day, "16 December". */
 const longDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
+  timeZone: WORKSPACE_TZ,
 });
 
 function message(mail: InvitationMail, hasAccount: boolean) {
@@ -130,7 +132,9 @@ export async function sendInvitation(
 
 /**
  * For someone who asks to sign in while still only invited: each pending
- * invitation gets a new link, with the expiry it already had.
+ * invitation gets a new link, with the expiry it already had. Of two requests
+ * at once, the one whose link was replaced sends nothing: only the newest link
+ * works, and whoever made it sends it (S104).
  */
 export async function resendPendingInvitations(
   email: string,
@@ -144,12 +148,14 @@ export async function resendPendingInvitations(
     const { id, workspaceId, invitedById, expires } = invitation;
     const { invitations } = forWorkspace({ workspaceId }, db);
     const { token, tokenHash } = newInviteToken();
-    const renewed = await invitations.renew(id, {
+    const renewed = await invitations.replaceLink(id, {
+      from: invitation.tokenHash,
+      to: tokenHash,
       invitedById,
-      tokenHash,
-      expires,
     });
     if (!renewed) continue;
+    // Replaced again already: that link's own email is on its way.
+    if (!(await invitations.hasLink(id, tokenHash))) continue;
     const sent = await sendInvitation(
       {
         to: email,

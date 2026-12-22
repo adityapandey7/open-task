@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { AlertIcon } from "../../_components/state-icons";
 
 export default function ModeError() {
   const router = useRouter();
@@ -18,7 +19,8 @@ export default function ModeError() {
           <h1>Workspace mode</h1>
         </div>
       </div>
-      <div className="alert alert-danger" role="alert">
+      <div className="alert alert-danger wm-ic" role="alert">
+        <AlertIcon />
         <strong>We could not load the workspace mode.</strong> Nothing was
         changed. Check your connection and try again.
         <div className="wm-acts">

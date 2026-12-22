@@ -4,7 +4,8 @@
 // numbers the pages show, and the access copy's README and file name. Pure: the
 // server side (src/server/work/data-requests.ts and src/server/auth/data-requests.ts)
 // reads, writes and checks who may.
-import { moment } from "./dates";
+import { utcMoment } from "./dates";
+import { localToday } from "./work-day";
 
 export const DATA_ACCESS_JOB = "dataRequest.access";
 export const DATA_EXPIRE_JOB = "dataRequest.expire";
@@ -272,7 +273,7 @@ export const FAILED_AT_TEXT = {
 export const ACCESS_FAILURE_TEXT =
   "Something went wrong while the file was being made, so no download was made.";
 
-/** "meera-kapoor-access-2026-12-21.zip". */
+/** "meera-kapoor-access-2026-12-21.zip", with the workspace's own day. */
 export function accessZipName(person: { name: string | null; email: string }, now: Date): string {
   const base = person.name?.trim() || person.email.split("@")[0] || "person";
   const slug = base
@@ -283,7 +284,7 @@ export function accessZipName(person: { name: string | null; email: string }, no
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)
     .replace(/-+$/g, "");
-  return `${slug || "person"}-access-${now.toISOString().slice(0, 10)}.zip`;
+  return `${slug || "person"}-access-${localToday(now).toISOString().slice(0, 10)}.zip`;
 }
 
 /** One spreadsheet of an access copy. */
@@ -307,7 +308,7 @@ export interface AccessReadme {
 export function accessReadme(input: AccessReadme): string {
   return [
     `Access copy for ${input.person} from ${input.workspaceName}`,
-    `Made on ${moment(input.madeAt)} by ${input.requestedBy}.`,
+    `Made on ${utcMoment(input.madeAt)} by ${input.requestedBy}.`,
     "",
     "What is in this zip",
     "-------------------",

@@ -22,6 +22,7 @@ import {
 } from "./client-work-db";
 import { breakServerCalls, holdServerCalls } from "./helpers";
 import { weekdayTime } from "../src/lib/approval-reminder";
+import { localWeekdayDay } from "../src/lib/dates";
 
 const PHONE = "+919876543210";
 const DAY = 86_400_000;
@@ -148,6 +149,10 @@ test("two days without a decision: the client users are reminded once, the Manag
   );
   await expect(reminder(page).locator("ul.rl")).toHaveCount(0);
   await expect(reminder(page).getByRole("button")).toHaveCount(0);
+  // S120: who sent it, and when.
+  await expect(approvalPanel(page).locator("dl")).toContainText(
+    `Arjun Mehta, ${localWeekdayDay(requestedAt)}`,
+  );
   await shot(page, "S46", "planned");
   expect(await reminders(a)).toEqual([]);
 
@@ -294,12 +299,15 @@ test("a decided approval: the job sends nothing and the panel says no reminder w
   );
   await expect(reminder(page)).toContainText("No more reminders will be sent.");
   await expect(reminder(page).locator("ul.rl")).toHaveCount(0);
+  // S120: a settled request has a grey edge (#76837e, --color-border-input).
+  await expect(approvalPanel(page)).toHaveCSS("border-left-color", "rgb(118, 131, 126)");
   await shot(page, "S46", "decided");
 
   // No History row is written for the skipped reminder.
   await page.goto(`/tasks/${key}?tab=history`);
   await expect(historyRows(page).first()).toBeVisible();
   await expect(historyRows(page).filter({ hasText: "Automatic" })).toHaveCount(0);
+  await shot(page, "S46", "history-decided");
 });
 
 // Mockup state: withdrawn before the reminder.
@@ -328,6 +336,7 @@ test("a withdrawn request: nothing is sent, nobody is alerted, and the panel say
   await page.goto(`/tasks/${key}?tab=history`);
   await expect(historyRows(page).first()).toBeVisible();
   await expect(historyRows(page).filter({ hasText: "Automatic" })).toHaveCount(0);
+  await shot(page, "S46", "history-withdrawn");
 });
 
 // Mockup state: superseded by a newer version.
@@ -344,11 +353,15 @@ test("a request replaced by a newer version: nothing is sent and the panel says 
   await expect(approvalPanel(page).getByRole("heading", { name: /^Client approval/ })).toContainText(
     "Replaced",
   );
-  await expect(approvalPanel(page)).toContainText("Replaced by version 2");
+  await expect(approvalPanel(page)).toContainText(/Replaced by version 2 on \w{3} \d+ \w{3}/);
   await expect(reminder(page)).toContainText(
     "No reminder was sent for version 1: it was replaced by version 2.",
   );
   await shot(page, "S46", "replaced");
+  await page.goto(`/tasks/${key}?tab=history`);
+  await expect(historyRows(page).first()).toBeVisible();
+  await expect(historyRows(page).filter({ hasText: "Automatic" })).toHaveCount(0);
+  await shot(page, "S46", "history-replaced");
 });
 
 // Mockup state: one recipient deactivated.
@@ -377,6 +390,7 @@ test("someone deactivated before the reminder is skipped, and the History says s
     historyRows(page).filter({ hasText: "Reminder not sent to Meera Pillai: their access was deactivated" }),
   ).toHaveCount(1);
   await expect(historyRows(page).filter({ hasText: "Reminder sent to Anita Rao and Karan Malhotra by email" })).toHaveCount(1);
+  await shot(page, "S46", "history-deactivated");
 });
 
 // Mockup state: every recipient deactivated.
@@ -404,6 +418,7 @@ test("nobody active left: nothing is sent, nobody is alerted, and the panel says
     historyRows(page).filter({ hasText: "Reminder not sent: no active client user is left at Acme Retail" }),
   ).toHaveCount(1);
   await expect(historyRows(page).filter({ hasText: "Account manager alerted" })).toHaveCount(0);
+  await shot(page, "S46", "history-nobody-left");
 });
 
 // Mockup state: no assigned Manager, so the Admin.
@@ -437,6 +452,7 @@ test("with no Manager assigned the Admin is alerted instead, and the History nam
       hasText: "Account manager alerted: Priya Sharma (Admin), by email. No Manager is assigned to Acme Retail.",
     }),
   ).toHaveCount(1);
+  await shot(page, "S46", "history-admin-alert");
 });
 
 // Mockup states: a delivery failed and is retried; gave up. No manual button.
@@ -542,6 +558,7 @@ test("it gives up after five attempts and says so, for the client email and the 
   await expect(
     historyRows(page).filter({ hasText: "Account manager alert to Arjun Mehta could not be delivered after 5 attempts" }),
   ).toHaveCount(1);
+  await shot(page, "S46", "history-gave-up");
 });
 
 // Mockup states: loading and failed to load the block.

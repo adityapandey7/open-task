@@ -13,9 +13,10 @@ import {
   newAdmin,
   openAs,
   shot,
+  signIn,
   type Member,
 } from "./client-work-db";
-import { breakServerCalls } from "./helpers";
+import { breakServerCalls, holdServerCalls, openBefore } from "./helpers";
 import { postInbound } from "./helpers/inbound";
 
 const hex = () => randomBytes(8).toString("hex");
@@ -264,6 +265,7 @@ test("once its text is removed the Source says so, keeping the description and f
   await query("UPDATE inbound_messages SET body = NULL WHERE task_id = $1", [mail.task.id]);
   await openAs(page, s.admin, `/tasks/${mail.key}`);
   await expect(source(page).getByRole("note").first()).toContainText("The original message is no longer available.");
+  await expect(source(page).getByRole("note").first().locator("svg")).toBeVisible();
   await expect(source(page).getByRole("button", { name: "View original message" })).toHaveCount(0);
   await expect(page.locator("main").getByText("The banner on the home page is wrong").first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Deliverable" })).toContainText("banner.pdf");
@@ -344,16 +346,27 @@ test("Set client without the hand-over keeps the owner", async ({ page, request 
   expect(row.owner_id).toBe(s.admin.membershipId);
 });
 
-test("if someone set the client first, the save is refused with a message and nothing is overwritten", async ({ page, request }) => {
+test("if someone set the client first, the save is refused with a message and nothing is overwritten", async ({ page, request, browser }) => {
   const s = await shop();
   const mail = await send(request, s, s.workspaceTo);
   await openAs(page, s.admin, `/tasks/${mail.key}`);
   await banner(page).getByRole("button", { name: "Set client" }).click();
   await setClient(page).getByLabel("Client").selectOption({ label: s.clientName });
-  // Meanwhile someone else files it under the other client.
-  await query("UPDATE tasks SET client_id = $2, version = version + 1 WHERE id = $1", [mail.task.id, s.other]);
+  // Meanwhile a second Admin files it under the other client.
+  const priya = await addMember(s.admin, "Priya Nair", "ADMIN");
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const second = await context.newPage();
+  await openAs(second, priya, `/tasks/${mail.key}`);
+  await banner(second).getByRole("button", { name: "Set client" }).click();
+  await setClient(second).getByLabel("Client").selectOption({ label: s.otherName });
+  await setClient(second).getByRole("button", { name: "Save client" }).click();
+  await expect(notice(second)).toContainText(`Client set to ${s.otherName}.`);
+  await context.close();
   await setClient(page).getByRole("button", { name: "Save client" }).click();
   await expect(notice(page)).toContainText("Someone already set the client.");
+  // Who, and when (S128).
+  await expect(notice(page)).toContainText(`${s.otherName} was chosen by Priya Nair on `);
+  await expect(notice(page).locator(".alert > svg")).toBeVisible();
   await expect(page.getByRole("region", { name: "Task details" })).toContainText(s.otherName);
   await viewportShot(page, "client-conflict");
   const [row] = await query<{ client_id: string }>("SELECT client_id FROM tasks WHERE id = $1", [mail.task.id]);
@@ -375,6 +388,88 @@ test("when saving fails the panel says so and nothing is changed", async ({ page
   expect(row.client_id).toBeNull();
   await setClient(page).getByRole("button", { name: "Try again" }).click();
   await expect(notice(page)).toContainText(`Client set to ${s.clientName}.`);
+});
+
+// ---- S128: the states that had no screenshot ----
+
+test("the original message shows it is loading, and a long one is cut with its length", async ({ page, request }) => {
+  const s = await shop();
+  const mail = await send(request, s, s.projectTo, { text: `Hi team,\n\n${"The banner on the home page is wrong. ".repeat(60)}\n\nDana` });
+  await openAs(page, s.admin, `/tasks/${mail.key}`);
+  const release = await holdServerCalls(page);
+  await viewOriginal(page).click();
+  await expect(original(page).getByRole("status")).toContainText("Loading the original message...");
+  await expect(original(page).locator(".spinner")).toBeVisible();
+  await shot(page, "S128", "original-loading");
+  release();
+  await expect(original(page)).toContainText("Showing the first part. Scroll the box to read all of it.");
+  await shot(page, "S128", "original-long");
+});
+
+test("someone who lost the right to read the message while the page was open is told so", async ({ page, request }) => {
+  const s = await shop();
+  const mail = await send(request, s, s.projectTo);
+  await query("UPDATE tasks SET owner_id = $2 WHERE id = $1", [mail.task.id, s.member.membershipId]);
+  await query(
+    "INSERT INTO task_watchers (id, workspace_id, task_id, membership_id) VALUES ($1, $2, $3, $4)",
+    [randomUUID(), s.admin.workspaceId, mail.task.id, s.member.membershipId],
+  );
+  await openAs(page, s.member, `/tasks/${mail.key}`);
+  await query("UPDATE tasks SET owner_id = $2 WHERE id = $1", [mail.task.id, s.manager.membershipId]);
+  await viewOriginal(page).click();
+  const refused = original(page).getByRole("alert");
+  await expect(refused).toContainText("You do not have access to this message.");
+  await expect(refused.locator("svg")).toBeVisible();
+  await expect(original(page)).not.toContainText("The banner on the home page is wrong");
+  await shot(page, "S128", "original-refused");
+});
+
+test("the Source that did not load says so while the rest of the task stays", async ({ page, request }) => {
+  const s = await shop();
+  const mail = await send(request, s, s.projectTo);
+  // A time that cannot be written as a date breaks only this panel.
+  await query("UPDATE inbound_messages SET received_at = 'infinity' WHERE task_id = $1", [mail.task.id]);
+  await openAs(page, s.admin, `/tasks/${mail.key}`);
+  await expect(source(page).getByRole("alert")).toContainText("The source of this task did not load.");
+  await expect(source(page).getByRole("alert").locator("svg")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Task details" })).toContainText(s.clientName);
+  await shot(page, "S128", "source-failed");
+  await query("UPDATE inbound_messages SET received_at = now() WHERE task_id = $1", [mail.task.id]);
+  await source(page).getByRole("button", { name: "Try again" }).click();
+  await expect(source(page)).toContainText(s.from);
+});
+
+test("the Source shows placeholders while it loads", async ({ page, request }) => {
+  const s = await shop();
+  const mail = await send(request, s, s.projectTo);
+  await signIn(page, s.admin);
+  await openBefore(page, `/tasks/${mail.key}`, 'class="es-facts"');
+  const loading = page.locator('main section.es[aria-busy="true"]');
+  await expect(loading).toContainText("Loading source");
+  await shot(page, "S128", "source-loading");
+});
+
+test("Save client shows it is saving, and refuses a client that is gone", async ({ page, request }) => {
+  const s = await shop();
+  const mail = await send(request, s, s.workspaceTo);
+  const goneName = `Tidal ${hex()}`;
+  const gone = await addClient(s.admin, goneName);
+  await openAs(page, s.admin, `/tasks/${mail.key}`);
+  await banner(page).getByRole("button", { name: "Set client" }).click();
+  await setClient(page).getByLabel("Client").selectOption({ label: goneName });
+  await query("DELETE FROM client_companies WHERE id = $1", [gone]);
+  const release = await holdServerCalls(page);
+  await setClient(page).getByRole("button", { name: "Save client" }).click();
+  const saving = setClient(page).getByRole("button", { name: "Saving" });
+  await expect(saving).toHaveAttribute("aria-disabled", "true");
+  await expect(saving.locator(".spinner")).toBeVisible();
+  await shot(page, "S128", "saving");
+  release();
+  const error = setClient(page).getByRole("alert");
+  await expect(error).toContainText("You can no longer use this client. Choose another one.");
+  await expect(error.locator("svg")).toBeVisible();
+  await expect(setClient(page).getByLabel("Client")).toHaveAttribute("aria-invalid", "true");
+  await shot(page, "S128", "client-gone");
 });
 
 // ---- Criterion 5: client users never see it ----

@@ -259,6 +259,9 @@ test("the changes are written to the task's history", async ({ page }) => {
   const history = page.locator("main section[aria-label='History']");
   await expect(history).toContainText("added checklist item Send the draft");
   await expect(history).toContainText("ticked Send the draft on the checklist");
+  // Open already, it shows the next change without a reload (S127).
+  await addItem(page, "Call the printer");
+  await expect(history).toContainText("added checklist item Call the printer");
 });
 
 test("an Admin and the client's Manager can change the checklist too", async ({

@@ -247,6 +247,24 @@ describe("a count is the total of the list it opens", () => {
     expect(all?.everything).toBe(9);
   });
 
+  it("only open tasks past their date say how many days late they are", async () => {
+    const { a } = await world();
+    for (const search of ["", "group=status"]) {
+      const { list } = (await getDashboardList(
+        a.admin,
+        new URLSearchParams(search),
+        NOW,
+        db,
+      ))!;
+      // Not the one due today, nor the parked and completed ones due on 1 December.
+      expect(list.rows).toHaveLength(9);
+      expect(
+        list.rows.flatMap((row) => ("late" in row ? [row.late] : [])).sort(),
+        search,
+      ).toEqual([1, 8]);
+    }
+  });
+
   it("a hand-made filter cannot widen a Manager's scope", async () => {
     const { a } = await world();
     const shown = await getDashboardList(

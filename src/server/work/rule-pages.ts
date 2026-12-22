@@ -2,7 +2,12 @@
 // rule form's choices and the Repeat panel of a task. Everything is checked
 // against the viewer again here; the engine (recurrence.ts) does the writing. No
 // Next.js imports.
-import { fullDay, weekdayDay } from "../../lib/dates";
+import {
+  fullWeekdayDay,
+  localFullDay,
+  localFullWeekdayDay,
+  weekdayDay,
+} from "../../lib/dates";
 import { PRIORITY_LABELS, taskKey, type OwnerChoice, type TaskPriority } from "../../lib/task";
 import {
   dueWords,
@@ -10,7 +15,6 @@ import {
   runLine,
   scheduleWords,
   stateFromRule,
-  fullWeekdayDay,
   ruleNumber,
   type Line,
   type PreviewRow,
@@ -213,12 +217,12 @@ export async function getRulePage(
     client: { id: client.id, name: client.name },
     stopped: stopped
       ? {
-          on: weekdayDay(rule.stoppedAt!) + ` ${rule.stoppedAt!.getUTCFullYear()}`,
+          on: localFullWeekdayDay(rule.stoppedAt!),
           by: rule.stoppedById ? named(who.get(rule.stoppedById) ?? { name: null, email: "Someone" }) : "Someone",
         }
       : null,
     createdBy: named(who.get(rule.createdById) ?? { name: null, email: "Someone" }),
-    createdOn: fullDay(rule.createdAt),
+    createdOn: localFullDay(rule.createdAt),
     schedule: scheduleWords(rule),
     starts: fullWeekdayDay(rule.startDate),
     ends: rule.endDate ? fullWeekdayDay(rule.endDate) : "No end date",

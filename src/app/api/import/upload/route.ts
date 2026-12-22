@@ -71,7 +71,7 @@ export async function POST(request: Request): Promise<Response> {
       await drain(body);
       return answer(403, outcome);
     }
-    if (outcome.status === "invalid") {
+    if (outcome.status === "invalid" || outcome.status === "failed") {
       await drain(body);
       return Response.json(outcome, { status: 400 });
     }

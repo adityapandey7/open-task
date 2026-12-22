@@ -222,7 +222,7 @@ describe("S88: Done", () => {
     const result = (await run(msg(w.owner, `${t.key} Done`))) as { id: string };
     const history = await getHistory(w.admin, t.key, undefined, db);
     const line = history!.entries.find((entry) => entry.source === "WhatsApp");
-    expect(line).toMatchObject({ what: ["reported this done"] });
+    expect(line).toMatchObject({ what: ["reported this done"], icon: "flag" });
     expect(line?.email).toMatchObject({
       channel: "WHATSAPP",
       messageId: result.id,
@@ -256,10 +256,19 @@ describe("S88: N more days", () => {
     const history = await getHistory(w.admin, t.key, undefined, db);
     expect(history!.entries.find((entry) => entry.source === "WhatsApp")?.what).toEqual([
       "moved the due date ",
-      { strong: "22 Dec 2026", old: true },
+      { strong: "Tue 22 Dec 2026", old: true },
       " to ",
-      { strong: "24 Dec 2026" },
+      { strong: "Thu 24 Dec 2026" },
     ]);
+    // What it answered is kept with the message; a message that names the task has none.
+    expect(await getReply(w.owner, t.key, (result as { id: string }).id, db)).toMatchObject({
+      status: "ok",
+      reply: { subject: `reminder for ${t.key}`, attached: [] },
+    });
+    const named = await run(msg(w.owner, `${t.key} Need 1 more day`));
+    expect(await getReply(w.owner, t.key, (named as { id: string }).id, db)).toMatchObject({
+      reply: { subject: "" },
+    });
     expect(whatsapp.sent).toEqual([]);
   });
 
@@ -333,9 +342,11 @@ describe("S88: no rights, or a finished task", () => {
     expect(await db.inboundMessage.findUniqueOrThrow({ where: { id: (result as { id: string }).id } }))
       .toMatchObject({ taskId: t.row.id, body: null, subject: null });
     const history = await getHistory(w.owner, t.key, undefined, db);
-    expect(history!.entries.find((entry) => entry.source === "WhatsApp")?.what).toEqual([
-      "WhatsApp message not applied: sender cannot edit this task",
-    ]);
+    const line = history!.entries.find((entry) => entry.source === "WhatsApp");
+    expect(line?.what).toEqual(["WhatsApp message not applied: sender cannot edit this task"]);
+    expect(line).toMatchObject({ icon: "warn", tone: "warn" });
+    expect(line?.email?.note).toContain(w.watcher.name);
+    expect(line?.email?.note).toContain("no change made, no reply sent");
     expect(await getReplyNote(w.owner, t.key, NOW, db)).toMatchObject({
       reason: "no_rights",
       channel: "WHATSAPP",

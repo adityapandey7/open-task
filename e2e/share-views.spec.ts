@@ -15,6 +15,7 @@ import {
   savedViewShared,
   shot,
   studio,
+  viewShot,
 } from "./client-work-db";
 
 const today = localToday(new Date());
@@ -94,13 +95,34 @@ test("an Admin shares a view as it is saved, and a Member opens it", async ({
     "Everyone who can open this page will see this view.",
   );
   await shot(page, "S53", "save-dialog-share-checked");
+  // The choice is a green panel once ticked, above what is saved (S122).
+  await expect(dialog(page).locator("label.sv-share")).toHaveClass(/\bon\b/);
+  await expect(dialog(page).locator(".sv-sum dd")).toHaveText([
+    "Tasks",
+    "Priority: High",
+    "Client",
+    "Due date, earliest first",
+  ]);
+  // The counter stays on one line beside a note that wraps on a phone.
+  // Its box stretches to the note's height, so the lines of text are counted.
+  const counter = dialog(page).getByText("21 of 60", { exact: true });
+  const lines = await counter.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines).toBe(1);
+  await viewShot(page, "S122", "save-view-shared");
   await dialog(page).getByRole("button", { name: "Save and share" }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(strip(page)).toContainText("Viewing High priority for all");
-  await expect(strip(page)).toContainText("Shared");
+  await expect(strip(page).locator(".sv-pill")).toHaveText("Shared with team");
   await expect(strip(page)).toContainText("Teammates who can open this page see this view");
-  await expect(toolbar(page).getByRole("status")).toContainText("Shared with the team");
+  await expect(toolbar(page).getByRole("status")).toHaveText(
+    "View saved and shared with the team",
+  );
   await shot(page, "S53", "shared-and-open");
+  await shot(page, "S122", "shared-and-open");
   const [row] = await savedViewNames(admin, "TASKS");
   expect(row).toBe("High priority for all");
 
@@ -115,9 +137,16 @@ test("an Admin shares a view as it is saved, and a Member opens it", async ({
   await sharedList(page).getByRole("link", { name: /High priority for all/ }).click();
   await expect(page).toHaveURL(/priority=high&group=client&savedView=/);
   await expect(strip(page)).toContainText("Viewing High priority for all");
-  await expect(strip(page)).toContainText("Shared by Priya Sharma");
+  // One badge says both that it is shared and by whom (S122).
+  await expect(strip(page).locator("p").first()).toHaveText(
+    "Viewing High priority for all Shared by Priya Sharma",
+  );
+  await expect(strip(page).locator(".sv-pill")).toHaveText(["Shared by Priya Sharma"]);
+  // One pill, never split over two lines on a phone.
+  expect((await strip(page).locator(".sv-pill").boundingBox())!.height).toBeLessThan(26);
   await expect(titles(page)).toHaveText(["Late proof", "Hero banner", "Clinic poster"]);
   await shot(page, "S53", "member-opened-shared-view");
+  await shot(page, "S122", "viewing-shared-by");
   expect(errors).toEqual([]);
 });
 
@@ -132,7 +161,12 @@ test("a Manager shares an existing view after a confirmation, and can stop shari
   await shot(page, "S53", "row-actions-personal");
   await menu(page).getByRole("button", { name: "Share with team" }).click();
   await expect(dialog(page)).toContainText('Share "Waiting on clients" with the team?');
-  await expect(dialog(page)).toContainText("Clients cannot.");
+  // The workspace by its own name, as the header has it (S122).
+  await expect(dialog(page)).toContainText(
+    `Admins, Managers, Members and Guests in ${await page.locator(".wsname").first().textContent()} can open this view. Clients cannot.`,
+  );
+  await expect(dialog(page)).not.toContainText("your workspace");
+  await viewShot(page, "S122", "share-confirmation");
   await shot(page, "S53", "share-confirmation");
   // Cancel keeps it personal.
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
@@ -233,6 +267,12 @@ test("a Manager with fewer clients opens a shared view and sees only what they m
   );
   await expect(chips(page)).toContainText("A filter you cannot use");
   await expect(chips(page)).not.toContainText("Northstar");
+  // Both clients in one group, joined by "or", the unusable one with its icon (S122).
+  const client = chips(page).locator(".tf-group");
+  await expect(client).toHaveCount(1);
+  await expect(client).toHaveText(/Client.*Acme Retail.*or.*A filter you cannot use/s);
+  await expect(client.locator(".tf-chip").last().locator("svg").first()).toBeVisible();
+  await shot(page, "S122", "narrower-access");
   await expect(page.locator("main")).toContainText("Hero banner");
   await expect(page.locator("main")).not.toContainText("Clinic poster");
   await expect(page.locator("main")).not.toContainText("Site copy");
@@ -266,7 +306,11 @@ test("a Guest opening a shared view with nothing for them gets a neutral empty s
     "None of the tasks you can access match it right now.",
   );
   await expect(page.locator("main").getByRole("link", { name: "Show all my tasks" })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: "Show all my tasks" })).toHaveClass(
+    /btn-primary/,
+  );
   await shot(page, "S53", "guest-nothing-visible");
+  await shot(page, "S122", "guest-nothing-visible");
 });
 
 // Acceptance criterion 3: a Client requesting a view is denied.
@@ -344,6 +388,10 @@ test("only the creator or an Admin changes a shared view; others save a copy", a
   await expect(menu(page).getByRole("button", { name: "Rename" })).toHaveCount(0);
   await expect(menu(page).getByRole("button", { name: "Delete view" })).toHaveCount(0);
   await shot(page, "S53", "member-actions-on-shared-view");
+  await expect(menu(page).getByRole("button", { name: "Save a copy" })).toContainText(
+    "Adds a personal view you can change",
+  );
+  await shot(page, "S122", "save-a-copy");
   await menu(page).getByRole("button", { name: "Save a copy" }).click();
   await expect(dialog(page)).toContainText("Save a copy");
   await expect(nameField(page)).toHaveValue("Copy of Weekly review");

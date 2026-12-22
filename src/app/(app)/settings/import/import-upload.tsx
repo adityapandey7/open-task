@@ -14,6 +14,7 @@ import {
   type ImportError,
   type ImportSummary,
 } from "@/lib/import-file";
+import { localFullDay } from "@/lib/dates";
 import { writeCsv } from "@/lib/tabular";
 import Link from "next/link";
 import { Alert, ICON, Icon } from "./import-ui";
@@ -91,12 +92,8 @@ function FileCard({
   );
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+/** When a file was read: the workspace's day, not the browser's own. */
+const readOn = (iso: string) => localFullDay(new Date(iso));
 
 export function ImportUpload({ screen }: { screen: string }) {
   const [view, setView] = useState<View>({ kind: "idle" });
@@ -399,8 +396,8 @@ export function ImportUpload({ screen }: { screen: string }) {
               <p>
                 <strong>You uploaded this same file before.</strong>{" "}
                 {summary.repeat.times === 1
-                  ? `It was read on ${day(summary.repeat.lastAt)}.`
-                  : `It was read ${summary.repeat.times} times, last on ${day(summary.repeat.lastAt)}.`}{" "}
+                  ? `It was read on ${readOn(summary.repeat.lastAt)}.`
+                  : `It was read ${summary.repeat.times} times, last on ${readOn(summary.repeat.lastAt)}.`}{" "}
                 You can go on, but its tasks may already have been imported.
               </p>
             </Alert>

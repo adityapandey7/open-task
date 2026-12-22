@@ -54,6 +54,7 @@ export async function findPendingInvitations(
       expires: true,
       workspaceId: true,
       invitedById: true,
+      tokenHash: true,
       ...SENT_BY,
     },
     orderBy: { createdAt: "desc" },
@@ -106,7 +107,10 @@ export type MembershipOutcome =
   | { status: "ok"; name: string | null; email: string; role: Role }
   /** The one asking is no longer an active Admin. */
   | { status: "forbidden" }
+  /** Never in this workspace, or erased from it (S93). */
   | { status: "not-found" }
+  /** A deactivated person's role stays as it was until they are back. */
+  | { status: "deactivated" }
   /** The workspace would be left without an Admin. */
   | { status: "last-admin" };
 
@@ -167,15 +171,16 @@ export async function changeMembership(
         role: true,
         deactivatedAt: true,
         userId: true,
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, erasedAt: true } },
       },
     });
-    if (!target) return { status: "not-found" };
+    // There is nobody left to let back in, or to count as an Admin.
+    if (!target || target.user.erasedAt) return { status: "not-found" };
     const active = target.deactivatedAt === null;
-    // A deactivated person's role stays as it was until they are back.
-    if (change.kind === "role" && !active) return { status: "not-found" };
+    if (change.kind === "role" && !active) return { status: "deactivated" };
     const role = change.kind === "role" ? change.role : target.role;
-    const done = { status: "ok", ...target.user, role } as const;
+    const { name, email } = target.user;
+    const done = { status: "ok", name, email, role } as const;
     // Already so: nothing to write.
     if (change.kind === "deactivate" && !active) return done;
     if (change.kind === "reactivate" && active) return done;
@@ -293,11 +298,12 @@ export async function changeClientUser(
       select: {
         deactivatedAt: true,
         userId: true,
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, erasedAt: true } },
       },
     });
-    if (!target) return { status: "not-found" };
-    const done = { status: "ok", ...target.user } as const;
+    if (!target || target.user.erasedAt) return { status: "not-found" };
+    const { name, email } = target.user;
+    const done = { status: "ok", name, email } as const;
     const active = target.deactivatedAt === null;
     // Already so: nothing to write.
     if ((change === "deactivate") === !active) return done;

@@ -26,7 +26,7 @@ Each item is concrete and actionable. Target = where the change goes.
 | 2 | Tell the tester that e2e tests wait for the refreshed element (not just the notice) before reading lists, and never assert a URL the page rewrites. | agent (tester) | adopted |
 | 3 | When a story changes a shared screen or control, search existing specs for expectations on it and update them in the same story. | agent (implementer) | adopted |
 | 4 | Keep a "Progress" note in the story file while it is in-progress (built, missing) so a new session can resume without rediscovery. | skill (my-ship-epic) | adopted |
-| 5 | Remove the duplicated blocks in `globals.css`; add a lint or test that flags a repeated top-level selector. | code | open |
+| 5 | Remove the duplicated blocks in `globals.css`; add a lint or test that flags a repeated top-level selector. | code | adopted |
 
 ## Metrics
 - Stories: 13/13 done · Fix loops used: 3 verify runs on S23/S24 (earlier stories unknown) · Mockup revisions: not recorded · Deviations from plan: no plan.md exists for E02

@@ -8,11 +8,13 @@ import {
   addMember,
   addSavedView,
   addTasks,
+  DANGER,
   openAs,
   savedViewNames,
   savedViewQuery,
   shot,
   studio,
+  viewShot,
 } from "./client-work-db";
 import { isNarrow } from "./helpers";
 
@@ -96,16 +98,49 @@ test("a saved view restores the filters and grouping on the dashboard", async ({
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page)).toContainText("Only you can see this view.");
   await shot(page, "S52", "save-dialog");
+  // What will be saved, line by line (S122).
+  await expect(nameField(page)).toHaveAttribute(
+    "placeholder",
+    "For example: Overdue for Acme",
+  );
+  await expect(dialog(page).locator(".sv-sum dt")).toHaveText([
+    "Page",
+    "Filters",
+    "Grouping",
+    "Sort",
+  ]);
+  await expect(dialog(page).locator(".sv-sum dd")).toHaveText([
+    "Dashboard",
+    "Priority: High",
+    "Client",
+    "Due date, earliest first",
+  ]);
+  await expect(dialog(page)).toContainText(
+    'The page number is not saved, and "This week" stays relative to today.',
+  );
+  await viewShot(page, "S122", "save-view-summary");
+  // No name yet: the reason is red, with its icon, under the field.
+  await dialog(page).getByRole("button", { name: "Save view" }).click();
+  const nameError = dialog(page).getByRole("alert");
+  await expect(nameError).toHaveText("Enter a name for this view.");
+  await expect(nameError.locator("svg")).toBeVisible();
+  await expect(nameError).toHaveCSS("color", DANGER);
+  await viewShot(page, "S122", "save-view-no-name");
   await nameField(page).fill("High priority by client");
   await dialog(page).getByRole("button", { name: "Save view" }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(page).toHaveURL(/savedView=/);
+  const saved = toolbar(page).locator(".sv-flash");
+  await expect(saved).toHaveText("View saved");
+  await expect(saved).toHaveRole("status");
+  await expect(saved.locator("svg")).toBeVisible();
   await expect(strip(page)).toContainText("Viewing High priority by client");
   await expect(strip(page)).toContainText("Personal");
   await expect(viewsButton(page)).toContainText("High priority by client");
   // Unchanged: nothing to save again.
   await expect(saveButton(page)).toBeDisabled();
   await shot(page, "S52", "view-saved-and-open");
+  await shot(page, "S122", "view-saved");
   expect(await savedViewNames(admin, "DASHBOARD")).toEqual([
     "High priority by client",
   ]);
@@ -274,7 +309,10 @@ test("renaming and deleting a view updates the list", async ({ page }) => {
   await shot(page, "S52", "rename-dialog");
   await dialog(page).getByRole("button", { name: "Rename" }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(toolbar(page).getByRole("status")).toContainText("Renamed to Waiting for approval");
+  await expect(toolbar(page).getByRole("status")).toHaveText(
+    "View renamed to Waiting for approval",
+  );
+  await shot(page, "S122", "view-renamed");
   await openMenu(page);
   await expect(menu(page).locator(".sv-vname")).toHaveText([
     "Urgent this week",
@@ -302,7 +340,10 @@ test("renaming and deleting a view updates the list", async ({ page }) => {
   await menu(page).getByRole("button", { name: "Delete view" }).click();
   await dialog(page).getByRole("button", { name: "Delete view" }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(toolbar(page).getByRole("status")).toContainText("Deleted Urgent this week");
+  await expect(toolbar(page).getByRole("status")).toHaveText(
+    "Urgent this week was deleted",
+  );
+  await shot(page, "S122", "view-deleted");
   await openMenu(page);
   await expect(menu(page).locator(".sv-vname")).toHaveText(["Waiting for approval"]);
   expect(await savedViewNames(neha, "TASKS")).toEqual(["Waiting for approval"]);
@@ -330,9 +371,13 @@ test("deleting or renaming the open view keeps the page, and its address stops w
   await menu(page).getByRole("button", { name: "Delete view" }).click();
   await dialog(page).getByRole("button", { name: "Delete view" }).click();
   await expect(dialog(page)).toBeHidden();
-  // The filters stay, the view is gone.
+  // The filters stay, the view is gone, and the page says both (S122).
   await expect(page).toHaveURL(/priority=high&group=client$/);
   await expect(strip(page)).toHaveCount(0);
+  await expect(toolbar(page).getByRole("status")).toHaveText(
+    'The view "High ones, renamed" was deleted. Its filters are still applied here, but they are no longer saved.',
+  );
+  await shot(page, "S122", "open-view-deleted");
   await visit(page, `/tasks?savedView=${id}`);
   await expect(gone(page)).toBeVisible();
 });

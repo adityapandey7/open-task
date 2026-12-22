@@ -3,7 +3,8 @@
 // how a row becomes a line of a spreadsheet, the file name, the README, and the
 // words and numbers the page shows. Pure: the server side
 // (src/server/work/workspace-export.ts) reads, writes and checks who may.
-import { moment } from "./dates";
+import { utcMoment } from "./dates";
+import { localToday } from "./work-day";
 
 export const EXPORT_WORKSPACE_JOB = "export.workspace";
 export const EXPORT_EXPIRE_JOB = "export.expire";
@@ -170,7 +171,7 @@ export function cellOf(value: unknown): string | number {
 export const lineOf = (columns: readonly string[], row: Row) =>
   columns.map((column) => cellOf(row[column]));
 
-/** "Brightside Studio" becomes "brightside-studio-export-2026-12-21.zip". */
+/** "Brightside Studio" becomes "brightside-studio-export-2026-12-21.zip", with the workspace's own day. */
 export function exportZipName(workspaceName: string, now: Date): string {
   const slug = workspaceName
     .normalize("NFKD")
@@ -180,7 +181,7 @@ export function exportZipName(workspaceName: string, now: Date): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)
     .replace(/-+$/g, "");
-  return `${slug || "workspace"}-export-${now.toISOString().slice(0, 10)}.zip`;
+  return `${slug || "workspace"}-export-${localToday(now).toISOString().slice(0, 10)}.zip`;
 }
 
 /** The short code that names a failed export when someone asks for help. */
@@ -225,7 +226,7 @@ export interface ReadmeInput {
 export function readmeText(input: ReadmeInput): string {
   const lines = [
     `Export of ${input.workspaceName}`,
-    `Made on ${moment(input.exportedAt)} for ${input.requestedBy}.`,
+    `Made on ${utcMoment(input.exportedAt)} for ${input.requestedBy}.`,
     "",
     "What is in this zip",
     "-------------------",

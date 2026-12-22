@@ -16,6 +16,7 @@ import {
 } from "../../src/lib/custom-values";
 import { parseTaskQuery, serialiseTaskQuery } from "../../src/lib/task-query";
 import {
+  archivedNotice,
   chipGroups,
   clearFilters,
   customChipText,
@@ -219,9 +220,40 @@ describe("custom filters in the query", () => {
       value: "5 or more",
     });
   });
+  it("tells of an archived field or option a view filters by (S127)", () => {
+    const channel: CustomFilterField = {
+      id: "f5",
+      name: "Channel",
+      type: "DROPDOWN",
+      archived: false,
+      inUse: true,
+      options: [
+        { id: "o1", name: "Twitter / X", retired: true, inUse: true },
+        { id: "o2", name: "Print", retired: false, inUse: true },
+      ],
+    };
+    const known = {
+      custom: [
+        ...custom.map((field) =>
+          field.archived ? { ...field, archivedOn: "Thu 10 Dec 2026" } : field,
+        ),
+        channel,
+      ],
+    };
+    expect(archivedNotice(parse("cf.f3=PO&cf.f5=o1"), known)).toEqual({
+      title: "Legacy PO number was archived on Thu 10 Dec 2026.",
+      text: "This view still filters on its kept values. Channel option Twitter / X is archived too and still matches the tasks that hold it.",
+    });
+    expect(archivedNotice(parse("cf.f5=o1"), known)).toEqual({
+      title: "Channel option Twitter / X is archived.",
+      text: "This view still matches the tasks that hold it.",
+    });
+    expect(archivedNotice(parse("cf.f1=nova&cf.f5=o2"), known)).toBeNull();
+    expect(archivedNotice(parse("cf.f3=PO"), {})).toBeNull();
+  });
   it("says how the filters were removed, and why in Simple mode", () => {
-    expect(ignoredNotice(["custom field filters"], false, true).detail).toContain(
-      "Simple mode",
+    expect(ignoredNotice(["custom field filters"], false, true).detail).toBe(
+      "The custom field filters were removed because custom fields are off in Simple mode.",
     );
     expect(ignoredNotice(["custom field filters"], false, false).detail).not.toContain(
       "Simple mode",

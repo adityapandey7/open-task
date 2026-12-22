@@ -23,6 +23,7 @@ import type { SheetFetcher } from "../import/sheet-fetcher";
 import { parseImportFile, type ParsedFile } from "../import/parse-file";
 import { canOpen } from "../policy/areas";
 import type { Db, WorkActor } from "./actor";
+import { LIMITED, overUploadLimit } from "./upload-limit";
 
 export interface ImportUpload {
   /** The name the browser gave it. */
@@ -35,7 +36,9 @@ export interface ImportUpload {
 export type ImportUploadOutcome =
   | { status: "ok"; summary: ImportSummary }
   | { status: "invalid"; error: ImportError }
-  | { status: "denied" };
+  | { status: "denied" }
+  /** Over the hour's uploads (S108). */
+  | typeof LIMITED;
 
 /** Whether this person may import at all (the role; each row is checked by S75 and S76). */
 const mayImport = (actor: { role: WorkActor["role"] }) =>
@@ -102,6 +105,7 @@ export async function uploadImportFile(
   if (declared > IMPORT_MAX_BYTES) {
     return invalid(importError("too-large", shown, { size: declared }));
   }
+  if (await overUploadLimit(actor, forWorkspace(actor, db))) return LIMITED;
   const read = await readLimited(upload.content);
   if ("over" in read) {
     return invalid(
@@ -121,7 +125,9 @@ export async function uploadImportFile(
 export type SheetOutcome =
   | { status: "ok"; summary: ImportSummary }
   | { status: "invalid"; error: SheetError }
-  | { status: "denied" };
+  | { status: "denied" }
+  /** Over the hour's uploads (S108). */
+  | typeof LIMITED;
 
 /**
  * Reads one Google Sheet from its link (S77): the role is checked first, the
@@ -140,6 +146,7 @@ export async function importGoogleSheet(
   const invalid = (error: SheetError): SheetOutcome => ({ status: "invalid", error });
   const parsedLink = parseSheetLink(link);
   if (!parsedLink.ok) return invalid(sheetError(parsedLink.problem));
+  if (await overUploadLimit(actor, forWorkspace(actor, db))) return LIMITED;
   const { id, gid } = parsedLink;
   const fetched = await fetcher.fetchCsv(sheetExportUrl(id, gid));
   switch (fetched.status) {

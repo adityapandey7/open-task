@@ -14,7 +14,9 @@ import {
 } from "react";
 import {
   checkLink,
+  extensionOf,
   FILE_HINT,
+  FILE_TYPES,
   fileProblem,
   sizeLabel,
 } from "@/lib/deliverable";
@@ -28,6 +30,7 @@ import type {
 import { Modal } from "../../people/modal";
 import { loadAfresh, useAction } from "../../people/use-action";
 import { WhatsAppMark } from "../email-mark";
+import { TaskIcon } from "../task-icon";
 import { removeDeliverable, saveDeliverableLink } from "./actions";
 import { ReplyPanel } from "./email-reply-panel";
 import { useEnded } from "./gate";
@@ -221,6 +224,34 @@ function Message({ notice }: { notice: NonNullable<Notice> }) {
   );
 }
 
+/**
+ * A small picture of a WhatsApp photo (E10 S89 mockup), read through the same
+ * checked address as Download. Pressing it downloads the photo, as the button
+ * below does, so the keyboard and a screen reader are not offered it twice.
+ */
+function Thumbnail({ href }: { href: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <a className="vthumb" href={href} tabIndex={-1} aria-hidden="true">
+      {failed ? (
+        <TaskIcon name="photo" size={24} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- a private file
+        <img
+          src={href}
+          alt=""
+          loading="lazy"
+          // It may have failed before the page could listen.
+          ref={(image) => {
+            if (image?.complete && image.naturalWidth === 0) setFailed(true);
+          }}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </a>
+  );
+}
+
 function Version({
   version,
   taskKey,
@@ -244,6 +275,12 @@ function Version({
   const title = versionTitle(version.version, version.current);
   const shared = version.sharedAt !== null;
   const who = client ?? "the client";
+  const extension = version.kind === "file" ? extensionOf(version.name) : null;
+  // Only what came by WhatsApp: a photo nobody has looked at yet (E10 S89).
+  const photo =
+    version.via !== null &&
+    extension !== null &&
+    FILE_TYPES[extension].mime.startsWith("image/");
   return (
     <li
       className={version.current ? "ver is-current" : "ver"}
@@ -258,37 +295,42 @@ function Version({
         </span>
         {version.via && <WhatsAppMark />}
       </div>
-      {version.kind === "file" ? (
-        <strong className="vfile">{version.name}</strong>
-      ) : (
-        <strong className="vfile">
-          <a href={version.url} target="_blank" rel="noopener noreferrer">
-            {version.url}
-          </a>
-        </strong>
-      )}
-      <p className="vmeta">
-        {version.kind === "file"
-          ? `${version.type}, ${sizeLabel(version.size)}. `
-          : `Link on ${version.host}. Opens in a new tab. `}
-        Added by {version.addedBy}, {version.addedAt}.{" "}
-        {shared
-          ? `Shared with ${who}, ${version.sharedAt}.`
-          : "Not shared with the client yet."}
-        {version.via?.view && (
-          <>
-            {" "}
-            <button
-              type="button"
-              className="btn btn-link btn-small"
-              aria-expanded={opened}
-              onClick={(event) => onMessage(event.currentTarget)}
-            >
-              View message
-            </button>
-          </>
-        )}
-      </p>
+      <div className={photo ? "vrow" : undefined}>
+        {photo && <Thumbnail href={`/api/tasks/${taskKey}/files/${version.id}`} />}
+        <div>
+          {version.kind === "file" ? (
+            <strong className="vfile">{version.name}</strong>
+          ) : (
+            <strong className="vfile">
+              <a href={version.url} target="_blank" rel="noopener noreferrer">
+                {version.url}
+              </a>
+            </strong>
+          )}
+          <p className="vmeta">
+            {version.kind === "file"
+              ? `${version.type}, ${sizeLabel(version.size)}. `
+              : `Link on ${version.host}. Opens in a new tab. `}
+            Added by {version.addedBy}, {version.addedAt}.{" "}
+            {shared
+              ? `Shared with ${who}, ${version.sharedAt}.`
+              : "Not shared with the client yet."}
+            {version.via?.view && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="btn btn-link btn-small"
+                  aria-expanded={opened}
+                  onClick={(event) => onMessage(event.currentTarget)}
+                >
+                  View message
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
       {version.decision && <Decision decision={version.decision} client={client} />}
       <div className="vacts">
         {version.kind === "file" ? (

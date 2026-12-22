@@ -288,6 +288,7 @@ describe("S82: a project address", () => {
         throw new Error("no");
       },
       delete: async () => {},
+      list: async function* () {},
     };
     const f = await run(mail(w.projectToken, fromDomain(w), { attachments: [{ name: "a.pdf", size: 0, content: pdf() }] }), broken);
     expect(f).toMatchObject({ outcome: "UNMATCHED", reason: "create_failed" });
@@ -535,7 +536,17 @@ describe("S82: setting the client of a task that needs triage", () => {
     ]);
     expect(results.map((r) => r.status).sort()).toEqual(["conflict", "ok"]);
     const again = await setTriageClient(w.admin, key, { clientId: w.other.id, version: task.version + 1, handOver: false }, db);
-    expect(again).toMatchObject({ status: "conflict", client: expect.any(String) });
+    // And told who set which client, and when.
+    const { user } = await db.membership.findUniqueOrThrow({
+      where: { id: w.admin.membershipId },
+      include: { user: true },
+    });
+    expect(again).toMatchObject({
+      status: "conflict",
+      client: expect.any(String),
+      by: user.name,
+      at: expect.stringMatching(/^\d{1,2} \w{3} \d{4}, \d{1,2}:\d{2}/),
+    });
   });
 
   it("is Admin or the owner only, and never for a task no email made or another workspace", async () => {

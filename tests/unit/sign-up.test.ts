@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestSignUp } from "../../src/app/sign-up/actions";
-import { checkSignUp } from "../../src/lib/sign-up";
+import { checkSignUp, checkSignUpForm } from "../../src/lib/sign-up";
+import {
+  TERMS_CHANGED,
+  TERMS_MISSING,
+  TERMS_VERSION,
+  termsError,
+} from "../../src/lib/terms";
+import { checkLinkRequest } from "../../src/server/auth/limits";
 import { prepareSignUpEmail } from "../../src/server/auth/sign-up";
 import {
   createWorkspaceWithAdmin,
@@ -10,8 +17,13 @@ import {
 vi.mock("next/server", () => ({
   after: (task: () => Promise<void>) => void task(),
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../../src/server/auth/sign-up", () => ({
   prepareSignUpEmail: vi.fn(),
+}));
+// The limits (S101) need the database: tests/integration/rate-limits.test.ts.
+vi.mock("../../src/server/auth/limits", () => ({
+  checkLinkRequest: vi.fn(async () => "send"),
 }));
 
 const DETAILS = {
@@ -19,6 +31,8 @@ const DETAILS = {
   name: "Priya Sharma",
   email: "priya@brightlane.in",
 };
+/** What the form sends: the details, and the box ticked. */
+const FORM = { ...DETAILS, terms: String(TERMS_VERSION) };
 
 describe("sign-up validation", () => {
   it("trims the names and normalizes the address", () => {
@@ -115,6 +129,38 @@ describe("sign-up validation", () => {
   });
 });
 
+describe("the Terms box (S102)", () => {
+  const form = (terms?: unknown) => checkSignUpForm({ ...DETAILS, terms });
+
+  it("accepts a box ticked for the Terms in force, and passes no version on", () => {
+    expect(form(String(TERMS_VERSION))).toEqual({ status: "ok", details: DETAILS });
+  });
+
+  it.each([["missing", undefined], ["unticked", ""], ["a boolean", true], ["on", "on"], ["a number", TERMS_VERSION], ["zero", "0"], ["a list", [String(TERMS_VERSION)]]])(
+    "asks for the tick when it is %s",
+    (_label, terms) => {
+      expect(form(terms)).toEqual({ status: "invalid", errors: { terms: TERMS_MISSING } });
+    },
+  );
+
+  it("asks again when it was ticked for another version", () => {
+    expect(form(String(TERMS_VERSION + 1))).toEqual({
+      status: "invalid",
+      errors: { terms: TERMS_CHANGED },
+    });
+    expect(termsError("1", 2)).toBe(TERMS_CHANGED);
+    expect(termsError("2", 2)).toBeUndefined();
+  });
+
+  it("is reported together with the other fields", () => {
+    expect(checkSignUpForm({ ...DETAILS, name: "" })).toEqual({
+      status: "invalid",
+      errors: { name: "Enter your name.", terms: TERMS_MISSING },
+    });
+    expect(checkSignUpForm(undefined)).toEqual({ status: "malformed" });
+  });
+});
+
 describe("Admin assignment", () => {
   function fakeDb(existing: unknown) {
     const tx = {
@@ -196,10 +242,27 @@ describe("requestSignUp", () => {
     await expect(
       requestSignUp({ ...DETAILS, name: " " }),
     ).resolves.toMatchObject({ status: "invalid" });
-    await expect(requestSignUp({ ...DETAILS, name: 1 })).resolves.toEqual({
+    await expect(requestSignUp({ ...FORM, name: 1 })).resolves.toEqual({
       status: "failed",
     });
+    // Without the tick (S102), whatever the form itself checked.
+    await expect(requestSignUp(DETAILS)).resolves.toEqual({
+      status: "invalid",
+      errors: { terms: TERMS_MISSING },
+      termsVersion: TERMS_VERSION,
+    });
+    expect(checkLinkRequest).not.toHaveBeenCalled();
     expect(prepareSignUpEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing over a limit: silently for the address, openly for the rest", async () => {
+    const deliver = vi.fn(async () => undefined);
+    vi.mocked(prepareSignUpEmail).mockResolvedValue(deliver);
+    vi.mocked(checkLinkRequest).mockResolvedValueOnce("skip");
+    await expect(requestSignUp(FORM)).resolves.toMatchObject({ status: "sent" });
+    vi.mocked(checkLinkRequest).mockResolvedValueOnce("refuse");
+    await expect(requestSignUp(FORM)).resolves.toEqual({ status: "failed" });
+    expect(deliver).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -217,7 +280,7 @@ describe("requestSignUp", () => {
         return () => Promise.reject(failure);
       });
 
-      await expect(requestSignUp(DETAILS)).resolves.toMatchObject({ status });
+      await expect(requestSignUp(FORM)).resolves.toMatchObject({ status });
 
       await vi.waitFor(() =>
         expect(logged).toEqual([`[auth] event=${event} code=ECONNREFUSED`]),

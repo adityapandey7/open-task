@@ -18,6 +18,7 @@ import {
 } from "../identity";
 import { can } from "../policy/permissions";
 import { inviteExpiry, newInviteToken, sendInvitation } from "./invites";
+import { mayEmailInvitation } from "./limits";
 import { deliver } from "./team";
 
 type Denied = { status: "denied" };
@@ -75,6 +76,8 @@ export type ClientUserRow =
       name: string;
       email: string;
       deactivatedAt: Date;
+      /** Their personal data is gone, and they cannot come back. */
+      erased: boolean;
     };
 
 /**
@@ -92,9 +95,10 @@ export async function listClientUsers(
   const company = await findClient(actor, clientId, db);
   if (!company || !mayManage(actor, company)) return null;
   const data = forWorkspace(actor, db);
-  const [users, invitations] = await Promise.all([
+  const [users, invitations, erased] = await Promise.all([
     data.members.clientUsers(company.id),
     data.invitations.listPendingForClient(company.id),
+    data.members.erasedIds(),
   ]);
   const active: ClientUserRow[] = [];
   const off: Extract<ClientUserRow, { kind: "deactivated" }>[] = [];
@@ -104,7 +108,14 @@ export async function listClientUsers(
     if (deactivatedAt === null) {
       active.push({ kind: "active", id, name, email, joinedAt: createdAt });
     } else {
-      off.push({ kind: "deactivated", id, name, email, deactivatedAt });
+      off.push({
+        kind: "deactivated",
+        id,
+        name,
+        email,
+        deactivatedAt,
+        erased: erased.has(id),
+      });
     }
   }
   // Newest first.
@@ -147,6 +158,10 @@ async function quietly(
   mail: boolean,
   db: IdentityDb,
 ): Promise<Delivery> {
+  // Counted, and refused, exactly like an invitation that is saved (S101).
+  if (!(await mayEmailInvitation(actor.workspaceId, email, db))) {
+    return { status: "not-sent", email };
+  }
   if (mail) {
     const { name: businessName } = await forWorkspace(actor, db).workspace.get();
     await sendInvitation(
@@ -188,8 +203,9 @@ export async function inviteClientUser(
   const email = normalizeEmail(typed);
   const data = forWorkspace(actor, db);
 
-  const member = await data.members.findByEmail(email);
-  if (member) {
+  const alreadyHere = async (): Promise<InviteClientOutcome | null> => {
+    const member = await data.members.findByEmail(email);
+    if (!member) return null;
     if (member.clientId !== company.id) {
       // Staff, or a client of another company: not for the inviter to learn.
       return quietly(actor, company, email, true, db);
@@ -201,15 +217,22 @@ export async function inviteClientUser(
         ? `${name} is deactivated. Use Reactivate in the Client users list.`
         : `${name} is already a client user of ${company.name}.`,
     };
-  }
+  };
+  const here = await alreadyHere();
+  if (here) return here;
   const existing = await data.invitations.findByEmail(email);
   if (existing && !existing.acceptedAt) {
     if (existing.clientId === company.id) return ALREADY_INVITED;
     // Someone else's invitation, which this inviter has no business knowing.
     return quietly(actor, company, email, false, db);
   }
-  // Accepted, yet no longer a member: the old record is in the way.
-  if (existing) await data.invitations.delete(existing.id);
+  if (existing) {
+    // It may have been accepted since they were looked for (S104).
+    const joinedNow = await alreadyHere();
+    if (joinedNow) return joinedNow;
+    // Accepted, yet no longer a member: the old record is in the way.
+    await data.invitations.delete(existing.id);
+  }
 
   const { token, tokenHash } = newInviteToken();
   let invitation;

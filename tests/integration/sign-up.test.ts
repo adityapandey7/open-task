@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { TERMS_VERSION } from "../../src/lib/terms";
 import {
   inspectSignInLink,
   prepareSignInLink,
@@ -319,6 +320,37 @@ describe("using a sign-up link", () => {
       status: "used",
     });
     expect(await created(details)).toEqual(ONE);
+  });
+
+  it("records that the new Admin agreed to the Terms, once and when they did (S102)", async () => {
+    const details = newDetails();
+    const token = await tokenFor(details);
+    const request = await db.signUpRequest.findFirstOrThrow({ where: { email: details.email } });
+    expect(request.termsVersion).toBe(TERMS_VERSION);
+    const agreed = async () => {
+      const user = await db.user.findUnique({ where: { email: details.email } });
+      return db.consentRecord.findMany({
+        where: { userId: user?.id ?? "nobody" },
+        select: { kind: true, action: true, version: true, recordedAt: true },
+      });
+    };
+    expect(await agreed()).toEqual([]);
+
+    await redeem(token);
+    await redeem(token);
+
+    expect(await agreed()).toEqual([
+      { kind: "TERMS", action: "ACCEPTED", version: TERMS_VERSION, recordedAt: request.createdAt },
+    ]);
+  });
+
+  it("still works for a request made before the Terms existed, recording nothing", async () => {
+    const details = newDetails();
+    const token = await tokenFor(details);
+    await db.signUpRequest.updateMany({ where: { email: details.email }, data: { termsVersion: null } });
+    expect((await redeem(token)).status).toBe("created");
+    const user = await db.user.findUniqueOrThrow({ where: { email: details.email } });
+    expect(await db.consentRecord.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it("creates one workspace from simultaneous attempts", async () => {

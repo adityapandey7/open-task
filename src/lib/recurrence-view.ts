@@ -1,7 +1,7 @@
 // How recurring rules are worded and put on a form (E08 S66): the schedule in
 // words, the marker on a task, the "Next 5 dates" preview, the history lines and
 // the form's state turned into what the server checks. Pure: no I/O.
-import { weekdayDay } from "./dates";
+import { fullWeekdayDay, weekdayDay } from "./dates";
 import {
   INTERVAL_MAX,
   INTERVAL_MIN,
@@ -33,10 +33,6 @@ const list = (items: string[]) =>
 
 const plural = (n: number, one: string, many: string) =>
   n === 1 ? one : many;
-
-/** "Mon 21 Dec 2026" */
-export const fullWeekdayDay = (day: Date) =>
-  `${weekdayDay(day)} ${day.getUTCFullYear()}`;
 
 /** What the schedule is, as a sentence start: "Every week on Monday". */
 export function scheduleWords(

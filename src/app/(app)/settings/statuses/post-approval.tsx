@@ -2,23 +2,93 @@
 
 // "After a client approves" (S37 mockup states 33 to 42): the status a task
 // moves to when someone at the client company approves. Any status may be
-// chosen; it applies to later approvals only. The server checks again.
-import { useId, useState } from "react";
+// chosen; it applies to later approvals only. The server checks again. It is
+// loaded on its own, so that only this section waits or fails (S118).
+import { unstable_rethrow } from "next/navigation";
+import { useEffect, useId, useState } from "react";
 import type { StatusSettings } from "@/server/work/status-settings";
 import { Busy } from "@/app/_components/ui";
+import { postApprovalTarget } from "@/lib/approval-decision";
 import { useAction } from "../../people/use-action";
-import { savePostApprovalStatus } from "./actions";
+import { loadPostApproval, savePostApprovalStatus } from "./actions";
 
 type Message =
   | { tone: "info" | "danger"; title: string; text?: string }
   | null;
 
+/** A status read on its own: which one it is, once that is known. */
+type Reading =
+  | { state: "loading" }
+  | { state: "failed" }
+  | { state: "known"; id: string | null };
+
+/**
+ * The setting, and `target`: where an approval moves a task. The target cannot
+ * be removed, so while it is not known nothing may be offered for removal.
+ */
+export function usePostApproval(viewer: string, settings: StatusSettings) {
+  const [chosen, setChosen] = useState<Reading>({ state: "loading" });
+  // Bumped to read it again.
+  const [tick, setTick] = useState(0);
+
+  // Also read again with each new list: the page then shows the latest of both.
+  useEffect(() => {
+    let live = true;
+    void loadPostApproval(viewer)
+      .catch((error) => {
+        unstable_rethrow(error);
+        return { status: "failed" } as const;
+      })
+      .then((result) => {
+        if (!live) return;
+        if (result.status === "ok") {
+          setChosen({ state: "known", id: result.chosenId });
+        } else {
+          // A failed second read keeps what is showing; the server checks anyway.
+          setChosen((now) => (now.state === "known" ? now : { state: "failed" }));
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [viewer, settings, tick]);
+
+  const target: Reading =
+    chosen.state === "known"
+      ? {
+          state: "known",
+          id:
+            postApprovalTarget(
+              settings.statuses.map((status, position) => ({
+                ...status,
+                position,
+              })),
+              chosen.id,
+            )?.id ?? null,
+        }
+      : chosen;
+  return {
+    target,
+    retry: () => {
+      setChosen({ state: "loading" });
+      setTick((now) => now + 1);
+    },
+    saved: (id: string) => setChosen({ state: "known", id }),
+  };
+}
+
 export function PostApproval({
   viewer,
   settings,
+  target,
+  onRetry,
+  onSaved,
 }: {
   viewer: string;
   settings: StatusSettings;
+  target: Reading;
+  onRetry: () => void;
+  onSaved: (id: string) => void;
 }) {
   const [message, setMessage] = useState<Message>(null);
   const heading = useId();
@@ -29,20 +99,40 @@ export function PostApproval({
         When someone at the client company approves a deliverable on the portal,
         the task moves to this status.
       </p>
-      {settings.postApprovalId === undefined ? (
+      {target.state === "loading" ? (
+        <>
+          <div className="setrow" aria-hidden="true">
+            <div className="field">
+              <span className="skel" style={{ width: "60%" }} />
+              <span className="skel" style={{ height: 44 }} />
+            </div>
+          </div>
+          <p className="sr" role="status">
+            Loading this setting...
+          </p>
+        </>
+      ) : target.state === "failed" ? (
         <div className="alert alert-danger" role="alert">
-          <strong>We could not load this setting.</strong> Nothing has been
-          changed.
+          <strong>We could not load this setting.</strong>
+          <p>Nothing has been changed.</p>
+          <button
+            className="btn btn-secondary btn-small"
+            type="button"
+            onClick={onRetry}
+          >
+            Try again
+          </button>
         </div>
       ) : (
         <Chooser
           // The stored setting is what the select shows after a refresh.
-          key={`${settings.revision}:${settings.postApprovalId}`}
+          key={`${settings.revision}:${target.id}`}
           viewer={viewer}
           settings={settings}
-          current={settings.postApprovalId}
+          current={target.id}
           message={message}
           onMessage={setMessage}
+          onSaved={onSaved}
         />
       )}
     </section>
@@ -55,12 +145,14 @@ function Chooser({
   current,
   message,
   onMessage,
+  onSaved,
 }: {
   viewer: string;
   settings: StatusSettings;
   current: string | null;
   message: Message;
   onMessage: (message: Message) => void;
+  onSaved: (id: string) => void;
 }) {
   const [value, setValue] = useState(current ?? settings.statuses[0]?.id ?? "");
   const { busy, run } = useAction();
@@ -92,6 +184,7 @@ function Chooser({
           title: "Saved.",
           text: `Tasks a client approves from now on move to ${result.name}.`,
         });
+        onSaved(value);
       },
       () =>
         onMessage({

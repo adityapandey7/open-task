@@ -54,6 +54,21 @@ export function recordNoticeAcceptance(
 }
 
 /**
+ * Appends "agreed to version N of the Terms", at the time the form was sent.
+ * Inside the transaction that creates the account and its workspace (E01 S102).
+ */
+export async function recordTermsAcceptance(
+  tx: PrismaClient,
+  userId: string,
+  version: number,
+  recordedAt: Date,
+): Promise<void> {
+  await tx.consentRecord.create({
+    data: { userId, kind: "TERMS", action: "ACCEPTED", version, recordedAt },
+  });
+}
+
+/**
  * Appends a WhatsApp choice. Called inside the transaction that changes the
  * person's consent columns, so the record and the change stand or fall together.
  */

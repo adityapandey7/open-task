@@ -2,7 +2,7 @@
 id: S119
 epic: E00
 title: Find the root cause of the flaky tasks.spec "a choice that is no longer allowed creates nothing" (mobile)
-status: draft
+status: done
 ui: false
 size: S
 depends_on: []
@@ -20,5 +20,9 @@ Seen once on 2026-12-11 in a full run during S42 (mobile project): after the sec
 
 Seen again on 2026-12-11 in a full run during E06 S50 (mobile, line 479). This time the error was a strict-mode violation: `getByText('No clients assigned to you')` matched two `<h2>` elements at once, so the page briefly held a duplicate heading after `goto('/tasks/new')`. It passed 20 of 20 alone. Suspect two copies of the empty state during streaming or a loading boundary, not a database race.
 
+**Cause.** While a page streams in, or while React swaps content, the document holds a second, hidden copy of the same content. `getByText` matches both copies and fails in strict mode if it looks at that moment. The app was right and the test was wrong: a person never sees the hidden copy.
+
+**Fix.** The test asks for the heading by its role, which skips hidden content, and for the sentence with `visible: true`. No retry and no longer timeout. The same pattern is noted in `e2e/clients.spec.ts` (S113).
+
 ## Test plan
-- E2E (Playwright): repeat the spec under full-suite load until the cause is shown.
+- E2E (Playwright): the test with `--repeat-each`, and the full suite under its usual load.

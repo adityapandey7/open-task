@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S107 Tags: suggestions and removal - mockup</title>
+<style>
+/* Tokens and components as in src/app/globals.css (S08, S11, S12, S18 and S23 mockups). */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c;
+  --color-border: #dde2de; --color-border-input: #76837e; --color-accent: #1f6b58; --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed; --color-on-accent: #ffffff; --color-danger: #a52a1e; --color-danger-soft: #fcedeb;
+  --color-focus: #1a5fd0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 6px; --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+a { color: var(--color-accent); font-weight: 600; }
+:focus-visible, .focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* The sheet itself, not the app. */
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > h2 { max-width: 960px; margin: 0 auto var(--space-2); font-size: var(--text-lg); }
+.state > .note { max-width: 960px; margin: 0 auto var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.screen { max-width: 960px; margin: 0 auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg); }
+.scrim { background: rgba(28, 40, 38, 0.45); display: flex; justify-content: center; padding: var(--space-6) var(--space-4); }
+.pair { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.pair .who { margin: 0 0 var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-danger { background: var(--color-danger); color: var(--color-on-accent); }
+.btn-small { font-size: var(--text-sm); padding: 0 var(--space-3); white-space: nowrap; }
+.btn:disabled { opacity: 1; cursor: progress; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: var(--color-on-accent); border-radius: 50%; }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin: var(--space-4) 0 0; font-size: var(--text-sm); border: 1px solid; overflow-wrap: anywhere; }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.alert-info { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-hover); }
+
+.main { padding: var(--space-6) var(--space-5) var(--space-7); }
+.main > .alert:first-child { margin: 0 0 var(--space-5); }
+.main p { margin: 0; color: var(--color-text-muted); }
+.main p.crumb { font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+.main .actions { margin-top: var(--space-4); display: flex; gap: var(--space-3); }
+.phead { margin-bottom: var(--space-5); }
+.plist { max-width: 880px; margin-top: var(--space-5); }
+.plist h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+.count { color: var(--color-text-muted); font-weight: 400; }
+.plist ul, .rows { list-style: none; max-width: 880px; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 110px; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.row + .row { border-top: 1px solid var(--color-border); }
+.row > * { min-width: 0; overflow-wrap: anywhere; }
+.row a { text-decoration: none; }
+.row .meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.chips { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; padding: 0 0 0 var(--space-3); border: 1px solid var(--color-border-input); border-radius: 999px; background: var(--color-surface); font-size: var(--text-sm); overflow-wrap: anywhere; min-height: 32px; }
+.chip.ro { padding-right: var(--space-3); }
+.chip button { font: inherit; font-size: 1.1rem; line-height: 1; width: 32px; height: 32px; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; }
+.empty { max-width: 880px; padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.empty h2 { margin: 0 0 var(--space-1); font-size: var(--text-lg); }
+.skel { display: block; height: 12px; margin: 4px 0; border-radius: var(--radius-sm); background: var(--color-border); }
+.section { max-width: 880px; margin-top: var(--space-5); }
+
+.dialog { width: 100%; max-width: 460px; padding: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.dialog h2 { margin: 0 0 var(--space-2); font-size: var(--text-xl); line-height: 1.25; overflow-wrap: anywhere; }
+.dialog p { margin: 0 0 var(--space-3); color: var(--color-text-muted); }
+.dialog .alert { margin: var(--space-3) 0 var(--space-4); }
+.dfoot { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-4); }
+.panel h2 { margin: 0 0 var(--space-3); font-size: var(--text-base); }
+.panel label { display: block; font-weight: 600; font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+.panel p.hint { font-size: var(--text-sm); color: var(--color-text-muted); margin: var(--space-2) 0 0; }
+.addrow { display: flex; gap: var(--space-2); }
+.addrow input { flex: 1; min-width: 0; height: var(--control-height); padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+.listbox { margin-top: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); padding: var(--space-2); font-size: var(--text-sm); }
+.listbox ul { list-style: none; margin: 0; padding: 0; }
+.listbox li { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
+.listbox li.sel { background: var(--color-accent-soft); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .scrim { padding: var(--space-3); }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .main { padding: var(--space-5) var(--space-4) var(--space-6); }
+  .row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .empty { padding: var(--space-5); }
+  .dialog { padding: var(--space-4); }
+  .dfoot { flex-direction: column-reverse; }
+}
+
+/* The only new rule: a tag and one thing beside it, at every width. */
+.row.tagrow { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); }
+</style>
+</head>
+<body>
+
+<section class="state" id="picker">
+  <h2>1. Tag suggestions on a task</h2>
+  <p class="note">Looks as today; only the list is shorter for a Manager. Arjun's holds the tags of tasks he may see, so "Festival of Lights", used only for Northstar Clinics, is not named. If he types that name in full, the task gets the existing tag. An Admin sees every tag. Members and Guests cannot add tags, so they get no suggestions.</p>
+  <div class="pair">
+    <div>
+      <p class="who">Priya, Admin</p>
+      <section class="panel" aria-label="Tags">
+        <h2>Tags <span class="count">1</span></h2>
+        <ul class="chips"><li class="chip"><span>Banner</span><button type="button" aria-label="Remove Banner">&times;</button></li></ul>
+        <label for="a1">Add a tag</label>
+        <div class="addrow"><input id="a1" type="text" value="Fes" class="focused"><button class="btn btn-secondary btn-small" type="button">Add</button></div>
+        <div class="listbox"><ul><li class="sel">Festival of Lights</li><li>Festive</li><li>Festive offer</li><li>Create "Fes"</li></ul></div>
+        <p class="hint">Up to 30 characters, 10 tags per task.</p>
+      </section>
+    </div>
+    <div>
+      <p class="who">Arjun, Manager of GreenLeaf Foods only</p>
+      <section class="panel" aria-label="Tags">
+        <h2>Tags <span class="count">1</span></h2>
+        <ul class="chips"><li class="chip"><span>Banner</span><button type="button" aria-label="Remove Banner">&times;</button></li></ul>
+        <label for="a2">Add a tag</label>
+        <div class="addrow"><input id="a2" type="text" value="Fes" class="focused"><button class="btn btn-secondary btn-small" type="button">Add</button></div>
+        <div class="listbox"><ul><li class="sel">Festive</li><li>Festive offer</li><li>Create "Fes"</li></ul></div>
+        <p class="hint">Up to 30 characters, 10 tags per task.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="state" id="settings">
+  <h2>2. Settings: one new row</h2>
+  <p class="note">New: Tags, right after Task statuses. The other rows are as today; most are left out of this picture. Admin only, like the rest of Settings.</p>
+  <div class="screen"><div class="main">
+    <h1>Settings</h1>
+    <ul class="rows">
+      <li class="row"><a href="#default">Task statuses</a><span class="meta">Names, categories and order of task statuses.</span></li>
+      <li class="row"><a href="#default">Tags</a><span class="meta">How many tasks use each tag. Remove unused ones.</span></li>
+      <li class="row"><a href="#default">Export workspace data</a><span class="meta">Download a copy of all records and files.</span></li>
+    </ul>
+  </div></div>
+</section>
+
+<section class="state" id="default">
+  <h2>3. Tags page (/settings/tags)</h2>
+  <p class="note">New. Unused tags come first, with Remove. Tags in use show how many tasks have them, completed ones too, and have no button. Both lists are A to Z. A list with nothing in it is left out.</p>
+  <div class="screen"><div class="main">
+    <p class="crumb"><a href="#settings">Settings</a></p>
+    <div class="phead"><h1>Tags</h1><p>Tags are added on tasks. You can remove a tag here when no task uses it.</p></div>
+    <section class="plist">
+      <h2>Not used <span class="count">3</span></h2>
+      <ul>
+        <li class="row tagrow"><div><span class="chip ro">Diwali 2025</span></div><button class="btn btn-secondary btn-small" type="button" aria-label="Remove Diwali 2025">Remove</button></li>
+        <li class="row tagrow"><div><span class="chip ro">Old logo</span></div><button class="btn btn-secondary btn-small" type="button" aria-label="Remove Old logo">Remove</button></li>
+        <li class="row tagrow"><div><span class="chip ro">Website launch phase 2</span></div><button class="btn btn-secondary btn-small" type="button" aria-label="Remove Website launch phase 2">Remove</button></li>
+      </ul>
+    </section>
+    <section class="plist">
+      <h2>In use <span class="count">4</span></h2>
+      <ul>
+        <li class="row tagrow"><div><span class="chip ro">Banner</span></div><span class="meta">12 tasks</span></li>
+        <li class="row tagrow"><div><span class="chip ro">Festival of Lights</span></div><span class="meta">1 task</span></li>
+        <li class="row tagrow"><div><span class="chip ro">Festive</span></div><span class="meta">9 tasks</span></li>
+        <li class="row tagrow"><div><span class="chip ro">Festive offer</span></div><span class="meta">4 tasks</span></li>
+      </ul>
+    </section>
+  </div></div>
+</section>
+
+<section class="state" id="empty">
+  <h2>4. No tags yet</h2>
+  <p class="note">Nothing can be made here, so the text says where tags come from.</p>
+  <div class="screen"><div class="main">
+    <p class="crumb"><a href="#settings">Settings</a></p>
+    <div class="phead"><h1>Tags</h1></div>
+    <div class="empty"><h2>No tags yet</h2><p>Open a task and use Add a tag. The tags you make there are listed here.</p></div>
+  </div></div>
+</section>
+
+<section class="state" id="loading">
+  <h2>5. Loading</h2>
+  <p class="note">The placeholder rows other settings pages use.</p>
+  <div class="screen"><div class="main">
+    <h1>Tags</h1>
+    <p role="status">Loading...</p>
+    <div class="section"><ul class="rows" aria-hidden="true">
+      <li class="row"><span class="skel" style="width:60%"></span><span class="skel" style="width:70%"></span><span class="skel" style="width:50%"></span></li>
+      <li class="row"><span class="skel" style="width:60%"></span><span class="skel" style="width:70%"></span><span class="skel" style="width:50%"></span></li>
+      <li class="row"><span class="skel" style="width:60%"></span><span class="skel" style="width:70%"></span><span class="skel" style="width:50%"></span></li>
+    </ul></div>
+  </div></div>
+</section>
+
+<section class="state" id="load-failed">
+  <h2>6. The list did not load</h2>
+  <p class="note">The shared message of every list.</p>
+  <div class="screen"><div class="main">
+    <h1>Tags</h1>
+    <div class="alert alert-danger" role="alert"><strong>We could not load the tags.</strong> Something went wrong on our side.</div>
+    <div class="actions"><button class="btn btn-secondary" type="button">Try again</button></div>
+  </div></div>
+</section>
+
+<section class="state" id="confirm">
+  <h2>7. Remove: the question</h2>
+  <p class="note">Focus starts on the safe choice, as in every confirm dialog.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="g1">
+      <h2 id="g1">Remove "Old logo"?</h2>
+      <p>No task uses it. It will no longer be suggested. You can make it again by adding it to a task.</p>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Cancel</button><button class="btn btn-danger" type="button">Remove</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="removing">
+  <h2>8. Removing</h2>
+  <p class="note">No second press, and Escape does not close the dialog.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="h1">
+      <h2 id="h1">Remove "Old logo"?</h2>
+      <p>No task uses it. It will no longer be suggested. You can make it again by adding it to a task.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-danger" type="button" disabled><span class="spinner" aria-hidden="true"></span>Removing...</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="failed">
+  <h2>9. It failed</h2>
+  <p class="note">Focus comes back to Remove, as in S104.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="i1">
+      <h2 id="i1">Remove "Old logo"?</h2>
+      <div class="alert alert-danger" role="alert"><strong>We could not remove it.</strong> Please try again.</div>
+      <p>No task uses it. It will no longer be suggested. You can make it again by adding it to a task.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-danger focused" type="button">Remove</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="used">
+  <h2>10. A task started using it meanwhile</h2>
+  <p class="note">The tag stays and the task keeps it. Behind the dialog the tag has already moved to In use. If another Admin removed the tag first, the answer is simply "Old logo removed."</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="j1">
+      <h2 id="j1">Remove "Old logo"?</h2>
+      <div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> 1 task now uses Old logo, so it was not removed.</div>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Close</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="removed">
+  <h2>11. Removed</h2>
+  <p class="note">Said above the list, as for statuses. In use follows as in state 3; it is left out of this picture. Task history still names the tag where it was once used.</p>
+  <div class="screen"><div class="main">
+    <div class="alert alert-info" role="status"><strong>Old logo removed.</strong></div>
+    <p class="crumb"><a href="#settings">Settings</a></p>
+    <div class="phead"><h1>Tags</h1><p>Tags are added on tasks. You can remove a tag here when no task uses it.</p></div>
+    <section class="plist">
+      <h2>Not used <span class="count">2</span></h2>
+      <ul>
+        <li class="row tagrow"><div><span class="chip ro">Diwali 2025</span></div><button class="btn btn-secondary btn-small" type="button" aria-label="Remove Diwali 2025">Remove</button></li>
+        <li class="row tagrow"><div><span class="chip ro">Website launch phase 2</span></div><button class="btn btn-secondary btn-small" type="button" aria-label="Remove Website launch phase 2">Remove</button></li>
+      </ul>
+    </section>
+  </div></div>
+</section>
+
+<section class="state" id="denied">
+  <h2>12. Not an Admin</h2>
+  <p class="note">Settings is not in their menu. Opening the address gives the page every refused area gives.</p>
+  <div class="screen"><div class="main">
+    <h1>You do not have access to this page</h1>
+    <p>Your role does not include it. If you think it should, ask your workspace Admin.</p>
+    <div class="actions"><a class="btn btn-primary" href="#denied">Go to Home</a></div>
+  </div></div>
+</section>
+
+<section class="state" id="lost">
+  <h2>13. No longer an Admin when Remove is pressed</h2>
+  <p class="note">The role changed while the page was open. After Close the page loads again and shows state 12.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="k1">
+      <h2 id="k1">Remove "Old logo"?</h2>
+      <div class="alert alert-danger" role="alert"><strong>You cannot remove tags.</strong> Only a workspace Admin can. Nothing was changed.</div>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Close</button></div>
+    </div>
+  </div></div>
+</section>
+
+</body>
+</html>

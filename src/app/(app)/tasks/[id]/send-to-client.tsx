@@ -322,7 +322,7 @@ export function ClientApprovalPanel({
     const approved = decided.result === "approved";
     return (
       <section
-        className={`panel approval settled ${approved ? "is-approved" : "is-changes"}`}
+        className="panel approval settled"
         id="approval"
         aria-labelledby={heading}
       >
@@ -370,7 +370,7 @@ export function ClientApprovalPanel({
     const { closed } = view;
     return (
       <section
-        className="panel approval settled is-closed"
+        className="panel approval settled"
         id="approval"
         aria-labelledby={heading}
       >
@@ -460,7 +460,9 @@ export function ClientApprovalPanel({
         </div>
         <div>
           <dt>Sent by</dt>
-          <dd>{pending.sentBy}</dd>
+          <dd>
+            {pending.sentBy}, {pending.sentOn}
+          </dd>
         </div>
       </dl>
       {mayAct && (

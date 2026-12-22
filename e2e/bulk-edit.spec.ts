@@ -10,9 +10,11 @@ import {
   addMember,
   addTasks,
   addVersion,
+  DANGER,
   openAs,
   shot,
   studio,
+  viewShot,
   type Member,
 } from "./client-work-db";
 import { breakServerCalls, holdServerCalls, isNarrow } from "./helpers";
@@ -149,9 +151,19 @@ test("an Admin changes the status of selected tasks, and each change is logged",
   await chooseStatus(edit, "Parked");
   await expect(edit).not.toContainText("Choose a new status to continue.");
   await shot(page, "S54", "bar-status-chosen");
+  if (!isNarrow(page)) {
+    // One row: Apply is beside the value it applies (S122).
+    const value = (await edit.getByLabel("New status").boundingBox())!;
+    const apply = (await applyOf(edit).boundingBox())!;
+    expect(apply.x).toBeGreaterThan(value.x + value.width);
+    expect(apply.y).toBeLessThan(value.y + value.height);
+  }
+  // On a phone this is a sheet over a scrim, which only covers the viewport.
+  await (isNarrow(page) ? viewShot : shot)(page, "S122", "bulk-bar-status");
   await applyOf(edit).click();
 
   await expect(panel(page)).toContainText("3 tasks updated");
+  await expect(panel(page).getByRole("heading").locator("svg")).toBeVisible();
   await expect(panel(page)).toContainText("Each change is logged");
   await expect(panel(page).getByRole("heading")).toBeFocused();
   await expect(bar(page)).toBeHidden();
@@ -197,6 +209,11 @@ test("an Admin gives selected tasks to someone, and the change of owner is logge
   await expect(edit).toContainText("Choose a person to continue.");
   await edit.getByLabel("New assignee").selectOption({ label: "Farah Khan (Guest)" });
   await shot(page, "S54", "bar-assignee-chosen");
+  if (!isNarrow(page)) {
+    const value = (await edit.getByLabel("New assignee").boundingBox())!;
+    const apply = (await applyOf(edit).boundingBox())!;
+    expect(apply.y).toBeLessThan(value.y + value.height);
+  }
   await applyOf(edit).click();
   await expect(panel(page)).toContainText("2 tasks updated");
   await expect(rowOf(page, "Hoarding artwork")).toContainText("Farah Khan");
@@ -227,6 +244,21 @@ test("an Admin sets and clears dates in bulk, one change at a time", async ({
     "Choose a date for Due date, or change it to No change.",
   );
   await shot(page, "S54", "bar-dates-nothing-to-apply");
+  // The missing date is marked, and the reason has its icon (S122).
+  const missing = edit.getByLabel("Due date to set");
+  await expect(missing).toHaveAttribute("aria-invalid", "true");
+  await expect(missing).toHaveCSS("border-top-color", DANGER);
+  await expect(edit.locator(".hint-line svg")).toBeVisible();
+  if (!isNarrow(page)) {
+    const [start, due] = await Promise.all(
+      ["Start date", "Due date"].map(
+        async (label) =>
+          (await edit.getByLabel(label, { exact: true }).boundingBox())!,
+      ),
+    );
+    expect(start.y).toBe(due.y);
+  }
+  await viewShot(page, "S122", "bulk-dates-missing");
   await edit.getByLabel("Due date to set").fill(iso(20));
   await applyOf(edit).click();
   await expect(panel(page)).toContainText("2 tasks updated");
@@ -277,6 +309,17 @@ test("a Manager's assignment skips the tasks the new owner may not hold, and say
     "Assigned to Rahul Verma",
   );
   await shot(page, "S54", "result-partial-skipped");
+  // A warning beside the heading; the reason in its own column (S122).
+  await expect(panel(page).getByRole("heading").locator("svg")).toBeVisible();
+  if (!isNarrow(page)) {
+    const cells = skipped.getByRole("listitem").first().locator(":scope > *");
+    const [, title, reason] = await Promise.all(
+      [0, 1, 2].map(async (i) => (await cells.nth(i).boundingBox())!),
+    );
+    expect(reason.x).toBeGreaterThanOrEqual(title.x + title.width);
+    expect(reason.y).toBeLessThan(title.y + title.height);
+  }
+  await shot(page, "S122", "bulk-skipped");
 
   // A skipped task is not written to or logged.
   const kept = await stored(admin, "Hoarding artwork");
@@ -440,8 +483,13 @@ test("the bar and the checkboxes are locked while a request runs", async ({
   await expect(edit.getByRole("button", { name: "Applying to 2 tasks" })).toBeDisabled();
   await expect(box(page, key.flyer)).toBeDisabled();
   await shot(page, "S54", "applying");
+  // The rows step back meanwhile (S122).
+  const list = page.locator("main .taskwrap");
+  await expect(list).toHaveCSS("opacity", "0.55");
+  await viewShot(page, "S122", "bulk-applying");
   release();
   await expect(panel(page)).toContainText("2 tasks updated");
+  await expect(list).toHaveCSS("opacity", "1");
   await expect(box(page, key.flyer)).toBeEnabled();
 });
 
@@ -525,6 +573,16 @@ test("long names wrap in the list and in the skipped tasks", async ({
     },
   ]);
   await openAs(page, admin, "/dashboard");
+  // The title has room beside the checkboxes, and never runs under one (S122).
+  const cell = rowOf(page, long).locator("td.title");
+  const text = (await cell.locator("a").boundingBox())!;
+  const check = (await box(page, longKey).boundingBox())!;
+  if (isNarrow(page)) {
+    expect(text.x + text.width).toBeLessThanOrEqual(check.x);
+  } else {
+    expect((await cell.boundingBox())!.width).toBeGreaterThan(180);
+  }
+  await shot(page, "S122", "bulk-long-title");
   await pick(page, [longKey]);
   const edit = await editor(page);
   await chooseStatus(edit, "Under review");

@@ -31,7 +31,13 @@ import {
   NotFoundError,
 } from "./errors";
 import { withTenantGuard } from "./guard";
+import {
+  readPortalFeed,
+  type PortalFeedPage,
+  type PortalFeedRow,
+} from "./portal-feed";
 
+export type { PortalFeedPage, PortalFeedRow, StatusWording } from "./portal-feed";
 export {
   InvitationExistsError,
   MemberNotAddedError,
@@ -366,7 +372,7 @@ export type ImportRowResult =
 export interface NewNotification {
   recipientId: string;
   event: NotificationEvent;
-  /** Null only for a notice about a recurrence rule. */
+  /** Null only for a notice about a recurrence rule, a template or the day (S140). */
   taskId: string | null;
   /** The rule a RECURRENCE_SKIPPED notice is about. */
   recurrenceRuleId?: string | null;
@@ -1010,45 +1016,6 @@ export interface HomeTaskLine extends SharedTaskLine {
   statusChangedAt: Date;
 }
 
-/**
- * The raw material of the portal Activity log (S39) for one client company: its
- * Shared tasks and, of them, only the kinds of record the log may draw on. Names
- * only; never an email address, a comment text or an Internal record.
- */
-export interface PortalFeedSource {
-  tasks: { id: string; number: number; title: string; createdAt: Date }[];
-  /** Only "visibility" and "status" entries, oldest first. */
-  entries: {
-    id: string;
-    taskId: string;
-    field: string;
-    oldValue: string | null;
-    newValue: string | null;
-    createdAt: Date;
-    sequence: number;
-    actor: { membershipId: string; name: string | null };
-  }[];
-  /** Shared comments only; the text is not read. */
-  comments: {
-    id: string;
-    taskId: string;
-    createdAt: Date;
-    author: { membershipId: string; name: string | null };
-  }[];
-  /** Versions that were shared with the client. */
-  versions: { id: string; taskId: string; version: number; sharedAt: Date }[];
-  /** Requests about shared versions, in any state. */
-  approvals: {
-    id: string;
-    taskId: string;
-    status: ApprovalState;
-    requestedAt: Date;
-    decidedAt: Date | null;
-    version: number;
-    decidedBy: { membershipId: string; name: string | null } | null;
-  }[];
-}
-
 /** A file or a link, as stored. */
 export interface NewDeliverable {
   taskId: string;
@@ -1107,6 +1074,8 @@ export interface ApprovalRecord {
   decidedVia: DecisionChannel | null;
   note: string | null;
   supersededByVersion: number | null;
+  /** When it was decided, withdrawn or replaced; null only while it waits. */
+  settledAt: Date | null;
 }
 
 /**
@@ -1120,8 +1089,8 @@ export interface InboxApproval {
   decidedAt: Date | null;
   note: string | null;
   supersededByVersion: number | null;
-  /** When the newer version that replaced it was shared, if one did. */
-  replacedAt: Date | null;
+  /** When it was decided, withdrawn or replaced; null only while it waits. */
+  settledAt: Date | null;
   requestedBy: { name: string | null };
   decidedBy: { membershipId: string; name: string | null } | null;
   deliverable: Pick<
@@ -1331,6 +1300,8 @@ export interface ScopedData {
     hold(id: string): Promise<Membership | null>;
     /** Everyone with a membership here, oldest first. */
     people(): Promise<Person[]>;
+    /** Those of them whose personal data was erased (S93): they cannot return. */
+    erasedIds(): Promise<Set<string>>;
     findByEmail(email: string): Promise<MemberWithClient | null>;
     /** The client users of one company, oldest first, deactivated ones too. */
     clientUsers(clientId: string): Promise<ClientUserRecord[]>;
@@ -1372,6 +1343,16 @@ export interface ScopedData {
     create(invitation: NewInvitation): Promise<Invitation>;
     /** A new link for a pending invitation; null once it has been accepted. */
     renew(id: string, changes: InvitationRenewal): Promise<Invitation | null>;
+    /**
+     * A new link for a pending invitation, if `from` is still its link. False
+     * when it is not: replaced, accepted or cancelled meanwhile.
+     */
+    replaceLink(
+      id: string,
+      link: { from: string; to: string; invitedById: string },
+    ): Promise<boolean>;
+    /** Whether this is still the link of a pending invitation. */
+    hasLink(id: string, tokenHash: string): Promise<boolean>;
     setEmailFailed(id: string, emailFailed: boolean): Promise<void>;
     /** Deletes a pending invitation; "accepted" leaves it alone. */
     cancel(id: string): Promise<"cancelled" | "accepted">;
@@ -1385,6 +1366,8 @@ export interface ScopedData {
     /** Only those the membership owns a task for. */
     listWithTasksOwnedBy(membershipId: string): Promise<ClientRecord[]>;
     get(id: string): Promise<ClientRecord>;
+    /** As `get`, making others who edit the client wait for this transaction. */
+    hold(id: string): Promise<ClientRecord>;
     /**
      * Whether the membership is assigned, locking the assignment until the
      * transaction ends so that it cannot be removed meanwhile.
@@ -1426,8 +1409,10 @@ export interface ScopedData {
     taskCounts(): Promise<{ statusId: string; count: number }[]>;
   };
   tasks: {
-    /** Every task with the status. */
-    withStatus(statusId: string): Promise<{ id: string; version: number }[]>;
+    /** Every task with the status, and whether a reported "Done" waits on it. */
+    withStatus(
+      statusId: string,
+    ): Promise<{ id: string; version: number; reported: boolean }[]>;
     /**
      * Gives the tasks of one status that are at `version` another status, and
      * raises their version.
@@ -1817,6 +1802,8 @@ export interface ScopedData {
   imports: {
     /** The batches of this workspace made from a file with this hash. */
     repeatsOf(fileSha256: string): Promise<{ times: number; lastAt: Date | null }>;
+    /** How many batches this person has made after `since`. */
+    batchesBy(membershipId: string, since: Date): Promise<number>;
     /** Stores the batch (UPLOADED) and its rows; returns the batch id. */
     createBatch(
       batch: NewImportBatch,
@@ -2110,10 +2097,19 @@ export interface ScopedData {
     onTasksOf(filter: TaskFilter): Promise<TagRecord[]>;
     /** Without relations, so that it is safe inside a transaction. */
     onTask(taskId: string): Promise<TagRecord[]>;
-    /** The tag of that name ignoring case, made if there is none. */
+    /**
+     * The tag of that name ignoring case, made if there is none. Locked until
+     * the transaction ends, so that it cannot be removed before `attach` (S107).
+     */
     ensure(name: string): Promise<TagRecord>;
     attach(taskId: string, tagId: string): Promise<void>;
     detach(taskId: string, tagId: string): Promise<void>;
+    /** How many tasks have each tag; those with none are left out. */
+    taskCounts(): Promise<{ tagId: string; count: number }[]>;
+    /** Locks the tag until the transaction ends; null if it is not here. */
+    hold(id: string): Promise<TagRecord | null>;
+    /** Only a tag no task has. */
+    remove(id: string): Promise<void>;
   };
   /** Comments are only ever added. */
   comments: {
@@ -2144,6 +2140,11 @@ export interface ScopedData {
     /** One version of this task by id; without relations. */
     version(taskId: string, id: string): Promise<DeliverableRow | null>;
     usesKey(storageKey: string): Promise<boolean>;
+    /**
+     * How many files this person has attached in the app after `since`, removed
+     * ones too: read from the History, which nothing can be taken out of.
+     */
+    uploadsBy(membershipId: string, since: Date): Promise<number>;
     /** Becomes the next version number of the task. */
     create(
       deliverable: NewDeliverable,
@@ -2318,15 +2319,18 @@ export interface ScopedData {
       entityId: string,
       field: string,
     ): Promise<Date | null>;
-    /**
-     * The portal Activity log's sources (S39): this client company's Shared
-     * tasks and the whitelisted kinds of record about them. Unordered.
-     */
-    portalFeed(clientId: string): Promise<PortalFeedSource>;
   };
 }
 
 export interface WorkspaceData extends ScopedData {
+  activity: ScopedData["activity"] & {
+    /**
+     * One page of the portal Activity log (S39): what a client may be told of
+     * this company's Shared tasks, newest first. Not offered in a transaction,
+     * whose client is guarded: the read is one raw statement (S117).
+     */
+    portalFeed(clientId: string, page: PortalFeedPage): Promise<PortalFeedRow[]>;
+  };
   /** Runs `fn` atomically with the same workspace scope. */
   transaction<T>(fn: (data: ScopedData) => Promise<T>): Promise<T>;
 }
@@ -2595,8 +2599,16 @@ async function notificationLines(
   return rows.flatMap((row) => {
     const { task, recurrenceRule: rule } = row;
     // A row about neither a task nor a rule has nothing to say, except a
-    // template notice, which is about the workspace (E09 S71).
-    if (!task && !rule && row.event !== "TEMPLATE_MODE") return [];
+    // template notice, which is about the workspace (E09 S71), and the day's
+    // summary, whose key holds its counts (S140).
+    if (
+      !task &&
+      !rule &&
+      row.event !== "TEMPLATE_MODE" &&
+      row.event !== "DAILY_DIGEST"
+    ) {
+      return [];
+    }
     const source = row.dedupeKey.split(":")[1];
     const comment =
       row.event === "MENTIONED"
@@ -2786,6 +2798,7 @@ const APPROVAL = {
   decidedVia: true,
   note: true,
   supersededByVersion: true,
+  settledAt: true,
 } satisfies Prisma.ApprovalSelect;
 
 const APPROVAL_MESSAGE = {
@@ -2854,6 +2867,7 @@ const INBOX_APPROVAL = {
   decidedAt: true,
   note: true,
   supersededByVersion: true,
+  settledAt: true,
   requestedBy: { select: { user: { select: { name: true } } } },
   decidedBy: { select: { id: true, user: { select: { name: true } } } },
   deliverable: {
@@ -2873,10 +2887,6 @@ const INBOX_APPROVAL = {
       dueDate: true,
       status: { select: { name: true, category: true, role: true } },
       project: { select: { name: true } },
-      deliverables: {
-        where: { sharedAt: { not: null } },
-        select: { version: true, sharedAt: true },
-      },
     },
   },
 } satisfies Prisma.ApprovalSelect;
@@ -2884,7 +2894,6 @@ const INBOX_APPROVAL = {
 type InboxRow = Prisma.ApprovalGetPayload<{ select: typeof INBOX_APPROVAL }>;
 
 function asInbox(row: InboxRow, awaiting: boolean): InboxApproval {
-  const { deliverables, ...task } = row.task;
   return {
     id: row.id,
     status: row.status,
@@ -2892,24 +2901,16 @@ function asInbox(row: InboxRow, awaiting: boolean): InboxApproval {
     decidedAt: row.decidedAt,
     note: row.note,
     supersededByVersion: row.supersededByVersion,
-    replacedAt:
-      row.supersededByVersion === null
-        ? null
-        : (deliverables.find((d) => d.version === row.supersededByVersion)
-            ?.sharedAt ?? null),
+    settledAt: row.settledAt,
     requestedBy: { name: row.requestedBy.user.name },
     decidedBy: row.decidedBy && {
       membershipId: row.decidedBy.id,
       name: row.decidedBy.user.name,
     },
     deliverable: row.deliverable,
-    task: { ...task, awaiting },
+    task: { ...row.task, awaiting },
   };
 }
-
-/** When a decided or replaced request was settled, for ordering. */
-const inboxMoment = (row: InboxApproval): number =>
-  (row.decidedAt ?? row.replacedAt ?? row.requestedAt).getTime();
 
 const COMMENT = {
   id: true,
@@ -3809,6 +3810,13 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         });
         return rows.map(asPerson);
       },
+      async erasedIds() {
+        const rows = await db.membership.findMany({
+          where: { workspaceId, user: { is: { erasedAt: { not: null } } } },
+          select: { id: true },
+        });
+        return new Set(rows.map((row) => row.id));
+      },
       async findByEmail(email) {
         if (!isUsableId(email)) return null;
         const row = await db.membership.findFirst({
@@ -3974,6 +3982,33 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         });
         return unlessAccepted(id, renewed);
       },
+      async replaceLink(id, { from, to, invitedById }) {
+        const { count } = await db.invitation.updateMany({
+          where: {
+            id: requireId(id),
+            workspaceId,
+            acceptedAt: null,
+            tokenHash: requireId(from),
+          },
+          data: {
+            invitedById: requireId(invitedById),
+            tokenHash: to,
+            emailFailed: false,
+          },
+        });
+        return count > 0;
+      },
+      async hasLink(id, tokenHash) {
+        const found = await db.invitation.count({
+          where: {
+            id: requireId(id),
+            workspaceId,
+            acceptedAt: null,
+            tokenHash: requireId(tokenHash),
+          },
+        });
+        return found > 0;
+      },
       async setEmailFailed(id, emailFailed) {
         await db.invitation.updateMany({
           where: { id: requireId(id), workspaceId },
@@ -4004,6 +4039,15 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         return clientsWhere({ tasks: { some: { ownerId } } });
       },
       get: getClient,
+      async hold(id) {
+        const where = { id: requireId(id), workspaceId };
+        const { updatedAt } = await orNotFound(
+          db.clientCompany.findUnique({ where, select: { updatedAt: true } }),
+        );
+        // Its own timestamp again: a lock, not a change.
+        await db.clientCompany.updateMany({ where, data: { updatedAt } });
+        return getClient(id);
+      },
       async holdManager(id, membershipId) {
         const clientId = requireId(id);
         const member = requireId(membershipId);
@@ -4180,11 +4224,15 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
     },
     tasks: {
       async withStatus(statusId) {
-        return db.task.findMany({
+        const rows = await db.task.findMany({
           where: { workspaceId, statusId: requireId(statusId) },
-          select: { id: true, version: true },
+          select: { id: true, version: true, reportedDoneAt: true },
           orderBy: { number: "asc" },
         });
+        return rows.map(({ reportedDoneAt, ...row }) => ({
+          ...row,
+          reported: reportedDoneAt !== null,
+        }));
       },
       async moveStatus(from, version, to) {
         if (!Number.isInteger(version)) throw new TypeError("Not a version.");
@@ -5739,6 +5787,15 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         ]);
         return { times, lastAt: latest?.createdAt ?? null };
       },
+      async batchesBy(membershipId, since) {
+        return db.importBatch.count({
+          where: {
+            workspaceId,
+            createdById: requireId(membershipId),
+            createdAt: { gt: since },
+          },
+        });
+      },
       async createBatch(batch, rows) {
         const created = await orRefused(
           db.importBatch.create({
@@ -6559,16 +6616,22 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       },
       async ensure(name) {
         const wanted = requireName(name);
-        await db.tag.createMany({
-          data: [{ name: wanted, workspaceId }],
-          skipDuplicates: true,
-        });
-        return orNotFound(
-          db.tag.findFirst({
+        // A removal under way is waited for by both statements. One that comes
+        // between them leaves nothing to lock, so the tag is made again.
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await db.tag.createMany({
+            data: [{ name: wanted, workspaceId }],
+            skipDuplicates: true,
+          });
+          const [held] = await db.tag.updateManyAndReturn({
             where: { workspaceId, name: { equals: wanted } },
+            // Its own workspace again: a lock, not a change.
+            data: { workspaceId },
             select: { id: true, name: true },
-          }),
-        );
+          });
+          if (held) return held;
+        }
+        throw new NotFoundError();
       },
       async attach(taskId, tagId) {
         await orRefused(
@@ -6592,6 +6655,31 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
             tagId: requireId(tagId),
           },
         });
+      },
+      async taskCounts() {
+        const rows = await db.taskTag.groupBy({
+          by: ["tagId"],
+          where: { workspaceId },
+          _count: { _all: true },
+        });
+        return rows.map((row) => ({ tagId: row.tagId, count: row._count._all }));
+      },
+      async hold(id) {
+        const [held] = await db.tag.updateManyAndReturn({
+          where: { id: requireId(id), workspaceId },
+          // Its own workspace again: a lock, not a change.
+          data: { workspaceId },
+          select: { id: true, name: true },
+        });
+        return held ?? null;
+      },
+      async remove(id) {
+        await orRefused(
+          db.tag.delete({
+            where: { id: requireId(id), workspaceId },
+            select: { id: true },
+          }),
+        );
       },
     },
     comments: {
@@ -6687,6 +6775,22 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         });
         return count > 0;
       },
+      async uploadsBy(membershipId, since) {
+        return db.activityEntry.count({
+          where: {
+            workspaceId,
+            entityType: "task",
+            actorId: requireId(membershipId),
+            field: "deliverable",
+            source: "APP",
+            createdAt: { gt: since },
+            newValue: { not: null },
+            // A link is an entry of the same field. It always has a "/", which
+            // cleanFileName never leaves in a file's name.
+            NOT: { newValue: { contains: "/" } },
+          },
+        });
+      },
       // Fields are picked one by one, and workspaceId comes last.
       async create(next) {
         const taskId = requireId(next.taskId);
@@ -6781,7 +6885,7 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       async withdraw(id) {
         const { count } = await db.approval.updateMany({
           where: { workspaceId, id: requireId(id), status: "PENDING" },
-          data: { status: "SUPERSEDED" },
+          data: { status: "SUPERSEDED", settledAt: new Date() },
         });
         return count > 0;
       },
@@ -6789,12 +6893,14 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         if (via !== "PORTAL" && via !== "TOKEN") {
           throw new TypeError("Not a decision channel.");
         }
+        const now = new Date();
         const { count } = await db.approval.updateMany({
           where: { workspaceId, id: requireId(id), status: "PENDING" },
           data: {
             status,
             decidedById: requireId(decidedById),
-            decidedAt: new Date(),
+            decidedAt: now,
+            settledAt: now,
             decidedVia: via,
             note,
           },
@@ -6857,24 +6963,17 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       },
       async decidedOf(clientId, take) {
         const where = inboxWhere(workspaceId, clientId);
-        const [decided, replaced, waiting] = await Promise.all([
+        const [rows, waiting] = await Promise.all([
           db.approval.findMany({
             where: {
               ...where,
-              status: { in: ["APPROVED", "CHANGES_REQUESTED"] },
+              OR: [
+                { status: { in: ["APPROVED", "CHANGES_REQUESTED"] } },
+                { status: "SUPERSEDED", supersededByVersion: { not: null } },
+              ],
             },
             select: INBOX_APPROVAL,
-            orderBy: [{ decidedAt: "desc" }, { id: "desc" }],
-            take,
-          }),
-          db.approval.findMany({
-            where: {
-              ...where,
-              status: "SUPERSEDED",
-              supersededByVersion: { not: null },
-            },
-            select: INBOX_APPROVAL,
-            orderBy: [{ requestedAt: "desc" }, { id: "desc" }],
+            orderBy: [{ settledAt: "desc" }, { id: "desc" }],
             take,
           }),
           db.approval.findMany({
@@ -6883,13 +6982,7 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           }),
         ]);
         const waitingTasks = new Set(waiting.map((row) => row.taskId));
-        return [...decided, ...replaced]
-          .map((row) => asInbox(row, waitingTasks.has(row.taskId)))
-          .sort(
-            (a, b) =>
-              inboxMoment(b) - inboxMoment(a) || (a.id < b.id ? 1 : -1),
-          )
-          .slice(0, take);
+        return rows.map((row) => asInbox(row, waitingTasks.has(row.taskId)));
       },
       async inboxFind(clientId, id) {
         const row = await db.approval.findFirst({
@@ -7210,97 +7303,6 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         });
         return first?.createdAt ?? null;
       },
-      async portalFeed(clientId) {
-        const tasks = await db.task.findMany({
-          where: {
-            workspaceId,
-            clientId: requireId(clientId),
-            visibility: "SHARED",
-          },
-          select: { id: true, number: true, title: true, createdAt: true },
-        });
-        const taskIds = tasks.map((task) => task.id);
-        if (taskIds.length === 0) {
-          return { tasks, entries: [], comments: [], versions: [], approvals: [] };
-        }
-        const entries = await db.activityEntry.findMany({
-          where: {
-            workspaceId,
-            entityType: "task",
-            entityId: { in: taskIds },
-            field: { in: ["visibility", "status"] },
-          },
-          select: {
-            id: true,
-            entityId: true,
-            field: true,
-            oldValue: true,
-            newValue: true,
-            createdAt: true,
-            sequence: true,
-            actor: { select: { id: true, user: { select: { name: true } } } },
-          },
-          orderBy: [{ createdAt: "asc" }, { sequence: "asc" }],
-        });
-        const comments = await db.comment.findMany({
-          where: { workspaceId, taskId: { in: taskIds }, visibility: "SHARED" },
-          select: {
-            id: true,
-            taskId: true,
-            createdAt: true,
-            author: { select: { id: true, user: { select: { name: true } } } },
-          },
-        });
-        const versions = await db.deliverable.findMany({
-          where: {
-            workspaceId,
-            taskId: { in: taskIds },
-            sharedAt: { not: null },
-          },
-          select: { id: true, taskId: true, version: true, sharedAt: true },
-        });
-        const approvals = await db.approval.findMany({
-          where: {
-            workspaceId,
-            taskId: { in: taskIds },
-            deliverable: { sharedAt: { not: null } },
-          },
-          select: {
-            id: true,
-            taskId: true,
-            status: true,
-            requestedAt: true,
-            decidedAt: true,
-            deliverable: { select: { version: true } },
-            decidedBy: {
-              select: { id: true, user: { select: { name: true } } },
-            },
-          },
-        });
-        return {
-          tasks,
-          entries: entries.map(({ entityId, actor, ...entry }) => ({
-            ...entry,
-            taskId: entityId,
-            actor: { membershipId: actor.id, name: actor.user.name },
-          })),
-          comments: comments.map(({ author, ...comment }) => ({
-            ...comment,
-            author: { membershipId: author.id, name: author.user.name },
-          })),
-          versions: versions.flatMap(({ sharedAt, ...version }) =>
-            sharedAt ? [{ ...version, sharedAt }] : [],
-          ),
-          approvals: approvals.map(({ deliverable, decidedBy, ...approval }) => ({
-            ...approval,
-            version: deliverable.version,
-            decidedBy: decidedBy && {
-              membershipId: decidedBy.id,
-              name: decidedBy.user.name,
-            },
-          })),
-        };
-      },
     },
   };
 }
@@ -7313,10 +7315,17 @@ export function forWorkspace(
   if (!isUsableId(workspaceId) || workspaceId.trim() === "") {
     throw new MissingWorkspaceContextError();
   }
-  const db = withTenantGuard(client ?? defaultDbClient());
+  const unguarded = client ?? defaultDbClient();
+  const db = withTenantGuard(unguarded);
+  const scoped = scopedData(db, workspaceId);
 
   return {
-    ...scopedData(db, workspaceId),
+    ...scoped,
+    activity: {
+      ...scoped.activity,
+      portalFeed: async (clientId, page) =>
+        readPortalFeed(unguarded, workspaceId, requireId(clientId), page),
+    },
     // The transaction client of an extended client keeps the extension.
     // In a burst of writes a transaction queues for a connection: wait longer
     // than Prisma's 2 s default rather than fail the person's action (P2028).

@@ -12,7 +12,8 @@ import {
   taskQueryHref,
 } from "@/lib/task-query";
 import { mayShareViews } from "@/lib/saved-views";
-import { customEmpty } from "@/lib/task-filters";
+import { customEmpty, repeatEmpty } from "@/lib/task-filters";
+import { groupLabel } from "@/lib/task-groups";
 import { logFailure } from "@/server/log";
 import { calendarMonth } from "@/server/work/calendar";
 import { kanbanBoard } from "@/server/work/kanban";
@@ -26,6 +27,7 @@ import { FilterBar } from "../_components/filter-bar";
 import { FilterEmpty } from "../_components/filter-empty";
 import { GroupBy } from "../_components/group-by";
 import { GroupFailure } from "../_components/group-failure";
+import { IgnoredNotice } from "../_components/ignored-notice";
 import {
   resolveView,
   withMarker,
@@ -131,6 +133,7 @@ async function Tasks({
   const canExport = mayExport(actor);
   const bar = (
     <>
+      <IgnoredNotice ignored={ignored} query={query} options={options} />
       {counts && <QuickFilters path="/tasks" query={query} counts={counts} />}
       <ViewSwitch path="/tasks" query={query} />
       <SavedViews
@@ -154,10 +157,11 @@ async function Tasks({
         total={list.total}
         everything={everything}
         forcedEmpty={forcedEmpty}
-        ignored={ignored}
+        ignored={[]}
         asOf={asOf}
         groupTotal={list.grouping?.groups ?? null}
         failed={groupFailed}
+        plain
       />
     </>
   );
@@ -232,10 +236,17 @@ async function Tasks({
                 <FilterEmpty
                   forced={forcedEmpty}
                   custom={customEmpty("/tasks", query, options)}
+                  repeat={repeatEmpty("/tasks", query, options)}
                   fromSharedView={view.opened !== null && !view.opened.mine}
+                  groupedBy={
+                    hasFilters(query) && query.group
+                      ? groupLabel(query.group).toLowerCase()
+                      : null
+                  }
                   clearHref={taskQueryHref("/tasks", {
                     ...EMPTY_QUERY,
                     order: query.order,
+                    group: query.group,
                   })}
                 />
                 )}
@@ -341,6 +352,7 @@ async function TasksBoard({
         <FilterEmpty
           forced={forcedEmpty}
           custom={customEmpty("/tasks", query, options)}
+          repeat={repeatEmpty("/tasks", query, options)}
           fromSharedView={view.opened !== null && !view.opened.mine}
           clearHref={taskQueryHref("/tasks", { ...EMPTY_QUERY, view: "kanban" })}
         />

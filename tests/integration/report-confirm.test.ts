@@ -25,6 +25,7 @@ import {
   getReportState,
   getReportView,
 } from "../../src/server/work/report";
+import { getStatusSettings, removeStatus } from "../../src/server/work/status-settings";
 import { workspaceStatuses } from "../../src/server/work/statuses";
 import { decideReview, setStatus } from "../../src/server/work/task-status";
 import { emailCounts } from "../../src/server/work/task-query";
@@ -538,6 +539,53 @@ describe("S86: completing the task any other way", () => {
     expect((await entries(t.row.id, "reportDecision"))[0].newValue).toBe("cleared");
   });
 
+  it("clears it when its status is removed and the tasks move to a Done status (S131)", async () => {
+    const w = await world();
+    const reported = await task(w);
+    const quiet = await task(w);
+    const messageId = await reportDone(w, reported, w.owner);
+    const settings = (await getStatusSettings(w.admin, db))!;
+    expect(
+      await removeStatus(w.admin, settings.revision, w.status("In progress").id, completed(w), db),
+    ).toMatchObject({ status: "ok", moved: 2 });
+    const after = await stored(reported.row.id);
+    expect(after).toMatchObject({
+      statusId: completed(w),
+      reportedDoneAt: null,
+      reportedDoneById: null,
+    });
+    const cleared = await entries(reported.row.id, "reportDecision");
+    expect(cleared).toHaveLength(1);
+    // The entry is the Admin's and points at the report, so "View reply" works.
+    expect(cleared[0]).toMatchObject({
+      newValue: "cleared",
+      actorId: w.admin.membershipId,
+      sourceMessageId: messageId,
+    });
+    expect(await told(reported.row.id, "REPORT_DECIDED")).toHaveLength(0);
+    // It no longer waits for anyone, and a task nobody reported gets no entry.
+    expect((await getWorkSection(w.manager, "confirm", NOW, db))!.total).toBe(0);
+    expect(await entries(quiet.row.id, "reportDecision")).toHaveLength(0);
+  });
+
+  it("keeps it when its status is removed and the tasks move to a status that is not Done (S131)", async () => {
+    const w = await world();
+    const t = await task(w);
+    await reportDone(w, t, w.owner);
+    const settings = (await getStatusSettings(w.admin, db))!;
+    expect(
+      await removeStatus(
+        w.admin,
+        settings.revision,
+        w.status("In progress").id,
+        w.status("Under review").id,
+        db,
+      ),
+    ).toMatchObject({ status: "ok", moved: 1 });
+    expect((await stored(t.row.id)).reportedDoneAt).not.toBeNull();
+    expect(await entries(t.row.id, "reportDecision")).toHaveLength(0);
+  });
+
   it("a status change that is not a completion leaves the flag alone", async () => {
     const w = await world();
     const t = await task(w);
@@ -572,6 +620,21 @@ describe("S86: what each person sees", () => {
     });
     // With every Admin gone and the only Manager the reporter, nobody can confirm.
     expect((await getReportView(solo.managerB, alone.key, db))?.nobody).toBe(true);
+  });
+
+  it("names the reply only for who may read it, and no longer once its text is removed (S131)", async () => {
+    const w = await world();
+    const t = await task(w);
+    const messageId = await reportDone(w, t, w.owner);
+    expect((await getReportView(w.admin, t.key, db))?.messageId).toBe(messageId);
+    expect((await getReportView(w.owner, t.key, db))?.messageId).toBe(messageId);
+    // A colleague who follows the task sees the report, not the message.
+    await db.taskWatcher.create({
+      data: { workspaceId: w.id, taskId: t.row.id, membershipId: w.other.membershipId },
+    });
+    expect(await getReportView(w.other, t.key, db)).toMatchObject({ messageId: null });
+    await db.inboundMessage.update({ where: { id: messageId }, data: { body: null } });
+    expect((await getReportView(w.admin, t.key, db))?.messageId).toBeNull();
   });
 
   it("a Client sees nothing: no flag, no history of it, no buttons, no notice, and cannot decide", async () => {

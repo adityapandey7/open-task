@@ -1,10 +1,9 @@
 // S44: a client approves, requests changes or comments from a link with no
 // sign-in. Mockup states are named in the comments; every check runs at both
 // viewports. Links are seeded with a token the test knows (the server hashes
-// with the run's APPROVAL_LINK_SECRET). Not drawn here: state 4 (loading),
-// which is a flash of the server's fallback that Playwright cannot hold in a
-// production build; the unit test checks that the fallback shows nothing about
-// the request.
+// with the run's APPROVAL_LINK_SECRET). State 4 (loading) is a flash of the
+// server's fallback, so it is drawn from the first part of the server's own
+// answer, before the page streams in.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -21,7 +20,7 @@ import {
   shot,
   studio,
 } from "./client-work-db";
-import { breakServerCalls, holdServerCalls } from "./helpers";
+import { breakServerCalls, holdServerCalls, isNarrow } from "./helpers";
 
 const numberOf = (key: string) => Number(key.slice(2));
 const NOTE = "Looks great. Please go ahead and publish on Monday.";
@@ -94,7 +93,21 @@ async function fileRequest(a: Agency, name: string, bytes: Buffer, title?: strin
   return made;
 }
 
-const PDF = Buffer.from(`%PDF-1.7\n${"x".repeat(200)}`);
+/** One page with a line of text: a real document, so that a browser can draw it. */
+const PDF = Buffer.from(
+  [
+    "%PDF-1.4",
+    "1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj",
+    "2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj",
+    "3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Contents 4 0 R /Resources <</Font <</F1 5 0 R>>>>>> endobj",
+    "4 0 obj <</Length 58>> stream",
+    "BT /F1 24 Tf 40 150 Td (Homepage design, round 2) Tj ET   ",
+    "endstream endobj",
+    "5 0 obj <</Type /Font /Subtype /Type1 /BaseFont /Helvetica>> endobj",
+    "trailer <</Root 1 0 R>>",
+    "%%EOF",
+  ].join("\n"),
+);
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
@@ -135,6 +148,12 @@ const action = (page: Page, name: string) =>
   panel(page).getByRole("button", { name, exact: true });
 const url = (token: string) => `/approve/${token}`;
 
+/** The viewport only: what a dialog's scrim covers. */
+const dialogShot = (page: Page, state: string) =>
+  page.screenshot({
+    path: `e2e/__screenshots__/S44-${test.info().project.name}-${state}.png`,
+  });
+
 async function open(page: Page, token: string) {
   const response = await page.goto(url(token));
   await expect(main(page)).toBeVisible();
@@ -172,7 +191,7 @@ test("a valid link, opened signed out, shows who decides, the deliverable and th
   await expect(main(page)).toContainText(t.key);
   await expect(main(page)).toContainText("Awaiting your approval");
   await expect(panel(page).getByRole("heading", { name: "Please review version 1" })).toBeVisible();
-  await expect(panel(page)).toContainText("Sent by Neha Iyer on 9 Dec 2026, 09:58 UTC.");
+  await expect(panel(page)).toContainText("Sent by Neha Iyer on 9 Dec 2026, 15:28 IST.");
   await expect(panel(page)).toContainText("Anyone at Acme Retail can decide.");
   await expect(action(page, "Approve")).toBeVisible();
   await expect(action(page, "Request changes")).toBeVisible();
@@ -183,6 +202,17 @@ test("a valid link, opened signed out, shows who decides, the deliverable and th
   );
   // No cookie of any kind was made.
   expect(await page.context().cookies()).toEqual([]);
+  // S120: on a phone the actions are stacked, each as wide as their group.
+  if (isNarrow(page)) {
+    const group = (await panel(page).getByRole("group", { name: "Your decision" }).boundingBox())!;
+    let below = group.y;
+    for (const name of ["Approve", "Request changes", "Add comment"]) {
+      const box = (await action(page, name).boundingBox())!;
+      expect(box.width, name).toBeCloseTo(group.width, 0);
+      expect(box.y, name).toBeGreaterThanOrEqual(below);
+      below = box.y + box.height;
+    }
+  }
   await shot(page, "S44", "pending");
 
   // State 2: keyboard focus, in the order of the page (a link version's
@@ -226,6 +256,7 @@ test("a PDF, an image, another file and a link are shown by the S36 rules, the f
 
   await open(page, tokens.png);
   await expect(panel(page).locator('img[alt="Preview of hero-banner.png"]')).toBeVisible();
+  await shot(page, "S44", "preview-image");
 
   await open(page, tokens.doc);
   const card = panel(page).locator(".dlcard");
@@ -281,7 +312,36 @@ test("a preview that cannot be read says so and still offers the download", asyn
   await expect(failed).toContainText("The preview did not load.");
   await expect(failed.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", `/approve/${token}/file`);
   await expect(failed.getByRole("button", { name: "Try the preview again" })).toBeVisible();
+  // S120: a secondary button, as the S44 mockup has it.
+  await expect(failed.getByRole("link", { name: "Download PDF" })).toHaveClass(
+    "btn btn-secondary btn-small",
+  );
   await shot(page, "S44", "preview-failed");
+});
+
+// State 4: nothing identifies the request until the link has been judged.
+test("while the link is being checked the page says it is loading, and nothing about the request", async ({
+  page,
+}) => {
+  const a = await agency();
+  const t = await request(a);
+  const token = await addApprovalLink(a.admin, t.approvalId, a.anita);
+  // The server's own answer up to where the page streams in, and no script.
+  await page.route("**/_next/**/*.js*", (route) => route.abort());
+  await page.route(`**${url(token)}`, async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const streamed = html.indexOf('<div hidden id="S:');
+    expect(streamed).toBeGreaterThan(0);
+    await route.fulfill({ response, body: html.slice(0, streamed) });
+  });
+  await page.goto(url(token));
+  await expect(page.getByRole("status")).toHaveText("Loading your approval request...");
+  await expect(page.getByRole("banner")).toHaveText("Approval request");
+  await expect(page.locator(".lpage .skel").first()).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Homepage design");
+  await expect(page.locator("body")).not.toContainText("Brightlane");
+  await shot(page, "S44", "loading");
 });
 
 // Acceptance criterion 2.
@@ -448,7 +508,7 @@ test("approving: the dialog, the confirmation, a read-only page afterwards, and 
   await expect(banner).toContainText("The team will see this in their task.");
   await expect(banner).toBeFocused();
   await expect(main(page)).toContainText("Version 1 was approved");
-  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Anita Rao \(Acme Retail\) by link, \d+ \w+ 2026, \d\d:\d\d UTC$/);
+  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Anita Rao \(Acme Retail\) by link, \d+ \w+ 2026, \d\d:\d\d IST$/);
   await expect(main(page).locator(".decision blockquote")).toHaveText(NOTE);
   await expect(main(page)).toContainText("Nothing more is needed from you. You can close this page.");
   await expect(page.locator("footer.lfoot")).toContainText("This link no longer allows any decision.");
@@ -465,6 +525,14 @@ test("approving: the dialog, the confirmation, a read-only page afterwards, and 
   await expect(main(page).locator(".decision .tag")).toContainText("Approved by Anita Rao (Acme Retail) by link");
   await expect(main(page)).toContainText("Version decided");
   await expect(main(page)).toContainText("Version 1 (www.figma.com)");
+  // S120: the facts are plain text in the panel, not a box in a box, and the
+  // value has the whole width for its one line.
+  const facts = main(page).locator("dl.facts");
+  await expect(facts).toHaveCSS("border-top-width", "0px");
+  await expect(facts).toHaveCSS("padding-left", "0px");
+  const value = facts.locator("dd");
+  expect((await value.boundingBox())!.width).toBe((await facts.boundingBox())!.width);
+  if (!isNarrow(page)) expect((await value.boundingBox())!.height).toBeLessThan(30);
   await expect(main(page).getByRole("button")).toHaveCount(0);
   await expect(main(page).locator("textarea")).toHaveCount(0);
   await expect(main(page)).not.toContainText(NOTE);
@@ -529,16 +597,28 @@ test("requesting changes needs a note of at most 5,000 characters, closes the re
   expect((await approvalRow(a, t.key)).status).toBe("PENDING");
   await shot(page, "S44", "changes-too-long");
 
-  // State 13 (saving), then 14.
+  // State 13 (it did not save, then saving), then 14.
   await note.fill(CHANGES);
-  const release = await holdServerCalls(page);
+  const restore = await breakServerCalls(page);
   await inDialog(page, "Request changes").click();
+  await expect(dlg(page).getByRole("alert")).toContainText("Your request was not saved.");
+  await expect(note).toHaveValue(CHANGES);
+  await dialogShot(page, "changes-failed");
+  expect((await approvalRow(a, t.key)).status).toBe("PENDING");
+  await restore();
+  const release = await holdServerCalls(page);
+  await inDialog(page, "Try again").click();
   await expect(dlg(page).getByRole("button", { name: "Sending..." })).toBeDisabled();
   await expect(dlg(page).getByRole("status")).toContainText("Saving your request.");
+  await dialogShot(page, "changes-saving");
   release();
   const banner = main(page).getByRole("status").first();
   await expect(banner).toContainText("Changes requested.");
   await expect(banner).toContainText("The team will see this in their task.");
+  // S120: focus moves to it, with a ring.
+  await expect(banner).toBeFocused();
+  await expect(banner).toHaveCSS("outline-style", "solid");
+  await expect(banner).toHaveCSS("outline-width", "3px");
   await expect(main(page)).toContainText("Changes were requested on version 1");
   await expect(main(page).locator(".decision .tag")).toContainText("Changes requested by Anita Rao (Acme Retail) by link");
   await expect(main(page).locator(".decision blockquote")).toHaveText(CHANGES);
@@ -585,8 +665,14 @@ test("a comment by link is shared, marked by link, and leaves the request waitin
   await shot(page, "S44", "comment-failed");
   await restore();
 
-  // Posted.
+  // Being posted, then posted.
+  const release = await holdServerCalls(page);
   await panel(page).getByRole("button", { name: "Try again" }).click();
+  await expect(panel(page).getByRole("button", { name: "Posting..." })).toBeDisabled();
+  await expect(panel(page).getByRole("status")).toHaveText("Posting your comment.");
+  await expect(box).toBeDisabled();
+  await shot(page, "S44", "comment-posting");
+  release();
   await expect(panel(page).getByRole("status")).toContainText("Comment posted.");
   await expect(panel(page).getByRole("status")).toContainText("The request is still waiting for your decision.");
   await expect(panel(page).locator(".decision")).toContainText("You, by link,");
@@ -634,7 +720,7 @@ test("a request a colleague decided first is read-only, names them and never sho
   await inDialog(page, "Approve").click();
   await expect(main(page).getByRole("heading", { name: "Already decided" })).toBeVisible();
   await expect(main(page)).toContainText("Someone at Acme Retail already decided this request. Your decision was not saved and nothing was changed.");
-  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Rohan Kulkarni \(Acme Retail\), \d+ \w+ 2026, \d\d:\d\d UTC$/);
+  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Rohan Kulkarni \(Acme Retail\), \d+ \w+ 2026, \d\d:\d\d IST$/);
   await expect(page.locator("html")).not.toContainText("COLLEAGUE-PRIVATE-NOTE");
   await expect(main(page).getByRole("button")).toHaveCount(0);
   await shot(page, "S44", "decided-by-colleague");

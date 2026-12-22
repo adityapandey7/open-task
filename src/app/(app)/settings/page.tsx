@@ -24,6 +24,12 @@ export default function SettingsPage() {
                 Names, categories and order of task statuses.
               </span>
             </li>
+            <li className="row">
+              <Link href="/settings/tags">Tags</Link>
+              <span className="meta">
+                How many tasks use each tag. Remove unused ones.
+              </span>
+            </li>
             <ModeRow viewer={viewer} />
             {/* Templates (E09 S71): Admin only, like the rest of Settings. */}
             {can(viewer.actor, "template.apply") && (

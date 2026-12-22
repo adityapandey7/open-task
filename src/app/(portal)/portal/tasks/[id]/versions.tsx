@@ -59,6 +59,7 @@ function Version({ version }: { version: PortalVersion }) {
     >
       <div className="vhead">
         <h3 id={heading}>{versionTitle(version.version, version.current)}</h3>
+        <span className="badge you">Shared with you</span>
       </div>
       {version.kind === "link" ? (
         <>

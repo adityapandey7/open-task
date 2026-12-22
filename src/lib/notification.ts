@@ -20,6 +20,8 @@ export const NOTIFICATION_EVENTS = [
   "REPORT_ARRIVED",
   /** A reported "Done" was confirmed or dismissed (E10 S86); told to the reporter. */
   "REPORT_DECIDED",
+  /** The day's summary (S140); about the person's own day, counts only. */
+  "DAILY_DIGEST",
 ] as const;
 export type NotificationEventKind = (typeof NOTIFICATION_EVENTS)[number];
 

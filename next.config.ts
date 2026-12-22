@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { FILE_POLICY, FILE_ROUTES, securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Stop `next dev` writing AGENTS.md; agent guidance lives in CLAUDE.md.
@@ -18,6 +19,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   async headers() {
     return [
+      { source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "development") },
+      // After the rule above: the last match wins.
+      ...FILE_ROUTES.map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: FILE_POLICY }],
+      })),
       {
         // The no-login approval page and its file (S44): the address holds the
         // token, so it is never sent on to another site, indexed or kept.

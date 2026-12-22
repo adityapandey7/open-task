@@ -68,9 +68,28 @@ describe("when the one reminder is due", () => {
 });
 
 describe("the dates in a message", () => {
-  it("are told in UTC with the weekday", () => {
+  it("are told in local time with the weekday", () => {
     expect(askedOn(ASKED)).toBe("Wed 9 Dec 2026");
-    expect(weekdayTime(new Date("2026-12-11T05:00:00Z"))).toBe("Fri 11 Dec 05:00 UTC");
+    expect(weekdayTime(new Date("2026-12-11T05:00:00Z"))).toBe("Fri 11 Dec 10:30");
+  });
+
+  it("name the workspace's day when UTC is still on the day before (S106)", () => {
+    // 02:00 on Wed 9 Dec in India; still Tue 8 Dec in UTC.
+    const late = new Date("2026-12-08T20:30:00Z");
+    expect(weekdayTime(late)).toBe("Wed 9 Dec 02:00");
+    const expiresAt = new Date("2026-12-22T20:30:00Z");
+    const mail = reminderEmail({ ...facts, askedAt: late, expiresAt }).body;
+    expect(mail).toContain("On Wed 9 Dec 2026 Brightlane Studio asked you");
+    expect(mail).toContain("Asked on: Wed 9 Dec 2026");
+    expect(mail).toContain("It works until Wed 23 Dec 2026,");
+    expect(reminderWhatsApp({ ...facts, expiresAt }).expires).toBe("Wed 23 Dec 2026");
+    const alert = alertEmail({
+      ...alertFacts,
+      askedAt: late,
+      remindedAt: new Date("2026-12-10T20:30:00Z"),
+    }).body;
+    expect(alert).toContain("Requested: Wed 9 Dec 2026 by Arjun Mehta");
+    expect(alert).toContain("Reminder sent: Fri 11 Dec 2026 to");
   });
 
   it("join names as a person would say them", () => {

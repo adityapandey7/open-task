@@ -5,11 +5,11 @@
 // database helper. The digest jobs are driven through POST /api/jobs/run with
 // x-test-now (a fixed Friday morning in India time) and x-test-job-prefix, so
 // that parallel tests and --repeat-each never run each other's jobs. Every test
-// runs at both viewports; none of them draws a page.
+// runs at both viewports; only the one about the entry in the bell (S140) draws a page.
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 import { query } from "./auth-db";
-import { addMember, addTasks, studio, type Member } from "./client-work-db";
+import { addMember, addTasks, openAs, shot, studio, type Member } from "./client-work-db";
 
 const route = "/api/jobs/run";
 const PHONE = "+919876543210";
@@ -124,7 +124,7 @@ test("a digest lists what is due today, overdue and, for a Manager, waiting on t
   expect(neha.body).toContain("was due Tue 15 Dec · 3 days late");
   expect(neha.body).not.toContain(`Brochure layout ${t}`);
   expect(neha.body).not.toContain("Waiting on you");
-  expect(neha.body).toContain("/my-work");
+  expect(neha.body).toMatch(/\/home$/m);
   expect(neha.body).toContain("/profile#notifications");
   expect(neha.body).toContain("Replies to this email are not read and cannot change a task.");
 
@@ -143,7 +143,7 @@ test("a digest lists what is due today, overdue and, for a Manager, waiting on t
     due: "1",
     overdue: "1",
     waiting: "0",
-    link: expect.stringContaining("/my-work"),
+    link: expect.stringMatching(/\/home$/),
   });
   expect(JSON.stringify(chat.params)).not.toContain(t);
   expect(await chatsTo(a.rahul)).toEqual([]);
@@ -155,6 +155,51 @@ test("a digest lists what is due today, overdue and, for a Manager, waiting on t
   expect((await chatsTo(a.neha))[0].status).toBe("SENT");
   await deliver(page, a.rahul);
   expect((await digestsTo(a.rahul))[0].status).toBe("SENT");
+});
+
+// ---- S140: the entry in the bell, and the link of the messages ----
+
+test("the summary is in the bell and the list too, and it and the email's link open My Work", async ({
+  page,
+}) => {
+  const a = await agency();
+  const t = tag();
+  await addTasks(a.admin, [
+    { title: `Newsletter copy ${t}`, owner: a.neha, clientId: a.northstar, due: TODAY, status: "In progress" },
+    { title: `Pune banner sizes ${t}`, owner: a.neha, clientId: a.northstar, due: LATE, status: "In progress" },
+    { title: `Clinic flyer ${t}`, owner: a.neha, clientId: a.northstar, due: LATE, status: "In progress" },
+  ]);
+  await morning(page, a);
+
+  // The address the email gives is a page of the app.
+  const [mail] = await digestsTo(a.neha);
+  const link = mail.body.split("\n").map((line) => line.trim()).find((line) => line.endsWith("/home"))!;
+  await openAs(page, a.neha, new URL(link.slice(link.indexOf("http"))).pathname);
+  await expect(page.locator("main").getByRole("heading", { level: 1, name: "My Work" })).toBeVisible();
+
+  const bell = page.getByRole("button", { name: /^Notifications/ });
+  const panel = page.getByRole("region", { name: "Notifications" });
+  await expect(bell).toHaveAccessibleName("Notifications, 1 unread");
+  await bell.click();
+  const entry = panel.locator("li.nitem");
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText("Your daily summary: 1 due today, 2 overdue");
+  await expect(entry.locator(".nmeta")).toHaveText("Fri 18 Dec · counts as at 08:30 · opens My Work");
+  await expect(entry).not.toContainText(t);
+  await shot(page, "S140", "panel");
+
+  await panel.getByRole("link", { name: "See all notifications" }).click();
+  const listed = page.locator("main ul.nlist li.nitem");
+  await expect(listed).toContainText("Your daily summary: 1 due today, 2 overdue");
+  await shot(page, "S140", "list");
+
+  // Opened: My Work, and the entry is read.
+  await listed.getByRole("link").click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(bell).toHaveAccessibleName("Notifications");
+  await page.goto("/notifications");
+  await expect(listed.locator(".nmeta")).toHaveText("Fri 18 Dec · counts as at 08:30");
+  await shot(page, "S140", "list-read");
 });
 
 test("a second run, and the next minute's tick, send nothing more", async ({ page }) => {

@@ -452,6 +452,111 @@ describe("creating and editing clients", () => {
     expect((await a.data.clients.get(client.id)).managers).toHaveLength(1);
   });
 
+  describe("edited by two Admins at once (S105)", () => {
+    async function shared() {
+      const { workspaceId } = a.admin;
+      const rahul = await person(workspaceId, "MANAGER", "Rahul Verma");
+      const kavita = await person(workspaceId, "MANAGER", "Kavita Rao");
+      const client = await a.data.clients.create(`Client ${randomUUID()}`);
+      await a.data.clients.addManagers(client.id, [a.arjun.membershipId]);
+      const opened = { name: client.name, managerIds: [a.arjun.membershipId] };
+      return { client, opened, rahul: rahul.membershipId, kavita: kavita.membershipId, arjun: a.arjun.membershipId };
+    }
+    const stored = async (id: string) => {
+      const { name, managers } = await a.data.clients.get(id);
+      return { name, managers: managers.map((m) => m.membershipId).sort() };
+    };
+    const edit = (id: string, input: Parameters<typeof updateClient>[2]) =>
+      updateClient(a.admin, id, input, db);
+
+    it("refuses a save based on older Managers, says what changed, then stores what is shown", async () => {
+      const { client, opened, rahul, kavita, arjun } = await shared();
+      await edit(client.id, { name: client.name, managerIds: [rahul], opened });
+      const { updatedAt } = await db.clientCompany.findUniqueOrThrow({ where: { id: client.id } });
+
+      const mine = { name: client.name, managerIds: [arjun, kavita] };
+      const refused = await edit(client.id, { ...mine, opened });
+      expect(refused).toMatchObject({
+        status: "changed",
+        client: { name: client.name, managers: [{ id: rahul, name: "Rahul Verma" }] },
+        changes: {
+          name: null,
+          added: [{ id: rahul, name: "Rahul Verma" }],
+          removed: [{ id: arjun }],
+        },
+      });
+      expect(await stored(client.id)).toEqual({ name: client.name, managers: [rahul] });
+      expect(await db.clientCompany.findUniqueOrThrow({ where: { id: client.id } })).toMatchObject({ updatedAt });
+
+      const again = { name: client.name, managerIds: [rahul] };
+      expect(
+        await edit(client.id, { name: client.name, managerIds: [rahul, kavita], opened: again }),
+      ).toMatchObject({ status: "ok" });
+      expect(await stored(client.id)).toEqual({
+        name: client.name,
+        managers: [rahul, kavita].sort(),
+      });
+    });
+
+    it("refuses over a new name, even one that differs only in capitals", async () => {
+      const { client, opened, arjun } = await shared();
+      const renamed = client.name.toUpperCase();
+      await edit(client.id, { name: renamed, managerIds: [arjun], opened });
+      expect(
+        await edit(client.id, { name: `${client.name} India`, managerIds: [arjun], opened }),
+      ).toMatchObject({
+        status: "changed",
+        changes: { name: renamed, added: [], removed: [] },
+      });
+      expect((await stored(client.id)).name).toBe(renamed);
+    });
+
+    it("saves without a word when both chose the same, or nothing changed", async () => {
+      const { client, opened, rahul } = await shared();
+      const same = { name: client.name, managerIds: [rahul], opened };
+      expect(await edit(client.id, same)).toMatchObject({ status: "ok" });
+      expect(await edit(client.id, same)).toMatchObject({ status: "ok" });
+      expect((await stored(client.id)).managers).toEqual([rahul]);
+    });
+
+    it("does not count someone who has stopped being an active Manager", async () => {
+      const { client, opened, kavita, arjun } = await shared();
+      const leaver = await person(a.admin.workspaceId, "MANAGER", "Leaver");
+      await a.data.clients.addManagers(client.id, [leaver.membershipId]);
+      const withLeaver = { ...opened, managerIds: [arjun, leaver.membershipId] };
+      await db.membership.update({
+        where: { id: leaver.membershipId },
+        data: { deactivatedAt: new Date() },
+      });
+      expect(
+        await edit(client.id, { name: client.name, managerIds: [arjun, kavita], opened: withLeaver }),
+      ).toMatchObject({ status: "ok" });
+    });
+
+    it("of two saves at the same moment, stores one and refuses the other", async () => {
+      for (let round = 0; round < 6; round++) {
+        const { client, opened, rahul, kavita } = await shared();
+        const results = await Promise.all(
+          [rahul, kavita].map((id) =>
+            edit(client.id, { name: client.name, managerIds: [id], opened }),
+          ),
+        );
+        expect(results.map((r) => r.status).sort()).toEqual(["changed", "ok"]);
+        const winner = results[0].status === "ok" ? rahul : kavita;
+        expect((await stored(client.id)).managers).toEqual([winner]);
+      }
+    });
+
+    it.each([null, {}, { name: 7, managerIds: [] }, { name: "X", managerIds: "all" }])(
+      "throws on the malformed starting point %j",
+      async (opened) => {
+        await expect(
+          edit(a.acme.id, { name: "Fine", managerIds: [], opened }),
+        ).rejects.toThrow(TypeError);
+      },
+    );
+  });
+
   it("cannot edit what is not here, nor turn an edit into a create", async () => {
     const before = await everything();
     for (const id of [b.acme.id, "no-such-id", null, undefined, {}]) {

@@ -9,6 +9,7 @@ import {
 import type { PortalViewer } from "@/server/auth/viewer";
 import { logFailure } from "@/server/log";
 import { getPortalPeople, type PortalPeople } from "@/server/portal/people";
+import { PeopleHeading } from "../../_components/portal-headings";
 import { PortalPage } from "../../_components/portal-page";
 import { PeopleLoading } from "../../_components/portal-states";
 import { RetryButton } from "../../_components/retry-button";
@@ -66,11 +67,7 @@ async function People({
     });
   return (
     <>
-      <h1>People at {companyName}</h1>
-      <p className="lead">
-        Colleagues who can see the work {workspaceName} shares with{" "}
-        {companyName}.
-      </p>
+      <PeopleHeading />
       {found === "failed" || found === null ? (
         <section className="ppsect">
           <div className="pptop">

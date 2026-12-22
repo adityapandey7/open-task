@@ -143,6 +143,8 @@ model SignUpRequest {
   name         String
   expires      DateTime  @db.Timestamptz(3)
   consumedAt   DateTime? @map("consumed_at") @db.Timestamptz(3)
+  /// The version of the Terms ticked on the form (S102); null only before it existed.
+  termsVersion Int?      @map("terms_version")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("sign_up_requests")
@@ -594,6 +596,11 @@ model Approval {
   note          String?
   /// The version that took the place of an unanswered request, if one did.
   supersededByVersion Int?       @map("superseded_by_version")
+  /// When it stopped waiting, for whatever reason (S116): decided (the same as
+  /// decidedAt), withdrawn or replaced. Null exactly while PENDING: the database
+  /// checks it, and stamps it when a write that closes a request leaves it out.
+  /// Approximate for some requests closed before the column existed.
+  settledAt     DateTime?        @map("settled_at") @db.Timestamptz(3)
   /// The status the task had when this was sent, so that withdrawing it can put
   /// the task back. No foreign key: the status may have been removed since.
   statusBeforeId String?         @map("status_before_id")
@@ -868,6 +875,8 @@ enum NotificationEvent {
   REPORT_ARRIVED
   /// A reported "Done" was confirmed or dismissed (E10 S86); told to the reporter.
   REPORT_DECIDED
+  /// The day's summary (S140); about the person's own day, not a task. Its counts are in `dedupeKey`.
+  DAILY_DIGEST
 }
 
 /// One thing that happened that one person should hear about (E07 S124): the
@@ -881,7 +890,7 @@ model Notification {
   workspaceId String            @map("workspace_id")
   recipientId String            @map("recipient_id")
   event       NotificationEvent
-  /// Null only for RECURRENCE_SKIPPED (about `recurrenceRuleId`) and TEMPLATE_MODE (about the workspace).
+  /// Null only for RECURRENCE_SKIPPED (about `recurrenceRuleId`), TEMPLATE_MODE (about the workspace) and DAILY_DIGEST.
   taskId      String?           @map("task_id")
   recurrenceRuleId String?      @map("recurrence_rule_id")
   /// Who caused it; null for a scheduled event such as an escalation.
@@ -1484,10 +1493,12 @@ model DataRequest {
 enum ConsentKind {
   PRIVACY_NOTICE
   WHATSAPP
+  /// The Terms of use, agreed to on the sign-up form (E01 S102).
+  TERMS
 }
 
 enum ConsentAction {
-  /// A privacy notice version was accepted.
+  /// A version of the privacy notice or of the Terms was accepted.
   ACCEPTED
   /// WhatsApp messages were turned on.
   GRANTED
@@ -1505,12 +1516,25 @@ model ConsentRecord {
   userId     String        @map("user_id")
   kind       ConsentKind
   action     ConsentAction
-  /// The privacy notice version in force (src/lib/privacy-notice.ts), for every kind.
+  /// For TERMS, the version of the Terms (src/lib/terms.ts); for every other kind,
+  /// the privacy notice version in force (src/lib/privacy-notice.ts).
   version    Int
   recordedAt DateTime      @default(now()) @map("recorded_at") @db.Timestamptz(3)
 
   @@index([userId, kind, recordedAt])
   @@map("consent_records")
+}
+
+/// How often something was asked for in its current window (E01 S101). `key` is a
+/// keyed hash, so no email or network address is stored. Reached only through
+/// src/server/identity/rate-limit-store.ts.
+model RateLimit {
+  key      String   @id
+  hits     Int
+  resetsAt DateTime @map("resets_at") @db.Timestamptz(3)
+
+  @@index([resetsAt])
+  @@map("rate_limits")
 }
 
 /// Infrastructure key/value table. Holds no product data.

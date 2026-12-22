@@ -1,11 +1,12 @@
 // E11 S91: what an export of the workspace holds. Completeness (every tenant
 // model is exported or left out on purpose), isolation of the member rows,
 // what is never written, and the zip writer.
+import { crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { Prisma } from "../../src/generated/prisma/client";
 import { EXPORT_READERS } from "../../src/server/data";
 import { MODEL_SCOPES } from "../../src/server/data/models";
-import { crc32, zipStream, ZipLimitError } from "../../src/server/export/zip";
+import { zipStream, ZipLimitError } from "../../src/server/export/zip";
 import {
   EXPORT_LEFT_OUT,
   EXPORT_TABLES,
@@ -133,7 +134,8 @@ describe("names and words", () => {
   });
 
   it("names the zip after the workspace and the day", () => {
-    const day = new Date("2026-12-21T23:59:00Z");
+    // Half an hour after midnight in India, still the day before in UTC.
+    const day = new Date("2026-12-20T19:00:00Z");
     expect(exportZipName("Brightside Studio", day)).toBe("brightside-studio-export-2026-12-21.zip");
     expect(exportZipName("Café Ñandú & Co.", day)).toBe("cafe-nandu-co-export-2026-12-21.zip");
     expect(exportZipName("???", day)).toBe("workspace-export-2026-12-21.zip");
@@ -164,6 +166,9 @@ describe("names and words", () => {
       fileCount: 2,
     });
     for (const table of EXPORT_TABLES) expect(text).toContain(`csv/${table.file}.csv`);
+    // A file for machines: its times stay in UTC and it says so (S136).
+    expect(text).toContain("Made on 21 Dec 2026, 10:42 UTC for Anita Rao.");
+    expect(text).toContain("Times are in UTC (ISO 8601).");
     expect(text).toContain("Phone numbers are included only for the Admin who asked");
     expect(text).toContain("Nothing from any other workspace");
   });
@@ -209,15 +214,61 @@ function readZip(zip: Uint8Array) {
 }
 
 describe("zipStream", () => {
-  it("computes the standard CRC-32", () => {
-    expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
-    const a = new TextEncoder().encode("1234");
-    const b = new TextEncoder().encode("56789");
-    expect(crc32(b, crc32(a))).toBe(0xcbf43926);
+  const modified = new Date("2026-12-21T10:00:00Z");
+  /** A source that says when it is opened and closed. */
+  function watched(log: string[], name: string, chunks: number, fail?: Error) {
+    async function* data() {
+      log.push(`open ${name}`);
+      try {
+        for (let i = 0; i < chunks; i += 1) yield new Uint8Array(1000).fill(i);
+        if (fail) throw fail;
+      } finally {
+        log.push(`close ${name}`);
+      }
+    }
+    return { name, data: data(), modified };
+  }
+
+  it("opens one source at a time", async () => {
+    const log: string[] = [];
+    await collect(zipStream([watched(log, "a", 3), watched(log, "b", 3)]));
+    expect(log).toEqual(["open a", "close a", "open b", "close b"]);
+  });
+
+  it("passes on the error of a source, and closes everything", async () => {
+    const log: string[] = [];
+    function* entries() {
+      try {
+        yield watched(log, "a", 2, new Error("The disk is gone."));
+        yield watched(log, "b", 2);
+      } finally {
+        log.push("end of entries");
+      }
+    }
+    await expect(collect(zipStream(entries()))).rejects.toThrow("The disk is gone.");
+    expect(log).toEqual(["open a", "close a", "end of entries"]);
+  });
+
+  it("closes the source it was reading when the writer gives up", async () => {
+    const log: string[] = [];
+    async function* entries() {
+      try {
+        yield watched(log, "a", 1_000);
+      } finally {
+        log.push("end of entries");
+      }
+    }
+    let read = 0;
+    for await (const chunk of zipStream(entries())) {
+      read += chunk.length;
+      if (read > 5_000) break;
+    }
+    // Both are closed by now, in either order.
+    expect(log).toHaveLength(3);
+    expect(log).toEqual(expect.arrayContaining(["open a", "close a", "end of entries"]));
   });
 
   it("writes entries that a reader finds again, byte for byte", async () => {
-    const modified = new Date("2026-12-21T10:00:00Z");
     const big = new Uint8Array(200_000).map((_, i) => i % 251);
     async function* chunks() {
       yield big.subarray(0, 70_000);
@@ -238,7 +289,7 @@ describe("zipStream", () => {
     expect(entries[2].data.length).toBe(0);
   });
 
-  it("refuses more entries than a zip without the 64-bit extension holds", async () => {
+  it("refuses more entries than the end of the zip can count", async () => {
     function* many() {
       for (let i = 0; i <= 0xffff; i += 1) {
         yield { name: `e${i}`, data: [], modified: new Date() };

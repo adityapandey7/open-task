@@ -11,7 +11,7 @@ import {
   postApprovalTarget,
   transition,
 } from "../../lib/approval-decision";
-import { day, moment, weekdayDay } from "../../lib/dates";
+import { localDay, localWeekdayDay, moment } from "../../lib/dates";
 import { sizeLabel } from "../../lib/deliverable";
 import { fileLabelOf } from "../../lib/instant-message";
 import { latestRequest } from "../../lib/deliverable-versions";
@@ -98,7 +98,10 @@ export interface ClientApprovalView {
    */
   closed: {
     kind: "withdrawn" | "replaced";
-    /** "Withdrawn by Rahul Verma on Thu 10 Dec" */
+    /**
+     * "Withdrawn by Rahul Verma on Thu 10 Dec", without the name when the
+     * History entry is out of reach; or "Replaced by version 4 on Thu 10 Dec".
+     */
     status: string;
     version: number;
     label: string;
@@ -113,6 +116,8 @@ export interface ClientApprovalView {
     /** "9 Dec" */
     since: string;
     sentBy: string;
+    /** "Wed 9 Dec" */
+    sentOn: string;
     /** The status withdrawing moves the task to; null if it stays put. */
     returnsTo: string | null;
   } | null;
@@ -122,7 +127,7 @@ export interface ClientApprovalView {
     by: string;
     /** Decided from a no-login link (S44): shown as "by link". */
     byLink: boolean;
-    /** "9 Dec 2026, 10:05 UTC" */
+    /** "9 Dec 2026, 15:35" */
     at: string;
     note: string | null;
     version: number;
@@ -214,8 +219,9 @@ export async function getClientApproval(
       id: pending.id,
       version: sent?.version ?? 0,
       label: sent ? labelOf(sent) : "",
-      since: day(pending.requestedAt),
+      since: localDay(pending.requestedAt),
       sentBy: nameOf(pending.requestedById),
+      sentOn: localWeekdayDay(pending.requestedAt),
       returnsTo: back?.name ?? null,
     };
   }
@@ -273,8 +279,9 @@ export async function getClientApproval(
           one.newValue?.startsWith("withdrawn:") &&
           one.createdAt >= settled.requestedAt,
       );
-      if (entry) status = `Withdrawn by ${nameOf(entry.actorId)} on ${weekdayDay(entry.createdAt)}`;
+      if (entry) status += ` by ${nameOf(entry.actorId)}`;
     }
+    if (settled.settledAt) status += ` on ${localWeekdayDay(settled.settledAt)}`;
     closed = {
       kind: replaced ? "replaced" : "withdrawn",
       status,

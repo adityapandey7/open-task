@@ -27,6 +27,21 @@ async function run<Result extends { status: string }>(
   }
 }
 
+/** The "After a client approves" setting. Read only: the page is not refreshed. */
+export async function loadPostApproval(screen: unknown) {
+  const actor = await requireActor();
+  if (screen !== actor.membershipId) return { status: "stale" } as const;
+  try {
+    const setting = await settings.getPostApprovalSetting(actor);
+    return setting
+      ? ({ status: "ok", chosenId: setting.chosenId } as const)
+      : ({ status: "denied" } as const);
+  } catch (error) {
+    logFailure("post-approval-setting-load-failed", error);
+    return { status: "failed" } as const;
+  }
+}
+
 export async function addStatus(
   screen: unknown,
   revision: unknown,

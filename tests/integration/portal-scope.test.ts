@@ -73,6 +73,7 @@ import * as rulePages from "../../src/server/work/rule-pages";
 import * as savedViews from "../../src/server/work/saved-views";
 import * as split from "../../src/server/work/split";
 import * as statusSettings from "../../src/server/work/status-settings";
+import * as tagSettings from "../../src/server/work/tag-settings";
 import * as taskPanels from "../../src/server/work/task-panels";
 import * as taskStatus from "../../src/server/work/task-status";
 import * as workspaceMode from "../../src/server/work/workspace-mode";
@@ -647,7 +648,7 @@ describe("decisions on shared versions (S34)", () => {
       status: "changes",
       by: "The CLIENT",
       you: true,
-      at: "8 Dec 2026, 16:20 UTC",
+      at: "8 Dec 2026, 21:50",
       note: "Bigger headline, please",
     });
     const theirs = await getPortalDeliverable(colleague, a.x.sharedLink.key, db);
@@ -966,14 +967,15 @@ describe("the approvals inbox (S36)", () => {
       r1: await request(workspaceId, admin, keys.r1, {
         status: "SUPERSEDED",
         supersededByVersion: 2,
+        settledAt: new Date("2026-12-02T08:00:00Z"),
       }),
-      wd: await request(workspaceId, admin, keys.wd, { status: "SUPERSEDED" }),
+      wd:await request(workspaceId, admin, keys.wd, { status: "SUPERSEDED" }),
       hidden: await request(workspaceId, admin, keys.hidden, {}),
       // About a version that was never shared.
       unshared: await request(workspaceId, admin, keys.unshared, {}, await draft(keys.unshared)),
       other: await request(workspaceId, admin, keys.other, {}),
     };
-    // Version 2 of the replaced one was shared on 1 Dec.
+    // Version 2 of the replaced one was shared on 1 Dec, a day before it took over.
     await db.deliverable.update({
       where: { id: await draft(keys.r1) },
       data: { sharedAt: new Date("2026-12-01T08:00:00Z") },
@@ -1037,14 +1039,14 @@ describe("the approvals inbox (S36)", () => {
     expect(page!.items[0].decision).toEqual({
       by: "The CLIENT",
       you: true,
-      at: "9 Dec 2026, 10:05 UTC",
+      at: "9 Dec 2026, 15:35",
       note: "Bigger headline",
     });
     expect(page!.items[1].decision).toMatchObject({ you: false, note: "Looks great" });
     expect(page!.items[2]).toMatchObject({
       decision: null,
       replacedBy: 2,
-      replacedOn: "1 Dec 2026",
+      replacedOn: "2 Dec 2026",
     });
     // The colleague sees the viewer's decision as someone else's.
     const theirs = await getPortalApprovals(inbox.colleague, "decided", db);
@@ -1070,6 +1072,7 @@ describe("the approvals inbox (S36)", () => {
       "title",
       "version",
       "versionId",
+      "withdrawnAt",
     ].sort());
     expect(page!.items[0]).toMatchObject({
       version: 1,
@@ -1348,6 +1351,7 @@ const staffProbes: Record<string, Probe> = {
   getSplit: (u) => split.getSplit(u, randomUUID(), db),
   // status-settings.ts
   getStatusSettings: (u) => statusSettings.getStatusSettings(u, db),
+  getPostApprovalSetting: (u) => statusSettings.getPostApprovalSetting(u, db),
   addStatus: (u) =>
     statusSettings.addStatus(u, "", { name: "Hostile", category: "ACTIVE" }, db),
   renameStatus: (u) => statusSettings.renameStatus(u, "", randomUUID(), "Hostile", db),
@@ -1356,6 +1360,9 @@ const staffProbes: Record<string, Probe> = {
     statusSettings.removeStatus(u, "", randomUUID(), randomUUID(), db),
   setPostApprovalStatus: (u) =>
     statusSettings.setPostApprovalStatus(u, "", randomUUID(), db),
+  // tag-settings.ts (S107)
+  getTagSettings: (u) => tagSettings.getTagSettings(u, db),
+  removeUnusedTag: (u) => tagSettings.removeUnusedTag(u, randomUUID(), db),
   // task-panels.ts
   getTaskPanels: (u, x) => taskPanels.getTaskPanels(u, x.key, db),
   // task-status.ts
@@ -1747,6 +1754,8 @@ const NOT_FOR_ACTORS = [
   "registeredErasers", // the list of them
   "messageEraser", // an eraser, run by an erasure after its own checks; takes no actor
   "failRequest", // marks a request FAILED for the erasure that ran it, after that erasure's own checks (E11 S93)
+  "LIMITED", // the answer of an upload over the hour's limit (E02 S108)
+  "overUploadLimit", // counts the caller's own uploads, after the upload's own checks; says yes or no
   "createAccessHandler", // makes a job handler
   "dataRequestExpireHandler", // a job handler: it takes a job, not an actor
   "SECTION_LIMIT",

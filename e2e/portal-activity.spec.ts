@@ -23,7 +23,9 @@ import {
 import {
   breakServerCalls,
   button,
+  expectRealHeights,
   heading,
+  heights,
   holdServerCalls,
   isNarrow,
 } from "./helpers";
@@ -161,7 +163,8 @@ async function mockupSet(a: Agency) {
   return { t12, t21, t30, t27, t14 };
 }
 
-const main = (page: Page) => page.locator("main");
+// By its id: while the page streams in, the loading page's own main is there too.
+const main = (page: Page) => page.locator("main#content");
 const days = (page: Page) => main(page).locator("section.day");
 const whats = (page: Page) => main(page).locator("ul.events li .what");
 const more = (page: Page) => main(page).locator(".more");
@@ -377,6 +380,11 @@ test("Activity with nothing shared says so, without a button", async ({ page }) 
   );
   await expect(main(page).getByRole("button")).toHaveCount(0);
   await expect(days(page)).toHaveCount(0);
+  if (!isNarrow(page)) {
+    // S115: 560px, as in the mockup.
+    const empty = await page.getByRole("region", { name: "No activity" }).boundingBox();
+    expect(empty!.width).toBe(560);
+  }
   await shot(page, "S39", "empty");
 });
 
@@ -412,9 +420,17 @@ test("Activity shows a loading skeleton while it loads", async ({ page }) => {
   await expect(status(page)).toHaveText("Loading your activity...");
   await expect(heading(page, "Activity")).toBeVisible();
   await expect(days(page)).toHaveCount(0);
+  // S115: the lead text is there too, and the rows are as high as real ones.
+  // (The page left behind stays in the document, hidden.)
+  const lead = main(page).locator("p.lead:visible");
+  await expect(lead).toContainText("What has happened on the work Brightlane Studio has shared with");
+  const said = await lead.textContent();
+  const skeleton = await heights(main(page).locator(".evskel .skel.row"));
   await shot(page, "S39", "loading");
   release();
   await expect(days(page)).toHaveCount(6);
+  await expect(lead).toHaveText(said!);
+  expectRealHeights(skeleton, await heights(main(page).locator("ul.events > li")));
   await page.unrouteAll({ behavior: "wait" });
 });
 
@@ -573,6 +589,13 @@ test("Activity shows an inline error with its own Try again when more fails", as
   // The rows already loaded stay, and the client is not sent to the top.
   await expect(whats(page)).toHaveCount(50);
   await expect(heading(page, "Activity")).toBeVisible();
+  if (!isNarrow(page)) {
+    // S115: the alert is 560px wide, and each day's card as wide as the page.
+    expect((await alert(page).boundingBox())!.width).toBe(560);
+    const lead = await main(page).locator("p.lead").boundingBox();
+    const card = await main(page).locator("ul.events").first().boundingBox();
+    expect(card!.width).toBe(lead!.width);
+  }
   await shot(page, "S39", "load-more-failed");
   await restore();
   await button(page, "Try again").click();

@@ -1,8 +1,20 @@
 // What a portal page shows besides its own content.
 import Link from "next/link";
+import { Tabs } from "../portal/approvals/tabs";
+import {
+  ActivityHeading,
+  ApprovalsHeading,
+  HomeHeading,
+  PeopleHeading,
+} from "./portal-headings";
 
 const Skeleton = ({ width, height }: { width: string; height?: number }) => (
   <span className="skel" style={{ width, height }} />
+);
+
+/** A bar inside a real line of text, so that the line keeps its real height. */
+const LineSkeleton = ({ width }: { width: string }) => (
+  <span className="skel line" style={{ width }} />
 );
 
 /** Before the session is read: nothing about the viewer is known yet. */
@@ -29,10 +41,10 @@ export function PortalSkeleton() {
 export function ActivityLoading() {
   return (
     <>
-      <h1>Activity</h1>
+      <ActivityHeading />
       <div role="status">
         <span className="sr">Loading your activity...</span>
-        <div aria-hidden="true">
+        <div className="evskel" aria-hidden="true">
           <Skeleton width="22%" height={20} />
           <span className="skel row" />
           <span className="skel row" />
@@ -66,7 +78,7 @@ export const PortalNotFound = ({
 export function HomeLoading() {
   return (
     <>
-      <h1>Home</h1>
+      <HomeHeading />
       <div role="status">
         <span className="sr">Loading your summary...</span>
         <div aria-hidden="true">
@@ -124,16 +136,25 @@ export function ProjectsLoading() {
 export function ApprovalsLoading() {
   return (
     <>
-      <h1>Approvals</h1>
+      <ApprovalsHeading />
+      <Tabs tab={null} waiting={null} />
       <div className="inbox" role="status">
         <span className="sr">Loading approvals...</span>
         <div className="listcol" aria-hidden="true">
           <ul className="alist">
             {[0, 1, 2].map((n) => (
               <li className="aitem" key={n}>
-                <Skeleton width="20%" />
-                <Skeleton width="75%" />
-                <Skeleton width="55%" />
+                <span className="tid">
+                  <LineSkeleton width="20%" />
+                </span>
+                <strong>
+                  <LineSkeleton width="75%" />
+                </strong>
+                {["55%", "65%", "35%"].map((width) => (
+                  <span className="m" key={width}>
+                    <LineSkeleton width={width} />
+                  </span>
+                ))}
               </li>
             ))}
           </ul>
@@ -152,16 +173,29 @@ export function ApprovalsLoading() {
 export function PeopleLoading() {
   return (
     <>
-      <h1>Your team</h1>
-      <div className="ppsect" role="status">
-        <span className="sr">Loading your team...</span>
-        <div aria-hidden="true">
-          <Skeleton width="30%" height={20} />
-          <span className="skel row" />
-          <span className="skel row" />
-          <span className="skel row" />
+      <PeopleHeading />
+      <section className="ppsect">
+        <div className="pptop">
+          <h2>Your team</h2>
         </div>
-      </div>
+        <div role="status">
+          <span className="sr">Loading your team...</span>
+          <ul className="pplist" aria-hidden="true">
+            {[140, 160, 120].map((width) => (
+              <li key={width}>
+                <div className="ppname">
+                  <strong>
+                    <LineSkeleton width={`${width}px`} />
+                  </strong>
+                  <span>
+                    <LineSkeleton width="90px" />
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </>
   );
 }

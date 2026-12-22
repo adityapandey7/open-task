@@ -20,6 +20,7 @@ import { seedNotifyTicks } from "../../src/server/jobs/notify-tick";
 import { notifyDigestHandler } from "../../src/server/notify/digest";
 import { FakeWhatsAppProvider } from "../../src/server/whatsapp";
 import type { WorkActor } from "../../src/server/work/actor";
+import { getPanel, openNotification } from "../../src/server/work/notifications";
 import { workspaceStatuses } from "../../src/server/work/statuses";
 import { createTask } from "../../src/server/work/tasks";
 import { seedTwoWorkspaces } from "../support/isolation";
@@ -132,6 +133,21 @@ const digestsTo = async (who: Person) =>
 const chatsTo = (who: Person) =>
   db.outboundWhatsApp.findMany({
     where: { workspaceId: who.workspaceId, userId: who.userId, template: "daily_digest" },
+  });
+/** What the bell holds of the summary (S140). */
+const entriesOf = (who: Pick<WorkActor, "membershipId">) =>
+  db.notification.findMany({
+    where: { recipientId: who.membershipId, event: "DAILY_DIGEST" },
+  });
+const turnOff = (w: World, who: Person, ...channels: ("EMAIL" | "IN_APP")[]) =>
+  db.notificationPreference.createMany({
+    data: channels.map((channel) => ({
+      workspaceId: w.admin.workspaceId,
+      membershipId: who.membershipId,
+      event: "DAILY_DIGEST" as const,
+      channel,
+      enabled: false,
+    })),
   });
 const sendJobs = (who: Pick<WorkActor, "membershipId">) =>
   db.scheduledJob.findMany({
@@ -420,7 +436,7 @@ describe("the person's own choice and consent", () => {
       due: "1",
       overdue: "1",
       waiting: "0",
-      link: expect.stringContaining("/my-work"),
+      link: expect.stringMatching(/\/home$/),
     });
     expect(JSON.stringify(chat.params)).not.toContain(secret.title);
     await send(a.neha, p);
@@ -466,18 +482,8 @@ describe("the person's own choice and consent", () => {
   it("the digest's email turned off: no email; every channel off: nothing is queued at all", async () => {
     const { a } = await world();
     const p = providers();
-    const off = (who: Person) =>
-      db.notificationPreference.create({
-        data: {
-          workspaceId: a.admin.workspaceId,
-          membershipId: who.membershipId,
-          event: "DAILY_DIGEST",
-          channel: "EMAIL",
-          enabled: false,
-        },
-      });
-    await off(a.neha);
-    await off(a.ravi);
+    await turnOff(a, a.neha, "EMAIL", "IN_APP");
+    await turnOff(a, a.ravi, "EMAIL", "IN_APP");
     await wantsWhatsApp(a, a.neha);
     await task(a, { owner: a.neha, due: TODAY });
     await task(a, { owner: a.ravi, due: TODAY });
@@ -487,6 +493,85 @@ describe("the person's own choice and consent", () => {
     expect(await chatsTo(a.neha)).toHaveLength(1);
     expect(await digestsTo(a.ravi)).toEqual([]);
     expect(await sendJobs(a.ravi)).toEqual([]);
+    for (const who of [a.neha, a.ravi]) expect(await entriesOf(who)).toEqual([]);
+  });
+});
+
+describe("the entry in the bell (S140)", () => {
+  it("is stored once, with counts and no title, and opens My Work", async () => {
+    const { a } = await world();
+    const p = providers();
+    const secret = await task(a, { owner: a.neha, due: TODAY, title: `Secret ${hex()}` });
+    await task(a, { owner: a.neha, due: LATE });
+    await morning(a, p);
+    // Another run of the same day, by now with other counts.
+    await task(a, { owner: a.neha, due: LATE });
+    await notifyDigestHandler()(await digestJob(a, a.neha), { now: NOW, db });
+
+    const stored = await entriesOf(a.neha);
+    expect(stored.map((one) => one.dedupeKey)).toEqual([`daily-digest:${TODAY}:1:1:0`]);
+    expect(stored[0]).toMatchObject({ taskId: null, actorId: null, readAt: null, createdAt: NOW });
+
+    const panel = (await getPanel(a.neha, NOW, db))!;
+    const entry = panel.items.find((item) => item.detail?.kind === "summary")!;
+    expect(entry).toMatchObject({
+      unread: true,
+      detail: {
+        title: "Your daily summary",
+        href: "/home",
+        summary: {
+          counts: "1 due today, 1 overdue",
+          line: "Fri 18 Dec · counts as at 08:30",
+        },
+      },
+    });
+    expect(JSON.stringify(entry)).not.toContain(secret.title);
+    expect(await openNotification(a.neha, entry.id, NOW, db)).toEqual({ status: "my-work" });
+    expect((await entriesOf(a.neha))[0].readAt).not.toBeNull();
+    // Someone else's entry is no entry of theirs.
+    expect(await openNotification(a.ravi, entry.id, NOW, db)).toEqual({ status: "no-access" });
+  });
+
+  it("is made for someone who chose only the app, and nothing is sent", async () => {
+    const { a } = await world();
+    const p = providers();
+    await turnOff(a, a.neha, "EMAIL");
+    await task(a, { owner: a.neha, due: TODAY });
+    await morning(a, p);
+    await notifyDigestHandler()(await digestJob(a, a.neha), { now: NOW, db });
+    expect(await entriesOf(a.neha)).toHaveLength(1);
+    expect(await digestsTo(a.neha)).toEqual([]);
+    expect(await send(a.neha, p)).toMatchObject({ failed: 0 });
+    expect(p.email.sent).toEqual([]);
+  });
+
+  it("is not made for someone who turned it off in the app, nor on an empty day", async () => {
+    const { a } = await world();
+    const p = providers();
+    await turnOff(a, a.neha, "IN_APP");
+    await task(a, { owner: a.neha, due: TODAY });
+    await morning(a, p);
+    expect(await digestsTo(a.neha)).toHaveLength(1);
+    expect(await entriesOf(a.neha)).toEqual([]);
+    expect(await entriesOf(a.ravi)).toEqual([]);
+  });
+
+  it("two runs at the same moment make one", async () => {
+    const { a } = await world();
+    const p = providers();
+    await seedNotifyTicks(NOW, db);
+    await runDueJobs({
+      now: NOW,
+      handlers: p.handlers,
+      db,
+      dedupePrefix: `notify.tick:${a.admin.workspaceId}:`,
+    });
+    await task(a, { owner: a.neha, due: TODAY });
+    const job = await digestJob(a, a.neha);
+    await Promise.all(
+      Array.from({ length: 4 }, () => notifyDigestHandler()(job, { now: NOW, db })),
+    );
+    expect(await entriesOf(a.neha)).toHaveLength(1);
   });
 });
 

@@ -241,7 +241,9 @@ export function AppShell({
         <main className="main" id="content" tabIndex={-1}>
           {failed && <SignOutFailed />}
           {quickAdd && <QuickAdd identity={identity} />}
-          <ShellContext value={{ identity, items }}>{children}</ShellContext>
+          <ShellContext value={{ identity, workspaceName, items }}>
+            {children}
+          </ShellContext>
         </main>
       </div>
       {menuOpen && (

@@ -100,5 +100,7 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   OutboundEmail: outbox,
   OutboundWhatsApp: outbox,
   ScheduledJob: outbox,
+  // Counts of email requests (E01 S101); before anyone is known.
+  RateLimit: { kind: "system" },
   AppMeta: { kind: "system" },
 };

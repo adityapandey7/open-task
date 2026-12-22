@@ -3,6 +3,7 @@
 // tokens: they live in their own table, so neither kind works as the other.
 import { createHash, randomBytes } from "node:crypto";
 import { checkSignUp, type SignUpDetails } from "../../lib/sign-up";
+import { TERMS_VERSION } from "../../lib/terms";
 import { sendEmail } from "../email";
 import {
   completeSignUp,
@@ -75,6 +76,9 @@ function confirmationEmail(token: string) {
  * address costs the same single query before this returns; run the returned
  * function after responding.
  *
+ * Call it only for a form whose Terms box was ticked for the version in force
+ * (checkSignUpForm): the request says so, and using its link records it.
+ *
  * Throws only for failures that do not depend on the address.
  */
 export async function prepareSignUpEmail(
@@ -98,6 +102,7 @@ export async function prepareSignUpEmail(
         {
           tokenHash: hashOf(token),
           expires: new Date(Date.now() + LINK_LIFETIME_SECONDS * 1000),
+          termsVersion: TERMS_VERSION,
         },
         db,
       );

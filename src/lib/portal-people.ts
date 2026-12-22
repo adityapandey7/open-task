@@ -1,6 +1,6 @@
 // What the portal's People page says (S32 mockup). Pure: shared by the server
 // and the page.
-import { weekdayDay } from "./dates";
+import { localWeekdayDay } from "./dates";
 import { INVITE_LIFETIME_DAYS } from "./invite";
 
 export const PEOPLE_PATH = "/portal/people";
@@ -26,12 +26,12 @@ export function orderColleagues<T extends Colleague>(people: T[]): T[] {
   );
 }
 
-/** "Mon 7 Dec"; throws for a date that cannot be read, rather than saying nonsense. */
+/** An instant's local day, "Mon 7 Dec"; throws for a date that cannot be read, rather than saying nonsense. */
 function dayOf(date: Date): string {
   if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {
     throw new RangeError("Not a date.");
   }
-  return weekdayDay(date);
+  return localWeekdayDay(date);
 }
 
 export const joinedLine = (joinedAt: Date) => `Joined ${dayOf(joinedAt)}`;

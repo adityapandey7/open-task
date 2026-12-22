@@ -7,6 +7,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { TriageForm } from "@/server/work/email-source";
 import { usePageNotice } from "../../_components/page-notice";
+import { TaskIcon } from "../task-icon";
 import { loadTriageForm, saveTriageClient } from "./actions";
 import { useEnded } from "./gate";
 
@@ -117,15 +118,21 @@ export function TriageBanner({
         // The page shows what is stored now; the notice outlasts the refresh.
         setNotice({
           tone: "warning",
-          title: "Someone already set the client.",
+          icon: "warn",
+          title: result.client ? "Someone already set the client." : "This task has changed.",
           text: `${
-            result.client ? `${result.client} was chosen. ` : ""
+            result.client
+              ? `${result.client} was chosen${
+                  result.by ? ` by ${result.by} on ${result.at}` : ""
+                }. `
+              : ""
           }Your change was not saved; the page shows the current task.`,
         });
         setOpen(false);
       } else if (result.status === "ok") {
         setNotice({
           tone: "info",
+          icon: "ok",
           title: `Client set to ${result.client}.`,
           text: `Needs triage cleared.${
             result.owner ? ` The task is now owned by ${result.owner}.` : ""
@@ -142,7 +149,8 @@ export function TriageBanner({
 
   return (
     <>
-      <div className="alert alert-warning es-banner" role="note">
+      <div className="alert alert-warning es-banner withicon" role="note">
+        <TaskIcon name="warn" />
         <div>
           <p>
             <strong>Needs triage.</strong> This email came to the workspace
@@ -177,9 +185,12 @@ export function TriageBanner({
           )}
           {loadFailed && (
             <>
-              <div className="alert alert-danger" role="alert">
-                <strong>The clients did not load.</strong> Check your connection
-                and try again.
+              <div className="alert alert-danger withicon" role="alert">
+                <TaskIcon name="warn" />
+                <div>
+                  <strong>The clients did not load.</strong> Check your connection
+                  and try again.
+                </div>
               </div>
               <div className="actions">
                 <button
@@ -208,9 +219,12 @@ export function TriageBanner({
                 keeps its owner unless you hand it over below.
               </p>
               {saveFailed && (
-                <div className="alert alert-danger" role="alert">
-                  <strong>The client was not saved.</strong> Nothing was
-                  changed. Check your connection and try again.
+                <div className="alert alert-danger withicon" role="alert">
+                  <TaskIcon name="warn" />
+                  <div>
+                    <strong>The client was not saved.</strong> Nothing was
+                    changed. Check your connection and try again.
+                  </div>
                 </div>
               )}
               {form.clients.length === 0 ? (
@@ -241,7 +255,7 @@ export function TriageBanner({
                   </select>
                   {error && (
                     <p className="error-text" id={errorId} role="alert">
-                      {error}
+                      <TaskIcon name="info" size={16} /> {error}
                     </p>
                   )}
                 </div>
@@ -266,6 +280,7 @@ export function TriageBanner({
                   type="submit"
                   aria-disabled={saving || form.clients.length === 0}
                 >
+                  {saving && <span className="spinner dark" aria-hidden="true" />}
                   {saving ? "Saving" : saveFailed ? "Try again" : "Save client"}
                 </button>
                 <button

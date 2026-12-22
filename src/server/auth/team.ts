@@ -20,6 +20,7 @@ import {
 } from "../identity";
 import { can } from "../policy/permissions";
 import { inviteExpiry, newInviteToken, sendInvitation } from "./invites";
+import { mayEmailInvitation } from "./limits";
 
 export type { MembershipOutcome };
 
@@ -32,7 +33,8 @@ export interface TeamList {
     Invitation,
     "id" | "email" | "role" | "createdAt" | "expires" | "emailFailed"
   >[];
-  people: Person[];
+  /** `erased`: their personal data is gone, and they cannot come back. */
+  people: (Person & { erased: boolean })[];
 }
 
 /** Null for anyone who may not manage people. Client users are left out (S30). */
@@ -42,9 +44,10 @@ export async function listTeam(
 ): Promise<TeamList | null> {
   if (!mayManage(actor)) return null;
   const data = forWorkspace(actor, identityDb(client));
-  const [invitations, people] = await Promise.all([
+  const [invitations, people, erased] = await Promise.all([
     data.invitations.list(),
     data.members.people(),
+    data.members.erasedIds(),
   ]);
   return {
     invitations: invitations
@@ -62,7 +65,9 @@ export async function listTeam(
         expires,
         emailFailed,
       })),
-    people: people.filter((person) => person.role !== "CLIENT"),
+    people: people
+      .filter((person) => person.role !== "CLIENT")
+      .map((person) => ({ ...person, erased: erased.has(person.id) })),
   };
 }
 
@@ -90,18 +95,20 @@ export async function deliver(
   const company = invitation.clientId
     ? await data.clients.get(invitation.clientId)
     : null;
-  const sent = await sendInvitation(
-    {
-      to: invitation.email,
-      workspaceId: actor.workspaceId,
-      businessName,
-      inviter: { name: actor.name, email: actor.email },
-      role: invitation.role,
-      clientName: company?.name,
-      token,
-    },
-    db,
-  );
+  const sent =
+    (await mayEmailInvitation(actor.workspaceId, invitation.email, db)) &&
+    (await sendInvitation(
+      {
+        to: invitation.email,
+        workspaceId: actor.workspaceId,
+        businessName,
+        inviter: { name: actor.name, email: actor.email },
+        role: invitation.role,
+        clientName: company?.name,
+        token,
+      },
+      db,
+    ));
   if (!sent) await data.invitations.setEmailFailed(invitation.id, true);
   return { status: sent ? "sent" : "not-sent", email: invitation.email };
 }
@@ -126,8 +133,9 @@ export async function inviteMember(
   const db = identityDb(client);
   const data = forWorkspace(actor, db);
 
-  const member = await data.members.findByEmail(email);
-  if (member) {
+  const alreadyHere = async (): Promise<InviteOutcome | null> => {
+    const member = await data.members.findByEmail(email);
+    if (!member) return null;
     const name = member.name ?? member.email;
     return {
       status: "invalid",
@@ -135,11 +143,18 @@ export async function inviteMember(
         ? `${name} is deactivated. Use Reactivate on the People page.`
         : `${name} is already in this workspace.`,
     };
-  }
+  };
+  const here = await alreadyHere();
+  if (here) return here;
   const existing = await data.invitations.findByEmail(email);
   if (existing && !existing.acceptedAt) return ALREADY_INVITED;
-  // Accepted, yet no longer a member: the old record is in the way.
-  if (existing) await data.invitations.delete(existing.id);
+  if (existing) {
+    // It may have been accepted since they were looked for (S104).
+    const joinedNow = await alreadyHere();
+    if (joinedNow) return joinedNow;
+    // Accepted, yet no longer a member: the old record is in the way.
+    await data.invitations.delete(existing.id);
+  }
 
   const { token, tokenHash } = newInviteToken();
   let invitation: Invitation;

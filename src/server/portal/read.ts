@@ -4,7 +4,11 @@
 // another workspace's, an Internal one or one that does not exist. Every
 // function here must be listed in ./registry.ts with a cross-client probe.
 // No Next.js imports.
-import { parseCursor, type ActivityCursor } from "../../lib/portal-activity";
+import {
+  ACTIVITY_PAGE,
+  parseCursor,
+  type ActivityCursor,
+} from "../../lib/portal-activity";
 import { DECIDED_SHOWN, parseTab } from "../../lib/portal-approvals";
 import { COMMENTS_SHOWN } from "../../lib/task-activity";
 import { forWorkspace, NotFoundError } from "../data";
@@ -22,6 +26,7 @@ import {
   portalSubtasks,
   portalTask,
   portalVersions,
+  statusWording,
   type PortalActivityPage,
   type PortalApproval,
   type PortalComment,
@@ -88,13 +93,14 @@ export async function getPortalHome(
  * The Activity log (S39): one page of whitelisted events about the viewer's own
  * company's Shared tasks, newest first, from `cursor` (undefined for the first
  * page). Null for anyone who is not a client user and for anything that is not
- * a cursor this function gave out. `now` is for tests.
+ * a cursor this function gave out. `now` and `size` are for tests.
  */
 export async function getPortalActivity(
   actor: WorkActor,
   cursor?: unknown,
   db?: Db,
   now: Date = new Date(),
+  size: number = ACTIVITY_PAGE,
 ): Promise<PortalActivityPage | null> {
   const scope = clientScope(actor);
   if (!scope) return null;
@@ -104,9 +110,13 @@ export async function getPortalActivity(
     if (!from) return null;
   }
   const data = forWorkspace(actor, db);
-  const source = await data.activity.portalFeed(scope.clientId);
-  const statuses = source.tasks.length > 0 ? await data.statuses.list() : [];
-  return portalActivity(source, statuses, actor.membershipId, now, from);
+  const rows = await data.activity.portalFeed(scope.clientId, {
+    before: from,
+    // One more than a page, to know whether another follows.
+    take: size + 1,
+    wording: (await data.statuses.list()).map(statusWording),
+  });
+  return portalActivity(rows, actor.membershipId, now, size);
 }
 
 /** A Shared task of the viewer's company by short ID (T-3). */

@@ -11,6 +11,7 @@ import {
   dayHeading,
   dayHeadingYear,
   longDay,
+  monthGrid,
   monthLabel,
 } from "../src/lib/calendar.ts";
 import { localToday } from "../src/lib/work-day.ts";
@@ -252,7 +253,15 @@ test("the calendar shows only what the filters and the viewer's access match", a
   await expect(
     isNarrow(page) ? phone(page).locator("tbody tr").first() : grid(page).getByRole("row").nth(1),
   ).toBeVisible();
+  // The message is above the month, and nothing says "every task is on the
+  // calendar" or counts them again (S122).
+  const said = (await page.locator("main .calempty").boundingBox())!;
+  const head = (await page.locator("main .calhead").boundingBox())!;
+  expect(said.y + said.height).toBeLessThanOrEqual(head.y);
+  await expect(note(page)).toHaveCount(0);
+  await expect(page.locator("main #list-h .count")).toHaveCount(0);
   await shot(page, "S56", "empty-month");
+  await shot(page, "S122", "empty-month");
   await page.locator("main .calempty").getByRole("link", { name: "Clear all" }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard\\?view=calendar&month=${next}$`));
   await expectShown(page, key.ahead, `${next}-15`);
@@ -300,7 +309,12 @@ test("a malformed month falls back to this month with a notice, and a day that c
   if (isNarrow(page)) {
     await phoneDay(page, day3).click();
     await expect(agenda(page).getByRole("alert")).toHaveText("We could not load this day's tasks.");
+    // The list is still a way to them (S122).
+    await expect(
+      agenda(page).getByRole("link", { name: "Open this one in the list" }),
+    ).toHaveAttribute("href", new RegExp(`dueFrom=${day3}&dueTo=${day3}`));
     await shot(page, "S56", "day-failed");
+    await shot(page, "S122", "day-failed");
     await unbreak();
     await agenda(page).getByRole("button", { name: "Try again" }).click();
     await expect(agenda(page).locator("a.acard")).toHaveCount(1);
@@ -312,6 +326,34 @@ test("a malformed month falls back to this month with a notice, and a day that c
     await unbreak();
     await popover(page).getByRole("button", { name: "Try again" }).click();
     await expect(popover(page).locator("a.dchip")).toHaveCount(5);
+  }
+});
+
+test("a task due on a spill-over day shows in the grid of the month beside it", async ({
+  page,
+}) => {
+  const { admin, neha, acme } = await agency();
+  // The first month from here on whose grid runs into the next one.
+  let shown = next;
+  while (monthGrid(shown).weeks.at(-1)![6].inMonth) shown = addMonths(shown, 1);
+  const first = `${addMonths(shown, 1)}-01`;
+  const [spill] = await addTasks(admin, [
+    { title: "Plan the new month", owner: neha, clientId: acme, status: "In progress", due: first },
+  ]);
+  for (const path of ["/tasks", "/dashboard"]) {
+    await openAs(page, admin, `${path}?view=calendar&month=${shown}`);
+    await expect(heading(page)).toHaveText(monthLabel(shown));
+    await expectShown(page, spill, first);
+    // The month's own line does not count it (January 15 has the agency's task).
+    await expect(summary(page)).toHaveText(
+      `${shown === next ? "1 task" : "0 tasks"} due in ${monthLabel(shown)}`,
+    );
+    if (!isNarrow(page)) {
+      // Its date and month name are the same grey on both pages.
+      await expect(cell(page, first)).toHaveClass(/\bout\b/);
+      await expect(cell(page, first).locator(".mlabel")).toHaveCSS("color", "rgb(82, 96, 92)");
+    }
+    await shot(page, "S122", `spill-over-day${path.replace("/", "-")}`);
   }
 });
 

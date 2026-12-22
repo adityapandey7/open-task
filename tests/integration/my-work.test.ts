@@ -4,7 +4,11 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { forWorkspace } from "../../src/server/data";
 import { createDbClient } from "../../src/server/db";
 import type { WorkActor } from "../../src/server/work/actor";
-import { getMyWork } from "../../src/server/work/my-work";
+import {
+  getMyWork,
+  getWorkSection,
+  SECTION_LIMIT,
+} from "../../src/server/work/my-work";
 import { workspaceStatuses } from "../../src/server/work/statuses";
 import { companyFor } from "../support/client-user";
 import { seedTwoWorkspaces } from "../support/isolation";
@@ -233,6 +237,46 @@ describe("getMyWork", () => {
     const work = (await getMyWork(a.admin, NOW, db))!;
     expect(titles(work.today)).toEqual(["one"]);
     expect(work.upcoming.map((d) => d.label)).toEqual(["Thu 10 Dec"]);
+  });
+
+  it("gives the real totals when a section is cut, and shows the tasks due first (S110)", async () => {
+    const { a } = await world();
+    const many = (count: number, due: string, priority: "HIGH" | "LOW") =>
+      db.task.createMany({
+        data: Array.from({ length: count }, () => ({
+          workspaceId: a.admin.workspaceId,
+          number: ++number,
+          title: `due ${due}`,
+          ownerId: a.neha.membershipId,
+          assignedById: a.admin.membershipId,
+          statusId: a.status("Waiting for client"),
+          dueDate: D(due),
+          priority,
+        })),
+      });
+    await many(3, "2026-12-09", "HIGH");
+    await many(SECTION_LIMIT, "2026-12-01", "LOW");
+    await many(SECTION_LIMIT, "2026-12-11", "LOW");
+
+    const work = (await getMyWork(a.neha, NOW, db, {}))!;
+    expect(work.today).toHaveLength(SECTION_LIMIT);
+    expect(new Set(titles(work.today))).toEqual(new Set(["due 2026-12-01"]));
+    expect(work.todayTotal).toBe(SECTION_LIMIT + 3);
+    // Exactly full is not cut.
+    expect(work.upcoming[0].rows).toHaveLength(SECTION_LIMIT);
+    expect(work.upcomingTotal).toBe(SECTION_LIMIT);
+    expect(work.everything).toBe(2 * SECTION_LIMIT + 3);
+
+    // A filter narrows the total as it narrows the rows.
+    const high = (await getMyWork(a.neha, NOW, db, { priority: "high" }))!;
+    expect([high.today.length, high.todayTotal, high.upcomingTotal]).toEqual([3, 3, 0]);
+    expect(high.everything).toBe(2 * SECTION_LIMIT + 3);
+
+    for (const [who, id] of [[a.neha, "waiting"], [a.admin, "assigned"]] as const) {
+      const section = (await getWorkSection(who, id, NOW, db))!;
+      expect(section.rows, id).toHaveLength(SECTION_LIMIT);
+      expect(section.total, id).toBe(2 * SECTION_LIMIT + 3);
+    }
   });
 
   it("has nothing for a Client user", async () => {

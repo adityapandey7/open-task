@@ -3,13 +3,17 @@
 // the 08:00 India time boundaries of a digest's day.
 import { describe, expect, it } from "vitest";
 import {
+  countWords,
   DIGEST_CAP,
   digestMessage,
   isEmptyDigest,
+  summaryKey,
+  summaryOfKey,
   type DigestFacts,
   type OverdueLine,
   type WaitingLine,
 } from "../../src/lib/digest";
+import { summaryLine } from "../../src/lib/notification-view";
 import {
   dailyWorkDue,
   digestJobKey,
@@ -25,7 +29,7 @@ const facts = (over: Partial<DigestFacts> = {}): DigestFacts => ({
   due: [],
   overdue: [],
   waiting: [],
-  myWorkUrl: "https://app.test/my-work",
+  myWorkUrl: "https://app.test/home",
   settingsUrl: "https://app.test/profile#notifications",
   ...over,
 });
@@ -80,7 +84,7 @@ describe("the email", () => {
     expect(body).toContain("Due today (2)");
     expect(body).toContain("Overdue (2) oldest first");
     expect(body).not.toContain("Waiting on you");
-    expect(body).toContain("https://app.test/my-work");
+    expect(body).toContain("https://app.test/home");
     expect(body).toContain("https://app.test/profile#notifications");
     expect(body).toContain("Replies to this email are not read and cannot change a task.");
     // No task link and no private link: only My Work.
@@ -120,10 +124,10 @@ describe("the email", () => {
     const body = message.email.body;
     expect(DIGEST_CAP).toBe(10);
     expect(body).toContain("Overdue (14) oldest first, showing 10");
-    expect(body).toContain("and 4 more overdue: https://app.test/my-work");
+    expect(body).toContain("and 4 more overdue: https://app.test/home");
     expect(body).toContain("Waiting on you (12)");
     expect(body).toContain("showing 10");
-    expect(body).toContain("and 2 more waiting on you: https://app.test/my-work");
+    expect(body).toContain("and 2 more waiting on you: https://app.test/home");
     expect(body.match(/^T-2\d\d /gm)).toHaveLength(10);
     expect(body.match(/^T-3\d\d /gm)).toHaveLength(10);
     // The 11th, the least overdue, is the one left out.
@@ -177,10 +181,45 @@ describe("the WhatsApp message", () => {
         due: "1",
         overdue: "14",
         waiting: "0",
-        link: "https://app.test/my-work",
+        link: "https://app.test/home",
       },
     });
     expect(JSON.stringify(message.whatsapp)).not.toMatch(/Secret|Acme|T-1/);
+  });
+});
+
+describe("the entry in the bell (S140)", () => {
+  it("says only what there is any of", () => {
+    expect(countWords({ due: 3, overdue: 2, waiting: 0 })).toBe("3 due today, 2 overdue");
+    expect(countWords({ due: 0, overdue: 0, waiting: 1 })).toBe("1 waiting on you");
+    expect(countWords({ due: 1, overdue: 4, waiting: 2 })).toBe(
+      "1 due today, 4 overdue, 2 waiting on you",
+    );
+  });
+
+  it("reads back from its key the day and the counts it was made with", () => {
+    const counts = { due: 3, overdue: 200, waiting: 0 };
+    const key = summaryKey(DAY, counts);
+    expect(key).toBe("daily-digest:2026-12-12:3:200:0");
+    expect(summaryOfKey(key)).toEqual({ day: DAY, counts });
+  });
+
+  it("reads nothing from any other key", () => {
+    for (const key of [
+      "digest:m1:2026-12-12",
+      "daily-digest:2026-12-12",
+      "daily-digest:2026-13-45:1:1:1",
+      "daily-digest:2026-12-12:1:1:1:1",
+      "",
+    ]) {
+      expect(summaryOfKey(key)).toBeNull();
+    }
+  });
+
+  it("names the day it is about and the local time of its counts", () => {
+    expect(summaryLine(DAY, new Date("2026-12-12T02:30:00Z"))).toBe(
+      "Sat 12 Dec · counts as at 08:00",
+    );
   });
 });
 

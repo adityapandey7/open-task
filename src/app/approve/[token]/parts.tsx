@@ -111,7 +111,7 @@ export function TaskHead({
   );
 }
 
-/** "Approved by Anita Rao (Acme Retail) by link, 9 Dec 2026, 10:05 UTC" */
+/** "Approved by Anita Rao (Acme Retail) by link, 9 Dec 2026, 15:35 IST" */
 export function decisionTag(
   approval: LinkedApproval,
   result: "approved" | "changes",
@@ -266,6 +266,7 @@ export function Source({
       src={`${file}?inline=1`}
       download={file}
       typeLabel={source.type}
+      downloadStyle="btn-secondary"
     />
   );
 }

@@ -17,7 +17,7 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E02 | 2 | Tester: e2e waits for the refreshed element, not only the notice, and never asserts a URL the page rewrites. | agent (tester) | adopted |
 | E02 | 3 | When a story changes a shared screen or control, update existing specs that expect it in the same story. | agent (implementer) | adopted |
 | E02 | 4 | Keep a Progress note in an in-progress story file so a new session can resume. | skill (my-ship-epic) | adopted |
-| E02 | 5 | Remove duplicated blocks in globals.css; add a check for repeated top-level selectors. | code | open |
+| E02 | 5 | Remove duplicated blocks in globals.css; add a check for repeated top-level selectors. | code | adopted |
 | E03 | 1 | E2E locators must be scoped; implementer runs the whole e2e suite once before reporting. | agent (implementer), tests | adopted |
 | E03 | 2 | Mockup designers check every state at both widths and list any not checked. | agent (mockup-designer), skill (my-ship-epic) | adopted |
 | E03 | 3 | Playwright picks a free port when 3100 is busy. | code (playwright.config.ts, e2e/start-server.ts) | adopted |
@@ -28,7 +28,7 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E04 | 2 | A flaky-test story cannot be `done` without a root cause or a written decision to accept it (S113 came back). | skill (my-ship), template (verify-checklist) | adopted |
 | E04 | 3 | Run new or changed e2e specs with `--repeat-each=3` before reporting. | agent (implementer, tester), template (verify-checklist) | adopted |
 | E04 | 4 | Shared portal loading skeletons keep heading, lead text and tabs; say so in the mockup guidelines. | code (portal-states), template (mockup-guidelines) | open |
-| E04 | 5 | Add a test-only way to force a server read to fail so failed-read states can be tested (S118). | code, tests | open |
+| E04 | 5 | Add a test-only way to force a server read to fail so failed-read states can be tested (S118). | code, tests | adopted |
 | E04 | 6 | Implementers open every screenshot they produce, or list the ones they did not. | agent (implementer) | adopted |
 | E05 | 1 | Only one agent at a time runs Playwright or the full Vitest suite; parallel agents run only the specs they touch and use `--maxWorkers=4` or fewer on connection errors. | skill (my-ship-epic), agent (implementer) | adopted |
 | E05 | 2 | Integration tests share one database and run in parallel: scope assertions to rows the test created or its own workspace, never a whole-table read before and after. | agent (implementer, tester) | adopted |
@@ -71,7 +71,7 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E10 | 3 | Never run `python -`, `node -` or another interpreter that reads a heredoc from stdin; it hangs. Stop any such process you started by its id. | agent (implementer) | adopted |
 | E10 | 4 | Unpack Playwright traces outside the project folder, never under `test-results/`: `tsc` reads TypeScript inside it and fails. | agent (implementer, tester) | adopted |
 | E10 | 5 | A mockup's icons, chips and badges are part of the state: the brief lists them, the implementer reuses the shared icon component or pattern and the state table says "icon: built / not built". | agent (implementer), skill (my-ship-epic) | adopted |
-| E10 | 6 | Make the xlsx export timing stable or record a separate bound with a reason; find the cause of the UI-upload stall under 6 workers (S129). | tests, code (backlog S129) | open |
+| E10 | 6 | Make the xlsx export timing stable or record a separate bound with a reason; find the cause of the UI-upload stall under 6 workers (S129). | tests, code (backlog S129) | adopted |
 | E10 | 7 | Mockup approval notes list which captures nobody opened; before a delegated approval the lead opens at least the states with the most new behaviour. | skill (my-ship-epic) | open |
 | E11 | 1 | Make `scripts/verify.mjs` refuse to start (or wait) when another verify, Playwright or `next build` process is running, and say which. | code (scripts/verify.mjs) | adopted |
 | E11 | 2 | Pin the clock in weekday- and date-dependent e2e specs; run the epic-closing verify once with the date faked to a weekend and a month end. | tests, template (verify-checklist) | adopted |

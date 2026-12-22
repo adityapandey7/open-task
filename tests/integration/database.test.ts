@@ -73,6 +73,7 @@ describe("migrations", () => {
       "outbound_emails",
       "outbound_whatsapp",
       "projects",
+      "rate_limits",
       "recurrence_rules",
       "recurrence_runs",
       "saved_views",

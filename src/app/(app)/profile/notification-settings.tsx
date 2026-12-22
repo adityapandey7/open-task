@@ -6,6 +6,7 @@
 // this never turns it on, and ticks made before are kept.
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useAction } from "@/app/(app)/people/use-action";
+import { TaskIcon } from "@/app/(app)/tasks/task-icon";
 import { Busy } from "@/app/_components/ui";
 import { useWhatsAppState } from "@/app/_components/profile/whatsapp-state";
 import {
@@ -173,15 +174,21 @@ export function NotificationSettings({
         in-app list. Changes apply to messages from now on.
       </p>
       {banner === "saved" && (
-        <div className="alert alert-info" role="status">
-          <strong>Saved.</strong> Your notification choices are updated. They
-          apply to messages from now on.
+        <div className="alert alert-info withicon" role="status">
+          <TaskIcon name="info" />
+          <div>
+            <strong>Saved.</strong> Your notification choices are updated. They
+            apply to messages from now on.
+          </div>
         </div>
       )}
       {banner === "failed" && (
-        <div className="alert alert-danger" role="alert">
-          <strong>We could not save your changes.</strong> Nothing was changed.
-          What you chose is still here; select Save to try again.
+        <div className="alert alert-danger withicon" role="alert">
+          <TaskIcon name="warn" />
+          <div>
+            <strong>We could not save your changes.</strong> Nothing was changed.
+            What you chose is still here; select Save to try again.
+          </div>
         </div>
       )}
       <p className={whatsapp.on ? "pfstatus on wanote" : "pfstatus wanote"} id="wa-why">

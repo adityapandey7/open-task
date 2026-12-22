@@ -19,12 +19,14 @@ import type {
 import { usePageNotice } from "../../_components/page-notice";
 import { Modal } from "../../people/modal";
 import { useAction } from "../../people/use-action";
+import { TaskIcon } from "../task-icon";
 import {
   closeReportNotice,
   confirmTaskReport,
   dismissTaskReport,
   loadReportState,
 } from "./actions";
+import { openMessage } from "./activity";
 
 export interface Reported {
   by: string;
@@ -32,42 +34,6 @@ export interface Reported {
   at: string;
   /** How the report came: the words "email" or "WhatsApp" (E10 S88). */
   via: "email" | "WhatsApp";
-}
-
-function FlagIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M5 21V4m0 1h12l-2 4 2 4H5" />
-    </svg>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3" />
-    </svg>
-  );
 }
 
 const first = (name: string) => name.split(" ")[0];
@@ -141,7 +107,7 @@ export function ReportBanner({
     const words = decidedWords(gone, taskKey);
     return (
       <div className="alert alert-info er-marker" role="status">
-        <FlagIcon />
+        <TaskIcon name="info" />
         <div>
           <p>
             <strong>{words.title}</strong> {words.text}
@@ -164,7 +130,7 @@ export function ReportBanner({
   if (view?.nobody) {
     return (
       <div className="alert alert-warning er-marker" role="note">
-        <FlagIcon />
+        <TaskIcon name="warn" />
         <div>
           <p>
             <strong>Reported done by {reported.via}, but nobody can confirm it.</strong>{" "}
@@ -192,6 +158,20 @@ export function ReportBanner({
     );
   }
 
+  // The message itself for those who may read it, else the History entry.
+  const messageId = view?.messageId;
+  const source = messageId ? (
+    <button
+      type="button"
+      className="btn btn-link btn-small"
+      onClick={(event) => openMessage({ messageId, from: event.currentTarget })}
+    >
+      {reported.via === "WhatsApp" ? "View message" : "View reply"}
+    </button>
+  ) : (
+    <Link href={seeHistory}>See History</Link>
+  );
+
   if (view && view.ability.kind === "buttons") {
     const { ability } = view;
     const reasonId = `${taskKey}-confirm-why`;
@@ -199,7 +179,7 @@ export function ReportBanner({
     return (
       <>
       <div className="alert alert-warning er-marker" role="region" aria-label="Reported done, needs confirmation">
-        <FlagIcon />
+        <TaskIcon name="flag" />
         <div>
           <p>
             <strong>Reported done by {reported.via}, waiting for confirmation.</strong> {reported.by}{" "}
@@ -211,7 +191,7 @@ export function ReportBanner({
                   }You can still dismiss the report. `
                 : `${taskKey} is Under review, so confirming also approves the review. `
               : "Nothing has been closed until you decide. "}
-            <Link href={seeHistory}>See History</Link>
+            {source}
           </p>
           <div className="actions">
             <button
@@ -233,7 +213,7 @@ export function ReportBanner({
           </div>
           {ability.off && (
             <p className="small muted er-why" id={reasonId}>
-              <LockIcon /> {ability.off}
+              <TaskIcon name="lock" /> {ability.off}
             </p>
           )}
         </div>
@@ -267,7 +247,7 @@ export function ReportBanner({
       className={reported.you ? "alert alert-warning er-marker" : "alert er-marker er-calm"}
       role="note"
     >
-      {reported.you ? <FlagIcon /> : <LockIcon />}
+      <TaskIcon name={reported.you ? "flag" : "lock"} />
       <div>
         <p>
           <strong>Reported done by {reported.via}, waiting for confirmation.</strong>{" "}
@@ -278,7 +258,7 @@ export function ReportBanner({
             : view?.who
               ? `${reported.by} replied "Done" on ${reported.at}. ${view.who} can confirm or dismiss it. You cannot.`
               : `${reported.by} replied "Done" on ${reported.at}. Nothing has been closed.`}{" "}
-          <Link href={seeHistory}>See History</Link>
+          {source}
         </p>
       </div>
     </div>
@@ -336,7 +316,7 @@ function useDecision<T extends DecideOutcome>(
     leave,
     succeed(result: Extract<T, { status: "ok" }>, close: () => void) {
       close();
-      notify({ tone: "info", ...done(result) });
+      notify({ tone: "done", icon: "ok", ...done(result) });
     },
     reporterFirst: first(reported.by),
     view,
@@ -417,10 +397,11 @@ function ConfirmDialog({
   return (
     <Modal title={`Confirm ${reported.by}'s report on ${taskKey}`} busy={state.busy} onClose={state.leave}>
       {(close) => (
-        <form noValidate onSubmit={(event) => submit(event, close)} aria-busy={state.busy}>
+        <form className="rp-dlg" noValidate onSubmit={(event) => submit(event, close)} aria-busy={state.busy}>
           {words ? (
             <>
-              <div className="alert alert-warning" role="status">
+              <div className="alert alert-warning withicon" role="status">
+                <TaskIcon name="info" />
                 <div>
                   <strong>{words.title}</strong> {words.text}
                 </div>
@@ -433,7 +414,8 @@ function ConfirmDialog({
             </>
           ) : state.denied ? (
             <>
-              <div className="alert alert-danger" role="alert">
+              <div className="alert alert-danger withicon" role="alert">
+                <TaskIcon name="warn" />
                 <div>
                   <strong>Nothing was changed.</strong> You no longer have permission to
                   confirm or dismiss reports on this task. Reload to see what you can do now.
@@ -458,7 +440,8 @@ function ConfirmDialog({
                 )}
               </p>
               {changed !== false && (
-                <div className="alert alert-warning" role="status">
+                <div className="alert alert-warning withicon" role="status">
+                  <TaskIcon name="warn" />
                   <div>
                     <strong>{taskKey} changed. Showing the latest.</strong>{" "}
                     {changed ?? ""} The report is still waiting. Check it, then confirm again.
@@ -466,14 +449,16 @@ function ConfirmDialog({
                 </div>
               )}
               {blocked && (
-                <div className="alert alert-danger" role="alert">
+                <div className="alert alert-danger withicon" role="alert">
+                  <TaskIcon name="warn" />
                   <div>
                     <strong>Nothing was changed.</strong> {blocked}
                   </div>
                 </div>
               )}
               {state.failed && (
-                <div className="alert alert-danger" role="alert">
+                <div className="alert alert-danger withicon" role="alert">
+                  <TaskIcon name="warn" />
                   <div>
                     <strong>{taskKey} did not save.</strong> Its status is still {statusName} and
                     the report is still waiting. Your note is kept below. Try again.
@@ -481,7 +466,8 @@ function ConfirmDialog({
                 </div>
               )}
               {open && (
-                <div className="alert alert-warning" role="status">
+                <div className="alert alert-warning withicon" role="status">
+                  <TaskIcon name="warn" />
                   <div>
                     <strong>
                       {open.length} {open.length === 1 ? "subtask is" : "subtasks are"} still open.
@@ -512,7 +498,7 @@ function ConfirmDialog({
               />
               {state.error ? (
                 <p className="error-text" id={`${noteId}-error`} role="alert">
-                  <span aria-hidden="true">!</span> {state.error}
+                  <TaskIcon name="warn" size={16} /> {state.error}
                 </p>
               ) : (
                 <p className="hint" id={`${noteId}-hint`}>
@@ -526,7 +512,7 @@ function ConfirmDialog({
                   ? `History records the review approval and that you confirmed ${first(reported.by)}'s report, and ${first(reported.by)} is told.`
                   : `History records that you confirmed ${first(reported.by)}'s report, and ${first(reported.by)} is told.`}
               </span>
-              <div className="dfoot">
+              <div className="dfoot sidebyside">
                 <button type="button" className="btn btn-secondary" disabled={state.busy} onClick={close}>
                   Cancel
                 </button>
@@ -600,10 +586,11 @@ function DismissDialog({
   return (
     <Modal title={`Dismiss ${reported.by}'s report on ${taskKey}`} busy={state.busy} onClose={state.leave}>
       {(close) => (
-        <form noValidate onSubmit={(event) => submit(event, close)} aria-busy={state.busy}>
+        <form className="rp-dlg" noValidate onSubmit={(event) => submit(event, close)} aria-busy={state.busy}>
           {words ? (
             <>
-              <div className="alert alert-warning" role="status">
+              <div className="alert alert-warning withicon" role="status">
+                <TaskIcon name="info" />
                 <div>
                   <strong>{words.title}</strong> {words.text}
                 </div>
@@ -616,7 +603,8 @@ function DismissDialog({
             </>
           ) : state.denied ? (
             <>
-              <div className="alert alert-danger" role="alert">
+              <div className="alert alert-danger withicon" role="alert">
+                <TaskIcon name="warn" />
                 <div>
                   <strong>Nothing was changed.</strong> You no longer have permission to
                   confirm or dismiss reports on this task. Reload to see what you can do now.
@@ -634,7 +622,8 @@ function DismissDialog({
                 {view.title}. {reported.by} replied &quot;Done&quot; by {reported.via} on {reported.at}.
               </p>
               {state.failed && (
-                <div className="alert alert-danger" role="alert">
+                <div className="alert alert-danger withicon" role="alert">
+                  <TaskIcon name="warn" />
                   <div>
                     <strong>{taskKey} did not save.</strong> The report is still waiting and your
                     note is kept below. Try again.
@@ -655,7 +644,7 @@ function DismissDialog({
               />
               {state.error ? (
                 <p className="error-text" id={`${noteId}-error`} role="alert">
-                  <span aria-hidden="true">!</span> {state.error}
+                  <TaskIcon name="warn" size={16} /> {state.error}
                 </p>
               ) : (
                 <p className="hint" id={`${noteId}-hint`}>
@@ -667,7 +656,7 @@ function DismissDialog({
                 {taskKey} stays <strong>{view.statusName}</strong>. The Reported done flag is
                 removed. {who} can report it done again by {reported.via}.
               </span>
-              <div className="dfoot">
+              <div className="dfoot sidebyside">
                 <button type="button" className="btn btn-secondary" disabled={state.busy} onClick={close}>
                   Cancel
                 </button>
@@ -700,7 +689,7 @@ export function ReportOutcomeNotice({
       className={confirmed ? "alert alert-info er-marker" : "alert alert-warning er-marker"}
       role="status"
     >
-      <FlagIcon />
+      <TaskIcon name={confirmed ? "ok" : "info"} />
       <div>
         <p>
           <strong>

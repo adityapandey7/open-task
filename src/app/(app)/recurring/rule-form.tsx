@@ -26,6 +26,7 @@ import {
 import { CHECKLIST_MAX_ITEMS, CHECKLIST_TEXT_MAX } from "@/lib/checklist";
 import { dueWords } from "@/lib/recurrence-view";
 import { mayOwn, PRIORITIES, PRIORITY_LABELS, type OwnerChoice } from "@/lib/task";
+import { AlertIcon, InfoIcon } from "../_components/state-icons";
 import { saveRule, type SavedRule } from "./actions";
 import { NextDates } from "./next-dates";
 
@@ -211,6 +212,7 @@ export function RuleForm({
             tabIndex={-1}
             ref={summary}
           >
+            <AlertIcon />
             <div>
               <p>
                 <strong>
@@ -230,6 +232,7 @@ export function RuleForm({
         )}
         {phase.kind === "failed" && (
           <div className="rc-alert error" role="alert" tabIndex={-1} ref={failure}>
+            <AlertIcon />
             <div>
               <p>
                 <strong>We couldn&apos;t save the rule.</strong> Nothing was changed
@@ -247,6 +250,7 @@ export function RuleForm({
         )}
         {phase.kind === "denied" && (
           <div className="rc-alert error" role="alert" tabIndex={-1} ref={failure}>
+            <AlertIcon />
             <div>
               <p>
                 <strong>You can&apos;t change this rule.</strong>{" "}
@@ -261,6 +265,7 @@ export function RuleForm({
         )}
         {phase.kind === "stopped" && (
           <div className="rc-alert error" role="alert">
+            <AlertIcon />
             <div>
               <p>
                 <strong>This rule was stopped.</strong> A stopped rule cannot be changed.
@@ -274,6 +279,7 @@ export function RuleForm({
         )}
         {phase.kind === "full" && (
           <div className="rc-alert error" role="alert">
+            <AlertIcon />
             <div>
               <p>
                 <strong>The workspace has the most rules it can have.</strong> Stop a
@@ -284,6 +290,7 @@ export function RuleForm({
         )}
         {edit && (
           <div className="rc-alert info" id="rc-note">
+            <InfoIcon />
             <div>
               <p>
                 <strong>Changes apply to future tasks only.</strong> Tasks already

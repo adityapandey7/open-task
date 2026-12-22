@@ -18,6 +18,7 @@ export function Preview({
   src,
   download,
   typeLabel,
+  downloadStyle = "btn-primary",
 }: {
   kind: "image" | "pdf";
   name: string;
@@ -27,6 +28,8 @@ export function Preview({
   src: string;
   download: string;
   typeLabel: string;
+  /** Of Download when the preview fails: primary in the portal (S36), secondary on the link page (S44). */
+  downloadStyle?: "btn-primary" | "btn-secondary";
 }) {
   const [phase, setPhase] = useState<Phase>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -78,7 +81,7 @@ export function Preview({
             You can still download the file to open it on your device.
           </p>
           <div className="row">
-            <a className="btn btn-primary btn-small" href={download}>
+            <a className={`btn ${downloadStyle} btn-small`} href={download}>
               Download {typeLabel}
             </a>
             <button

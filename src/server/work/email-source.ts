@@ -26,7 +26,7 @@ export interface SkippedFile {
 }
 
 export interface SourceView {
-  /** "10 Dec 2026, 09:12 UTC" */
+  /** "10 Dec 2026, 14:42" */
   received: string;
   /** "Website build address (project)" or "Workspace address (Inbox)". */
   sentTo: string;
@@ -211,7 +211,15 @@ export type SetClientOutcome =
   /** Nothing was changed. */
   | { status: "invalid"; error: string }
   /** Someone filed it first, or it changed since the person looked. */
-  | { status: "conflict"; client: string | null }
+  | {
+      status: "conflict";
+      /** The client it has now; null if it was something else that changed. */
+      client: string | null;
+      /** Who set that client. */
+      by?: string;
+      /** "22 Dec 2026, 14:42" */
+      at?: string;
+    }
   | { status: "ok"; client: string; owner: string | null };
 
 export const CHOOSE_A_CLIENT = "Choose a client to clear Needs triage.";
@@ -252,7 +260,7 @@ export async function setTriageClient(
         return { status: "denied" };
       }
       if (task.clientId !== null || task.version !== version) {
-        return { status: "conflict", client: await clientName(tx, task.clientId) };
+        return { status: "conflict", ...(await clientNow(tx, task)) };
       }
       const chosen = offered ? await orNull(tx.clients.get(clientId)) : null;
       if (!chosen) return { status: "invalid", error: GONE_CLIENT };
@@ -290,9 +298,16 @@ export async function setTriageClient(
   );
 }
 
-async function clientName(tx: ScopedData, clientId: string | null) {
-  if (!clientId) return null;
-  return (await orNull(tx.clients.get(clientId)))?.name ?? null;
+/** The client the task has now, and who set it when. */
+async function clientNow(tx: ScopedData, task: { id: string; clientId: string | null }) {
+  const client = task.clientId ? await orNull(tx.clients.get(task.clientId)) : null;
+  if (!client) return { client: null };
+  const last = await tx.activity.latestOf("task", task.id, "client");
+  const person = last && (await tx.members.people()).find((one) => one.id === last.actorId);
+  return {
+    client: client.name,
+    ...(last && person ? { by: named(person), at: moment(last.createdAt) } : {}),
+  };
 }
 
 /** The current owner may keep the task once it has a client. */

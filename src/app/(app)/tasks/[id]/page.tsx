@@ -36,6 +36,7 @@ import { TaskGate } from "./gate";
 import { SetClientLink, TriageBanner } from "./triage";
 import { ReportBanner, ReportOutcomeNotice } from "./report-banner";
 import { EmailMark } from "../email-mark";
+import { TaskIcon } from "../task-icon";
 import { TaskLoading } from "./loading-task";
 import { OnceBanner } from "./once-banner";
 import { ReviewDecision } from "./review-decision";
@@ -183,7 +184,7 @@ async function Task({
       )}
       {replyNote && (
         <div className="alert alert-warning er-note" role="note">
-          <WarnIcon />
+          <TaskIcon name="warn" />
           <div>
             <p>
               <strong>
@@ -196,13 +197,19 @@ async function Task({
                     : `An email reply from ${replyNote.by} did not change this task.`}
               </strong>{" "}
               {replyNote.reason === "closed"
-                ? `${replyNote.key} was already completed, so it was left as it is.`
-                : replyNote.you
-                  ? `You can view ${replyNote.key} but cannot edit it, so nothing was changed.`
-                  : `${replyNote.by} can view ${replyNote.key} but cannot edit it, so nothing was changed.`}{" "}
-              {replyNote.channel === "WHATSAPP"
-                ? "Nobody was answered on WhatsApp."
-                : "Nobody was emailed back."}
+                ? `It was already completed${
+                    replyNote.completedOn ? ` on ${replyNote.completedOn}` : ""
+                  }, so it was left as it is.`
+                : `${replyNote.you ? "You" : replyNote.by} can view ${
+                    replyNote.key
+                  } but cannot edit it, so the request was ignored.`}{" "}
+              {replyNote.you
+                ? `Nothing was sent back to you ${
+                    replyNote.channel === "WHATSAPP" ? "on WhatsApp" : "by email"
+                  }.`
+                : replyNote.channel === "WHATSAPP"
+                  ? "Nobody was answered on WhatsApp."
+                  : "Nobody was emailed back."}
             </p>
             <div className="actions">
               <Link className="btn btn-secondary btn-small" href={`/tasks/${task.key}?tab=history`}>
@@ -222,7 +229,7 @@ async function Task({
               <>
                 {" "}
                 <span className="badge warn">
-                  <FlagIcon small /> Reported done
+                  <TaskIcon name="flag" size={14} /> Reported done
                 </span>
               </>
             )}
@@ -246,7 +253,9 @@ async function Task({
                 </>
               )}
           </p>
-          {task.parent && <SubtaskMarker parentKey={task.parent.key} />}
+          {task.parent && (
+            <SubtaskMarker parentKey={task.parent.key} title={task.parent.title} />
+          )}
           {task.repeat && (
             <>
               <RepeatMarker repeat={task.repeat} />
@@ -352,43 +361,6 @@ async function Task({
       </div>
       </PageNoticeProvider>
     </TaskGate>
-  );
-}
-
-function FlagIcon({ small = false }: { small?: boolean }) {
-  const size = small ? 14 : 18;
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M5 21V4m0 1h12l-2 4 2 4H5" />
-    </svg>
-  );
-}
-
-function WarnIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3l10 18H2zM12 10v5m0 3v.01" />
-    </svg>
   );
 }
 

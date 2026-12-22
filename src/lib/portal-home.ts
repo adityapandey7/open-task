@@ -1,7 +1,7 @@
 // What the client portal Home counts (S38). Pure: no I/O, shared by the server
 // and the page.
 import { countLabel } from "./portal-approvals";
-import { fullDay, weekdayDay } from "./dates";
+import { fullDay } from "./dates";
 import { localToday, WORKSPACE_TZ } from "./work-day";
 
 /** How many requests and shared tasks the two lists show. */
@@ -65,9 +65,6 @@ export const monthStartLabel = (now: Date): string => {
   const today = localToday(now);
   return fullDay(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
 };
-
-/** "Tue 8 Dec": the workspace-local day of an instant. */
-export const localDay = (at: Date): string => weekdayDay(localToday(at));
 
 /** The part of a task Home counts by. */
 export interface Countable {

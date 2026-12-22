@@ -15,6 +15,7 @@ import {
   StatusMenu,
   WAITING_FOR_REVIEWER,
 } from "../../_components/status-menu";
+import { useFocusNext } from "../../_components/use-focus-next";
 import { useAction } from "../../people/use-action";
 import { StatusPill } from "../pill";
 import { sendTaskForReview, setTaskStatus } from "./actions";
@@ -75,6 +76,7 @@ export function StatusPanel({
   const sectionRef = useRef<HTMLElement>(null);
   const [sending, setSending] = useState(false);
   const { busy, run } = useAction();
+  const focusNext = useFocusNext();
   const reason = useId();
   const clientReason = useId();
   const ended = useEnded();
@@ -154,11 +156,8 @@ export function StatusPanel({
   }
 
   /** Back to the status control once the dialog is gone. */
-  function focusStatus() {
-    requestAnimationFrame(() =>
-      sectionRef.current?.querySelector<HTMLElement>(".sbtn")?.focus(),
-    );
-  }
+  const focusStatus = () =>
+    focusNext(() => sectionRef.current?.querySelector<HTMLElement>(".sbtn"));
 
   function send() {
     if (!hasDeliverable || busy) return;

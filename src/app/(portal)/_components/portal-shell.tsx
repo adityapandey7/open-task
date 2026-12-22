@@ -21,6 +21,7 @@ import {
 } from "@/server/policy/areas";
 import { useSignedInDocument } from "../../_components/signed-in-document";
 import { SignOutFailed, useSignOut } from "../../_components/use-sign-out";
+import { PortalNamesProvider } from "./portal-headings";
 
 // The same breakpoint as globals.css.
 const WIDE = "(min-width: 761px)";
@@ -243,7 +244,12 @@ export function PortalShell({
       </nav>
       <main className="pmain" id="content" tabIndex={-1}>
         {failed && <SignOutFailed />}
-        {children}
+        <PortalNamesProvider
+          workspaceName={workspaceName}
+          companyName={companyName}
+        >
+          {children}
+        </PortalNamesProvider>
       </main>
       {menuOpen && (
         <dialog

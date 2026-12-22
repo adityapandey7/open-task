@@ -1,11 +1,54 @@
 import { describe, expect, it } from "vitest";
 import {
+  changesText,
   checkClientName,
   checkProjectName,
   listNames,
+  mergeManagers,
 } from "../../src/lib/client-work";
-import { day, fullDay } from "../../src/lib/dates";
+import { toProjectRows } from "../../src/app/(app)/projects/rows";
 import { mayAddProject } from "../../src/server/work/projects";
+
+describe("two people editing one client (S105)", () => {
+  it.each([
+    // opened, mine, stored, merged
+    ["theirs added, mine added", ["a"], ["a", "k"], ["a", "r"], ["a", "r", "k"]],
+    ["theirs removed, mine added", ["a"], ["a", "k"], [], ["k"]],
+    ["mine removed, theirs added", ["a"], [], ["a", "r"], ["r"]],
+    ["both added the same", [], ["k"], ["k"], ["k"]],
+    ["both removed the same", ["a"], [], [], []],
+    ["nothing of mine", ["a"], ["a"], ["r"], ["r"]],
+  ])("%s", (_label, opened, mine, stored, merged) => {
+    expect(mergeManagers(opened, mine, stored)).toEqual(merged);
+  });
+
+  const who = (...names: string[]) => names.map((name) => ({ id: name, name }));
+  it.each([
+    [
+      { name: null, added: who("Rahul Verma"), removed: who("Arjun Mehta") },
+      true,
+      "Rahul Verma was added as a Manager. Arjun Mehta was removed. Your own changes are kept. Check the list, then save again.",
+    ],
+    [
+      { name: "GreenLeaf Foods Pvt Ltd", added: [], removed: [] },
+      true,
+      "The name is now GreenLeaf Foods Pvt Ltd. Your own changes are kept. Check them, then save again.",
+    ],
+    [
+      { name: null, added: [], removed: who("Arjun Mehta") },
+      false,
+      "Arjun Mehta was removed as a Manager. Check the list, then save again.",
+    ],
+    [
+      { name: "New", added: who("A", "B"), removed: who("C", "D") },
+      true,
+      "The name is now New. A and B were added as Managers. C and D were removed. Your own changes are kept. Check the list, then save again.",
+    ],
+    [{ name: "New", added: [], removed: [] }, false, "The name is now New. Check the name, then save again."],
+  ])("says what changed: %j, own changes %s", (changes, own, text) => {
+    expect(changesText(changes, own)).toBe(text);
+  });
+});
 
 describe("client and project names", () => {
   it("are trimmed and composed", () => {
@@ -50,10 +93,12 @@ describe("wording", () => {
     expect(listNames(["A", "B", "C"])).toBe("A, B and C");
   });
 
-  it("words dates in UTC", () => {
-    const date = new Date("2026-12-02T23:30:00Z");
-    expect(day(date)).toBe("2 Dec");
-    expect(fullDay(date)).toBe("2 Dec 2026");
+  it("words the day a project was added as the local day", () => {
+    const project = { id: "p", name: "Diwali", client: { id: "c", name: "Acme" } };
+    const added = (iso: string) =>
+      toProjectRows([{ ...project, createdAt: new Date(iso) }])[0].added;
+    expect(added("2026-12-02T18:29:59Z")).toBe("Added 2 Dec");
+    expect(added("2026-12-02T18:30:00Z")).toBe("Added 3 Dec");
   });
 });
 

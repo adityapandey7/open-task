@@ -1,5 +1,6 @@
 // How an in-app notification is worded and counted (E07 S58). Pure: the server
 // builds the rows from these rules and the bell and the list draw them.
+import { weekdayDay } from "./dates";
 import type { NotificationEventKind } from "./notification";
 import { daysBetween, localToday, WORKSPACE_TZ } from "./work-day";
 
@@ -32,7 +33,9 @@ export type NoticeKind =
   /** The reporter is told their report was confirmed (E10 S86). */
   | "reportConfirmed"
   /** The reporter is told their report was dismissed (E10 S86). */
-  | "reportDismissed";
+  | "reportDismissed"
+  /** The day's summary: counts only, about no task (S140). */
+  | "summary";
 
 /** The three notices about a reported "Done"; they word themselves (see `reportWords`). */
 export const isReportNotice = (
@@ -75,6 +78,8 @@ export function noticeKind(
       return "skipped";
     case "TEMPLATE_MODE":
       return "template";
+    case "DAILY_DIGEST":
+      return "summary";
     case "ASSIGNED":
       return "assigned";
     case "MENTIONED":
@@ -98,6 +103,7 @@ export type ActorKind = Exclude<
   | "reportArrived"
   | "reportConfirmed"
   | "reportDismissed"
+  | "summary"
 >;
 export const isAlert = (kind: NoticeKind): kind is "overdue" | "escalated" =>
   kind === "overdue" || kind === "escalated";
@@ -123,6 +129,8 @@ export const KIND_LABELS: Record<NoticeKind, string> = {
   reportArrived: "Reported done.",
   reportConfirmed: "Report confirmed.",
   reportDismissed: "Report dismissed.",
+  // The row's own words begin with "Your daily summary".
+  summary: "",
 };
 
 /** The day a skipped-recurrence notice is about: its once-only key ends with it. */
@@ -258,6 +266,13 @@ const daysAgo = (at: Date, now: Date) =>
 
 const dateText = (at: Date, now: Date) =>
   `${dayMonth.format(at)}${year.format(at) === year.format(now) ? "" : ` ${year.format(at)}`}`;
+
+/**
+ * The line under a daily summary (S61 mockup, state 6): "Sat 12 Dec · counts as
+ * at 08:00", for My Work, which it opens, shows the numbers of now.
+ */
+export const summaryLine = (day: Date, madeAt: Date) =>
+  `${weekdayDay(day)} · counts as at ${clock.format(madeAt)}`;
 
 /** The list: "Today, 10:52", "Yesterday, 17:05", "10 Dec, 15:32". */
 export function whenInList(at: Date, now: Date): string {

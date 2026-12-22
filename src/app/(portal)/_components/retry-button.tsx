@@ -5,12 +5,12 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-export function RetryButton() {
+export function RetryButton({ small = false }: { small?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <button
-      className="btn btn-secondary"
+      className={small ? "btn btn-secondary btn-small" : "btn btn-secondary"}
       type="button"
       disabled={pending}
       onClick={() => start(() => router.refresh())}

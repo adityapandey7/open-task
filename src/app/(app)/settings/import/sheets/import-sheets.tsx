@@ -6,6 +6,7 @@
 // sheet as it would an uploaded CSV. The link is not kept after the read.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { localFullDay } from "@/lib/dates";
 import { fileSize, type ImportSummary } from "@/lib/import-file";
 import {
   parseSheetLink,
@@ -31,12 +32,8 @@ type Answer =
   | { status: "invalid"; error: SheetError }
   | { status: "denied" | "signed-out" | "stale" | "failed" };
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+/** When a sheet was read: the workspace's day, not the browser's own. */
+const readOn = (iso: string) => localFullDay(new Date(iso));
 
 function Help() {
   return (
@@ -206,8 +203,8 @@ export function ImportSheets({
             <p>
               <strong>You read this same sheet before.</strong>{" "}
               {summary.repeat.times === 1
-                ? `It was read on ${day(summary.repeat.lastAt)}.`
-                : `It was read ${summary.repeat.times} times, last on ${day(summary.repeat.lastAt)}.`}{" "}
+                ? `It was read on ${readOn(summary.repeat.lastAt)}.`
+                : `It was read ${summary.repeat.times} times, last on ${readOn(summary.repeat.lastAt)}.`}{" "}
               You can go on, but its tasks may already have been imported.
             </p>
           </Alert>

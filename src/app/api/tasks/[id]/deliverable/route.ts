@@ -9,7 +9,7 @@ import { uploadFile } from "@/server/work/deliverables";
 const answer = (status: number, body: { status: string }) =>
   Response.json(body, { status });
 
-const HTTP = { ok: 200, denied: 403, conflict: 409, invalid: 400 } as const;
+const HTTP = { ok: 200, denied: 403, conflict: 409, invalid: 400, failed: 400 } as const;
 
 function decoded(value: string | null): string | null {
   try {

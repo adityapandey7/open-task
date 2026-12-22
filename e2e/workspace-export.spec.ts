@@ -21,7 +21,8 @@ import {
   signIn,
   type Member,
 } from "./client-work-db";
-import { breakServerCalls, holdServerCalls } from "./helpers";
+import { breakServerCalls, expectSizeLine, holdServerCalls } from "./helpers";
+import { localTime } from "../src/lib/dates";
 import { unzipText } from "../tests/support/unzip";
 
 const hex = () => randomBytes(8).toString("hex");
@@ -194,6 +195,7 @@ test("an Admin requests an export and downloads a zip of all records and files",
   await expect(root(page)).toContainText(/\d+ spreadsheets, [\d,]+ records, 1 file/);
   await expect(root(page)).toContainText("you must be signed in as an Admin to download");
   await expect(root(page).locator(".xp-fn")).toHaveText(/-export-\d{4}-\d{2}-\d{2}\.zip$/);
+  await expectSizeLine(page, root(page).locator(".xp-file"));
   await shot(page, "S91", "ready");
 
   const { name, entries } = await save(page);
@@ -395,14 +397,16 @@ test("another Admin's running export holds the button, and the page shows its do
   const world = await seed();
   const rahul = await addMember(world.admin, "Rahul Mehta", "ADMIN");
   const id = randomUUID();
-  await query(
+  const [{ created_at: started }] = await query<{ created_at: Date }>(
     `INSERT INTO workspace_exports (id, workspace_id, requested_by_id, status, step, progress, updated_at)
-     VALUES ($1, $2, $3, 'PREPARING', 'records', 30, now())`,
+     VALUES ($1, $2, $3, 'PREPARING', 'records', 30, now()) RETURNING created_at`,
     [id, world.admin.workspaceId, rahul.membershipId],
   );
   await openAs(page, world.admin, PAGE);
   await expect(noteWith(page, "An export is already running.")).toBeVisible();
-  await expect(noteWith(page, "An export is already running.")).toContainText(/Rahul Mehta started it at \d{2}:\d{2} UTC\./);
+  await expect(noteWith(page, "An export is already running.")).toContainText(
+    `Rahul Mehta started it at ${localTime(new Date(started))}.`,
+  );
   await expect(root(page).getByRole("progressbar", { name: "Export progress" })).toHaveAttribute("aria-valuenow", "30");
   await expect(root(page)).toContainText("Phone numbers in this export are those of the Admin who requested it.");
   await expect(requestButton(page)).toHaveAttribute("aria-disabled", "true");

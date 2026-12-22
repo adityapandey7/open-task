@@ -253,6 +253,16 @@ describe("decided", () => {
     decidedAt: new Date("2026-12-12T06:00:00Z"),
   };
 
+  it("says when in local time, with the zone's name, for a reader anywhere (S106)", () => {
+    const body = (decidedAt: string) =>
+      decidedMessage({ ...facts, decidedAt: new Date(decidedAt), outcome: "changes", note: "Bigger logo" })
+        .email.body;
+    expect(body("2026-12-12T06:00:00Z")).toContain("Decided: 12 Dec 2026, 11:30 IST");
+    // 02:00 on Wed 9 Dec in India; still Tue 8 Dec in UTC.
+    expect(body("2026-12-08T20:30:00Z")).toContain("Decided: 9 Dec 2026, 02:00 IST");
+    expect(body("2026-12-08T20:30:00Z")).toContain("Meera Kapoor, Acme Retail, Wed 9 Dec 2026");
+  });
+
   it("approved: no quote, outcome in the WhatsApp slots", () => {
     const message = decidedMessage({ ...facts, outcome: "approved", note: "IGNORED NOTE" });
     expect(message.email.body).toContain("Meera Kapoor (Acme Retail) approved a file on a task you own.");

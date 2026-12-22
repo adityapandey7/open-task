@@ -291,11 +291,11 @@ describe("races", () => {
     // Either it was posted before the removal, or not at all.
     if (posted.status === "ok") {
       expect(lines.indexOf("removed watcher Dev Patel")).toBeLessThan(
-        lines.indexOf("added an internal comment"),
+        lines.indexOf("added an Internal comment"),
       );
     } else {
       expect(posted).toEqual({ status: "denied" });
-      expect(lines).not.toContain("added an internal comment");
+      expect(lines).not.toContain("added an Internal comment");
     }
     expect(await comment(w.dev, key, "Later")).toEqual({ status: "denied" });
   });

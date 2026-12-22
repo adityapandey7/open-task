@@ -58,10 +58,12 @@ export interface ReportView {
   /** The viewer is an Admin (the "nobody" links to People). */
   isAdmin: boolean;
   reporter: string;
-  /** "21 Dec 2026, 18:20 UTC" */
+  /** "21 Dec 2026, 23:50" */
   reportedAt: string;
   /** How the report came (E10 S88). */
   via: "email" | "WhatsApp";
+  /** The message it came with, for "View reply"; null for who may not read it, and once it is removed. */
+  messageId: string | null;
 }
 
 /** Null if the task is not flagged, or the viewer may not see it. */
@@ -113,7 +115,25 @@ export async function getReportView(
     reporter: named(task.reportedDone.by),
     reportedAt: moment(task.reportedDone.at),
     via: task.reportedDone.via === "WHATSAPP" ? "WhatsApp" : "email",
+    messageId: await reportMessage(actor, found, data),
   };
+}
+
+/** The message that raised the flag, for those who may read replies (as `getReply`). */
+async function reportMessage(
+  actor: WorkActor,
+  { task, facts }: NonNullable<Awaited<ReturnType<typeof findVisibleTask>>>,
+  data: Pick<ScopedData, "activity" | "inboundMessages">,
+): Promise<string | null> {
+  const mayRead =
+    actor.role === "ADMIN" ||
+    facts.isTaskOwner === true ||
+    (actor.role === "MANAGER" && facts.inAssignedClient === true);
+  if (!mayRead || !can(actor, "task.viewHistory", facts)) return null;
+  const id = (await data.activity.latestOf("task", task.id, "reportedDone"))?.sourceMessageId;
+  if (!id) return null;
+  const [reply] = await data.inboundMessages.repliesOf(task.id, [id]);
+  return reply?.body ? id : null;
 }
 
 /** What happened to a report once it is no longer waiting. */
@@ -122,7 +142,7 @@ export interface Decided {
   /** Who decided it; "Someone" when the entry is gone. */
   by: string;
   you: boolean;
-  /** "22 Dec 2026, 09:12 UTC" */
+  /** "22 Dec 2026, 14:42" */
   at: string;
   note: string | null;
   /** The task's status now. */
@@ -178,7 +198,7 @@ export interface ReportOutcome {
   id: string;
   result: "confirmed" | "dismissed";
   by: string;
-  /** "22 Dec 2026, 09:15 UTC" */
+  /** "22 Dec 2026, 14:45" */
   at: string;
   note: string | null;
   statusName: string;
@@ -301,8 +321,9 @@ export async function confirmReport(
         version: task.version,
         statusName: from?.name ?? "",
         summary:
-          last && who
-            ? `${named(who)} moved it from ${last.oldValue ?? "no status"} to ${last.newValue ?? ""} at ${moment(last.createdAt)}.`
+          // Without an old value it is the task's creation, which moved nothing.
+          last?.oldValue && who
+            ? `${named(who)} moved it from ${last.oldValue} to ${last.newValue ?? ""} at ${moment(last.createdAt)}.`
             : null,
       };
     }

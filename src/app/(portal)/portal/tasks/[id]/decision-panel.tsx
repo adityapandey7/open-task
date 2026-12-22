@@ -135,9 +135,21 @@ export function DecisionPanel({
         <>
           <h2>This request is no longer waiting.</h2>
           <p>
-            {approval.state === "withdrawn"
-              ? `The team withdrew the request for version ${approval.version}. You will see it here again if they send it back for your approval.`
-              : `Version ${approval.version} was replaced by a newer version.`}
+            {approval.state === "withdrawn" ? (
+              <>
+                The team withdrew the request for version {approval.version}
+                {approval.withdrawnAt && (
+                  <>
+                    {" "}
+                    on <span className="pdate">{approval.withdrawnAt}</span>
+                  </>
+                )}
+                . You will see it here again if they send it back for your
+                approval.
+              </>
+            ) : (
+              `Version ${approval.version} was replaced by a newer version.`
+            )}
           </p>
         </>
       )}
@@ -425,8 +437,12 @@ function DecisionDialog({
                 </p>
                 <p>
                   Your decision was not saved.
-                  {refusal.latest &&
-                    ` ${refusal.latest.by} sent version ${refusal.latest.version} on ${refusal.latest.at}.`}
+                  {refusal.latest && (
+                    <>
+                      {` ${refusal.latest.by} sent version ${refusal.latest.version} on `}
+                      <span className="pdate">{refusal.latest.at}</span>.
+                    </>
+                  )}
                 </p>
               </>
             )}

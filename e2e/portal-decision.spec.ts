@@ -1,11 +1,9 @@
 // S37: a client approves, requests changes or comments on a pending approval,
 // and an Admin chooses where an approved task goes. Mockup states are named in
-// the comments; every check runs at both viewports. Not drawn by this spec:
-// state 6 (the decision cannot be loaded) and state 42 (the setting cannot be
-// loaded), which need a failing server-side database read that Playwright
-// cannot cause in a production build; the team's own decision (an
+// the comments; every check runs at both viewports. The team's own decision (an
 // Admin or Manager deciding) has no screen and is covered by the integration
-// tests.
+// tests, as is the server refusing to remove the chosen status while the page
+// could not say which one it is (S118).
 import { expect, test, type Page } from "@playwright/test";
 import { query } from "./auth-db";
 import {
@@ -31,6 +29,7 @@ import {
   button,
   captureCall,
   expectNoSidewaysScroll,
+  expectOnOneLine,
   heading,
   holdServerCalls,
   isNarrow,
@@ -148,7 +147,7 @@ test("a client approves: it closes with who and when and the task moves to Compl
   const decide = panel(page);
   await expect(decide.getByText("Waiting for your approval", { exact: true })).toBeVisible();
   await expect(decide.getByRole("heading", { name: "Please review version 1" })).toBeVisible();
-  await expect(decide.locator("p.lede")).toContainText("Sent by Neha Iyer on 9 Dec 2026, 09:58");
+  await expect(decide.locator("p.lede")).toContainText("Sent by Neha Iyer on 9 Dec 2026, 15:28.");
   await expect(decide.locator("p.lede")).toContainText("Due Fri 11 Dec. Anyone at Acme Retail can decide.");
   await expect(decide.getByRole("group", { name: "Your decision" }).getByRole("button")).toHaveText([
     "Approve",
@@ -230,7 +229,7 @@ test("a client approves: it closes with who and when and the task moves to Compl
   await expect(record).toContainText("Looks great. Please go ahead and publish on Monday.");
   await expect(record).toContainText("Version decided");
   await expect(record).toContainText("Sent by");
-  await expect(record.locator("dd").last()).toContainText("Neha Iyer on 9 Dec 2026, 09:58");
+  await expect(record.locator("dd").last()).toContainText("Neha Iyer on 9 Dec 2026, 15:28");
   await expect(page.locator("#moved-by-client")).toHaveText(
     "Moved to Completed after Acme Retail approved (the workspace setting).",
   );
@@ -463,6 +462,7 @@ test("a second decision is refused: already decided, replaced, withdrawn", async
   await expect(dialog(page).getByRole("heading", { name: "This version was replaced" })).toBeVisible();
   await expect(dialog(page)).toContainText("Version 1 was replaced by a newer version.");
   await expect(dialog(page)).toContainText("Your decision was not saved. Neha Iyer sent version 2 on");
+  await expectOnOneLine(dialog(page).locator(".pdate"));
   await shot(page, "S37", "replaced");
   await dialog(page).getByRole("button", { name: "Review version 2" }).click();
   await expect(panel(page).getByRole("heading", { name: "Please review version 2" })).toBeVisible();
@@ -475,13 +475,16 @@ test("a second decision is refused: already decided, replaced, withdrawn", async
   // State 29: withdrawn by the team.
   const w = await request(a, { title: "Store locator wireframes" });
   await query(
-    `UPDATE approvals SET status = 'SUPERSEDED'
+    `UPDATE approvals SET status = 'SUPERSEDED', settled_at = '2026-12-09T10:20:00Z'
      WHERE task_id IN (SELECT id FROM tasks WHERE workspace_id = $1 AND number = $2)`,
     [a.admin.workspaceId, numberOf(w.key)],
   );
   await openAs(page, a.anita, task(w.key));
   await expect(panel(page)).toContainText("This request is no longer waiting.");
-  await expect(panel(page)).toContainText("The team withdrew the request for version 1.");
+  await expect(panel(page)).toContainText(
+    "The team withdrew the request for version 1 on 9 Dec 2026, 15:50. You will see it here again",
+  );
+  await expectOnOneLine(panel(page).getByText("9 Dec 2026, 15:50", { exact: true }));
   await expect(button(page, "Approve")).toHaveCount(0);
   await expect(button(page, "Request changes")).toHaveCount(0);
   await shot(page, "S37", "withdrawn");
@@ -625,6 +628,38 @@ test("the panel covers a link, a failed preview, loading, saving, failures and l
   await noteBox(page).fill("W".repeat(300));
   await expectNoSidewaysScroll(page);
   await expect(dialog(page).getByRole("button", { name: "Cancel" })).toBeInViewport();
+});
+
+// State 6 (S118): only the panel fails, and Try again loads it.
+test("a request that cannot be read says so, and Try again loads it", async ({ page }) => {
+  const a = await agency();
+  const t = await request(a);
+  const settle = (status: string, at: string | null) =>
+    query(
+      `UPDATE approvals SET status = $3::"ApprovalStatus", settled_at = $4::timestamptz
+       WHERE task_id IN (SELECT id FROM tasks WHERE workspace_id = $1 AND number = $2)`,
+      [a.admin.workspaceId, numberOf(t.key), status, at],
+    );
+  // A time the app cannot word breaks the read of this request alone.
+  await settle("SUPERSEDED", "infinity");
+  await openAs(page, a.anita, task(t.key));
+  await expect(panel(page).getByRole("alert")).toContainText(
+    "We could not load this request.",
+  );
+  await expect(panel(page).getByRole("alert")).toContainText(
+    "Check your connection and try again. Nothing has been changed.",
+  );
+  await expect(button(page, "Approve")).toHaveCount(0);
+  await expect(heading(page, "Homepage design, round 2")).toBeVisible();
+  await expect(page.locator('main section[aria-label="Description"]')).toBeVisible();
+  await expect(panel(page)).not.toContainText("Error:");
+  await shot(page, "S37", "decision-failed");
+
+  await settle("PENDING", null);
+  await panel(page).getByRole("button", { name: "Try again" }).click();
+  await expect(panel(page)).toContainText("Please review version 1");
+  await expect(button(page, "Approve")).toBeVisible();
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
 });
 
 // Keyboard: Escape and Cancel close the dialog without deciding.
@@ -782,7 +817,7 @@ test("the chosen status cannot be removed, and a status removed meanwhile cannot
   await addDelivered(a);
   await openAs(page, a.admin, "/settings/statuses");
   // The page was drawn when Delivered was free to remove; then it was chosen.
-  await button(page, "Remove Delivered").waitFor();
+  await expect(chooser(page)).toBeVisible();
   await page.getByRole("button", { name: "Remove Delivered" }).click();
   await expect(dialog(page)).toBeVisible();
   await query(
@@ -819,8 +854,78 @@ test("the chosen status cannot be removed, and a status removed meanwhile cannot
   await shot(page, "S37", "setting-stale");
 });
 
-// State 41 and 43, and a non-Admin's direct save.
-test("the setting shows loading, and only an Admin may open or change it", async ({ page }) => {
+/** While the setting is not known, no status may be offered for removal. */
+async function expectNothingToRemove(page: Page) {
+  // Not even the ones that are free to go once it is known.
+  for (const name of ["In progress", "Completed", "Delivered"]) {
+    const remove = page.getByRole("button", { name: `Remove ${name}` });
+    await expect(remove).toHaveAttribute("aria-disabled", "true");
+    await expect(remove).toHaveAttribute(
+      "title",
+      "Available once the setting below has loaded.",
+    );
+    await remove.click({ force: true });
+  }
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.locator("main li.status .badge")).toHaveCount(0);
+  // The rest of the list works.
+  await page.getByRole("button", { name: "Rename Delivered" }).click();
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+}
+
+// States 41 and 42 (S118): the list is there, only the setting waits or fails.
+test("the setting loads on its own: until it is known no status can be removed", async ({
+  page,
+}) => {
+  const a = await agency();
+  await addDelivered(a);
+
+  // State 41. (Not openAs: it waits for the network, which is held here.)
+  const release = await holdServerCalls(page);
+  await signIn(page, a.admin);
+  await page.goto("/settings/statuses");
+  await expect(page.locator("main li.status")).toHaveCount(8);
+  await expect(section(page).getByRole("status")).toHaveText("Loading this setting...");
+  await expect(section(page)).toContainText("the task moves to this status.");
+  await expect(chooser(page)).toHaveCount(0);
+  await expectNothingToRemove(page);
+  await shot(page, "S37", "setting-loading");
+  release();
+  await expect(chooser(page)).toBeVisible();
+  await expect(statusRow(page, "Completed")).toContainText("After client approval");
+  for (const name of ["In progress", "Delivered"]) {
+    await expect(page.getByRole("button", { name: `Remove ${name}` })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  }
+  await page.unrouteAll({ behavior: "wait" });
+
+  // State 42.
+  const mend = await breakServerCalls(page);
+  await page.reload();
+  const failed = section(page).getByRole("alert");
+  await expect(failed).toContainText("We could not load this setting.");
+  await expect(failed).toContainText("Nothing has been changed.");
+  await expect(page.locator("main li.status")).toHaveCount(8);
+  await expect(chooser(page)).toHaveCount(0);
+  await expectNothingToRemove(page);
+  await shot(page, "S37", "setting-load-failed");
+  await mend();
+  await failed.getByRole("button", { name: "Try again" }).click();
+  await expect(chooser(page)).toBeVisible();
+  await expect(failed).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove Completed" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await expect(statusRow(page, "Completed")).toContainText("After client approval");
+});
+
+// State 43, the page itself loading, and a non-Admin's direct save.
+test("the statuses page shows loading, and only an Admin may open or change the setting", async ({ page }) => {
   const a = await agency();
   await openAs(page, a.admin, "/settings/statuses");
   await openAs(page, a.admin, "/settings");
@@ -831,9 +936,9 @@ test("the setting shows loading, and only an Admin may open or change it", async
   await page.getByRole("link", { name: "Task statuses" }).click();
   await expect(page.getByText("Loading...").first()).toBeVisible();
   await expect(section(page)).toHaveCount(0);
-  await shot(page, "S37", "setting-loading");
+  await shot(page, "S37", "statuses-loading");
   release();
-  await expect(section(page)).toBeVisible();
+  await expect(chooser(page)).toBeVisible();
   await page.unrouteAll({ behavior: "wait" });
 
   // Capture the save, then replay it as someone else.

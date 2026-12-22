@@ -136,6 +136,7 @@ describe("the list of client users, worded", () => {
       name: "Dev Shah",
       email: "dev@acme.example",
       deactivatedAt: at("2026-12-02"),
+      erased: false,
     },
     {
       kind: "deactivated",
@@ -143,6 +144,7 @@ describe("the list of client users, worded", () => {
       name: "Karan Malhotra",
       email: "karan@acme.example",
       deactivatedAt: at("2026-12-09"),
+      erased: true,
     },
   ];
 
@@ -155,10 +157,44 @@ describe("the list of client users, worded", () => {
       "Deactivated 2 Dec",
       "Deactivated today",
     ]);
+    expect(views.map((view) => "erased" in view && view.erased)).toEqual([
+      false, false, false, false, true,
+    ]);
     expect(views[1]).toMatchObject({ expired: null, emailFailed: false });
     expect(views[2]).toMatchObject({
       expired: "Invitation expired 8 Dec",
       emailFailed: true,
+    });
+  });
+
+  it("takes today, and every day, from the workspace's clock (S106)", () => {
+    // 02:00 on 9 Dec in India; still 8 Dec in UTC.
+    const late = new Date("2026-12-08T20:30:00Z");
+    const [joined, invited, expired, gone] = rows;
+    const words = (now: string) =>
+      toClientUserViews(
+        [
+          { ...joined, joinedAt: late } as ClientUserRow,
+          { ...invited, invitedAt: late, expires: new Date("2026-12-15T20:30:00Z") } as ClientUserRow,
+          { ...expired, invitedAt: late, expires: late } as ClientUserRow,
+          { ...gone, deactivatedAt: new Date("2026-12-08T18:29:00Z") } as ClientUserRow,
+        ],
+        new Date(now),
+      );
+    expect(words("2026-12-09T05:00:00Z").map((view) => view.when)).toEqual([
+      "Joined today",
+      "Invited today. Expires 16 Dec.",
+      "Invited today.",
+      "Deactivated 8 Dec",
+    ]);
+    expect(words("2026-12-10T05:00:00Z").map((view) => view.when)).toEqual([
+      "Joined 9 Dec",
+      "Invited 9 Dec. Expires 16 Dec.",
+      "Invited 9 Dec.",
+      "Deactivated 8 Dec",
+    ]);
+    expect(words("2026-12-10T05:00:00Z")[2]).toMatchObject({
+      expired: "Invitation expired 9 Dec",
     });
   });
 
@@ -167,7 +203,7 @@ describe("the list of client users, worded", () => {
       expect(Object.keys(view).sort()).toEqual(
         view.kind === "invited"
           ? ["emailFailed", "email", "expired", "id", "kind", "when"].sort()
-          : ["email", "id", "kind", "name", "when"],
+          : ["email", "erased", "id", "kind", "name", "when"],
       );
     }
   });

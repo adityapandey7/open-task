@@ -102,42 +102,43 @@
 | E11 | S96 | [ACCOUNTS] Real outbound email provider | false | S | ready |
 | E11 | S97 | [ACCOUNTS] Real inbound email provider | false | M | ready |
 | E11 | S98 | [ACCOUNTS] Real WhatsApp provider | false | M | ready |
-| E00 | S99 | Sweep stale test and e2e databases | false | S | draft |
-| E00 | S100 | Triage npm audit findings under the Prisma CLI | false | S | draft |
-| E01 | S101 | Rate limit sign-in and sign-up email requests and add security headers (required before S96) | false | S | draft |
-| E01 | S102 | Terms and privacy consent on sign-up (required before real users) | true | S | draft |
-| E01 | S103 | Purge used and expired sign-up requests and link tokens | false | S | draft |
-| E01 | S104 | Tidy invite races and People dialog edge cases | true | S | draft |
-| E02 | S105 | Stop a stale client edit overwriting newer Manager assignments | true | S | draft |
-| E02 | S106 | Show dates in the workspace time zone | true | S | draft |
-| E02 | S107 | Limit tag suggestions by client access and allow removing unused tags | true | S | draft |
-| E02 | S108 | Sweep orphaned upload files and limit uploads | false | S | draft |
-| E02 | S109 | Remove duplicated blocks in globals.css and flag repeated top-level selectors | false | S | draft |
-| E03 | S110 | Say when a My Work section is cut at 200 rows, or page it (S25 drops the rest silently) | true | S | draft |
-| E02 | S111 | Stop the tag suggestion list shifting the Add button when it closes on blur | true | S | draft |
+| E00 | S99 | Sweep stale test and e2e databases | false | S | done |
+| E00 | S100 | Triage npm audit findings under the Prisma CLI | false | S | done |
+| E01 | S101 | Rate limit sign-in and sign-up email requests and add security headers (required before S96) | false | S | done |
+| E01 | S102 | Terms and privacy consent on sign-up (required before real users) | true | S | done |
+| E01 | S103 | Purge used and expired sign-up requests and link tokens | false | S | done |
+| E01 | S104 | Tidy invite races and People dialog edge cases | true | S | done |
+| E02 | S105 | Stop a stale client edit overwriting newer Manager assignments | true | S | done |
+| E02 | S106 | Show dates in the workspace time zone | true | S | done |
+| E02 | S107 | Limit tag suggestions by client access and allow removing unused tags | true | S | done |
+| E02 | S108 | Sweep orphaned upload files and limit uploads | false | S | done |
+| E02 | S109 | Remove duplicated blocks in globals.css and flag repeated top-level selectors | false | S | done |
+| E03 | S110 | Say when a My Work section is cut at 200 rows, or page it (S25 drops the rest silently) | true | S | done |
+| E02 | S111 | Stop the tag suggestion list shifting the Add button when it closes on blur | true | S | done |
 | E03 | S112 | Decide whether an owner may move their own task out of Under review to Completed with the status menu, bypassing the review decision | true | S | done |
 | E00 | S113 | Triage flaky e2e tests: clients.spec "role changed while editing" (mobile) and deliverable.spec 27 MB upload ECONNRESET | false | S | done |
-| E03 | S114 | Do not show "Add a deliverable first." beside the current review status when a review task has no deliverable | true | S | draft |
-| E04 | S115 | Match the mockups in portal loading states and small copy gaps (loading skeletons without lead text/tabs on Approvals, Activity, Team; link-card icon; "PowerPoint presentation"; empty/load-more panel widths; withdrawn banner date) | true | S | draft |
-| E04 | S116 | Add a settled-at time to approvals so replaced and withdrawn requests show real dates | false | S | draft |
-| E04 | S117 | Push portal activity paging into the database query instead of building the whole feed | false | S | draft |
-| E00 | S119 | Find the root cause of the flaky tasks.spec "a choice that is no longer allowed creates nothing" (mobile) | false | S | draft |
-| E04 | S118 | Test the failed-read states (S37 states 6 and 42) and let the post-approval setting load on its own without unlocking Remove | true | S | draft |
-| E05 | S120 | Polish small differences from the mockups on the approval link page and the sent list | true | S | draft |
-| E06 | S122 | Match the E06 mockups on small content gaps (S47-S56 visual QA nits) | true | S | draft |
+| E03 | S114 | Do not show "Add a deliverable first." beside the current review status when a review task has no deliverable | true | S | done |
+| E04 | S115 | Match the mockups in portal loading states and small copy gaps (loading skeletons without lead text/tabs on Approvals, Activity, Team; link-card icon; "PowerPoint presentation"; empty/load-more panel widths; withdrawn banner date) | true | S | done |
+| E04 | S116 | Add a settled-at time to approvals so replaced and withdrawn requests show real dates | false | S | done |
+| E04 | S117 | Push portal activity paging into the database query instead of building the whole feed | false | S | done |
+| E00 | S119 | Find the root cause of the flaky tasks.spec "a choice that is no longer allowed creates nothing" (mobile) | false | S | done |
+| E04 | S118 | Test the failed-read states (S37 states 6 and 42) and let the post-approval setting load on its own without unlocking Remove | true | S | done |
+| E05 | S120 | Polish small differences from the mockups on the approval link page and the sent list | true | S | done |
+| E06 | S122 | Match the E06 mockups on small content gaps (S47-S56 visual QA nits) | true | S | done |
 | E06 | S123 | Rule out a double-send race in the approval reminder and fix the remaining load-only test failures | false | S | done |
-| E07 | S125 | Close small mockup gaps in notifications | true | S | draft |
+| E07 | S125 | Close small mockup gaps in notifications | true | S | done |
+| E07 | S140 | Show the daily summary in the app and fix its link, which led to "Page not found" | true | S | done |
 | E07 | S126 | Explain the integration-suite timeout burst and the 4 skipped e2e tests (retro E07 #7, #8) | false | S | done |
-| E08 | S127 | Close small mockup gaps in richer planning (collected from E08 visual QA) | true | S | draft |
-| E10 | S128 | Close small mockup gaps in email-created tasks (S82 visual QA: removed-notice layout, banner/Set client spacing, missing icons, badge border, conflict copy naming who and when, no captures for Source loading/error, original loading, long text, Saving, client not-found) | true | S | draft |
-| E10 | S130 | Close mockup gaps in email reply updates (S85 visual QA: History entries lack icon circles, reason text, Internal chip and the not-applied/reported-done entries are uncaptured; From email mark on task header; due-date live banner copy; no-rights copy; error panel icon/outlined Try again; confirmer banner and list row uncaptured) | true | S | draft |
-| E10 | S131 | Close mockup gaps in confirm reported completion (S86 visual QA: phone dialogs are a top card not a bottom sheet with side-by-side buttons; My Work "To confirm" card, boxed count badge and row layout; success message pill with icon and spacing; icons on History entries, reporter notices, alerts; Cancel greyed while saving; "moved it from no status" copy; list row text cramped; missing captures: already dismissed, permission lost, completed elsewhere, To confirm loading/error, dismissed notification; clear the Reported done flag when a removed status moves tasks to Done) | true | S | draft |
-| E10 | S132 | Close small mockup gaps in WhatsApp reminders and replies (S87/S88 visual QA: History icon circles, Internal chip, weekdays and reason text, local-time format instead of UTC, icons on consent banners, green bordered 'WhatsApp is on' box, prefs row alignment, 'In reply to reminder for T-xxx' line, 'View message' in the banner; uncaptured: ask/silent/alt states, Admin and Client views, number stored but WhatsApp off, registered-number rows on S80) | true | S | draft |
-| E10 | S133 | Close small mockup gaps in WhatsApp photo replies (the 'Send to client' warning was split out to S134) (S89 visual QA: History icon column/badges/wording, rejected-row icons and weight, silent-case captures for unknown number and no rights, S80 channel icon, Deliverable panel thumbnail/size/'Added by', 'View message' as link not grey pill, portal 'Shared with you' badge; S35 offers the newest version by default) | true | S | draft |
+| E08 | S127 | Close small mockup gaps in richer planning (collected from E08 visual QA) | true | S | done |
+| E10 | S128 | Close small mockup gaps in email-created tasks (S82 visual QA: removed-notice layout, banner/Set client spacing, missing icons, badge border, conflict copy naming who and when, no captures for Source loading/error, original loading, long text, Saving, client not-found) | true | S | done |
+| E10 | S130 | Close mockup gaps in email reply updates (S85 visual QA: History entries lack icon circles, reason text, Internal chip and the not-applied/reported-done entries are uncaptured; From email mark on task header; due-date live banner copy; no-rights copy; error panel icon/outlined Try again; confirmer banner and list row uncaptured) | true | S | done |
+| E10 | S131 | Close mockup gaps in confirm reported completion (S86 visual QA: phone dialogs are a top card not a bottom sheet with side-by-side buttons; My Work "To confirm" card, boxed count badge and row layout; success message pill with icon and spacing; icons on History entries, reporter notices, alerts; Cancel greyed while saving; "moved it from no status" copy; list row text cramped; missing captures: already dismissed, permission lost, completed elsewhere, To confirm loading/error, dismissed notification; clear the Reported done flag when a removed status moves tasks to Done) | true | S | done |
+| E10 | S132 | Close small mockup gaps in WhatsApp reminders and replies (S87/S88 visual QA: History icon circles, Internal chip, weekdays and reason text, local-time format instead of UTC, icons on consent banners, green bordered 'WhatsApp is on' box, prefs row alignment, 'In reply to reminder for T-xxx' line, 'View message' in the banner; uncaptured: ask/silent/alt states, Admin and Client views, number stored but WhatsApp off, registered-number rows on S80) | true | S | done |
+| E10 | S133 | Close small mockup gaps in WhatsApp photo replies (the 'Send to client' warning was split out to S134) (S89 visual QA: History icon column/badges/wording, rejected-row icons and weight, silent-case captures for unknown number and no rights, S80 channel icon, Deliverable panel thumbnail/size/'Added by', 'View message' as link not grey pill, portal 'Shared with you' badge; S35 offers the newest version by default) | true | S | done |
 | E10 | S134 | Warn before "Send to client" shares a version that came by WhatsApp | true | S | done |
 | E00 | S129 | Make the xlsx export timing and the heavy deliverable/UI-upload e2e tests stable under load (xlsx 520-585 ms vs 500 ms bound on clean HEAD too; 16 UI-upload test failures at 10x repeat with 6 workers, cause not found) | false | S | done |
 | E11 | S135 | Legal review and final text of the privacy notice, with a change summary for the re-prompt (retro E11 #8) | false | S | draft |
-| E11 | S136 | Show times in the workspace time zone, not UTC, on the export and personal data request pages (retro E11 #8) | true | S | draft |
-| E11 | S137 | Replace the hand-written store-only zip with a maintained streaming zip library (retro E11 #8) | false | S | draft |
-| E11 | S138 | Close small mockup gaps in E11 screens (S91-S93 visual QA nits) and capture a seeded multi-row S93 history list | true | S | draft |
+| E11 | S136 | Show times in the workspace time zone, not UTC, on the export and personal data request pages (retro E11 #8) | true | S | done |
+| E11 | S137 | Replace the hand-written store-only zip with a maintained streaming zip library (retro E11 #8) | false | S | done |
+| E11 | S138 | Close small mockup gaps in E11 screens (S91-S93 visual QA nits) and capture a seeded multi-row S93 history list | true | S | done |
 | E11 | S139 | Fill the backup retention number into the erasure wording (needs S95) (retro E11 #8; the E10 message eraser was built with the E11 merge) | false | S | draft |

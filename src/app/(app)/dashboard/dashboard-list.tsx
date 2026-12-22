@@ -3,7 +3,13 @@
 // keep it. An Admin or Manager also gets the bulk bar (S54) on the rows shown.
 import Link from "next/link";
 import { attentionOf, GROUP_TEXT } from "@/lib/attention-view";
-import { dashboardHref, formatCount, PRESET_LABELS } from "@/lib/dashboard";
+import {
+  dashboardHref,
+  formatCount,
+  PRESET_LABELS,
+  presetEmpty,
+} from "@/lib/dashboard";
+import { groupLabel } from "@/lib/task-groups";
 import { pageSummary } from "@/lib/task-list";
 import {
   EMPTY_QUERY,
@@ -11,7 +17,7 @@ import {
   type SummaryPreset,
   type TaskQuery,
 } from "@/lib/task-query";
-import { clearFilters, customEmpty } from "@/lib/task-filters";
+import { clearFilters, customEmpty, repeatEmpty } from "@/lib/task-filters";
 import type { BulkOptions } from "@/server/work/bulk";
 import type { DashboardList as Data } from "@/server/work/dashboard";
 import { FilterBar } from "../_components/filter-bar";
@@ -19,6 +25,7 @@ import { FilterEmpty } from "../_components/filter-empty";
 import { TaskTable } from "../tasks/task-table";
 import { GroupBy } from "../_components/group-by";
 import { GroupFailure } from "../_components/group-failure";
+import { IgnoredNotice } from "../_components/ignored-notice";
 import { withMarker, type OpenedView } from "../_components/saved-view-page";
 import { SavedViews } from "../_components/saved-views";
 import { ViewSwitch } from "../_components/view-switch";
@@ -126,10 +133,16 @@ export function DashboardList({
     <>
       <div className="sechead">
         <h2 id="list-h">
-          {title}{" "}
-          <span className="count">
-            {formatCount(list.total)} {noun}
-          </span>
+          {title}
+          {/* "All tasks, 0 tasks" would only repeat the empty message below. */}
+          {(filtered || list.total > 0) && (
+            <>
+              {" "}
+              <span className="count">
+                {formatCount(list.total)} {noun}
+              </span>
+            </>
+          )}
         </h2>
       </div>
       {groupFailed ? (
@@ -137,26 +150,46 @@ export function DashboardList({
       ) : list.total === 0 ? (
         forcedEmpty ? (
           <FilterEmpty forced clearHref={clear} />
-        ) : customEmpty("/dashboard", query, options) ? (
+        ) : customEmpty("/dashboard", query, options) ||
+          repeatEmpty("/dashboard", query, options) ? (
           <FilterEmpty
             forced={false}
             custom={customEmpty("/dashboard", query, options)}
+            repeat={repeatEmpty("/dashboard", query, options)}
             clearHref={clear}
           />
+        ) : filtered && query.group ? (
+          <FilterEmpty
+            forced={false}
+            groupedBy={groupLabel(query.group).toLowerCase()}
+            clearHref={dashboardHref({
+              ...EMPTY_QUERY,
+              order: query.order,
+              group: query.group,
+            })}
+          />
+        ) : filtered ? (
+          <div className="empty wide">
+            <h3>{chosen ? presetEmpty(chosen, manager)[0] : "No tasks match this filter"}</h3>
+            <p>
+              {chosen
+                ? presetEmpty(chosen, manager)[1]
+                : "Clear the filter to see every task you may see."}
+            </p>
+            <Link className="btn btn-secondary" href={clear}>
+              Show all tasks
+            </Link>
+          </div>
         ) : (
-        <div className="empty wide">
-          {filtered ? (
-            <>
-              <h3>No tasks match this filter</h3>
-              <p>Clear the filter to see every task you may see.</p>
-            </>
-          ) : (
-            <>
-              <h3>{emptyText(manager, canCreate)[0]}</h3>
-              <p>{emptyText(manager, canCreate)[1]}</p>
-            </>
-          )}
-        </div>
+          <div className="empty wide">
+            <h3>{emptyText(manager, canCreate)[0]}</h3>
+            <p>{emptyText(manager, canCreate)[1]}</p>
+            {canCreate && (
+              <Link className="btn btn-primary" href="/tasks/new">
+                New task
+              </Link>
+            )}
+          </div>
         )
       ) : (
         <>
@@ -202,6 +235,7 @@ export function DashboardList({
 
   return (
     <section aria-labelledby="list-h" className="dashlist">
+      <IgnoredNotice ignored={ignored} query={query} options={options} />
       <ViewSwitch path="/dashboard" query={query} />
       <SavedViews
         surface="DASHBOARD"
@@ -224,7 +258,7 @@ export function DashboardList({
         total={list.total}
         everything={everything}
         forcedEmpty={forcedEmpty}
-        ignored={ignored}
+        ignored={[]}
         asOf={asOf}
         groupTotal={list.grouping?.groups ?? null}
         failed={groupFailed}

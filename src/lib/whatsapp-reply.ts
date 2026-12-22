@@ -67,6 +67,9 @@ export const ASK_WINDOW_MS = 60 * 60 * 1000;
 export const TASK_ID_ASK_TEXT =
   "I could not tell which task you mean, so nothing was changed. Send the task ID with your message, for example T-322 Done. You will find the ID in your reminders and at the top of each task.";
 
+/** What a message that quotes a reminder is kept as answering: "In reply to reminder for T-318". */
+export const reminderSubject = (key: string) => `reminder for ${key}`;
+
 /** The History line of a WhatsApp message that changed nothing (field `emailReply`). */
 export const WHATSAPP_NOT_APPLIED_WORDS = {
   no_rights: "WhatsApp message not applied: sender cannot edit this task",

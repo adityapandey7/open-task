@@ -7,7 +7,7 @@
 // 200 characters of it.
 import { firstName, oneLine } from "./approval-message";
 import { askedOn } from "./approval-reminder";
-import { moment, weekdayDay } from "./dates";
+import { fullWeekdayDay, momentWithZone, weekdayDay } from "./dates";
 
 /** The subject carries the title cut at this length, at a word break. */
 export const SUBJECT_TITLE_MAX = 70;
@@ -132,7 +132,7 @@ export function assignedMessage(facts: AssignedFacts): InstantMessage {
         rows: [
           taskRow(facts),
           ...(facts.client ? ([["Client", clientLabel(facts.client)]] as [string, string][]) : []),
-          ["Due", facts.due ? askedOn(facts.due) : "No due date"],
+          ["Due", facts.due ? fullWeekdayDay(facts.due) : "No due date"],
           ["Assigned by", actor],
         ],
         action: "Open the task",
@@ -179,7 +179,7 @@ export function mentionedMessage(facts: MentionedFacts): InstantMessage {
         rows: [
           taskRow(facts),
           ...(facts.client ? ([["Client", clientLabel(facts.client)]] as [string, string][]) : []),
-          ...(facts.due ? ([["Due", askedOn(facts.due)]] as [string, string][]) : []),
+          ...(facts.due ? ([["Due", fullWeekdayDay(facts.due)]] as [string, string][]) : []),
         ],
         action: "Open the task and reply",
         taskUrl: facts.taskUrl,
@@ -257,7 +257,7 @@ export function decidedMessage(facts: DecidedFacts): InstantMessage {
           taskRow(facts),
           ["Decision", approved ? "Approved" : "Asked for changes"],
           ["File", `${oneLine(facts.file)} (version ${facts.version})`],
-          ["Decided", moment(facts.decidedAt)],
+          ["Decided", momentWithZone(facts.decidedAt)],
         ],
         action: "Open the task",
         taskUrl: facts.taskUrl,

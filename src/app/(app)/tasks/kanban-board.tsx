@@ -31,6 +31,7 @@ import { openWords } from "@/lib/subtasks";
 import { PRIORITY_LABELS } from "@/lib/task";
 import { APPROVAL_STATE_LABELS } from "@/lib/task-filters";
 import type { KanbanCard, KanbanColumn } from "@/server/work/kanban";
+import { TickIcon, WarnIcon } from "../_components/state-icons";
 import { loadColumn, moveCard } from "./actions";
 import { RepeatMarker } from "./repeat-marker";
 import { SubtaskMarker, SubtaskProgress } from "./subtask-marker";
@@ -459,7 +460,7 @@ function ColumnView({
             {column.more === "loading" ? (
               <>
                 <span className="tg-spin" aria-hidden="true" />
-                Loading more…
+                Loading {Math.min(COLUMN_PAGE, left)} more
               </>
             ) : column.more === "failed" ? (
               "Try again"
@@ -485,39 +486,6 @@ const Dots = () => (
     <circle cx="12" cy="5" r="2" fill="currentColor" />
     <circle cx="12" cy="12" r="2" fill="currentColor" />
     <circle cx="12" cy="19" r="2" fill="currentColor" />
-  </svg>
-);
-
-const Tick = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="3"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="m5 12.5 4.5 4.5L19 7" />
-  </svg>
-);
-
-const Warn = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M12 3 2 21h20L12 3Z" />
-    <path d="M12 10v5M12 18h.01" />
   </svg>
 );
 
@@ -644,7 +612,7 @@ function CardView({
           className={`kmsg ${note.tone}`}
           role={note.tone === "bad" ? "alert" : "status"}
         >
-          {note.tone === "bad" ? <Warn /> : <Tick />}
+          {note.tone === "bad" ? <WarnIcon /> : <TickIcon />}
           {note.text}
         </p>
       )}
@@ -837,7 +805,7 @@ function CardMenu({
                   {blocked && <small>unavailable</small>}
                   {current && (
                     <>
-                      <Tick />
+                      <TickIcon />
                       <small>Current</small>
                     </>
                   )}

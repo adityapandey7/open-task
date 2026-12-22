@@ -6,7 +6,7 @@
 // page only asks and shows.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { fullDay, moment } from "@/lib/dates";
+import { localFullDay, localTime, moment } from "@/lib/dates";
 import {
   EXPORT_POLL_MS,
   FAILURE_TEXT,
@@ -52,7 +52,6 @@ function Alert({
 }
 
 const when = (iso: string | null) => (iso ? moment(new Date(iso)) : "");
-const timeOfDay = (iso: string) => moment(new Date(iso)).split(", ")[1];
 
 function Spinner() {
   return <span className="xp-spin" aria-hidden="true" />;
@@ -190,7 +189,7 @@ export function ExportPanel({
             <strong>An export is already running.</strong>
           </p>
           <p>
-            {view.requestedBy} started it at {timeOfDay(view.startedAt)}. Only
+            {view.requestedBy} started it at {localTime(new Date(view.startedAt))}. Only
             one export can run at a time, so you cannot start another until it
             finishes.
           </p>
@@ -332,7 +331,7 @@ export function ExportPanel({
             </button>
           </div>
           <p className="xp-status" role="status" aria-live="polite">
-            Last export expired on {view.expiresAt ? fullDay(new Date(view.expiresAt)) : ""}.
+            Last export expired on {view.expiresAt ? localFullDay(new Date(view.expiresAt)) : ""}.
           </p>
         </section>
       )}

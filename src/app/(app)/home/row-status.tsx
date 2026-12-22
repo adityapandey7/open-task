@@ -1,7 +1,7 @@
 "use client";
 
 // The status of one My Work row, changed in one tap without opening the task.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { completedAnyway } from "@/lib/subtasks";
 import type { OpenSubtask, StatusChoice } from "@/server/work/task-status";
 import { CompleteDialog } from "../_components/complete-dialog";
@@ -11,6 +11,7 @@ import {
   StatusMenu,
   WAITING_FOR_REVIEWER,
 } from "../_components/status-menu";
+import { useFocusNext } from "../_components/use-focus-next";
 import { useAction } from "../people/use-action";
 import { setTaskStatus } from "../tasks/[id]/actions";
 
@@ -50,15 +51,23 @@ export function RowStatus({
   const rootRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { busy, run } = useAction();
+  const focusNext = useFocusNext();
   const notify = usePageNotice();
   const current = saved?.version === version ? saved.status : status;
 
+  // A completed task leaves My Work, and its row takes the focus with it: the
+  // page area gets it then, where "Skip to content" also goes.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    return () => {
+      if (!root?.contains(document.activeElement)) return;
+      document.getElementById("content")?.focus({ preventScroll: true });
+    };
+  }, []);
+
   /** Back to the status control once the dialog is gone. */
-  function focusStatus() {
-    requestAnimationFrame(() =>
-      rootRef.current?.querySelector<HTMLElement>(".sbtn")?.focus(),
-    );
-  }
+  const focusStatus = () =>
+    focusNext(() => rootRef.current?.querySelector<HTMLElement>(".sbtn"));
 
   function change(statusId: string, confirmed = false) {
     const choice = choices.find((one) => one.id === statusId);

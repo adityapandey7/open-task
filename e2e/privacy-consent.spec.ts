@@ -165,6 +165,15 @@ test("a new user is shown the privacy notice at first sign-in, and acceptance is
   await expect(page).toHaveURL(/\/privacy\/accept$/);
   expect(await accepted(user.userId)).toEqual([]);
   await shot(page, "S92", "notice-staff");
+  // S138: the text goes on below the edge, and the shadow that says so
+  // (drawn by the box, behind the text) is gone at the end.
+  const text = page.getByRole("region", { name: "Privacy notice text" });
+  expect(await text.evaluate((box) => box.scrollHeight - box.clientHeight)).toBeGreaterThan(20);
+  await expect(text).toHaveCSS("background-attachment", "local, scroll, scroll");
+  await text.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(text.getByRole("heading", { name: "Your rights" })).toBeInViewport();
+  await saveScreenshot(page, "S92", "notice-end");
+  await text.evaluate((box) => box.scrollTo(0, 0));
 
   // Ticked, with the keyboard focus ring on the box.
   await tick(page).focus();
@@ -500,6 +509,7 @@ test("withdrawing WhatsApp consent asks first, then stops messaging and cancels 
   await expect(toggle(page)).toHaveAttribute("aria-checked", "false");
   const done = panel(page).getByRole("status").filter({ hasText: "WhatsApp consent withdrawn." });
   await expect(done).toContainText("Reminders have stopped. 3 queued messages were cancelled.");
+  await expect(done.locator("svg.xp-ic")).toBeVisible();
   await expect(toggle(page)).toHaveText("Off");
   await expect(panel(page)).toContainText("You withdrew consent on");
   await expect(panel(page)).toContainText("No WhatsApp messages are sent to you.");

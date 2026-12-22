@@ -699,10 +699,17 @@ test("Recurring and One-time each show their own tasks and add up to all of them
 test("a filter with no match says so and offers to clear it", async ({ page }) => {
   const a = await agency();
   await addTasks(a.admin, [{ title: `Only one-time ${hex()}`, owner: a.neha, clientId: a.acme }]);
-  await openAs(page, a.admin, "/tasks?recurring=yes");
-  await expect(page.getByRole("heading", { name: /No tasks match/ })).toBeVisible();
+  await openAs(page, a.admin, `/tasks?client=${a.acme}&recurring=yes`);
+  await expect(
+    page.getByRole("heading", { name: "No recurring tasks for Acme Retail" }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Clear all filters" })).toBeVisible();
   await shot(page, "S66", "s22-empty-result");
+  // Only the Repeats filter goes; the client stays (S127).
+  await page.getByRole("link", { name: "Clear Repeats filter" }).click();
+  await expect(page).not.toHaveURL(/recurring=/);
+  await expect(page).toHaveURL(new RegExp(`client=${a.acme}`));
+  await expect(page.getByRole("link", { name: /^Only one-time/ })).toBeVisible();
 });
 
 test("a saved view can hold the Repeats filter and opens with it applied", async ({ page }) => {

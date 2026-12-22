@@ -5,17 +5,20 @@
 // and failed states, a Member's greyed menu on a watched task, the view
 // switcher's addresses, the empty board, the phone's chip strip and sheet.
 // Dates are seeded relative to now.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addDays, localToday } from "../src/lib/work-day.ts";
 import { query } from "./auth-db";
 import {
+  addClient,
   addMember,
+  addProject,
   addTasks,
   addVersion,
   openAs,
   shot,
   statusIds,
   studio,
+  viewShot,
   type Member,
 } from "./client-work-db";
 import { breakServerCalls, holdServerCalls, isNarrow } from "./helpers";
@@ -53,6 +56,33 @@ const cardMenu = (page: Page, key: string) =>
   board(page).getByRole("menu", {
     name: isNarrow(page) ? `Move ${key}` : "Move to",
   });
+
+/** Waits until the board has stopped scrolling, so no shot is between columns. */
+async function settled(page: Page) {
+  let before = -1;
+  await expect
+    .poll(
+      async () => {
+        const now = await board(page).evaluate((el) => el.scrollLeft);
+        const still = now === before;
+        before = now;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+}
+
+/**
+ * One part of the board as a person sees it. A full-page shot resizes the page,
+ * which moves the board sideways, so this one is the size of the screen.
+ */
+async function boardShot(page: Page, part: Locator, state: string) {
+  await part.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
+  await settled(page);
+  await expect(part).toBeInViewport({ ratio: 0.95 });
+  await viewShot(page, "S122", state);
+}
 
 async function openMenu(page: Page, key: string) {
   await anyCard(page, key)
@@ -339,7 +369,57 @@ test("a refused move returns the card to its column with a message, and saves no
   );
   await expect(cardIn(page, "In progress", key.hoarding)).toBeVisible();
   expect(await stored(admin, key.hoarding)).toMatchObject({ status: "In progress", version: 1 });
+  await settled(page);
   await shot(page, "S55", "refused-conflict");
+  await boardShot(page, cardIn(page, "In progress", key.hoarding), "refused-conflict");
+});
+
+test("the board scrolls sideways to its last column, and long names wrap inside their card", async ({
+  page,
+}) => {
+  const { admin, key } = await agency();
+  // No spaces, so nothing to break at but the letters.
+  const long = "Reconcile-and-resubmit-the-entire-FY2026-27-vendor-onboarding-bundle";
+  const farzana = await addMember(admin, `Farzana ${"Venkataraghavan".repeat(3)}`, "MEMBER");
+  const clinics = await addClient(admin, `Northstar-${"Diagnostics".repeat(4)}`);
+  const project = await addProject(admin, clinics, `Annual-${"preventive-health-camp-".repeat(3)}`);
+  const [longKey] = await addTasks(admin, [
+    {
+      title: long,
+      owner: farzana,
+      clientId: clinics,
+      projectId: project,
+      status: "Completed",
+      priority: "URGENT",
+      due: iso(3),
+      // The longest name a tag may have.
+      tags: ["regulatory-compliance-paper-26"],
+    },
+  ]);
+  await openAs(page, admin, "/dashboard?view=kanban");
+  // The heading does not repeat the count the line above the board gives (S122).
+  await expect(page.locator("main #list-h")).toHaveText("All tasks");
+  await expect(page.locator("main .kb-sum")).toHaveText("7 tasks in 7 columns");
+  // The board is below the fold on the dashboard: bring it up first.
+  await board(page).evaluate((el) => {
+    el.scrollIntoView({ block: "start" });
+    el.scrollTo({ left: el.scrollWidth });
+  });
+  await settled(page);
+  const card = cardIn(page, "Completed", longKey);
+  await expect(card).toBeInViewport();
+  await expect(cardIn(page, "Not started", key.calendar)).not.toBeInViewport();
+  // Nothing inside the card is wider than the card, and the card not than its column.
+  expect(
+    await card.evaluate((el) => {
+      const edge = el.getBoundingClientRect().right;
+      return [...el.querySelectorAll("*")]
+        .filter((child) => child.getBoundingClientRect().right > edge + 0.5)
+        .map((child) => child.className);
+    }),
+  ).toEqual([]);
+  expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await boardShot(page, card, "scrolled-long-names");
 });
 
 // Acceptance criterion 3 (permission): a Member's watched task cannot be moved.
@@ -422,10 +502,14 @@ test("a column over 50 cards shows 50 and appends the rest on Show more, with it
   // Loading: the button waits, the cards stay.
   const release = await holdServerCalls(page);
   await more.click();
-  await expect(progress.getByRole("button", { name: "Loading more…" })).toBeDisabled();
+  await expect(
+    progress.getByRole("button", { name: "Loading 5 more", exact: true }),
+  ).toBeDisabled();
   await expect(progress.locator("li.kcard")).toHaveCount(50);
   await progress.locator(".colmore").scrollIntoViewIfNeeded();
+  await settled(page);
   await shot(page, "S55", "show-more-loading");
+  await boardShot(page, progress.locator(".colmore"), "show-more-loading");
   release();
   await expect(progress.locator("li.kcard")).toHaveCount(55);
   await expect(progress.locator(".colmore")).toHaveCount(0);
@@ -444,6 +528,7 @@ test("a column over 50 cards shows 50 and appends the rest on Show more, with it
   await expect(again.locator("li.kcard")).toHaveCount(50);
   await expect(column(page, "Not started").getByRole("alert")).toHaveCount(0);
   await again.locator(".colmore").scrollIntoViewIfNeeded();
+  await settled(page);
   await shot(page, "S55", "show-more-failed");
   await unbreak();
   await again.getByRole("button", { name: "Try again" }).click();

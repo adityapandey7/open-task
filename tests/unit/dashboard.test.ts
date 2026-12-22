@@ -7,6 +7,8 @@ import {
   formatCount,
   longToday,
   PRESET_LABELS,
+  PRESET_TASKS,
+  presetEmpty,
   presetHref,
   presetOf,
 } from "../../src/lib/dashboard";
@@ -64,6 +66,20 @@ describe("how the numbers and dates read", () => {
     expect(cardNote("overdue", NOW)).toBe("Due before today");
     expect(longToday(NOW)).toBe("Friday 11 Dec 2026");
     expect(dayLabel(new Date("2026-12-07T00:00:00Z"))).toBe("Mon 7 Dec");
+  });
+
+  it("says what an empty count and an unread list mean, for each card", () => {
+    for (const preset of SUMMARY_PRESETS) {
+      expect(presetEmpty(preset, false)[0]).toMatch(/^No .*task/);
+      expect(presetEmpty(preset, false)[1]).toContain("the workspace's tasks");
+      // A Manager sees only the tasks of their clients, so it says that.
+      expect(presetEmpty(preset, true)[1]).toContain("your clients' tasks");
+      expect(PRESET_TASKS[preset]).toMatch(/^the .*tasks/);
+    }
+    expect(presetEmpty("due-today", false)).toEqual([
+      "No tasks due today",
+      "None of the workspace's tasks are due today. Completed and parked tasks are not counted.",
+    ]);
   });
 
   it("takes the day from India, not from UTC", () => {

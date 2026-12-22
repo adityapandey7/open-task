@@ -5,6 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useAction } from "@/app/(app)/people/use-action";
+import { TaskIcon } from "@/app/(app)/tasks/task-icon";
 import { Busy } from "@/app/_components/ui";
 import { saveProfile } from "./actions";
 import type { ProfileView } from "./view";
@@ -246,34 +247,49 @@ export function ProfileForm({
         </span>
       </div>
       {banner === "failed" && (
-        <div className="alert alert-danger" role="alert">
-          <strong>We could not save your changes.</strong> Nothing was changed.
-          What you typed is still here; select Save to try again.
+        <div className="alert alert-danger withicon" role="alert">
+          <TaskIcon name="warn" />
+          <div>
+            <strong>We could not save your changes.</strong> Nothing was changed.
+            What you typed is still here; select Save to try again.
+          </div>
         </div>
       )}
       {banner === "saved-on" && (
-        <div className="alert alert-info" role="status">
-          <strong>Saved.</strong> WhatsApp messages are on for {bannerNumber}
-          {company ? "." : ", and your replies can update your tasks."}
+        <div className="alert alert-info withicon" role="status">
+          <TaskIcon name="info" />
+          <div>
+            <strong>Saved.</strong> WhatsApp messages are on for {bannerNumber}
+            {company ? "." : ", and your replies can update your tasks."}
+          </div>
         </div>
       )}
       {!company && saved.on && saved.needsReview && banner === null && (
-        <div className="alert alert-warning" role="status" id={`${id}-review`}>
-          <strong>Replies are now read.</strong> What you agree to has changed:
-          your replies to reminders can update tasks. Until you review the text
-          below and select Save, your replies are ignored. Reminders and alerts
-          are not affected.
+        <div className="alert alert-warning withicon" role="status" id={`${id}-review`}>
+          <TaskIcon name="warn" />
+          <div>
+            <strong>Replies are now read.</strong> What you agree to has changed:
+            your replies to reminders can update tasks. Until you review the text
+            below and select Save, your replies are ignored. Reminders and alerts
+            are not affected.
+          </div>
         </div>
       )}
       {banner === "saved-off" && (
-        <div className="alert alert-info" role="status">
-          <strong>Saved.</strong> WhatsApp is off. We will not send WhatsApp
-          messages to {bannerNumber}.
+        <div className="alert alert-info withicon" role="status">
+          <TaskIcon name="info" />
+          <div>
+            <strong>Saved.</strong> WhatsApp is off. We will not send WhatsApp
+            messages to {bannerNumber}.
+          </div>
         </div>
       )}
       {banner === "saved-none" && (
-        <div className="alert alert-info" role="status">
-          <strong>Saved.</strong> No phone number is stored, and WhatsApp is off.
+        <div className="alert alert-info withicon" role="status">
+          <TaskIcon name="info" />
+          <div>
+            <strong>Saved.</strong> No phone number is stored, and WhatsApp is off.
+          </div>
         </div>
       )}
       <div className="pffield">

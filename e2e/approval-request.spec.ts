@@ -19,7 +19,7 @@ import {
   studio,
   type Member,
 } from "./client-work-db";
-import { breakServerCalls, captureCall, holdServerCalls } from "./helpers";
+import { breakServerCalls, captureCall, holdServerCalls, isNarrow } from "./helpers";
 
 const PHONE = "+919876543210";
 const FAILING_NUMBER = "+10000000000";
@@ -149,6 +149,22 @@ test("sending emails each client user a personal link, WhatsApp only if opted in
     "Has not turned on WhatsApp.",
   );
   await expect(channel(rowOf(page, "Priya Nair"), "WhatsApp")).toContainText("Sent");
+  // S120: a person is one row of three columns on desktop, one column on a phone.
+  const row = rowOf(page, "Karan Malhotra");
+  const [name, email, whatsapp] = await Promise.all(
+    [row.locator(".nm"), channel(row, "Email"), channel(row, "WhatsApp")].map(
+      async (cell) => (await cell.boundingBox())!,
+    ),
+  );
+  if (isNarrow(page)) {
+    expect(email.y).toBeGreaterThanOrEqual(name.y + name.height);
+    expect(whatsapp.y).toBeGreaterThanOrEqual(email.y + email.height);
+  } else {
+    expect(email.y).toBe(name.y);
+    expect(whatsapp.y).toBe(name.y);
+    expect(email.x).toBeGreaterThanOrEqual(name.x + name.width);
+    expect(whatsapp.x).toBeGreaterThanOrEqual(email.x + email.width);
+  }
   await expect(sentLog(page).getByRole("button")).toHaveCount(0);
   await expect(sentLog(page)).toContainText("Links expire");
   await expect(page.locator("main")).not.toContainText("9876543210");

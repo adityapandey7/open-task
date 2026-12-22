@@ -3,24 +3,17 @@
 // from a short list of facts the client may see; an alert carries no token and
 // no phone number, because nothing of either is passed in.
 import { firstName, oneLine } from "./approval-message";
-import { weekdayDay } from "./dates";
+import { localFullWeekdayDay, localTime, localWeekdayDay } from "./dates";
 
 /** A piece of a sentence; names and values are emphasised. */
 export type Words = (string | { strong: string })[];
 
-const two = (value: number) => String(value).padStart(2, "0");
+/** "Wed 9 Dec 2026": the local day of an instant (not for due dates). */
+export const askedOn = localFullWeekdayDay;
 
-/** "Wed 9 Dec 2026" */
-export const askedOn = (date: Date) =>
-  `${weekdayDay(date)} ${date.getUTCFullYear()}`;
-
-/** "Fri 11 Dec 05:00 UTC" */
-export const weekdayTime = (date: Date) =>
-  `${weekdayDay(date)} ${two(date.getUTCHours())}:${two(date.getUTCMinutes())} UTC`;
-
-/** "05:30 UTC" */
-export const clockTime = (date: Date) =>
-  `${two(date.getUTCHours())}:${two(date.getUTCMinutes())} UTC`;
+/** "Fri 11 Dec 10:30": an instant in local time. */
+export const weekdayTime = (at: Date) =>
+  `${localWeekdayDay(at)} ${localTime(at)}`;
 
 /** "A", "A and B", "A, B and C". */
 export function joinNames(names: readonly string[]): string {

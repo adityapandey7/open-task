@@ -18,7 +18,7 @@ import {
   removalBlock,
   type RemovalBlock,
 } from "../../lib/deliverable-versions";
-import { fullDay, moment } from "../../lib/dates";
+import { localFullDay, moment } from "../../lib/dates";
 import { taskNumber } from "../../lib/task";
 import {
   forWorkspace,
@@ -34,6 +34,7 @@ import { inspector } from "../storage/file-type";
 import { recordChanges } from "./activity";
 import type { Db, WorkActor } from "./actor";
 import { findVisibleTask, holdVisibleTask, orNull } from "./tasks";
+import { LIMITED, overUploadLimit } from "./upload-limit";
 
 /** What a version is: a file or a link. */
 export type VersionSource =
@@ -157,7 +158,7 @@ export async function getDeliverable(
       addedBy: personName(row.addedBy),
       addedAt: moment(row.createdAt),
       sharedAt: row.sharedAt && moment(row.sharedAt),
-      sharedOn: row.sharedAt && fullDay(row.sharedAt),
+      sharedOn: row.sharedAt && localFullDay(row.sharedAt),
       removal:
         removalBlock({ version: row.version, shared }, latest) ?? "removable",
       decision: decisionOf(
@@ -251,6 +252,9 @@ async function refusal(
   return seen(replaces, current) ? null : conflict(actor, key, db);
 }
 
+/** The person used up the hour's uploads while this file was on its way. */
+class Limited extends Error {}
+
 /**
  * Adds `next` as the next version, with its activity entry, all or nothing.
  * `replaces` is the newest version the person saw ("" for none).
@@ -273,6 +277,11 @@ async function append(
       const taskId = held.task.id;
       const current = await tx.deliverables.find(taskId);
       if (!seen(replaces, current)) return { status: "conflict", latest: null };
+      // Again, now that the workspace is held: uploads at the same moment all
+      // passed the first look.
+      if (next.kind === "FILE" && (await overUploadLimit(actor, tx))) {
+        throw new Limited("Over the upload limit.");
+      }
       await tx.deliverables.create({
         ...next,
         taskId,
@@ -415,7 +424,7 @@ export async function uploadFile(
   replaces: unknown,
   db?: Db,
   storage: () => FileStorage = defaultStorage,
-): Promise<DeliverableOutcome> {
+): Promise<DeliverableOutcome | typeof LIMITED> {
   const refused = await refusal(actor, key, replaces, db);
   if (refused) return refused;
   if (upload.size > MAX_FILE_BYTES) {
@@ -426,6 +435,7 @@ export async function uploadFile(
   if (!fileName || !extension || upload.size <= 0) {
     return { status: "invalid", error: TYPE_NOT_ALLOWED };
   }
+  if (await overUploadLimit(actor, forWorkspace(actor, db))) return LIMITED;
 
   const store = storage();
   const storageKey = newStorageKey();
@@ -447,6 +457,10 @@ export async function uploadFile(
       db,
     );
   } catch (error) {
+    if (error instanceof Limited) {
+      await discard(store, storageKey);
+      return LIMITED;
+    }
     // The commit may have happened although its answer was lost. Keep the file
     // unless it is certain that nothing refers to it.
     const used = await forWorkspace(actor, db)

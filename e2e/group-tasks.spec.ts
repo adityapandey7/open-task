@@ -88,7 +88,10 @@ test("tasks sit under the right headings, with counts, for each grouping", async
   await expect(trigger(page)).toContainText("Group by: None");
   await expect(headings(page)).toHaveCount(0);
   await expect(table(page).locator("tbody tr")).toHaveCount(9);
+  // The number of tasks is said without a grouping or a filter too (S122).
+  await expect(summary(page)).toHaveText("9 tasks");
   await shot(page, "S51", "no-grouping");
+  await shot(page, "S122", "no-grouping");
 
   await openPicker(page);
   await expect(
@@ -148,6 +151,10 @@ test("tasks sit under the right headings, with counts, for each grouping", async
     section(page, "Tara Bose").locator("td[data-l='Assigned by']"),
   ).toHaveText(["Priya Sharma", "Priya Sharma"]);
   await expect(summary(page)).toHaveText("9 tasks in 3 groups");
+  // The cell holds both, and the heading says so (S122).
+  await expect(
+    table(page).locator("thead th", { hasText: /^Client \/ project$/ }),
+  ).toHaveCount(1);
   await shot(page, "S51", "grouped-by-assignee");
 
   // Status: workflow order, not A to Z; no Status column.
@@ -161,7 +168,14 @@ test("tasks sit under the right headings, with counts, for each grouping", async
   await expect(
     table(page).locator("thead th", { hasText: /^Status$/ }),
   ).toHaveCount(0);
+  // Each heading is the status pill the rows of a flat list have (S122).
+  await expect(headings(page).locator(".pill")).toHaveText([
+    "In progress",
+    "Under review",
+    "Completed",
+  ]);
   await shot(page, "S51", "grouped-by-status");
+  await shot(page, "S122", "grouped-by-status");
 
   // Project: the client beside the name; "No project" last; no client column.
   await choose(page, "Project", "project");
@@ -171,7 +185,7 @@ test("tasks sit under the right headings, with counts, for each grouping", async
     "Acme Retail",
   );
   await expect(
-    table(page).locator("thead th", { hasText: /^Client$/ }),
+    table(page).locator("thead th", { hasText: /^Client/ }),
   ).toHaveCount(0);
   await shot(page, "S51", "grouped-by-project");
 
@@ -223,6 +237,22 @@ test("filters still apply, and the headings count only the filtered tasks", asyn
     page.locator("main").getByRole("heading", { name: "No tasks match these filters" }),
   ).toBeVisible();
   await shot(page, "S51", "empty-while-grouped");
+  // It says the grouping is kept, and clearing keeps it (S122).
+  await expect(
+    page
+      .locator("main")
+      .getByText(
+        "Try removing a filter, or widen the date range. Grouping by status is kept.",
+      ),
+  ).toBeVisible();
+  const clear = page
+    .locator("main .empty")
+    .getByRole("link", { name: "Clear all filters" });
+  await expect(clear).toHaveClass(/btn-primary/);
+  await shot(page, "S122", "empty-while-grouped");
+  await clear.click();
+  await expect(page).toHaveURL(/\/tasks\?group=status$/);
+  await expect(headings(page)).toHaveText(["In progress", "Under review", "Completed"]);
 });
 
 test("a group continues onto the next page with its full count", async ({
@@ -325,6 +355,16 @@ test("a grouping that is not one of the four is dropped, the rest applies", asyn
   await expect(headings(page)).toHaveCount(0);
   await expect(table(page).locator("tbody tr")).toHaveCount(3);
   await shot(page, "S51", "malformed-grouping");
+  // Read before the control it is about, on both lists (S122).
+  for (const path of ["/tasks", "/dashboard"]) {
+    await page.goto(`${path}?client=${acme}&group=owner`);
+    const notice = page.locator("main .tf-notice");
+    await expect(notice).toHaveCount(1);
+    const above = await notice.boundingBox();
+    const control = await trigger(page).boundingBox();
+    expect(above!.y + above!.height).toBeLessThanOrEqual(control!.y);
+    await shot(page, "S122", `malformed-grouping${path.replace("/", "-")}`);
+  }
 });
 
 test("changing the grouping keeps the list on screen until the new one arrives", async ({
@@ -360,11 +400,20 @@ test("a grouped link shows placeholder headings while it first loads", async ({
   });
   const loading = page.getByTestId("group-loading");
   await expect(loading).toBeVisible();
-  await expect(loading.locator("button")).toContainText("Group by: Client");
+  await expect(loading.locator("button").first()).toContainText("Group by: Client");
   await expect(page.locator("main [role=status]").first()).toHaveText(
     "Loading tasks...",
   );
+  // The filters hold their place, and there is one set of placeholders (S122).
+  await expect(
+    loading.getByRole("button", {
+      name: isNarrow(page) ? "Filters" : "Assignee",
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await expect(page.locator("main .section")).toHaveCount(0);
   await shot(page, "S51", "loading-first-load");
+  await shot(page, "S122", "loading-first-load");
   release();
   await expect(headings(page).first()).toHaveText("Acme Retail");
   await expect(loading).toHaveCount(0);

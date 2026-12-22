@@ -123,7 +123,8 @@ test("an Admin sees all tasks with their details", async ({ page }) => {
     "Farah Khan",
     "Changes requested",
     "Urgent",
-    "8 Dec",
+    // The clock is the real one, so from 9 December it is also some days late.
+    /^8 Dec/,
     "None",
   ]);
   await expect(rows(page).last().locator("td")).toHaveText([

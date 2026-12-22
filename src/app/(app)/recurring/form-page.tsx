@@ -1,6 +1,7 @@
 // The shared body of "New rule" and "Edit rule": it asks the server for the
 // form's choices and draws the form, or says why not (E08 S66 mockups 2, 10, 16).
 import Link from "next/link";
+import { InfoIcon } from "../_components/state-icons";
 import { notFound, redirect } from "next/navigation";
 import type { Viewer } from "@/server/auth/viewer";
 import { getRuleForm } from "@/server/work/rule-pages";
@@ -25,6 +26,7 @@ export async function RuleFormPage({
           </div>
         </div>
         <div className="rc-alert info">
+          <InfoIcon />
           <div>
             <p>
               <strong>You can&apos;t {ask.rule ? "change this rule" : "set up a rule"}.</strong>{" "}
@@ -35,7 +37,7 @@ export async function RuleFormPage({
               className="btn btn-secondary btn-small"
               href={typeof ask.rule === "string" ? `/recurring/${ask.rule}` : "/recurring"}
             >
-              Back
+              {ask.rule ? "Back to the rule" : "Back"}
             </Link>
           </div>
         </div>

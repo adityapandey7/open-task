@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S104 People dialog edge cases - mockup</title>
+<style>
+/* Tokens and components as in src/app/globals.css (S08 and S11 mockups). Nothing here is new to the app. */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c;
+  --color-border: #dde2de; --color-border-input: #76837e; --color-accent: #1f6b58; --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed; --color-on-accent: #ffffff; --color-danger: #a52a1e; --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01; --color-warning-soft: #fdf3dc; --color-focus: #1a5fd0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 6px; --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+:focus-visible, .focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* The sheet itself, not the app. */
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > h2 { max-width: 960px; margin: 0 auto var(--space-2); font-size: var(--text-lg); }
+.state > .note { max-width: 960px; margin: 0 auto var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.screen { max-width: 960px; margin: 0 auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg); }
+.scrim { background: rgba(28, 40, 38, 0.45); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--space-5); padding: var(--space-6) var(--space-4); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-danger { background: var(--color-danger); color: var(--color-on-accent); }
+.btn-small { font-size: var(--text-sm); padding: 0 var(--space-3); white-space: nowrap; }
+.btn:disabled { opacity: 1; cursor: progress; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: var(--color-on-accent); border-radius: 50%; }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); border: 1px solid; overflow-wrap: anywhere; }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+
+.main { padding: var(--space-6) var(--space-5) var(--space-7); }
+.main > .alert:first-child { margin: 0 0 var(--space-5); }
+.main p { margin: 0; color: var(--color-text-muted); }
+.phead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.plist { max-width: 880px; margin-top: var(--space-5); }
+.plist h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+.count { color: var(--color-text-muted); font-weight: 400; }
+.plist ul { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) 90px 250px; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.person + .person { border-top: 1px solid var(--color-border); }
+.pid { min-width: 0; display: flex; flex-direction: column; font-size: var(--text-sm); }
+.pid strong { font-size: var(--text-base); overflow-wrap: anywhere; }
+.pid span { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.pid .you { font-weight: 400; }
+.badge { display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--color-accent-soft); color: var(--color-accent-hover); font-size: var(--text-sm); font-weight: 600; }
+.pact { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+.dialog { width: 100%; max-width: 460px; padding: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.dialog h2 { margin: 0 0 var(--space-2); font-size: var(--text-xl); line-height: 1.25; overflow-wrap: anywhere; }
+.dialog p { margin: 0 0 var(--space-3); color: var(--color-text-muted); }
+.dialog p strong { color: var(--color-text); }
+.dialog .alert { margin: var(--space-3) 0 var(--space-4); }
+.dfoot { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+.roles { border: 0; margin: 0; padding: 0; min-width: 0; }
+.roles legend { font-weight: 600; font-size: var(--text-sm); margin-bottom: var(--space-2); padding: 0; }
+.choice { display: flex; gap: var(--space-3); align-items: flex-start; margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: var(--text-sm); cursor: pointer; }
+.choice.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.choice input { width: 18px; height: 18px; flex: none; margin: 2px 0 0; accent-color: var(--color-accent); }
+.choice span span { display: block; color: var(--color-text-muted); }
+
+@media (max-width: 760px) {
+  .scrim { padding: var(--space-3); }
+  .main { padding: var(--space-5) var(--space-4) var(--space-6); }
+  .phead { flex-direction: column; }
+  .phead .btn { width: 100%; }
+  .person { grid-template-columns: minmax(0, 1fr) auto; }
+  .prole { align-self: start; }
+  .pact { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
+  .dialog { padding: var(--space-4); }
+  .dfoot { flex-direction: column-reverse; }
+}
+</style>
+</head>
+<body>
+
+<section class="state" id="working">
+  <h2>1. Confirm dialog: working (as today)</h2>
+  <p class="note">Both buttons wait, and Escape does not close the dialog.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="a1">
+      <h2 id="a1">Deactivate Neha Iyer?</h2>
+      <p>They are signed out and can no longer open this workspace or sign in. Their history stays. You can reactivate them later.</p>
+      <div class="dfoot">
+        <button class="btn btn-secondary" type="button" disabled>Cancel</button>
+        <button class="btn btn-danger" type="button" disabled><span class="spinner" aria-hidden="true"></span>Deactivating...</button>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="failed">
+  <h2>2. Confirm dialog: it failed</h2>
+  <p class="note">New: focus comes back to the button that was pressed, so Enter tries again. Today it is lost. The message is read out as before. Cancel invitation and Reactivate do the same.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="b1">
+      <h2 id="b1">Deactivate Neha Iyer?</h2>
+      <div class="alert alert-danger" role="alert"><strong>We could not deactivate Neha.</strong> They still have access. Please try again.</div>
+      <p>They are signed out and can no longer open this workspace or sign in. Their history stays. You can reactivate them later.</p>
+      <div class="dfoot">
+        <button class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn btn-danger focused" type="button">Deactivate</button>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="role-failed">
+  <h2>3. Change role: it failed</h2>
+  <p class="note">The same rule: focus comes back to Save role, or to the role that had it. The new choice is kept.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="c1">
+      <h2 id="c1">Change role for Neha Iyer</h2>
+      <form>
+        <div class="alert alert-danger" role="alert"><strong>We could not change the role.</strong> Nothing changed. Please try again.</div>
+        <p>Current role: <strong>Member</strong>. The change applies from the next click.</p>
+        <fieldset class="roles">
+          <legend>Role</legend>
+          <label class="choice"><input type="radio" name="c"><span><strong>Admin</strong><span>Everything, including people and settings.</span></span></label>
+          <label class="choice on"><input type="radio" name="c" checked><span><strong>Manager</strong><span>Creates, assigns and approves work for their assigned clients. Can invite client users.</span></span></label>
+          <label class="choice"><input type="radio" name="c"><span><strong>Member</strong><span>Creates and updates their own tasks. Sees internal comments.</span></span></label>
+          <label class="choice"><input type="radio" name="c"><span><strong>Guest</strong><span>Only tasks assigned to them: updates status and dates. No internal comments.</span></span></label>
+        </fieldset>
+        <div class="dfoot">
+          <button class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary focused" type="button">Save role</button>
+        </div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="role-deactivated">
+  <h2>4. Change role: the person was deactivated meanwhile</h2>
+  <p class="note">New: today the dialog closes and says nothing. It now stays, with Close as the only button. This is the dialog the app already shows for the last Admin.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d1">
+      <h2 id="d1">Change role for Neha Iyer</h2>
+      <div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> Neha Iyer was deactivated while this was open. Reactivate them first, then change their role.</div>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Close</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="gone">
+  <h2>5. The person is no longer in the workspace</h2>
+  <p class="note">New: another Admin erased the person's data meanwhile. Change role says nothing today. Reactivate wrongly says they can sign in again. Both now say this. Deactivate gives the same message if the person is not found.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="e1">
+      <h2 id="e1">Change role for Neha Iyer</h2>
+      <div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> Neha Iyer is no longer in this workspace.</div>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Close</button></div>
+    </div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="e2">
+      <h2 id="e2">Reactivate Vikram Nair?</h2>
+      <div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> Vikram Nair is no longer in this workspace.</div>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Close</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="closed">
+  <h2>6. After Close: the list is already up to date</h2>
+  <p class="note">Neha has moved to Deactivated, so the button that opened the dialog is gone. New: focus then goes to the page area, where "Skip to content" also goes, so Tab starts at Invite someone. The same after a person or an invitation leaves its list in the usual way.</p>
+  <div class="screen"><div class="main">
+    <div class="phead"><div><h1>People</h1><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div>
+    <section class="plist">
+      <h2>Active <span class="count">2</span></h2>
+      <ul>
+        <li class="person">
+          <div class="pid"><strong>Priya Sharma<span class="you"> (you)</span></strong><span>priya@brightlane.in</span></div>
+          <div class="prole"><span class="badge">Admin</span></div>
+          <div class="pact"><button class="btn btn-secondary btn-small" type="button">Change role</button><button class="btn btn-secondary btn-small" type="button">Deactivate</button></div>
+        </li>
+        <li class="person">
+          <div class="pid"><strong>Arjun Mehta</strong><span>arjun@brightlane.in</span></div>
+          <div class="prole"><span class="badge">Admin</span></div>
+          <div class="pact"><button class="btn btn-secondary btn-small" type="button">Change role</button><button class="btn btn-secondary btn-small" type="button">Deactivate</button></div>
+        </li>
+      </ul>
+    </section>
+    <section class="plist">
+      <h2>Deactivated <span class="count">1</span></h2>
+      <ul>
+        <li class="person">
+          <div class="pid"><strong>Neha Iyer</strong><span>neha@brightlane.in</span><span>Deactivated today</span></div>
+          <div class="prole"><span class="badge">Member</span></div>
+          <div class="pact"><button class="btn btn-secondary btn-small" type="button">Reactivate</button></div>
+        </li>
+      </ul>
+    </section>
+  </div></div>
+</section>
+
+<section class="state" id="resend-gone">
+  <h2>7. Resend: the invitation was cancelled meanwhile</h2>
+  <p class="note">New: today the row disappears and nothing is said. The message is where every other answer to Resend is shown.</p>
+  <div class="screen"><div class="main">
+    <div class="alert alert-danger" role="alert"><strong>The invitation to rohan@brightlane.in was cancelled.</strong> No email was sent. Use Invite someone to send a new one.</div>
+    <div class="phead"><div><h1>People</h1><p>Your team and guests, and what each can do.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div>
+    <section class="plist">
+      <h2>Invitations <span class="count">1</span></h2>
+      <ul>
+        <li class="person">
+          <div class="pid"><strong>meera.d@designco.example</strong><span>Invited 15 Dec. Expires 22 Dec.</span></div>
+          <div class="prole"><span class="badge">Guest</span></div>
+          <div class="pact"><button class="btn btn-secondary btn-small" type="button">Resend</button><button class="btn btn-secondary btn-small" type="button">Cancel invite</button></div>
+        </li>
+      </ul>
+    </section>
+  </div></div>
+</section>
+
+</body>
+</html>

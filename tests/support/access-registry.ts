@@ -346,7 +346,10 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
     updateClient: {
       class: "role-gated",
       gate: "client.manage",
-      calls: (a) => [[a.s, a.t.clientId, `Hostile ${a.uid}`, []]],
+      calls: (a) => [
+        [a.s, a.t.clientId, `Hostile ${a.uid}`, []],
+        [a.s, a.t.clientId, `Hostile ${a.uid}`, [], { name: "Any", managerIds: [] }],
+      ],
     },
     addProject: {
       class: "role-gated",
@@ -556,6 +559,13 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
     },
   },
   "(app)/settings/statuses/actions.ts": {
+    loadPostApproval: {
+      class: "role-gated",
+      gate: "settings.manage",
+      // Another workspace's Admin reads their own setting.
+      allow: OTHER_ADMIN,
+      calls: (a) => [[a.s]],
+    },
     addStatus: {
       class: "role-gated",
       gate: "settings.manage",
@@ -588,6 +598,16 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
       gate: "settings.manage",
       refusedAs: ["changed"],
       calls: (a) => [[a.s, a.rev, a.t.statusId, a.t.otherStatusId]],
+    },
+  },
+  "(app)/settings/tags/actions.ts": {
+    removeTag: {
+      class: "role-gated",
+      gate: "settings.manage",
+      // A tag that is not in the caller's workspace reads as removed already, as
+      // one another Admin removed first does. The suite proves the real one stays.
+      refusedAs: ["removed"],
+      calls: (a) => [[a.s, a.t.tagId]],
     },
   },
   "(app)/settings/export/actions.ts": {
@@ -1668,6 +1688,7 @@ export const PAGES: Record<string, PageEntry> = {
   "invite/page.tsx": { class: "public", note: "Reads only whether the invitation works; names the workspace to its invitee only." },
   "approve/[token]/page.tsx": { class: "public", note: "A working approval link shows its one request; any other link is one neutral page." },
   "privacy/page.tsx": { class: "public", note: "The privacy notice text; no data is read." },
+  "terms/page.tsx": { class: "public", note: "The Terms of use text; no data is read." },
   "privacy/accept/page.tsx": {
     class: "public",
     note: "Any signed-in person, before the notice is accepted, so behind no area: signed out goes to sign in; shows only the caller's own name, workspace and accepted version.",
@@ -1692,6 +1713,7 @@ export const PAGES: Record<string, PageEntry> = {
   "(app)/people/page.tsx": { class: "area", area: "people", roles: ADMIN },
   "(app)/settings/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/statuses/page.tsx": { class: "area", area: "settings", roles: ADMIN },
+  "(app)/settings/tags/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/mode/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/templates/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/custom-fields/page.tsx": { class: "area", area: "settings", roles: ADMIN },
@@ -1731,10 +1753,14 @@ export const JOBS: JobEntry[] = [
   { name: "recurrence.generate", class: "internal", coveredBy: "tests/integration/recurrence.test.ts" },
   { name: "import.run", class: "internal", coveredBy: "tests/integration/import-run.test.ts" },
   { name: "inbound.prune", class: "internal", coveredBy: "tests/integration/inbound.test.ts" },
+  // Names no workspace: it removes ended links, sessions and counts of everyone (S103).
+  { name: "auth.prune", class: "internal", coveredBy: "tests/integration/auth-prune.test.ts" },
   { name: "export.workspace", class: "internal", coveredBy: "tests/integration/workspace-export.test.ts" },
   { name: "export.expire", class: "internal", coveredBy: "tests/integration/workspace-export.test.ts" },
   { name: "dataRequest.access", class: "internal", coveredBy: "tests/integration/data-requests.test.ts" },
   { name: "dataRequest.expire", class: "internal", coveredBy: "tests/integration/data-requests.test.ts" },
+  // Names no workspace: it deletes stored files that no row of any workspace holds (S108).
+  { name: "storage.sweep", class: "internal", coveredBy: "tests/integration/storage-sweep.test.ts" },
   // Only registered under the e2e test-clock flag (src/server/jobs/test-clock.ts).
   { name: "e2e.record", class: "internal", coveredBy: "tests/integration/jobs.test.ts" },
   { name: "e2e.flaky", class: "internal", coveredBy: "tests/integration/jobs.test.ts" },

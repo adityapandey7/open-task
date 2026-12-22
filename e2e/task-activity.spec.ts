@@ -103,9 +103,6 @@ test("an Admin adds watchers and tags, and they show on the task", async ({
     await expect(panel(page, "Tags")).toContainText(`Tag ${name} added.`);
   }
   await tag.fill("Festive season hamper campaign 2026");
-  // The suggestions close when the box loses focus and move the button, so a
-  // click that starts the blur can miss it on a page long enough to scroll.
-  await tag.blur();
   await panel(page, "Tags").getByRole("button", { name: "Add" }).click();
   await expect(panel(page, "Tags").getByRole("alert")).toHaveText(
     "Use 30 characters or fewer.",
@@ -130,6 +127,35 @@ test("an Admin adds watchers and tags, and they show on the task", async ({
     "We could not save that. Please try again.",
   );
   await restore();
+});
+
+// S111: the suggestions used to close between the press and the click, and the
+// button moved from under the pointer.
+test("Add stays under the pointer while the tag suggestions are open", async ({ page }) => {
+  const { admin } = await seeded();
+  await openAs(page, admin, "/tasks/T-1");
+  const tag = page.getByLabel("Add a tag");
+  const list = page.getByRole("listbox", { name: "Tags to add" });
+  const add = panel(page, "Tags").getByRole("button", { name: "Add" });
+  await tag.fill("Festive");
+  await expect(list).toBeVisible();
+  // At the end of the page a shorter list would make the browser scroll.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await add.scrollIntoViewIfNeeded();
+  const before = (await add.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await expect(list).toBeVisible();
+  expect(await add.boundingBox()).toEqual(before);
+  await page.mouse.up();
+  await expect(panel(page, "Tags")).toContainText("Tag Festive added.");
+  await expect(chips(page, "Tags")).toHaveText(["Festive"]);
+
+  // Leaving the box any other way still closes the list.
+  await tag.fill("Ban");
+  await expect(list).toBeVisible();
+  await tag.press("Tab");
+  await expect(list).toHaveCount(0);
 });
 
 // S18 criterion 2.
@@ -445,7 +471,7 @@ test("history shows who, when, what and source, newest first", async ({
     "Priya Sharma changed the description",
     "Priya Sharma added tag Festive",
     "Priya Sharma added watcher Dev Patel",
-    "Priya Sharma added an internal comment",
+    /^Priya Sharma added an Internal comment\s*Internal$/,
   ]);
   await expect(lines.first().locator(".when")).toHaveText("just now · via App");
   await lines.first().getByText("Show change").click();
@@ -477,7 +503,7 @@ test("history shows who, when, what and source, newest first", async ({
     "Neha Iyer changed title from Title 0 to Title 1",
   );
   await expect(lines.last()).toContainText(
-    "8 Dec 2026, 10:01 UTC · WhatsApp",
+    "8 Dec 2026, 15:31 · WhatsApp",
   );
   await expect(button(page, "Show older changes")).toHaveCount(0);
 

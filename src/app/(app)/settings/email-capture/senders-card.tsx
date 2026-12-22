@@ -8,7 +8,7 @@ import {
   duplicateMessage,
   type SenderKind,
 } from "@/lib/capture";
-import { fullDay } from "@/lib/dates";
+import { localFullDay } from "@/lib/dates";
 import type { CaptureSettings, SenderView } from "@/server/work/capture";
 import { addSenderAction, removeSenderAction } from "./actions";
 import { Ico } from "./parts";
@@ -306,7 +306,7 @@ function SenderRow({
         </td>
         <td data-l="Type">{kindBadge(sender)}</td>
         <td data-l="Mapped to">{sender.mappedTo ?? "Not mapped"}</td>
-        <td data-l="Added">{fullDay(sender.createdAt)}</td>
+        <td data-l="Added">{localFullDay(sender.createdAt)}</td>
         <td className="r">
           <span className="ec-spin" aria-hidden="true" /> Removing...
         </td>
@@ -345,7 +345,7 @@ function SenderRow({
       <td data-l="Mapped to">
         {sender.mappedTo ?? <span className="muted">Not mapped</span>}
       </td>
-      <td data-l="Added">{fullDay(sender.createdAt)}</td>
+      <td data-l="Added">{localFullDay(sender.createdAt)}</td>
       <td className="r">
         {sender.readOnly ? (
           <span className="muted small">

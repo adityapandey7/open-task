@@ -9,7 +9,7 @@ import {
   fieldOfHistory,
   valueShown,
 } from "../../lib/custom-values";
-import { fullDay, moment } from "../../lib/dates";
+import { fullDay, fullWeekdayDay, moment } from "../../lib/dates";
 import { commentText, NOT_APPLIED_WORDS, QUOTE_CUT } from "../../lib/email-reply";
 import { extensionOf, FILE_TYPES, MAX_FILE_BYTES, sizeLabel } from "../../lib/deliverable";
 import {
@@ -33,6 +33,7 @@ import {
   type ActivityRecord,
   type ChangeSource,
   type CustomFieldRecord,
+  type ReplyMessageRecord,
 } from "../data";
 import { can } from "../policy/permissions";
 import type { Db, WorkActor } from "./actor";
@@ -96,12 +97,29 @@ function customWords(
   ];
 }
 
+/** The icon an entry is drawn with (E10 mockups); any change without its own is a "doc". */
+export type HistoryIcon =
+  | "flag"
+  | "date"
+  | "comment"
+  | "mail"
+  | "warn"
+  | "ok"
+  | "no"
+  | "photo"
+  | "doc";
+
 export interface HistoryEntry {
   id: string;
+  icon: HistoryIcon;
+  /** The colour of the icon's circle: made by a message or confirmed, or turned down. */
+  tone?: "accent" | "warn";
   actor: string;
   actorDeactivated: boolean;
   /** What they did, following their name. */
   what: Words;
+  /** A grey label after the sentence: "Internal", "Internal only". */
+  chip?: string;
   /** A move made by a client's decision: told without a name in front. */
   standalone?: boolean;
   /** Written by the job runner (S46): shown with an "Automatic" label. */
@@ -110,7 +128,7 @@ export interface HistoryEntry {
   failed?: boolean;
   /** For a description, which is too long for the sentence. */
   change: { before: string; after: string } | null;
-  /** "10 Dec 2026, 09:12 UTC", or "just now". */
+  /** "10 Dec 2026, 14:42", or "just now". */
   at: string;
   source: string;
   /** Made from an email reply (E10 S85) or a WhatsApp message (S88; `channel` says which). */
@@ -172,6 +190,52 @@ const ROLE_WORDS: Record<string, string> = {
 
 type Name = (membershipId: string | null) => string;
 
+/** A picture that came by WhatsApp is "a photo" (E10 S89). */
+const isPhoto = ({ field, oldValue, newValue, source }: ActivityRecord) =>
+  field === "deliverable" &&
+  oldValue === null &&
+  source === "WHATSAPP" &&
+  FILE_TYPES[extensionOf(newValue ?? "") ?? "pdf"].mime.startsWith("image/");
+
+function iconOf(entry: ActivityRecord): Pick<HistoryEntry, "icon" | "tone"> {
+  const { field, oldValue, newValue, source } = entry;
+  if (field === DECISION_FIELD) {
+    const decision = parseDecision(oldValue, newValue)?.decision;
+    return decision === "confirmed"
+      ? { icon: "ok", tone: "accent" }
+      : decision === "dismissed"
+        ? { icon: "no", tone: "warn" }
+        : { icon: "flag" };
+  }
+  if (field === "emailReply" || isReminderFailure(field, newValue)) {
+    return { icon: "warn", tone: "warn" };
+  }
+  if (field === "created") return { icon: source === "EMAIL" ? "mail" : "doc" };
+  const icon: HistoryIcon =
+    field === "reportedDone"
+      ? "flag"
+      : field === "dueDate" || field === "startDate"
+        ? "date"
+        : field === "comment"
+          ? "comment"
+          : isPhoto(entry)
+            ? "photo"
+            : (field === "review" && newValue === "approved") ||
+                (field === "approval" && newValue?.startsWith("approved:"))
+              ? "ok"
+              : "doc";
+  return source === "EMAIL" || source === "WHATSAPP" ? { icon, tone: "accent" } : { icon };
+}
+
+/** What a finished task's reply asked for, short enough for the line under the entry. */
+const ASKED_CUT = 60;
+function askedFor(body: string): string | null {
+  const words = commentText(body).replace(/\s+/g, " ").trim();
+  if (words === "(no text)") return null;
+  const letters = [...words];
+  return `"${letters.length > ASKED_CUT ? `${letters.slice(0, ASKED_CUT).join("").trimEnd()}...` : words}" ignored`;
+}
+
 /** A stored value as a person reads it. */
 function shown(field: string, value: string | null, name: Name): string {
   if (value === null) return NOT_SET;
@@ -190,11 +254,12 @@ function shown(field: string, value: string | null, name: Name): string {
 }
 
 export function describe(
-  { field, oldValue, newValue, source, actorId }: ActivityRecord,
+  entry: ActivityRecord,
   name: Name,
   isAdmin: (membershipId: string) => boolean = () => false,
   custom: HistoryFields = new Map(),
 ): Words {
+  const { field, oldValue, newValue, source, actorId } = entry;
   // Email replies (E10 S85).
   if (field === "reportedDone") return ["reported this done"];
   // A decision on a reported "Done" (E10 S86).
@@ -222,11 +287,16 @@ export function describe(
     oldValue !== null &&
     newValue !== null
   ) {
+    // With the weekday, as the mockup has it: a reply asks for days, not a date.
+    const weekday = (value: string) => {
+      const day = parseDay(value);
+      return day ? fullWeekdayDay(day) : value;
+    };
     return [
       "moved the due date ",
-      { strong: shown(field, oldValue, name), old: true },
+      { strong: weekday(oldValue), old: true },
       " to ",
-      { strong: shown(field, newValue, name) },
+      { strong: weekday(newValue) },
     ];
   }
   if (fieldOfHistory(field) !== null) {
@@ -245,10 +315,9 @@ export function describe(
   if (field === "description") return ["changed the description"];
   if (field === "deliverable") {
     if (oldValue === null) {
-      // A picture that came by WhatsApp is "a photo" (E10 S89).
-      const kind = newValue ? FILE_TYPES[extensionOf(newValue) ?? "pdf"]?.mime : "";
-      return source === "WHATSAPP" && kind?.startsWith("image/")
-        ? ["added a photo ", { strong: newValue ?? "" }]
+      // The photo's name, version and size are said under it.
+      return isPhoto(entry)
+        ? ["added a photo"]
         : ["added the deliverable ", { strong: newValue ?? "" }];
     }
     return newValue === null
@@ -291,8 +360,8 @@ export function describe(
   if (field === "comment") {
     return [
       newValue === "SHARED"
-        ? "added a shared comment"
-        : "added an internal comment",
+        ? "added a Shared comment"
+        : "added an Internal comment",
     ];
   }
   if (field === "checklist") {
@@ -415,6 +484,64 @@ export async function getHistory(
       )
     ).map((reply) => [reply.id, reply]),
   );
+  // The version a WhatsApp photo became, while it is still on the task, and the
+  // messages that brought one.
+  const photos = rows.filter(isPhoto);
+  const versions = photos.length > 0 ? await data.deliverables.versions(id) : [];
+  const versionOf = (entry: ActivityRecord) =>
+    versions.find(
+      (one) =>
+        one.sourceMessageId !== null &&
+        one.sourceMessageId === entry.sourceMessageId &&
+        one.fileName === entry.newValue,
+    );
+  const withPhoto = new Set(photos.map((entry) => entry.sourceMessageId));
+  /** Said after the time of an entry a message made. */
+  const noteOf = (
+    entry: ActivityRecord,
+    reply: ReplyMessageRecord | undefined,
+  ): string | null => {
+    const sender = `from ${name(entry.actorId)}`;
+    if (entry.field === "emailReply") {
+      const file = decodeFileNote(entry.newValue);
+      if (file) {
+        const size =
+          file.problem === "too_large" && file.size > 0
+            ? ` (${sizeLabel(file.size)}, limit ${sizeLabel(MAX_FILE_BYTES)})`
+            : "";
+        return `${sender} · ${file.name}${size} · not stored`;
+      }
+      if (entry.newValue === "no_rights" || entry.newValue === "photo_no_rights") {
+        const role = ROLE_WORDS[people.get(entry.actorId)?.role ?? "MEMBER"];
+        const place = found.task.project?.name ?? company;
+        return `${sender} (${role}, no edit rights${
+          place ? ` on ${place}` : ""
+        }) · no change made, no reply sent`;
+      }
+      const asked = reply?.body ? askedFor(reply.body) : null;
+      return [sender, asked, "no change made, no reply sent"].filter(Boolean).join(" · ");
+    }
+    if (isPhoto(entry)) {
+      const version = versionOf(entry);
+      return version
+        ? `version ${version.version} · ${entry.newValue} (${sizeLabel(version.size ?? 0)})`
+        : entry.newValue;
+    }
+    const photo = withPhoto.has(entry.sourceMessageId) ? "sent with the photo" : null;
+    if (entry.field === "reportedDone") {
+      return [photo, "status unchanged, waiting for confirmation"].filter(Boolean).join(" · ");
+    }
+    if (entry.field === "comment") return photo ?? "nothing else changed";
+    if (entry.field === "dueDate") {
+      if (photo) return photo;
+      // The subject is part of the message, so it is for those who may read it.
+      if (!readsReplies || !reply?.subject) return null;
+      return reply.channel === "WHATSAPP"
+        ? "reply to the reminder"
+        : `reply to "${reply.subject.replace(/^(\s*re:\s*)+/i, "")}"`;
+    }
+    return null;
+  };
   const emailOf = (entry: ActivityRecord): HistoryEntry["email"] => {
     if (!entry.sourceMessageId) return undefined;
     if (entry.source !== "EMAIL" && entry.source !== "WHATSAPP" && entry.field !== DECISION_FIELD) {
@@ -448,8 +575,6 @@ export async function getHistory(
       file === null &&
       // A photo sent with no words to a finished task kept nothing to open.
       !(entry.newValue === "photo_closed" && !reply?.body);
-    const noRights = entry.newValue === "no_rights" || entry.newValue === "photo_no_rights";
-    const person = people.get(entry.actorId);
     const words =
       entry.field === "comment" && reply?.body
         ? commentText(reply.body)
@@ -465,23 +590,7 @@ export async function getHistory(
               full: [...words].length > QUOTE_CUT ? words : null,
             }
           : null,
-      note: file
-        ? `from ${name(entry.actorId)} · ${file.name}${
-            file.problem === "too_large" && file.size > 0
-              ? ` (${sizeLabel(file.size)}, limit ${sizeLabel(MAX_FILE_BYTES)})`
-              : ""
-          } · not stored`
-        : refused
-          ? `from ${name(entry.actorId)}${
-              noRights
-                ? ` (${ROLE_WORDS[person?.role ?? "MEMBER"]}, no edit rights)`
-                : ""
-            } · no change made, no reply sent`
-          : entry.field === "reportedDone"
-          ? "status unchanged, waiting for confirmation"
-          : entry.field === "comment"
-            ? "nothing else changed"
-            : null,
+      note: noteOf(entry, reply),
       warn: refused,
     };
   };
@@ -505,8 +614,18 @@ export async function getHistory(
           : undefined;
       const person = people.get(entry.actorId);
       const automatic = entry.source === "AUTOMATIC";
+      // Nobody created it: the email did (E10 S82).
+      const fromEmail = entry.source === "EMAIL" && entry.field === "created";
       return {
         id: entry.id,
+        ...iconOf(entry),
+        chip:
+          entry.field === "comment" && entry.newValue !== "SHARED"
+            ? "Internal"
+            : // Said only while it is true: the version may be shared since.
+              isPhoto(entry) && versionOf(entry)?.sharedAt === null
+              ? "Internal only"
+              : undefined,
         actor:
           person?.role === "CLIENT" && company
             ? `${name(entry.actorId)} (${company})`
@@ -520,6 +639,8 @@ export async function getHistory(
               { strong: shown("status", entry.newValue, name) },
               after,
             ]
+          : fromEmail
+            ? ["Created from email"]
           : automatic && entry.field === "created"
             ? ["Created by a repeat rule"]
             : describe(
@@ -533,6 +654,7 @@ export async function getHistory(
         standalone:
           after ||
           automatic ||
+          fromEmail ||
           entry.field === "emailReply" ||
           (entry.field === DECISION_FIELD && entry.newValue === "cleared")
             ? true

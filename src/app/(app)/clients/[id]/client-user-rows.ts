@@ -1,5 +1,5 @@
 // The client users as the browser gets them: dates already worded.
-import { day } from "@/lib/dates";
+import { isSameLocalDay, localDay } from "@/lib/dates";
 import type { ClientUserRow } from "@/server/auth/client-users";
 
 export type ClientUserView =
@@ -11,6 +11,8 @@ export type ClientUserView =
       email: string;
       /** "Joined 3 Nov" or "Deactivated 2 Dec". */
       when: string;
+      /** Their personal data was erased: they cannot be reactivated. */
+      erased: boolean;
     }
   | {
       kind: "invited";
@@ -24,14 +26,11 @@ export type ClientUserView =
       emailFailed: boolean;
     };
 
-const isSameDay = (a: Date, b: Date) =>
-  a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
-
 export function toClientUserViews(
   rows: ClientUserRow[],
   now: Date,
 ): ClientUserView[] {
-  const when = (date: Date) => (isSameDay(date, now) ? "today" : day(date));
+  const when = (at: Date) => (isSameLocalDay(at, now) ? "today" : localDay(at));
   return rows.map((row): ClientUserView => {
     switch (row.kind) {
       case "active":
@@ -41,6 +40,7 @@ export function toClientUserViews(
           name: row.name,
           email: row.email,
           when: `Joined ${when(row.joinedAt)}`,
+          erased: false,
         };
       case "deactivated":
         return {
@@ -49,6 +49,7 @@ export function toClientUserViews(
           name: row.name,
           email: row.email,
           when: `Deactivated ${when(row.deactivatedAt)}`,
+          erased: row.erased,
         };
       case "invited":
         return {
@@ -57,8 +58,8 @@ export function toClientUserViews(
           email: row.email,
           when: row.expired
             ? `Invited ${when(row.invitedAt)}.`
-            : `Invited ${when(row.invitedAt)}. Expires ${day(row.expires)}.`,
-          expired: row.expired ? `Invitation expired ${day(row.expires)}` : null,
+            : `Invited ${when(row.invitedAt)}. Expires ${localDay(row.expires)}.`,
+          expired: row.expired ? `Invitation expired ${localDay(row.expires)}` : null,
           emailFailed: row.emailFailed,
         };
     }

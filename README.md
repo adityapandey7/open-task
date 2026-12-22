@@ -43,6 +43,11 @@ Auth.js (`next-auth` 5 beta) is used from the server only; its `/api/auth`
 routes are deliberately not mounted. Protected pages, server functions and route
 handlers call `requireActor()` from `src/server/auth/session.ts`.
 
+Sign-in, sign-up and invitation emails are limited (`src/lib/rate-limits.ts`).
+In production set `TRUSTED_PROXY_HOPS` to the number of your own proxies in
+front of the app; while it is empty the limit per network address is off. The
+security headers of every answer are in `src/lib/security-headers.ts`.
+
 ## Scheduled jobs
 
 Reminders, digests and recurrences are rows in the `ScheduledJob` table
@@ -70,6 +75,11 @@ in `src/lib/dates.ts` (the workspace zone is Asia/Kolkata for now).
   escalation check, each under a once-only key, so repeated or concurrent calls
   create nothing extra. If the scheduler stops, nothing is scheduled until it
   runs again. Finished ticks are pruned after a day.
+- **Stored files (E02 S108).** Once a day `storage.sweep` deletes files in
+  `FILE_STORAGE_DIR` that are over 24 hours old and that no row of this
+  database points at. Never let two databases share one storage folder: each
+  would delete the other's files. When restoring a backup, restore the database
+  and the folder together before the scheduler runs.
 - **Development.** Set `JOBS_POLL_MS=5000` in `.env` to run due jobs inside
   `npm run dev` (off by default), or call the route with `curl` as above.
 - **Test clock (e2e only).** The e2e server is started with `E2E_TEST_CLOCK=1`
@@ -86,7 +96,10 @@ in `src/lib/dates.ts` (the workspace zone is Asia/Kolkata for now).
 first failure. It needs the database running.
 
 Tests create their own `opentask_test_*` / `opentask_e2e_*` databases on the
-server in `DATABASE_URL` and drop them afterwards.
+server in `DATABASE_URL` and drop them afterwards. What a killed run left behind
+is removed when a later run starts, once it is unused and over 24 hours old
+(`TEST_DB_SWEEP=off` skips this); `npm run test:sweep` lists it without removing
+anything, `npm run test:sweep -- --drop` removes the old ones now.
 
 Playwright builds the app and serves it on port 3100. If that port is taken, set
 `E2E_PORT`.

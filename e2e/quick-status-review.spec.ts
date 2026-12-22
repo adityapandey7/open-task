@@ -299,6 +299,27 @@ test("Send for review is disabled until the task has a deliverable", async ({
 });
 
 // Acceptance criterion 3.
+// S114: a reason is for what cannot be chosen, not for the status it has.
+test("a task under review without a deliverable shows its status as current, with no reason", async ({
+  page,
+}) => {
+  const { admin, neha, greenleaf } = await agency();
+  const [bare] = await addTasks(admin, [
+    { title: "Hamper label", owner: neha, clientId: greenleaf, status: "Under review", due: iso(1) },
+  ]);
+  await openAs(page, neha, `/tasks/${bare}`);
+  await statusButton(page, bare).click();
+  const current = page.getByRole("menuitemradio", { name: /^Under review/ });
+  await expect(current).toHaveText("Under reviewCurrent");
+  await expect(current).toHaveAttribute("aria-checked", "true");
+  await expect(current).not.toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("menu")).not.toContainText("Add a deliverable first.");
+  await shot(page, "S114");
+  await current.click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  expect(await stored(admin, bare)).toEqual({ status: "Under review", version: 0 });
+});
+
 test("a Manager approves with a note and the owner sees it", async ({
   page,
 }) => {

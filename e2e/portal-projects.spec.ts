@@ -368,7 +368,7 @@ test("a shared task shows only shared fields, deliverables and comments, with no
   await expect(versionTitles(page)).toHaveText(["Version 1 (current)"]);
   await expect(versions(page).locator(".vfile")).toHaveText("Homepage-design-round-2.pdf");
   await expect(versions(page).locator(".vmeta")).toHaveText(
-    "PDF, 4.2 MB. Shared by Priya Sharma on 4 Dec 2026, 11:00 UTC.",
+    "PDF, 4.2 MB. Shared by Priya Sharma on 4 Dec 2026, 16:30.",
   );
 
   // Comments: shared ones only, oldest first, staff by name, own marked.
@@ -483,7 +483,7 @@ test("a task reads well as a link, with no project, completed, empty, or with lo
     " (opens in a new tab, on another website)",
   );
   await expect(versions(page).locator(".vmeta")).toHaveText(
-    "Link on www.figma.com. Opens in a new tab. Shared by Priya Sharma on 4 Dec 2026, 11:00 UTC.",
+    "Link on www.figma.com. Opens in a new tab. Shared by Priya Sharma on 4 Dec 2026, 16:30.",
   );
   await shot(page, "S33", "task-link");
 
@@ -939,11 +939,11 @@ test("the version history shows the shared versions, newest first, with each dec
     "festive-banners-v1.pdf",
   ]);
   await expect(versions(page).first().locator(".vmeta")).toHaveText(
-    "PDF, 4.2 MB. Shared by Neha Iyer on 8 Dec 2026, 11:30 UTC.",
+    "PDF, 4.2 MB. Shared by Neha Iyer on 8 Dec 2026, 17:00.",
   );
   await expect(versions(page).first().locator(".decision")).toHaveClass(/changes/);
   await expect(versions(page).first().locator(".tag")).toHaveText(
-    "Changes requested by Anita Rao (you), 8 Dec 2026, 16:20 UTC",
+    "Changes requested by Anita Rao (you), 8 Dec 2026, 21:50",
   );
   await expect(versions(page).first().locator("blockquote")).toHaveText(
     "The headline is too small.\nUse the green from our brand guide.",
@@ -971,18 +971,18 @@ test("the version history shows the shared versions, newest first, with each dec
   await expect(versionTitles(page)).toHaveText(["Version 3 (current)", "Version 2", "Version 1"]);
   const awaiting = versions(page).first().locator(".decision");
   await expect(awaiting).toHaveClass(/pending/);
-  await expect(awaiting.locator("p")).toHaveText("Awaiting your approval.Sent 9 Dec 2026, 09:55 UTC");
+  await expect(awaiting.locator("p")).toHaveText("Awaiting your approval.Sent 9 Dec 2026, 15:25");
   await expect(awaiting.getByRole("link", { name: "Review and decide" })).toHaveAttribute(
     "href",
     "/portal/approvals",
   );
   await expect(versions(page).first().locator(".vfile a")).toHaveAttribute("target", "_blank");
   await expect(versions(page).first().locator(".vmeta")).toHaveText(
-    "Link on www.figma.com. Opens in a new tab. Shared by Neha Iyer on 9 Dec 2026, 09:55 UTC.",
+    "Link on www.figma.com. Opens in a new tab. Shared by Neha Iyer on 9 Dec 2026, 15:25.",
   );
   await expect(versions(page).nth(1).locator(".tag")).toHaveText("Superseded by version 3");
   await expect(versions(page).nth(2).locator(".tag")).toHaveText(
-    "Approved by Anita Rao (you), 5 Dec 2026, 12:15 UTC",
+    "Approved by Anita Rao (you), 5 Dec 2026, 17:45",
   );
   await shot(page, "S33", "versions-pending");
 
@@ -995,11 +995,11 @@ test("the version history shows the shared versions, newest first, with each dec
   }, "Completed");
   await page.goto(`/portal/tasks/${approved}`);
   await expect(versions(page).first().locator(".tag")).toHaveText(
-    "Approved by Anita Rao (you), 9 Dec 2026, 10:05 UTC",
+    "Approved by Anita Rao (you), 9 Dec 2026, 15:35",
   );
   await expect(versions(page).first().locator(".decision")).toHaveClass(/approved/);
   await expect(versions(page).nth(1).locator(".tag")).toHaveText(
-    "Changes requested by Anita Rao (you), 8 Dec 2026, 16:20 UTC",
+    "Changes requested by Anita Rao (you), 8 Dec 2026, 21:50",
   );
   await shot(page, "S33", "versions-approved");
 
@@ -1013,7 +1013,7 @@ test("the version history shows the shared versions, newest first, with each dec
     "Deliverable 1 version",
   );
   await expect(versions(page).first().locator(".tag")).toHaveText(
-    "Approved by Karan Malhotra, 9 Dec 2026, 10:05 UTC",
+    "Approved by Karan Malhotra, 9 Dec 2026, 15:35",
   );
   await shot(page, "S33", "versions-colleague");
 

@@ -5,6 +5,7 @@
 // task the viewer can no longer see it is a button that shows nothing about it.
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
+import { MY_WORK_PATH } from "@/lib/digest";
 import {
   isAlert,
   isReportNotice,
@@ -37,6 +38,9 @@ const ICONS: Record<NoticeKind | "lock", string> = {
   reportArrived: "M5 21V4m0 1h12l-2 4 2 4H5",
   reportConfirmed: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6",
   reportDismissed: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6m0-6l-6 6",
+  // The calendar (S61 mockup, state 6).
+  summary:
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3",
 };
 
@@ -47,7 +51,9 @@ function Icon({ kind }: { kind: NoticeKind | "lock" }) {
       : kind === "changes" ||
           kind === "overdue" ||
           kind === "escalated" ||
-          kind === "skipped"
+          kind === "skipped" ||
+          kind === "reportArrived" ||
+          kind === "reportDismissed"
         ? " warn"
         : "";
   return (
@@ -93,6 +99,7 @@ export function useOpenNotification(screen: string, onOpened?: () => void) {
     if (answer?.status === "task") router.push(`/tasks/${answer.key}`);
     else if (answer?.status === "rule") router.push(`/recurring/${answer.id}`);
     else if (answer?.status === "mode") router.push("/settings/mode");
+    else if (answer?.status === "my-work") router.push(MY_WORK_PATH);
     else if (answer?.status === "no-access") router.push(NO_ACCESS_HREF);
     // Could not ask: a row still goes where it points; that page checks.
     else if (item.detail) router.push(item.detail.href);
@@ -134,7 +141,11 @@ export function NoticeRow({
             <span className="ntext">
               {item.unread && <span className="sr">Unread. </span>}
               <span className="sr">{KIND_LABELS[detail.kind]} </span>
-              {detail.kind === "template" ? (
+              {detail.kind === "summary" ? (
+                <>
+                  <strong>{detail.title}:</strong> {detail.summary?.counts}
+                </>
+              ) : detail.kind === "template" ? (
                 <strong>{detail.template?.heading ?? detail.title}</strong>
               ) : detail.kind === "skipped" ? (
                 <strong>{detail.skipped?.heading ?? detail.title}</strong>
@@ -170,12 +181,15 @@ export function NoticeRow({
               <span className="nquote skiptext">{detail.template.text}</span>
             )}
             <span className="nmeta">
-              {[
-                isReportNotice(detail.kind) ? detail.title : null,
-                detail.client,
-                detail.wasDue ? `was due ${detail.wasDue}` : null,
-                when,
-              ]
+              {(detail.summary
+                ? [detail.summary.line, item.unread ? "opens My Work" : null]
+                : [
+                    isReportNotice(detail.kind) ? detail.title : null,
+                    detail.client,
+                    detail.wasDue ? `was due ${detail.wasDue}` : null,
+                    when,
+                  ]
+              )
                 .filter(Boolean)
                 .join(" · ")}
             </span>

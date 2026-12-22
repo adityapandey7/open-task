@@ -17,6 +17,7 @@ import { decideApproval, sendToClient } from "../../src/server/work/client-appro
 import { getComments } from "../../src/server/work/comments";
 import { getHistory } from "../../src/server/work/history";
 import {
+  getPostApprovalSetting,
   getStatusSettings,
   removeStatus,
   setPostApprovalStatus,
@@ -404,11 +405,17 @@ describe("a second decision", () => {
   it("is refused for a request the team withdrew", async () => {
     const { a } = await world();
     const t = await sent(a);
-    await db.approval.update({ where: { id: t.approvalId }, data: { status: "SUPERSEDED" } });
+    await db.approval.update({
+      where: { id: t.approvalId },
+      data: { status: "SUPERSEDED", settledAt: new Date("2026-12-09T10:20:00Z") },
+    });
     expect(
       await decidePortalApproval(a.anita, t.key, t.approvalId, { decision: "approve" }, db),
     ).toEqual({ status: "gone" });
-    expect((await getPortalDecision(a.anita, t.key, db))!.approval.state).toBe("withdrawn");
+    expect((await getPortalDecision(a.anita, t.key, db))!.approval).toMatchObject({
+      state: "withdrawn",
+      withdrawnAt: "9 Dec 2026, 15:50",
+    });
   });
 
   it("lets only one of two people deciding at once win", async () => {
@@ -566,8 +573,8 @@ describe("who may decide", () => {
 describe("the post-approval setting", () => {
   it("defaults to Completed, which cannot be removed while it is the target", async () => {
     const { a } = await world();
-    const settings = (await getStatusSettings(a.admin, db))!;
-    expect(settings.postApprovalId).toBe(a.id("Completed"));
+    // Nothing chosen: postApprovalTarget reads that as the first Completed one.
+    expect(await getPostApprovalSetting(a.admin, db)).toEqual({ chosenId: null });
     await a.data.statuses.create({ name: "Delivered", category: "DONE", position: 8 });
     const fresh = (await getStatusSettings(a.admin, db))!;
     expect(
@@ -583,12 +590,42 @@ describe("the post-approval setting", () => {
     const delivered = settings.statuses.find((s) => s.name === "Delivered")!;
     await setPostApprovalStatus(a.admin, settings.revision, delivered.id, db);
     const fresh = (await getStatusSettings(a.admin, db))!;
-    expect(fresh.postApprovalId).toBe(delivered.id);
+    expect(await getPostApprovalSetting(a.admin, db)).toEqual({ chosenId: delivered.id });
     expect(await removeStatus(a.admin, fresh.revision, delivered.id, null, db)).toMatchObject({
       status: "post-approval",
     });
     expect(await removeStatus(a.admin, fresh.revision, a.id("Completed"), null, db)).toMatchObject({
       status: "ok",
+    });
+  });
+
+  // S118: the page may show the list without the setting; the server decides.
+  it("cannot be read: the list still can, and no status is removed", async () => {
+    const { a } = await world();
+    await a.data.statuses.create({ name: "Delivered", category: "DONE", position: 8 });
+    const settings = (await getStatusSettings(a.admin, db))!;
+    const delivered = settings.statuses.find((s) => s.name === "Delivered")!;
+    await setPostApprovalStatus(a.admin, settings.revision, delivered.id, db);
+    // A client whose reads of the workspace, where the setting is kept, fail.
+    const failing = db.$extends({
+      query: {
+        workspace: {
+          findUnique: () => Promise.reject(new Error("The read failed.")),
+        },
+      },
+    }) as unknown as typeof db;
+    await expect(getPostApprovalSetting(a.admin, failing)).rejects.toThrow("The read failed.");
+    expect((await getStatusSettings(a.admin, failing))!.statuses).toHaveLength(8);
+    // Neither the chosen status, nor one that would be free to go.
+    for (const id of [delivered.id, a.id("Completed")]) {
+      await expect(
+        removeStatus(a.admin, settings.revision, id, null, failing),
+      ).rejects.toThrow("The read failed.");
+    }
+    expect((await getStatusSettings(a.admin, db))!.statuses).toHaveLength(8);
+    expect(await removeStatus(a.admin, settings.revision, delivered.id, null, db)).toEqual({
+      status: "post-approval",
+      name: "Delivered",
     });
   });
 
@@ -600,6 +637,7 @@ describe("the post-approval setting", () => {
         await setPostApprovalStatus(actor, settings.revision, a.id("Parked"), db),
       ).toEqual({ status: "denied" });
       expect(await getStatusSettings(actor, db)).toBeNull();
+      expect(await getPostApprovalSetting(actor, db)).toBeNull();
     }
     expect((await db.workspace.findUniqueOrThrow({ where: { id: a.admin.workspaceId } })).postApprovalStatusId).toBeNull();
   });
@@ -626,6 +664,7 @@ describe("the post-approval setting", () => {
     const { a, b } = await world();
     const settings = (await getStatusSettings(a.admin, db))!;
     await setPostApprovalStatus(a.admin, settings.revision, a.id("Parked"), db);
-    expect((await getStatusSettings(b.admin, db))!.postApprovalId).toBe(b.id("Completed"));
+    expect(await getPostApprovalSetting(a.admin, db)).toEqual({ chosenId: a.id("Parked") });
+    expect(await getPostApprovalSetting(b.admin, db)).toEqual({ chosenId: null });
   });
 });

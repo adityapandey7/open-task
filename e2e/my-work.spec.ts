@@ -26,6 +26,8 @@ const section = (page: Page, name: string) =>
   page.locator("main section.wsec").filter({
     has: page.getByRole("heading", { level: 2, name }),
   });
+const heading2 = (page: Page, name: RegExp) =>
+  page.locator("main").getByRole("heading", { level: 2, name });
 const titles = (page: Page, name: string) =>
   section(page, name).locator("td.title");
 const nav = (page: Page) =>
@@ -263,6 +265,53 @@ test("an empty Today still shows Upcoming", async ({ page }) => {
   await expect(section(page, "Today")).toContainText("Nothing due today");
   await expect(titles(page, "Upcoming")).toHaveText(["Later this week"]);
   await shot(page, "S25", "empty-today");
+});
+
+// S110: a section shows 200 rows at most, and says so.
+test("a section with more tasks than it shows gives the real number and the way to the rest", async ({
+  page,
+}) => {
+  const { admin, arjun, acme } = await studio();
+  const [key] = await addTasks(admin, [
+    { title: "Resize the banner", owner: arjun, clientId: acme, due: iso(-1), status: "Waiting for client" },
+  ]);
+  const extra = 242;
+  await query(
+    `INSERT INTO tasks (id, workspace_id, number, title, description, client_id, owner_id,
+       assigned_by_id, status_id, priority, due_date, visibility, updated_at)
+     SELECT gen_random_uuid(), workspace_id, number + n, title || ' ' || n, '', client_id, owner_id,
+       assigned_by_id, status_id, priority, due_date, visibility, now()
+     FROM tasks, generate_series(1, $3::int) n WHERE workspace_id = $1 AND number = $2`,
+    [admin.workspaceId, Number(key.slice(2)), extra],
+  );
+  await openAs(page, arjun, "/home");
+
+  await expect(heading2(page, /^Today/)).toHaveText("Today (243)");
+  await expect(titles(page, "Today")).toHaveCount(200);
+  const said =
+    "Showing the 200 tasks due first, out of 243. Filter this page to narrow the list, or see them all in Tasks.";
+  const note = section(page, "Today").locator(".mw-cut");
+  await expect(note).toHaveText(said);
+  await expect(note).toHaveCSS("margin-top", "12px");
+  await expect(note.getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");
+  await expect(section(page, "Upcoming").locator(".mw-cut")).toHaveCount(0);
+  // The lower sections too.
+  const waiting = page.getByRole("region", { name: "Waiting on others" });
+  await expect(waiting.locator(".count")).toHaveText("243");
+  await expect(waiting.locator(".mw-cut")).toHaveText(said);
+
+  // Two long lists make a very tall page: only what is around the line.
+  await note.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: `e2e/__screenshots__/S110-${test.info().project.name}.png`,
+  });
+
+  await page.goto("/home?group=client");
+  await expect(page.locator("main .mw-cut").first()).toHaveText(
+    "Showing 200 of 243 tasks. Filter this page to narrow the list, or see them all in Tasks.",
+  );
+  await page.goto("/home?priority=high");
+  await expect(page.locator("main .mw-cut")).toHaveCount(0);
 });
 
 test("the welcome banner stays", async ({ page }) => {

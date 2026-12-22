@@ -7,7 +7,7 @@
 // No Next.js imports.
 import { extensionOf, FILE_TYPES } from "../../lib/deliverable";
 import { isInline } from "../../lib/portal-approvals";
-import { moment } from "../../lib/dates";
+import { momentWithZone } from "../../lib/dates";
 import {
   commentByApprovalLink,
   decideByApprovalLink,
@@ -107,7 +107,7 @@ export async function postLinkedComment(
   ).comments.get(outcome.id);
   return {
     status: "ok",
-    comment: { body: comment.body, at: moment(comment.createdAt) },
+    comment: { body: comment.body, at: momentWithZone(comment.createdAt) },
   };
 }
 

@@ -1,5 +1,5 @@
 // Projects as the browser gets them: dates already worded.
-import { day } from "@/lib/dates";
+import { localDay } from "@/lib/dates";
 import type { ProjectSummary } from "@/server/work/projects";
 
 export interface ProjectRow {
@@ -14,5 +14,5 @@ export const toProjectRows = (projects: ProjectSummary[]): ProjectRow[] =>
     id,
     name,
     client: client.name,
-    added: `Added ${day(createdAt)}`,
+    added: `Added ${localDay(createdAt)}`,
   }));

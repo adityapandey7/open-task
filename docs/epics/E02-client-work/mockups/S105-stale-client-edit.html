@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S105 Edit client changed by someone else - mockup</title>
+<style>
+/* Tokens and components as in src/app/globals.css (S08, S11 and S12 mockups). */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c;
+  --color-border: #dde2de; --color-border-input: #76837e; --color-accent: #1f6b58; --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed; --color-on-accent: #ffffff; --color-danger: #a52a1e; --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01; --color-warning-soft: #fdf3dc; --color-focus: #1a5fd0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 6px; --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+a { color: var(--color-accent); font-weight: 600; }
+:focus-visible, .focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* The sheet itself, not the app. */
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > h2 { max-width: 960px; margin: 0 auto var(--space-2); font-size: var(--text-lg); }
+.state > .note { max-width: 960px; margin: 0 auto var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.screen { max-width: 960px; margin: 0 auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg); }
+.scrim { background: rgba(28, 40, 38, 0.45); display: flex; justify-content: center; padding: var(--space-6) var(--space-4); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-small { font-size: var(--text-sm); padding: 0 var(--space-3); white-space: nowrap; }
+.btn:disabled { opacity: 1; cursor: progress; }
+.btn-primary:disabled { background: var(--color-accent-hover); }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: var(--color-on-accent); border-radius: 50%; }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); border: 1px solid; overflow-wrap: anywhere; }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.alert-warning { background: var(--color-warning-soft); border-color: var(--color-warning); color: var(--color-warning); }
+.alert-info { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-hover); }
+
+.main { padding: var(--space-6) var(--space-5) var(--space-7); }
+.main > .alert:first-child { margin: 0 0 var(--space-5); }
+.main p { margin: 0; color: var(--color-text-muted); }
+.phead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.rows { list-style: none; max-width: 880px; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 110px; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.row + .row { border-top: 1px solid var(--color-border); }
+.row a { text-decoration: none; }
+.row .meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.pact { display: flex; justify-content: flex-end; }
+
+.dialog { width: 100%; max-width: 460px; padding: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.dialog h2 { margin: 0 0 var(--space-2); font-size: var(--text-xl); line-height: 1.25; }
+.dialog form > .alert:first-child { margin: var(--space-3) 0 var(--space-4); }
+.dialog fieldset + .alert { margin: var(--space-4) 0 0; }
+.dialog .field label { display: block; font-weight: 600; font-size: var(--text-sm); margin: var(--space-3) 0 var(--space-2); }
+.dialog p.hint { font-size: var(--text-sm); color: var(--color-text-muted); margin: var(--space-1) 0 0; }
+input[type="text"] { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+input[readonly] { background: var(--color-bg); color: var(--color-text-muted); }
+.opt { font-weight: 400; color: var(--color-text-muted); }
+.dfoot { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+.roles { border: 0; margin: var(--space-4) 0 0; padding: 0; min-width: 0; }
+.roles legend { font-weight: 600; font-size: var(--text-sm); margin-bottom: var(--space-2); padding: 0; }
+.choice { display: flex; gap: var(--space-3); align-items: flex-start; margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: var(--text-sm); cursor: pointer; }
+.choice.on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.choice input { width: 18px; height: 18px; flex: none; margin: 2px 0 0; accent-color: var(--color-accent); }
+.choice span span { display: block; color: var(--color-text-muted); }
+
+/* The only new rule: what someone else changed, under a Manager's name. */
+.choice span .cdchanged { color: var(--color-warning); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .scrim { padding: var(--space-3); }
+  .main { padding: var(--space-5) var(--space-4) var(--space-6); }
+  .phead { flex-direction: column; }
+  .phead .btn { width: 100%; }
+  .row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .pact { justify-content: flex-start; }
+  .dialog { padding: var(--space-4); }
+  .dfoot { flex-direction: column-reverse; }
+}
+</style>
+</head>
+<body>
+
+<section class="state" id="default">
+  <h2>1. Before saving (as today)</h2>
+  <p class="note">Priya opened this when Arjun was the only Manager, and ticked Kavita. Meanwhile another Admin added Rahul and removed Arjun. Today, Save would silently remove Rahul and bring Arjun back.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="a1">
+      <h2 id="a1">Edit client</h2>
+      <form>
+        <div class="field"><label for="a2">Client name</label><input id="a2" type="text" value="GreenLeaf Foods"></div>
+        <fieldset class="roles">
+          <legend>Managers <span class="opt">(optional)</span></legend>
+          <label class="choice on"><input type="checkbox" checked><span>Arjun Mehta<span>arjun@brightlane.in</span></span></label>
+          <label class="choice on"><input type="checkbox" checked><span>Kavita Rao<span>kavita@brightlane.in</span></span></label>
+          <label class="choice"><input type="checkbox"><span>Rahul Verma<span>rahul@brightlane.in</span></span></label>
+        </fieldset>
+        <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save changes</button></div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="saving">
+  <h2>2. Saving (as today)</h2>
+  <p class="note">The check for newer changes is part of the save. Nothing extra is shown for it.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="b1">
+      <h2 id="b1">Edit client</h2>
+      <form aria-busy="true">
+        <div class="field"><label for="b2">Client name</label><input id="b2" type="text" value="GreenLeaf Foods" readonly></div>
+        <fieldset class="roles">
+          <legend>Managers <span class="opt">(optional)</span></legend>
+          <label class="choice on"><input type="checkbox" checked disabled><span>Arjun Mehta<span>arjun@brightlane.in</span></span></label>
+          <label class="choice on"><input type="checkbox" checked disabled><span>Kavita Rao<span>kavita@brightlane.in</span></span></label>
+          <label class="choice"><input type="checkbox" disabled><span>Rahul Verma<span>rahul@brightlane.in</span></span></label>
+        </fieldset>
+        <div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Saving...</button></div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="changed">
+  <h2>3. Not saved: someone else changed the Managers first</h2>
+  <p class="note">New. The other Admin's changes are now in the list, and Priya's own change (Kavita) is kept on top. Saving again stores exactly what is ticked. Focus goes to the message, because Save is at the foot. Who changed it is not said: the app does not record it.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="c1">
+      <h2 id="c1">Edit client</h2>
+      <form>
+        <div class="alert alert-warning focused" role="alert" tabindex="-1"><strong>Not saved yet. This client was changed while you were editing.</strong> Rahul Verma was added as a Manager. Arjun Mehta was removed. Your own changes are kept. Check the list, then save again.</div>
+        <div class="field"><label for="c2">Client name</label><input id="c2" type="text" value="GreenLeaf Foods"></div>
+        <fieldset class="roles">
+          <legend>Managers <span class="opt">(optional)</span></legend>
+          <label class="choice"><input type="checkbox"><span>Arjun Mehta<span>arjun@brightlane.in</span><span class="cdchanged">Removed while you were editing</span></span></label>
+          <label class="choice on"><input type="checkbox" checked><span>Kavita Rao<span>kavita@brightlane.in</span></span></label>
+          <label class="choice on"><input type="checkbox" checked><span>Rahul Verma<span>rahul@brightlane.in</span><span class="cdchanged">Added while you were editing</span></span></label>
+        </fieldset>
+        <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save changes</button></div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="overrule">
+  <h2>4. Going on: Priya does not want Rahul</h2>
+  <p class="note">She can still decide otherwise, but now she knows. Unticking a saved Manager gives the warning the dialog already has.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d1">
+      <h2 id="d1">Edit client</h2>
+      <form>
+        <div class="alert alert-warning" role="alert"><strong>Not saved yet. This client was changed while you were editing.</strong> Rahul Verma was added as a Manager. Arjun Mehta was removed. Your own changes are kept. Check the list, then save again.</div>
+        <div class="field"><label for="d2">Client name</label><input id="d2" type="text" value="GreenLeaf Foods"></div>
+        <fieldset class="roles">
+          <legend>Managers <span class="opt">(optional)</span></legend>
+          <label class="choice"><input type="checkbox"><span>Arjun Mehta<span>arjun@brightlane.in</span><span class="cdchanged">Removed while you were editing</span></span></label>
+          <label class="choice on"><input type="checkbox" checked><span>Kavita Rao<span>kavita@brightlane.in</span></span></label>
+          <label class="choice"><input type="checkbox"><span>Rahul Verma<span>rahul@brightlane.in</span><span class="cdchanged">Added while you were editing</span></span></label>
+        </fieldset>
+        <div class="alert alert-warning" role="status"><strong>Rahul Verma will lose access</strong> to GreenLeaf Foods, its projects and its tasks, including tasks they own.</div>
+        <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save changes</button></div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="renamed">
+  <h2>5. Not saved: both changed the name</h2>
+  <p class="note">New. What Priya typed stays in the field, with the saved name under it. If she had not touched the name, the field would show the new name and the line would not be there.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="e1">
+      <h2 id="e1">Edit client</h2>
+      <form>
+        <div class="alert alert-warning focused" role="alert" tabindex="-1"><strong>Not saved yet. This client was changed while you were editing.</strong> The name is now GreenLeaf Foods Pvt Ltd. Your own changes are kept. Check them, then save again.</div>
+        <div class="field"><label for="e2">Client name</label><input id="e2" type="text" value="GreenLeaf Foods India" aria-describedby="e3"><p class="hint" id="e3">The saved name is GreenLeaf Foods Pvt Ltd.</p></div>
+        <fieldset class="roles">
+          <legend>Managers <span class="opt">(optional)</span></legend>
+          <label class="choice on"><input type="checkbox" checked><span>Arjun Mehta<span>arjun@brightlane.in</span></span></label>
+          <label class="choice"><input type="checkbox"><span>Kavita Rao<span>kavita@brightlane.in</span></span></label>
+          <label class="choice"><input type="checkbox"><span>Rahul Verma<span>rahul@brightlane.in</span></span></label>
+        </fieldset>
+        <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save changes</button></div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="failed">
+  <h2>6. The second save fails</h2>
+  <p class="note">The message the dialog already has takes the place of the first one. The lines under the names stay, so it is still clear what changed.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="f1">
+      <h2 id="f1">Edit client</h2>
+      <form>
+        <div class="alert alert-danger" role="alert"><strong>We could not save your changes.</strong> Please try again.</div>
+        <div class="field"><label for="f2">Client name</label><input id="f2" type="text" value="GreenLeaf Foods"></div>
+        <fieldset class="roles">
+          <legend>Managers <span class="opt">(optional)</span></legend>
+          <label class="choice"><input type="checkbox"><span>Arjun Mehta<span>arjun@brightlane.in</span><span class="cdchanged">Removed while you were editing</span></span></label>
+          <label class="choice on"><input type="checkbox" checked><span>Kavita Rao<span>kavita@brightlane.in</span></span></label>
+          <label class="choice on"><input type="checkbox" checked><span>Rahul Verma<span>rahul@brightlane.in</span><span class="cdchanged">Added while you were editing</span></span></label>
+        </fieldset>
+        <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary focused" type="button">Save changes</button></div>
+      </form>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="saved">
+  <h2>7. Saved</h2>
+  <p class="note">The message and the list are as today. Both people's changes are there.</p>
+  <div class="screen"><div class="main">
+    <div class="alert alert-info" role="status"><strong>Changes to GreenLeaf Foods saved.</strong></div>
+    <div class="phead"><div><h1>Clients</h1><p>2 clients, A to Z.</p></div><button class="btn btn-primary" type="button">New client</button></div>
+    <ul class="rows">
+      <li class="row"><div><a href="#saved">GreenLeaf Foods</a></div><div class="meta">Managers: Kavita Rao, Rahul Verma</div><div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Edit: GreenLeaf Foods">Edit</button></div></li>
+      <li class="row"><div><a href="#saved">Northstar Clinics</a></div><div class="meta">Managers: Rahul Verma</div><div class="pact"><button class="btn btn-secondary btn-small" type="button" aria-label="Edit: Northstar Clinics">Edit</button></div></li>
+    </ul>
+  </div></div>
+</section>
+
+</body>
+</html>

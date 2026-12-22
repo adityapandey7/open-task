@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TYPE_LABELS, type FieldType } from "@/lib/custom-fields";
+import { localFullDay } from "@/lib/dates";
 
 export const FIELDS_HREF = "/settings/custom-fields";
 
@@ -97,10 +98,4 @@ export function Crumbs({ here }: { here?: string }) {
 }
 
 /** The date an archive happened, as people write it here: 3 Dec 2026. */
-export const archivedDate = (date: Date) =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  }).format(date);
+export const archivedDate = localFullDay;

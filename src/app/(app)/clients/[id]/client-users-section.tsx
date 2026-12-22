@@ -3,7 +3,7 @@
 // The client users of one client company (S30 mockup). The server enforces
 // every rule shown here.
 import { useState } from "react";
-import { day } from "@/lib/dates";
+import { localDay } from "@/lib/dates";
 import { INVITE_LIFETIME_DAYS } from "@/lib/invite";
 import { NoticeBanner } from "../../_components/notice-banner";
 import { useAction } from "../../people/use-action";
@@ -98,7 +98,7 @@ export function ClientUsersSection({
           onNotice({
             tone: "info",
             title: `Invitation resent to ${result.email}.`,
-            text: `The new link expires on ${day(expires)}.`,
+            text: `The new link expires on ${localDay(expires)}.`,
           });
         } else if (result.status === "not-sent") {
           onNotice(NOT_SENT);
@@ -182,7 +182,9 @@ export function ClientUsersSection({
               <li className="person" key={`${user.kind}-${user.id}`}>
                 <div className="pid">
                   <strong>{who}</strong>
-                  {user.kind !== "invited" && <span>{user.email}</span>}
+                  {user.kind !== "invited" && (
+                    <span>{user.erased ? "Personal data erased" : user.email}</span>
+                  )}
                   {user.kind === "invited" && user.emailFailed && (
                     <span className="flag">Email not sent</span>
                   )}
@@ -202,7 +204,7 @@ export function ClientUsersSection({
                       onClick={() => show({ kind: "deactivate", person: user })}
                     />
                   )}
-                  {user.kind === "deactivated" && (
+                  {user.kind === "deactivated" && !user.erased && (
                     <RowButton
                       label="Reactivate"
                       who={who}

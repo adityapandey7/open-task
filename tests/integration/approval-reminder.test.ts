@@ -721,7 +721,7 @@ describe("what the staff see", () => {
       ["Karan Malhotra", "Sent"],
       ["Meera Pillai", "Sent"],
     ]);
-    expect(clientRows[0].detail).toMatch(/^Email, \w{3} \d+ \w{3} \d\d:\d\d UTC$/);
+    expect(clientRows[0].detail).toMatch(/^Email, \w{3} \d+ \w{3} \d\d:\d\d$/);
     expect(clientRows[1].detail).toMatch(/^WhatsApp, /);
     expect(sent!.groups[1].rows[0]).toMatchObject({ name: "Arjun Mehta", label: "Sent" });
     expect(sent!.groups[1].rows[0].detail).toMatch(/^Manager, /);
@@ -761,17 +761,38 @@ describe("what the staff see", () => {
     expect(panel).toMatchObject({ reminder: true, closed: { kind: "withdrawn", version: 3 } });
     expect(panel!.closed!.status).toMatch(/^Withdrawn by .+ on \w{3} \d+ \w{3}$/);
 
+    // The day is the request's own; without the History entry only the name goes.
+    await db.approval.update({
+      where: { id: withdrawn.approvalId },
+      data: { settledAt: new Date("2026-12-10T07:30:00Z") },
+    });
+    expect((await getClientApproval(a.admin, withdrawn.key, db))!.closed!.status).toMatch(
+      /^Withdrawn by .+ on Thu 10 Dec$/,
+    );
+    const unnamed = await request(a);
+    await db.approval.update({
+      where: { id: unnamed.approvalId },
+      data: { status: "SUPERSEDED", settledAt: new Date("2026-12-10T07:30:00Z") },
+    });
+    expect((await getClientApproval(a.admin, unnamed.key, db))!.closed!.status).toBe(
+      "Withdrawn on Thu 10 Dec",
+    );
+
     const replaced = await request(a);
     await db.approval.update({
       where: { id: replaced.approvalId },
-      data: { status: "SUPERSEDED", supersededByVersion: 4 },
+      data: {
+        status: "SUPERSEDED",
+        supersededByVersion: 4,
+        settledAt: new Date("2026-12-10T10:15:00Z"),
+      },
     });
     const note = await getReminder(a.admin, replaced.key, db);
     expect(note!.lead[0].words).toEqual([
       "No reminder was sent for version 3: it was replaced by version 4.",
     ]);
     expect(await getClientApproval(a.admin, replaced.key, db)).toMatchObject({
-      closed: { kind: "replaced", status: "Replaced by version 4" },
+      closed: { kind: "replaced", status: "Replaced by version 4 on Thu 10 Dec" },
     });
   });
 

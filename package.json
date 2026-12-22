@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:perf": "node scripts/perf.mjs",
+    "test:sweep": "node scripts/sweep-leftovers.mjs",
     "verify": "node scripts/verify.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
@@ -28,6 +29,7 @@
     "@auth/prisma-adapter": "2.11.3",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "client-zip": "2.6.0",
     "next": "16.5.1",
     "next-auth": "5.0.0-beta.32",
     "pdfkit": "0.21.0",
@@ -50,5 +52,11 @@
     "typescript": "6.0.3",
     "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "prisma": {
+      "effect": "3.22.6",
+      "mysql2": "3.27.0"
+    }
   }
 }

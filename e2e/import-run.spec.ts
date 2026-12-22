@@ -25,6 +25,7 @@ import {
 } from "./client-work-db";
 import { breakServerCalls, holdServerCalls, isNarrow } from "./helpers";
 import { saveScreenshot } from "./screenshot";
+import { localFullDay } from "../src/lib/dates";
 
 const hex = () => randomBytes(8).toString("hex");
 const MAP = "/settings/import/map";
@@ -199,7 +200,7 @@ test("a valid file is confirmed and run: tasks are made with the source import a
   await expect(root(page).getByRole("link", { name: "Download error report (CSV)" })).toHaveCount(0);
   await expect(root(page)).toContainText('These tasks have the source "import" in their history.');
   await expect(root(page).getByRole("link", { name: "View imported tasks" })).toHaveAttribute("href", "/dashboard");
-  await expect(root(page).locator(".imp-lead")).toContainText(/^Finished \d+ \w+ 20\d\d, \d\d:\d\d UTC\.$/);
+  await expect(root(page).locator(".imp-lead")).toContainText(/^Finished \d+ \w+ 20\d\d, \d\d:\d\d\.$/);
   await shot(page, "S76", "success");
 
   // What was made.
@@ -450,8 +451,9 @@ test("the same file again warns, never blocks, and makes only the rows that were
   const second = await upload(request, w.admin, body, name);
   await confirmPage(page, w.admin, second);
   const warning = note(page, "You imported this file before.");
-  await expect(warning).toContainText("The same file was imported on");
-  await expect(warning).toContainText("by Karan Mehta and created 2 tasks.");
+  await expect(warning).toContainText(
+    `The same file was imported on ${localFullDay(new Date())} by Karan Mehta and created 2 tasks.`,
+  );
   await expect(warning).toContainText("skips the 2 that already exist");
   await expect(tile(page, "rows in the file")).toContainText("5");
   await expect(tile(page, "will be created")).toContainText("3");
@@ -649,6 +651,8 @@ test("a start that fails keeps everything and offers Try again; a lowered role i
   // A role lowered between the page and the click.
   const other = await upload(request, w.karan, csv(HEAD, ...good(3, "Northwind Foods")));
   await confirmPage(page, w.karan, other);
+  // The heading is there while the page still loads; lowered then, it says "You cannot import tasks".
+  await expect(startButton(page)).toBeVisible();
   await query("UPDATE memberships SET role = 'MEMBER' WHERE id = $1", [w.karan.membershipId]);
   await start(page, 3, false);
   const rights = alert(page, "Your role changed, so the import was not started.");

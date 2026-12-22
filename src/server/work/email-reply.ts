@@ -2,7 +2,7 @@
 // reply behind a History entry, and the note for the owner and Admin when a reply
 // changed nothing. Every function checks the actor itself; a client user gets
 // nothing, as for any staff task. No Next.js imports.
-import { moment } from "../../lib/dates";
+import { localFullDay, moment } from "../../lib/dates";
 import { readAs } from "../../lib/email-reply";
 import { taskKey } from "../../lib/task";
 import { WHATSAPP_REASONS } from "../../lib/whatsapp-reply";
@@ -21,12 +21,15 @@ export interface ReplyView {
   /** Where it came from; a WhatsApp message has no subject and its number is never shown. */
   channel: "EMAIL" | "WHATSAPP";
   from: string;
-  /** "21 Dec 2026, 18:12 UTC" */
+  /** "21 Dec 2026, 23:42" */
   received: string;
+  /** An email's subject; for WhatsApp what it answers, "reminder for T-318", or "". */
   subject: string;
   text: string;
   /** "Due date +2 days", "Reported done", "Internal comment"; null for a reply that changed nothing. */
   readAs: string | null;
+  /** "Version 2, Internal only" for each photo or file it brought that is still on the task. */
+  attached: string[];
 }
 
 export type ReplyRead =
@@ -61,6 +64,9 @@ export async function getReply(
     return { status: "denied" };
   }
   if (reply.body === null) return { status: "removed" };
+  // Only WhatsApp files keep the message they came with (E10 S89).
+  const versions =
+    reply.channel === "WHATSAPP" ? await data.deliverables.versions(task.id) : [];
   return {
     status: "ok",
     reply: {
@@ -70,6 +76,13 @@ export async function getReply(
       subject: reply.subject ?? "",
       text: reply.body,
       readAs: readAs(reply.reason),
+      attached: versions
+        .filter((one) => one.sourceMessageId === reply.id)
+        .reverse()
+        .map(
+          (one) =>
+            `Version ${one.version}, ${one.sharedAt ? "Shared with client" : "Internal only"}`,
+        ),
     },
   };
 }
@@ -84,6 +97,8 @@ export interface ReplyNote {
   you: boolean;
   /** The task key, "T-305". */
   key: string;
+  /** "20 Dec 2026": the day a finished task was completed; null if it is not known. */
+  completedOn: string | null;
 }
 
 /**
@@ -110,7 +125,16 @@ export async function getReplyNote(
   if (!last || (last.newValue !== "no_rights" && last.newValue !== "closed")) return null;
   const people = await data.members.people();
   const person = people.find((one) => one.id === last.actorId);
+  // Completed by its last status change, if that was before the reply came.
+  const moved =
+    last.newValue === "closed" && task.status.category === "DONE"
+      ? await data.activity.latestOf("task", task.id, "status")
+      : null;
   return {
+    completedOn:
+      moved && moved.newValue === task.status.name && moved.createdAt <= last.createdAt
+        ? localFullDay(moved.createdAt)
+        : null,
     reason: last.newValue,
     channel: last.source === "WHATSAPP" ? "WHATSAPP" : "EMAIL",
     by: person ? named(person) : "Someone",

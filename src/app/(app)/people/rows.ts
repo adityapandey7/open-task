@@ -1,5 +1,5 @@
 // The list as the browser gets it: dates already worded, nothing more than shown.
-import { day } from "@/lib/dates";
+import { isSameLocalDay, localDay } from "@/lib/dates";
 import type { TeamList } from "@/server/auth/team";
 
 export interface InvitationRow {
@@ -18,19 +18,19 @@ export interface PersonRow {
   role: TeamList["people"][number]["role"];
   /** For a deactivated person, when that happened. */
   deactivated: string | null;
+  /** Their personal data was erased: they cannot be reactivated. */
+  erased: boolean;
 }
 
-const isSameDay = (a: Date, b: Date) =>
-  a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
-
 export function toRows({ invitations, people }: TeamList, now: Date) {
-  const when = (date: Date) => (isSameDay(date, now) ? "today" : day(date));
+  const when = (at: Date) => (isSameLocalDay(at, now) ? "today" : localDay(at));
   const rows: PersonRow[] = people.map((person) => ({
     id: person.id,
     name: person.name ?? person.email,
     email: person.email,
     role: person.role,
     deactivated: person.deactivatedAt && when(person.deactivatedAt),
+    erased: person.erased,
   }));
   return {
     invitations: invitations.map((invitation): InvitationRow => {
@@ -40,7 +40,7 @@ export function toRows({ invitations, people }: TeamList, now: Date) {
         id,
         email,
         role,
-        when: `Invited ${when(createdAt)}. ${expiry} ${day(expires)}.`,
+        when: `Invited ${when(createdAt)}. ${expiry} ${localDay(expires)}.`,
         emailFailed,
       };
     }),

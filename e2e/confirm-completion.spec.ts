@@ -5,7 +5,7 @@
 // screens. One test per acceptance criterion plus the mockup's states
 // (screenshots S86-*). Every test runs at both viewports.
 import { randomBytes } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { query } from "./auth-db";
 import {
   addClientUser,
@@ -13,10 +13,11 @@ import {
   addTasks,
   openAs,
   shot,
+  signIn,
   studio,
   type Member,
 } from "./client-work-db";
-import { breakServerCalls, button, holdServerCalls } from "./helpers";
+import { breakServerCalls, button, holdServerCalls, isNarrow, openBefore } from "./helpers";
 import { postInbound } from "./helpers/inbound";
 
 const hex = () => randomBytes(8).toString("hex");
@@ -165,6 +166,9 @@ test("an emailed Done leaves the task open with a banner and appears in the conf
   await expect(section.getByRole("heading", { name: "To confirm" })).toBeVisible();
   await expect(section).toContainText(n.title);
   await expect(section).toContainText("Reported by Neha Iyer");
+  // One card, its number in a box (S131).
+  await expect(section).toHaveClass(/mw-card/);
+  await expect(section.locator("header .badge.warn")).toHaveText("1");
   await expect(section.getByRole("link", { name: `Review ${n.key}, opens the task` })).toBeVisible();
   await shot(page, "S86", "find");
   // The client's Manager sees it too; the reporter, a Member, has no such section.
@@ -208,6 +212,15 @@ test("Confirm completes the task through the dialog, logs the reporter and the c
   await expect(dlg(page)).toContainText(`Confirm Neha Iyer's report on ${n.key}`);
   await expect(dlg(page)).toContainText("Saved in History. Internal: Clients never see it.");
   await expect(dlg(page)).toContainText("Completed");
+  // On a phone it stands on the bottom edge, its two buttons side by side (S131).
+  if (isNarrow(page)) {
+    const box = (await dlg(page).boundingBox())!;
+    expect(Math.round(box.x)).toBe(0);
+    expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+    const cancel = (await dlg(page).getByRole("button", { name: "Cancel" }).boundingBox())!;
+    const confirm = (await dlg(page).getByRole("button", { name: "Confirm and complete" }).boundingBox())!;
+    expect(Math.round(cancel.y)).toBe(Math.round(confirm.y));
+  }
   await viewportShot(page, "confirm-open");
   await dlg(page).getByLabel("Note (optional)").fill("Checked on the live site");
   await dlg(page).getByRole("button", { name: "Confirm and complete" }).click();
@@ -215,6 +228,7 @@ test("Confirm completes the task through the dialog, logs the reporter and the c
   // The page says so, and has changed.
   await expect(notice(page)).toContainText(`${n.key} confirmed and completed.`);
   await expect(notice(page)).toContainText("Neha Iyer is told.");
+  await expect(notice(page).locator(".alert-done svg")).toBeVisible();
   await expect(page.locator("main .phead")).toContainText("Completed");
   await expect(banner(page)).toHaveCount(0);
   await expect(page.locator("main .phead").getByText("Reported done")).toHaveCount(0);
@@ -230,6 +244,7 @@ test("Confirm completes the task through the dialog, logs the reporter and the c
   await expect(entry).toContainText("Neha Iyer");
   await expect(entry.locator(".emailmark")).toBeVisible();
   await expect(entry).toContainText("Checked on the live site");
+  await expect(entry.locator(".dot.accent svg")).toBeVisible();
   await expect(entry.getByRole("button", { name: "View reply" })).toBeVisible();
   await expect(history(page).locator("li").filter({ hasText: "Completed" }).first()).toBeVisible();
   await shot(page, "S86", "history-confirmed");
@@ -296,6 +311,12 @@ test("Dismiss clears the flag, leaves the status, keeps the note in History and 
   await expect(marker(page)).toContainText("Priya Sharma dismissed your report.");
   await expect(marker(page)).toContainText("The footer still shows 2026");
   await shot(page, "S86", "reporter-dismissed");
+  await openAs(page, a.neha, "/notifications");
+  const told1 = page.locator("main .nitem").filter({ hasText: n.key }).filter({ hasText: "dismissed your report" });
+  await expect(told1).toContainText("Priya Sharma");
+  await expect(told1).toContainText("The footer still shows 2026");
+  await expect(told1.locator(".nico.warn")).toBeVisible();
+  await shot(page, "S131", "notify-dismissed");
 
   // A later emailed Done raises it again, and tells the confirmers again.
   await say(page, n, a.neha, "Done");
@@ -356,7 +377,8 @@ test("the reporter and a Member who may not decide see no buttons, and are told 
   await expect(marker(page)).toContainText("Arjun Mehta (Manager)");
   // The client has a Manager, so the Admin is not named (an Admin confirms only when there is none).
   await expect(marker(page)).not.toContainText("Priya Sharma");
-  await expect(marker(page).getByRole("button")).toHaveCount(0);
+  // Their own reply can be read from here (S131); nothing can be decided.
+  await expect(marker(page).getByRole("button")).toHaveText(["View reply"]);
   await shot(page, "S86", "reporter");
   // A Member who watches the task: sees the flag, no buttons, and who can.
   await query(
@@ -671,4 +693,144 @@ test("the chip's list and My Work say nothing is waiting once the last report is
   const section = page.locator('main [data-section="confirm"]');
   await expect(section.getByRole("heading", { name: "Nothing to confirm" })).toBeVisible();
   await shot(page, "S86", "find-empty");
+});
+
+// ---- S131: the states that had no screenshot, and View reply on the banner ----
+
+const s131 = (page: Page, state: string) =>
+  page.screenshot({
+    path: `e2e/__screenshots__/S131-${test.info().project.name}-${state}.png`,
+  });
+
+/** Runs `act` as another person in a browser of their own. */
+async function meanwhile(
+  browser: Browser,
+  user: Member,
+  path: string,
+  act: (page: Page) => Promise<void>,
+) {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const second = await context.newPage();
+  await openAs(second, user, path);
+  await act(second);
+  await context.close();
+}
+
+test("View reply on the banner opens the message under History, and Close goes back to it", async ({
+  page,
+}) => {
+  const a = await agency();
+  const n = await reported(page, a);
+  await openAs(page, a.admin, `/tasks/${n.key}`);
+  const view = banner(page).getByRole("button", { name: "View reply" });
+  await view.click();
+  await expect(page.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
+  const reply = page.getByRole("region", { name: "Original reply" });
+  await expect(reply.getByLabel("Reply text")).toHaveText("Done");
+  await shot(page, "S131", "view-reply");
+  await reply.getByRole("button", { name: "Close" }).click();
+  await expect(reply).toHaveCount(0);
+  await expect(view).toBeFocused();
+});
+
+test("a confirmer whose dialog is open is told when someone else dismissed the report", async ({
+  page,
+  browser,
+}) => {
+  const a = await agency();
+  const n = await reported(page, a);
+  await openAs(page, a.admin, `/tasks/${n.key}`);
+  await confirmButton(page).click();
+  await expect(dlg(page)).toBeVisible();
+  await meanwhile(browser, a.arjun, `/tasks/${n.key}`, async (second) => {
+    await banner(second).getByRole("button", { name: "Dismiss" }).click();
+    await dlg(second).getByRole("button", { name: "Dismiss report" }).click();
+    await expect(notice(second)).toContainText("Report dismissed.");
+  });
+  await dlg(page).getByRole("button", { name: "Confirm and complete" }).click();
+  const gone = dlg(page).getByRole("status");
+  await expect(gone).toContainText("Arjun Mehta dismissed this report");
+  await expect(gone.locator("svg")).toBeVisible();
+  await s131(page, "already-dismissed");
+  expect((await row(n)).status).not.toBe("Completed");
+});
+
+test("a confirmer whose dialog is open is told when the task was completed another way", async ({
+  page,
+  browser,
+}) => {
+  const a = await agency();
+  const n = await reported(page, a);
+  await openAs(page, a.admin, `/tasks/${n.key}`);
+  await confirmButton(page).click();
+  await expect(dlg(page)).toBeVisible();
+  await meanwhile(browser, a.arjun, `/tasks/${n.key}`, async (second) => {
+    await second.getByRole("button", { name: "Change status" }).click();
+    await second.getByRole("menuitemradio", { name: "Completed" }).click();
+    await expect(second.locator("main .phead")).toContainText("Completed");
+  });
+  await dlg(page).getByRole("button", { name: "Confirm and complete" }).click();
+  await expect(dlg(page).getByRole("status")).toContainText("Arjun Mehta");
+  await expect(dlg(page).getByRole("status")).toContainText("completed");
+  await s131(page, "completed-elsewhere");
+});
+
+test("a Manager who lost the client while the dialog was open changes nothing and is told so", async ({
+  page,
+}) => {
+  const a = await agency();
+  const n = await reported(page, a);
+  // Arjun still sees the task as its follower, but no longer manages the client.
+  await query(
+    "INSERT INTO task_watchers (id, workspace_id, task_id, membership_id) VALUES (gen_random_uuid(), $1, $2, $3)",
+    [a.admin.workspaceId, n.taskId, a.arjun.membershipId],
+  );
+  await openAs(page, a.arjun, `/tasks/${n.key}`);
+  await confirmButton(page).click();
+  await expect(dlg(page)).toBeVisible();
+  await query("DELETE FROM client_managers WHERE workspace_id = $1 AND membership_id = $2", [
+    a.admin.workspaceId,
+    a.arjun.membershipId,
+  ]);
+  await dlg(page).getByRole("button", { name: "Confirm and complete" }).click();
+  const denied = dlg(page).getByRole("alert");
+  await expect(denied).toContainText("Nothing was changed. You no longer have permission");
+  await expect(denied.locator("svg")).toBeVisible();
+  await s131(page, "right-lost");
+  expect((await row(n)).reported).not.toBeNull();
+});
+
+test("To confirm shows placeholders in its card while it loads", async ({ page }) => {
+  const a = await agency();
+  await reported(page, a);
+  await signIn(page, a.admin);
+  await openBefore(page, "/home", 'data-section="confirm"');
+  const section = page.locator('main [data-section="confirm"][aria-busy="true"]');
+  await expect(section.getByRole("heading", { name: "To confirm" })).toBeVisible();
+  await expect(section.locator(".mw-skel")).toHaveCount(2);
+  await shot(page, "S131", "find-loading");
+});
+
+test("To confirm that fails to load says so in its card and the other sections stay", async ({
+  page,
+}) => {
+  const a = await agency();
+  // Given by Arjun, so that it is in no other section of the Admin's.
+  const [key] = await addTasks(a.admin, [
+    { title: `Unreadable ${hex()}`, owner: a.neha, assignedBy: a.arjun, clientId: a.acme, status: "In progress" },
+  ]);
+  // A time that cannot be written as a date breaks only the section that shows it.
+  await query(
+    `UPDATE tasks SET reported_done_at = 'infinity', reported_done_by_id = $2, reported_done_via = 'EMAIL'
+     WHERE workspace_id = $1 AND number = $3`,
+    [a.admin.workspaceId, a.neha.membershipId, Number(key.slice(2))],
+  );
+  await openAs(page, a.admin, "/home");
+  const failed = page.locator("main section.mw-card", {
+    has: page.getByRole("heading", { name: "To confirm" }),
+  });
+  await expect(failed.getByRole("alert")).toContainText("We could not load tasks to confirm.");
+  await expect(failed.getByRole("alert").locator("svg")).toBeVisible();
+  await expect(page.locator("main .mw-err")).toHaveCount(1);
+  await shot(page, "S131", "find-failed");
 });

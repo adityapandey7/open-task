@@ -58,6 +58,8 @@ export interface FilterOption {
 export type CustomFilterField = Omit<ValueField, "options"> & {
   /** Archived: offered only while some task still holds a value. */
   archived: boolean;
+  /** "Thu 10 Dec 2026", for an archived field. */
+  archivedOn?: string;
   /** At least one task holds a value for it. */
   inUse: boolean;
   options: { id: string; name: string; retired: boolean; inUse: boolean }[];
@@ -275,6 +277,44 @@ export function customChipText(
   };
 }
 
+/**
+ * What an opened view says when a field or a dropdown option it filters by was
+ * archived since: it keeps working on the kept values (S69 mockup state 21).
+ * Null when nothing was.
+ */
+export function archivedNotice(
+  query: Pick<TaskQuery, "cf">,
+  options: Pick<FilterOptions, "custom">,
+): { title: string; text: string } | null {
+  const on = customFilters(query, options);
+  const fields = on.flatMap(({ field }) =>
+    field.archived
+      ? [`${field.name} was archived${field.archivedOn ? ` on ${field.archivedOn}` : ""}.`]
+      : [],
+  );
+  const choices = on.flatMap(({ field, filter }) =>
+    filter.type === "DROPDOWN"
+      ? field.options
+          .filter((option) => option.retired && filter.optionIds.includes(option.id))
+          .map((option) => `${field.name} option ${option.name} is archived`)
+      : [],
+  );
+  if (fields.length > 0) {
+    return {
+      title: fields.join(" "),
+      text: [
+        "This view still filters on its kept values.",
+        ...choices.map((one) => `${one} too and still matches the tasks that hold it.`),
+      ].join(" "),
+    };
+  }
+  if (choices.length === 0) return null;
+  return {
+    title: choices.map((one) => `${one}.`).join(" "),
+    text: "This view still matches the tasks that hold it.",
+  };
+}
+
 // ---- The Repeats filter: one choice, not a list (E08 S66) ----
 
 /** The three choices of the menu; "any" is no filter. */
@@ -289,6 +329,33 @@ export const REPEAT_LABELS: Record<RepeatMode, { name: string; note: string }> =
 
 export const repeatMode = (query: Pick<TaskQuery, "recurring">): RepeatMode =>
   query.recurring ?? "any";
+
+/**
+ * For an empty list filtered on Recurring: what it says, and where "Clear
+ * Repeats filter" goes (the other filters stay); null for any other list. The
+ * client is named when it is the only other filter (S66 mockup state 22).
+ */
+export function repeatEmpty(
+  path: string,
+  query: TaskQuery,
+  options: Pick<FilterOptions, "clients">,
+): { title: string; text: string; clearHref: string } | null {
+  if (query.recurring !== "yes") return null;
+  const others = withRepeat(query, "any");
+  const client =
+    query.clients.length === 1 && filterCount(others) === 1
+      ? options.clients.find((one) => one.id === query.clients[0])?.label
+      : undefined;
+  return {
+    title: client
+      ? `No recurring tasks for ${client}`
+      : "No recurring tasks match these filters",
+    text: client
+      ? `Tasks made by a repeat rule show a Repeats marker. ${client} has no rules, or none has created a task yet.`
+      : "Tasks made by a repeat rule show a Repeats marker. There are no rules here, or none has created a task yet.",
+    clearHref: taskQueryHref(path, others),
+  };
+}
 
 /** The query with its Repeats choice replaced; always back to page 1. */
 export const withRepeat = (query: TaskQuery, mode: RepeatMode): TaskQuery => ({
@@ -338,12 +405,27 @@ export function splitUnusable(query: TaskQuery, options: FilterOptions): Split {
   return { usable, unusable, emptied };
 }
 
+/** Whether only some of a field's asked-for values are the viewer's to use. */
+export function partlyUsable(
+  query: TaskQuery,
+  options: FilterOptions,
+  field: FilterField,
+): boolean {
+  const { usable, emptied } = splitUnusable(query, options);
+  return (
+    !emptied.includes(field) &&
+    valuesOf(usable, field).length < valuesOf(query, field).length
+  );
+}
+
 export interface ChipGroup {
   field: FilterField | "due" | "recurring" | "custom";
   label: string;
   chips: { id: string; label: string }[];
   /** For a custom field filter (E08 S69): the field it filters. */
   fieldId?: string;
+  /** That field is archived: the chip has the archive icon. */
+  archived?: boolean;
 }
 
 /**
@@ -383,6 +465,7 @@ export function chipGroups(
     groups.push({
       field: "custom",
       fieldId: field.id,
+      archived: field.archived,
       label,
       chips: [{ id: field.id, label: value }],
     });
@@ -469,7 +552,7 @@ export function ignoredNotice(
       : "";
   return {
     headline: "Part of this link was not a valid filter and was ignored.",
-    detail: `${text} ${ignored.length === 1 ? "was" : "were"} removed${why}${
+    detail: `${text} ${ignored.length === 1 && ignored[0] !== CUSTOM_IGNORED ? "was" : "were"} removed${why}${
       othersApplied ? "; the other filters were applied." : "."
     }`,
   };

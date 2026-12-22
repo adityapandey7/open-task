@@ -21,7 +21,7 @@ import {
   FIELD_LABELS,
   filterCount,
   hasDue,
-  ignoredNotice,
+  partlyUsable,
   REPEAT_LABELS,
   REPEAT_MODES,
   repeatMode,
@@ -46,9 +46,11 @@ import {
 } from "@/lib/task-query";
 import { DueEditor } from "./due-editor";
 import { countTasks } from "./filter-actions";
+import { IgnoredNotice } from "./ignored-notice";
+import { AlertIcon, ArchiveIcon } from "./state-icons";
 
 /** The bar, left to right: the due date sits between Priority and Approval. */
-const BAR = [
+export const BAR = [
   "clients",
   "projects",
   "assignees",
@@ -61,7 +63,7 @@ const BAR = [
   "repeats",
 ] as const;
 export type BarField = (typeof BAR)[number];
-const barLabel = (field: BarField) =>
+export const barLabel = (field: BarField) =>
   field === "due"
     ? "Due date"
     : field === "repeats"
@@ -79,6 +81,9 @@ function RepeatList({
   const current = repeatMode(value);
   return (
     <ul className="tf-opts" role="radiogroup" aria-label="Repeats">
+      <li className="tf-opthead" role="presentation">
+        Show tasks that are
+      </li>
       {REPEAT_MODES.map((mode) => (
         <li key={mode}>
           <label className="tf-opt">
@@ -132,6 +137,29 @@ const Cross = () => (
     />
   </svg>
 );
+
+/** Names neither the value nor whether it exists (S49 mockup state 10). */
+function UnusableChip({
+  label,
+  disabled,
+  onRemove,
+}: {
+  label: string;
+  disabled: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="tf-chip warn">
+      <span>
+        <AlertIcon />
+        A filter you cannot use
+      </span>
+      <button type="button" aria-label={label} disabled={disabled} onClick={onRemove}>
+        <Cross />
+      </button>
+    </span>
+  );
+}
 
 /** A searchable checkbox list for one field. */
 function OptionList({
@@ -223,6 +251,7 @@ export function FilterBar({
   asOf,
   groupTotal = null,
   failed = false,
+  plain = false,
   hidden = [],
   surface,
 }: {
@@ -234,6 +263,11 @@ export function FilterBar({
   groupTotal?: number | null;
   /** The grouped list could not be read: no count is worth saying. */
   failed?: boolean;
+  /**
+   * Say "9 tasks" with no filter and no grouping too (S51 mockup state 1); for
+   * a list whose heading does not already say it.
+   */
+  plain?: boolean;
   /** The page the filters belong to: "/tasks" or "/dashboard". */
   path: string;
   viewerId: string;
@@ -360,8 +394,15 @@ export function FilterBar({
   const unchanged = draftKey === serialiseTaskQuery({ ...local, page: 1 });
   const count = unchanged ? total : shown?.key === draftKey ? shown.count : undefined;
 
-  const { unusable } = splitUnusable(local, options);
+  const { usable, emptied } = splitUnusable(local, options);
   const groups = chipGroups(local, options, now);
+  // Some of a field's values are usable and some are not: the unusable ones are
+  // named in that field's own group, joined by "or" (S53 mockup state 7).
+  const mixed = (field: (typeof groups)[number]["field"]) =>
+    field !== "due" &&
+    field !== "recurring" &&
+    field !== "custom" &&
+    partlyUsable(local, options, field);
   const chosen = filterCount(local);
   const customOn = Object.keys(local.cf).length;
   const wording = (from: TaskQuery, field: BarField) => {
@@ -377,14 +418,7 @@ export function FilterBar({
 
   return (
     <div className="tf-bar" data-testid="filter-bar">
-      {ignored.length > 0 && (
-        <div className="alert alert-info tf-notice">
-          <strong>
-            {ignoredNotice(ignored, chosen > 0, !options.custom).headline}
-          </strong>{" "}
-          {ignoredNotice(ignored, chosen > 0, !options.custom).detail}
-        </div>
-      )}
+      <IgnoredNotice ignored={ignored} query={local} options={options} />
       <div className="tf-desk" ref={desk} role="group" aria-label="Filters">
         {fields.map((field) => {
           const ticked =
@@ -627,11 +661,14 @@ export function FilterBar({
         )}
       </dialog>
 
-      {(groups.length > 0 || unusable > 0) && (
+      {(groups.length > 0 || emptied.length > 0) && (
         <ul className="tf-chips" aria-label="Active filters">
           {groups.map((group) => (
             <li className="tf-group" key={group.fieldId ?? group.field}>
-              <span className="tf-glabel">{group.label}</span>
+              <span className="tf-glabel">
+                {group.archived && <ArchiveIcon />}
+                {group.label}
+              </span>
               {group.chips.map((chip, index) => (
                 <span key={chip.id} style={{ display: "contents" }}>
                   {index > 0 && <span className="tf-or">or</span>}
@@ -666,21 +703,35 @@ export function FilterBar({
                   </span>
                 </span>
               ))}
+              {mixed(group.field) && (
+                <>
+                  <span className="tf-or">or</span>
+                  <UnusableChip
+                    label={`Remove the ${group.label.toLowerCase()} filter you cannot use`}
+                    disabled={pending}
+                    onRemove={() =>
+                      go(
+                        withField(
+                          local,
+                          group.field as FilterField,
+                          valuesOf(usable, group.field as FilterField),
+                        ),
+                      )
+                    }
+                  />
+                </>
+              )}
             </li>
           ))}
-          {unusable > 0 && (
+          {emptied.length > 0 && (
             <li className="tf-group">
-              <span className="tf-chip warn">
-                <span>A filter you cannot use</span>
-                <button
-                  type="button"
-                  aria-label="Remove the filter you cannot use"
-                  disabled={pending}
-                  onClick={() => go(splitUnusable(local, options).usable)}
-                >
-                  <Cross />
-                </button>
-              </span>
+              <UnusableChip
+                label="Remove the filter you cannot use"
+                disabled={pending}
+                onRemove={() =>
+                  go(emptied.reduce((next, field) => withField(next, field, []), local))
+                }
+              />
             </li>
           )}
           <li>
@@ -695,10 +746,12 @@ export function FilterBar({
           </li>
         </ul>
       )}
-      {!failed && (chosen > 0 || (groupTotal ?? 0) > 0) && (
+      {!failed && (plain || chosen > 0 || (groupTotal ?? 0) > 0) && (
         <p className="tf-count" aria-live="polite">
           {pending
             ? "Updating results..."
+            : plain && chosen === 0 && !groupTotal
+              ? `${formatCount(total)} ${total === 1 ? "task" : "tasks"}`
             : forcedEmpty
               ? "0 tasks"
               : groupTotal

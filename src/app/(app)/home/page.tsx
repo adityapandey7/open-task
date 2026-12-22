@@ -16,7 +16,7 @@ import { getMyWork } from "@/server/work/my-work";
 import { showsTemplateHint } from "@/server/work/template-setup";
 import { AreaPage } from "../_components/area-page";
 import { FilterBar } from "../_components/filter-bar";
-import { customEmpty } from "@/lib/task-filters";
+import { customEmpty, repeatEmpty } from "@/lib/task-filters";
 import { FilterEmpty } from "../_components/filter-empty";
 import { GroupBy } from "../_components/group-by";
 import { PageNotice, PageNoticeProvider } from "../_components/page-notice";
@@ -24,6 +24,7 @@ import { resolveView, withMarker } from "../_components/saved-view-page";
 import { SavedViews } from "../_components/saved-views";
 import { Denied } from "../_components/states";
 import { ViewToggle } from "../_components/view-toggle";
+import { CutNote } from "./cut-note";
 import { MyWorkLoading } from "./loading-work";
 import { WorkSections } from "./work-sections";
 import { WorkTable } from "./work-table";
@@ -101,8 +102,8 @@ async function MyWork({
       logFailure("template-hint-failed", error);
     }
   }
-  const total =
-    today.length + upcoming.reduce((sum, day) => sum + day.rows.length, 0);
+  const upcomingShown = upcoming.reduce((sum, day) => sum + day.rows.length, 0);
+  const total = work.todayTotal + work.upcomingTotal;
   const screen = actor.membershipId;
   return (
     <PageNoticeProvider>
@@ -160,6 +161,7 @@ async function MyWork({
         <FilterEmpty
           forced={work.forcedEmpty}
           custom={options ? customEmpty("/home", query, options) : null}
+          repeat={options ? repeatEmpty("/home", query, options) : null}
           fromSharedView={view.opened !== null && !view.opened.mine}
           clearHref={taskQueryHref("/home", EMPTY_QUERY)}
         />
@@ -206,6 +208,7 @@ async function MyWork({
               />
             </div>
           ))}
+          <CutNote shown={today.length + upcomingShown} total={total} grouped />
         </section>
       ) : (
         <>
@@ -213,7 +216,7 @@ async function MyWork({
             <h2 id="today">
               Today
               {today.length > 0 && (
-                <span className="count"> ({today.length})</span>
+                <span className="count"> ({work.todayTotal})</span>
               )}
             </h2>
             {today.length > 0 ? (
@@ -231,6 +234,7 @@ async function MyWork({
                 </p>
               </div>
             )}
+            <CutNote shown={today.length} total={work.todayTotal} />
           </section>
           <section className="wsec" aria-labelledby="upcoming">
             <h2 id="upcoming">Upcoming</h2>
@@ -257,6 +261,7 @@ async function MyWork({
                 </p>
               </div>
             )}
+            <CutNote shown={upcomingShown} total={work.upcomingTotal} />
           </section>
         </>
       )}

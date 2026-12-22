@@ -349,6 +349,10 @@ export function Tags({
               className="btn btn-secondary btn-small"
               type="submit"
               disabled={busy}
+              // Keeps focus in the field: leaving it closes the list, and a page
+              // that gets shorter can move this button from under the pointer
+              // before the click (S111).
+              onMouseDown={(event) => event.preventDefault()}
             >
               {adding ? "Adding..." : "Add"}
             </button>

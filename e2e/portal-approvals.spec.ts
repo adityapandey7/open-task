@@ -22,7 +22,14 @@ import {
   studio,
   type Member,
 } from "./client-work-db";
-import { button, heading, isNarrow } from "./helpers";
+import {
+  button,
+  expectOnOneLine,
+  expectRealHeights,
+  heading,
+  heights,
+  isNarrow,
+} from "./helpers";
 
 // A 1x1 PNG and a minimal PDF, real files in the run's storage directory.
 const PNG = Buffer.from(
@@ -298,7 +305,7 @@ test("a PDF and an image preview in place; other files download; a link opens in
   await open(four.t27.key);
   const card = detail(page).locator(".dlcard");
   await expect(card).toContainText("brand-guidelines-summary.pptx");
-  await expect(card).toContainText("PowerPoint, 23 bytes");
+  await expect(card).toContainText("PowerPoint presentation, 23 bytes");
   await expect(card).toContainText("This type of file cannot be previewed here.");
   await expect(card.getByRole("link", { name: "Download" })).toHaveAttribute(
     "href",
@@ -314,6 +321,7 @@ test("a PDF and an image preview in place; other files download; a link opens in
   await expect(link).toContainText("Link shared by Brightlane Studio");
   await expect(link).toContainText("https://www.figma.com/file/8Qk2/store-locator-wireframes");
   await expect(link).toContainText("Opens a page outside this portal. We do not check what is on it.");
+  await expect(link.locator(".outside svg")).toBeVisible();
   const open_ = link.getByRole("link", { name: /Open link/ });
   await expect(open_).toHaveAttribute("href", "https://www.figma.com/file/8Qk2/store-locator-wireframes");
   await expect(open_).toHaveAttribute("target", "_blank");
@@ -516,7 +524,7 @@ test("Decided lists who decided and when, newest first, and leaves out withdrawn
   await addApproval(admin, t9, v9, { status: "APPROVED", requestedBy: neha, requested: "2026-12-08T09:00:00Z", decidedBy: anita, decided: "2026-12-09T10:05:00Z" });
   await addApproval(admin, t14, v14b, { status: "APPROVED", requestedBy: neha, requested: "2026-12-05T09:00:00Z", decidedBy: rohan, decided: "2026-12-06T09:40:00Z" });
   await addApproval(admin, t14, v14a, { status: "CHANGES_REQUESTED", requestedBy: neha, requested: "2026-12-02T09:00:00Z", decidedBy: rohan, decided: "2026-12-03T14:12:00Z", note: "Make the logo bigger" });
-  await addApproval(admin, t22, v22, { status: "SUPERSEDED", requestedBy: neha, requested: "2026-11-30T09:00:00Z", supersededByVersion: 2 });
+  await addApproval(admin, t22, v22, { status: "SUPERSEDED", requestedBy: neha, requested: "2026-11-30T09:00:00Z", supersededByVersion: 2, settled: "2026-12-02T12:00:00Z" });
   await addApproval(admin, t40, v40, { status: "SUPERSEDED", requestedBy: neha, requested: "2026-12-02T09:00:00Z" });
 
   await openAs(page, anita, "/portal/approvals?tab=decided");
@@ -529,12 +537,13 @@ test("Decided lists who decided and when, newest first, and leaves out withdrawn
     "Store signage artwork",
   ]);
   await expect(items(page).nth(0)).toContainText("Approved by Anita Rao (you)");
-  await expect(items(page).nth(0)).toContainText("9 Dec 2026, 10:05 UTC");
+  await expect(items(page).nth(0)).toContainText("9 Dec 2026, 15:35");
   await expect(items(page).nth(1)).toContainText("Approved by Rohan Kulkarni");
   await expect(items(page).nth(1)).toContainText("Website redesign, version 2");
   await expect(items(page).nth(2)).toContainText("Changes requested by Rohan Kulkarni");
   await expect(items(page).nth(2)).toContainText("Website redesign, version 1");
-  await expect(items(page).nth(3)).toContainText("Replaced by version 2 before anyone decided. 1 Dec 2026");
+  await expect(items(page).nth(3)).toContainText("Replaced by version 2 before anyone decided. 2 Dec 2026");
+  await expectOnOneLine(items(page).nth(3).getByText("2 Dec 2026", { exact: true }));
   await expect(page.locator("main")).not.toContainText("Withdrawn banner");
   // Nothing waits, so the tab carries no count.
   await expect(tabs(page).getByRole("link", { name: "Decided" })).toHaveAttribute("aria-current", "page");
@@ -545,7 +554,7 @@ test("Decided lists who decided and when, newest first, and leaves out withdrawn
   await items(page).nth(0).click();
   await expect(page).toHaveURL(/tab=decided&id=/);
   await expect(detail(page).locator(".decision.approved")).toContainText(
-    "Approved by Anita Rao (you), 9 Dec 2026, 10:05 UTC",
+    "Approved by Anita Rao (you), 9 Dec 2026, 15:35",
   );
   await expect(detail(page).locator("dl.facts2")).toContainText("Version decided");
   await expect(detail(page).locator("dl.facts2")).toContainText("Task status now");
@@ -561,11 +570,17 @@ test("Decided lists who decided and when, newest first, and leaves out withdrawn
 
   // The changes request carries its note; a colleague's is not "(you)".
   await openAs(page, anita, `/portal/approvals?tab=decided&id=${await approvalId(t14, admin.workspaceId, 1)}`);
-  await expect(detail(page).locator(".decision.changes")).toContainText("Changes requested by Rohan Kulkarni, 3 Dec 2026, 14:12 UTC");
+  await expect(detail(page).locator(".decision.changes")).toContainText("Changes requested by Rohan Kulkarni, 3 Dec 2026, 19:42");
   await expect(detail(page).locator(".decision.changes blockquote")).toHaveText("Make the logo bigger");
   // The replaced one says so.
   await openAs(page, anita, `/portal/approvals?tab=decided&id=${await approvalId(t22, admin.workspaceId)}`);
-  await expect(detail(page).locator(".decision.superseded")).toContainText("Replaced by version 2 before anyone decided");
+  await expect(detail(page).locator(".decision.superseded")).toContainText(
+    "Replaced by version 2 before anyone decided on 2 Dec 2026",
+  );
+  await expectOnOneLine(
+    detail(page).locator(".decision.superseded").getByText("2 Dec 2026", { exact: true }),
+  );
+  await shot(page, "S36", "decided-replaced");
   // A withdrawn one is not under Decided: asking for it opens the first.
   await openAs(page, anita, `/portal/approvals?tab=decided&id=${await approvalId(t40, admin.workspaceId)}`);
   await expect(selected(page)).toContainText("Diwali campaign brief");
@@ -608,7 +623,7 @@ test("a request decided or withdrawn meanwhile says it is no longer waiting", as
   await expect(notice).toHaveAttribute("role", "status");
   await expect(notice).toContainText("This request is no longer waiting.");
   await expect(notice).toContainText(
-    `Rohan Kulkarni approved ${four.t12.key} on 10 Dec 2026, 10:12 UTC. You can see it under Decided.`,
+    `Rohan Kulkarni approved ${four.t12.key} on 10 Dec 2026, 15:42. You can see it under Decided.`,
   );
   // The latest is showing, with the count down by one.
   await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Festive sale banner set");
@@ -656,9 +671,21 @@ test("the inbox shows loading, and says so when a list cannot load", async ({ pa
   await (await approvalsLink(page)).click();
   await expect(page.locator("main .inbox[role='status']")).toContainText("Loading approvals...");
   await expect(heading(page, "Approvals")).toBeVisible();
+  // S115: the lead text and the tabs too, and rows as high as real ones. Which
+  // tab is open is not known yet, so neither is current. (The page left behind
+  // stays in the document, hidden.)
+  const lead = page.locator("main#content p.lead:visible");
+  await expect(lead).toHaveText(
+    "Versions your team has sent for your decision. Anyone at Acme Retail can decide.",
+  );
+  await expect(tabs(page).getByRole("link")).toHaveText(["Waiting for you", "Decided"]);
+  await expect(tabs(page).locator("[aria-current]")).toHaveCount(0);
+  const skeleton = await heights(page.locator("main#content li.aitem"));
   await shot(page, "S36", "loading");
   release();
   await expect(items(page)).toHaveCount(4);
+  await expect(lead).toBeVisible();
+  expectRealHeights(skeleton, await heights(items(page)));
   await page.unrouteAll({ behavior: "wait" });
 
   // A date the app cannot read breaks only the list; the shell stays.

@@ -10,15 +10,13 @@ import {
   type KeptData,
 } from "@/lib/workspace-mode";
 import { Busy } from "@/app/_components/ui";
+import { AlertIcon, TickIcon } from "../../_components/state-icons";
 import { PermissionLost } from "../../_components/states";
 import { Modal } from "../../people/modal";
 import { useAction } from "../../people/use-action";
 import { dismissTemplateNotice, saveWorkspaceMode } from "./actions";
 
-/**
- * Where "Define your first custom field" leads. The page is S68's; until it is
- * built the link reaches the not-found page.
- */
+/** Where "Define your first custom field" leads (S68's page). */
 export const FIRST_FIELD_HREF = "/settings/custom-fields";
 
 const TOAST_MS = 6000;
@@ -201,7 +199,9 @@ export function ModeView({
 
         {advanced ? (
           <p className="wm-next">
-            <Link href={FIRST_FIELD_HREF}>Define your first custom field</Link>
+            <Link href={FIRST_FIELD_HREF}>
+              {hasData ? "See custom fields" : "Define your first custom field"}
+            </Link>
           </p>
         ) : hasData ? (
           <p className="wm-muted">
@@ -234,7 +234,8 @@ export function ModeView({
                 <SwitchBack workspaceName={workspaceName} kept={kept} />
               )}
               {failed && (
-                <div className="alert alert-danger" role="alert">
+                <div className="alert alert-danger wm-ic" role="alert">
+                  <AlertIcon />
                   <strong>
                     {target
                       ? "Advanced mode was not turned on."
@@ -338,7 +339,8 @@ function SwitchBack({
           )}
         </li>
       </ul>
-      <div className="alert alert-info wm-kept">
+      <div className="alert alert-info wm-kept wm-ic">
+        <TickIcon />
         <strong>Your data is kept.</strong> {keptSentence(kept)}
       </div>
     </>

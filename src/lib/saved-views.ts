@@ -169,6 +169,27 @@ export function describeView(
   return parts.join(". ") || "No filters";
 }
 
+const LAYOUT = { list: "", kanban: " (Kanban)", calendar: " (Calendar)" } as const;
+
+/** What a save keeps, line by line, for the Save view dialog. */
+export function viewSummary(
+  surface: Surface,
+  query: TaskQuery,
+  options: FilterOptions,
+  now: Date,
+): [label: string, value: string][] {
+  const kept = forSurface(surface, query);
+  const grouping =
+    kept.group === null && surface === "MY_WORK" ? "Day" : groupLabel(kept.group);
+  return [
+    ["Page", `${SURFACE_LABEL[surface]}${LAYOUT[kept.view]}`],
+    ["Filters", describeView({ ...kept, group: null }, options, now)],
+    ["Grouping", grouping],
+    // Not a choice yet: every list has this one order.
+    ["Sort", "Due date, earliest first"],
+  ];
+}
+
 /** Why a save, rename or update was refused, in the dialog's words. */
 export type ViewFailure =
   | { error: "empty" }

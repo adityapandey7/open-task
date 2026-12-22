@@ -26,10 +26,11 @@ import {
   sameAsView,
   SURFACE_LABEL,
   SURFACE_PATH,
+  viewSummary,
   type Surface,
   type ViewFailure,
 } from "@/lib/saved-views";
-import type { FilterOptions } from "@/lib/task-filters";
+import { archivedNotice, type FilterOptions } from "@/lib/task-filters";
 import {
   serialiseTaskQuery,
   taskQueryHref,
@@ -51,6 +52,8 @@ import {
   type ViewChange,
   type ViewsLoad,
 } from "./saved-view-actions";
+import { useWorkspaceName } from "./shell-context";
+import { AlertIcon, InfoIcon, TickIcon } from "./state-icons";
 
 const Bookmark = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -90,7 +93,7 @@ function failureOf(result: ViewChange): ViewFailure | null {
 /**
  * The name dialog of Save view, Save as new view, Save a copy and Rename.
  * `sharing` adds the "Share with the team" choice (Admin and Manager) or, when
- * false, the line that says who can share.
+ * false, the line that says who can share. `summary` lists what is saved.
  */
 function NameDialog({
   title,
@@ -100,6 +103,7 @@ function NameDialog({
   initial,
   note = "Only you can see this view.",
   sharing = null,
+  summary = null,
   run,
   onSaved,
   onClose,
@@ -111,6 +115,7 @@ function NameDialog({
   initial: string;
   note?: string;
   sharing?: { allowed: boolean } | null;
+  summary?: [label: string, value: string][] | null;
   run: (name: string, share: boolean) => Promise<ViewChange>;
   onSaved: (result: Extract<ViewChange, { status: "saved" }>) => void;
   onClose: () => void;
@@ -183,6 +188,7 @@ function NameDialog({
               id={id}
               type="text"
               autoComplete="off"
+              placeholder="For example: Overdue for Acme"
               data-autofocus
               value={name}
               readOnly={busy}
@@ -191,8 +197,9 @@ function NameDialog({
               aria-describedby={fieldError ? `${id}-error` : `${id}-note`}
             />
             {fieldError && (
-              <p className="error-text" id={`${id}-error`} role="alert">
-                {failureText(fieldError, surface)}
+              <p className="error-text sv-err" id={`${id}-error`} role="alert">
+                <AlertIcon />
+                <span>{failureText(fieldError, surface)}</span>
               </p>
             )}
             <p className="sv-note" id={`${id}-note`}>
@@ -208,7 +215,10 @@ function NameDialog({
           </div>
           {sharing?.allowed && (
             <div>
-              <label className="sv-share" htmlFor={`${id}-share`}>
+              <label
+                className={share ? "sv-share on" : "sv-share"}
+                htmlFor={`${id}-share`}
+              >
                 <input
                   id={`${id}-share`}
                   type="checkbox"
@@ -231,6 +241,22 @@ function NameDialog({
             <p className="sv-sharehelp">
               Only Admins and Managers can share views with the team.
             </p>
+          )}
+          {summary && (
+            <>
+              <dl className="sv-sum">
+                {summary.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="sv-note">
+                The page number is not saved, and &quot;This week&quot; stays
+                relative to today.
+              </p>
+            </>
           )}
           <div className="dfoot">
             <button
@@ -354,6 +380,7 @@ function ShareDialog({
 }) {
   const { busy, run } = useAction();
   const [problem, setProblem] = useState(false);
+  const workspace = useWorkspaceName();
   return (
     <Modal
       title={stop ? `Stop sharing "${view.name}"?` : `Share "${view.name}" with the team?`}
@@ -380,8 +407,8 @@ function ShareDialog({
           ) : (
             <>
               <p>
-                Admins, Managers, Members and Guests in your workspace can open
-                this view. Clients cannot.
+                Admins, Managers, Members and Guests in {workspace} can open this
+                view. Clients cannot.
               </p>
               <p>
                 Each person sees only the tasks they are allowed to see, so their
@@ -494,6 +521,8 @@ export function SavedViews({
   const [more, setMore] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  /** The view that was open here when it was deleted: its filters stay on. */
+  const [deleted, setDeleted] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const update = useAction();
@@ -509,6 +538,7 @@ export function SavedViews({
     options.custom === undefined &&
     /(^|&)cf\./.test(opened.query);
   const saveable = canSave(query) && (!opened || changed) && !holdsHidden;
+  const archived = opened ? archivedNotice(query, options) : null;
 
   async function fetchList() {
     setList("loading");
@@ -522,6 +552,7 @@ export function SavedViews({
   function toggle() {
     if (!menu) void fetchList();
     setFlash(null);
+    setDeleted(null);
     setMore(null);
     setMenu(!menu);
   }
@@ -615,6 +646,7 @@ export function SavedViews({
             {!view.mine && !view.canChange && (
               <button type="button" onClick={() => choose({ kind: "copy", view })}>
                 Save a copy
+                <small>Adds a personal view you can change</small>
               </button>
             )}
             {view.canChange && (
@@ -639,6 +671,12 @@ export function SavedViews({
           <strong>That view is not available.</strong> It may have been
           deleted or is no longer shared. Showing{" "}
           {surface === "MY_WORK" ? "your work" : "all tasks"}.
+        </div>
+      )}
+      {deleted !== null && !opened && (
+        <div className="alert alert-info sv-gone" role="status">
+          <strong>The view &quot;{deleted}&quot; was deleted.</strong> Its filters
+          are still applied here, but they are no longer saved.
         </div>
       )}
       <div className="sv-row">
@@ -722,25 +760,23 @@ export function SavedViews({
         </div>
       </div>
 
-      {flash && (
-        <p className="sv-flash" role="status">
-          {flash}
-        </p>
-      )}
       {opened && (
         <div className={changed ? "sv-strip changed" : "sv-strip"} data-testid="viewing">
           <div className="sv-stripmain">
             <p>
               Viewing <strong>{opened.name}</strong>{" "}
               <span className={opened.shared ? "sv-pill shared" : "sv-pill"}>
-                {opened.shared ? "Shared" : "Personal"}
+                {!opened.shared
+                  ? "Personal"
+                  : opened.mine
+                    ? "Shared with team"
+                    : `Shared by ${opened.ownerName}`}
               </span>
-              {!opened.mine && <> Shared by {opened.ownerName}</>}
             </p>
             {opened.shared && !changed && (
               <p className="sv-stripnote">
                 {opened.mine
-                  ? "Shared with the team. Teammates who can open this page see this view in their Views menu. Each of them sees only the tasks they are allowed to see."
+                  ? "Teammates who can open this page see this view in their Views menu. Each of them sees only the tasks they are allowed to see."
                   : `You see only the tasks you can access, so your list can differ from ${opened.ownerName}'s.`}
               </p>
             )}
@@ -782,7 +818,7 @@ export function SavedViews({
                       ),
                     (result) => {
                       if (result.status === "saved") {
-                        setFlash(`Updated ${result.view.name}.`);
+                        setFlash("View updated");
                         router.refresh();
                       } else {
                         router.push(here());
@@ -814,6 +850,22 @@ export function SavedViews({
         </div>
       )}
 
+      {archived && (
+        <div className="alert alert-info sv-archived" role="status">
+          <InfoIcon />
+          <p>
+            <strong>{archived.title}</strong> {archived.text}
+          </p>
+        </div>
+      )}
+
+      {flash && (
+        <p className="sv-flash" role="status">
+          <TickIcon />
+          <span>{flash}</span>
+        </p>
+      )}
+
       {dialog?.kind === "save" && (
         <NameDialog
           title={
@@ -824,6 +876,7 @@ export function SavedViews({
           surface={surface}
           initial=""
           sharing={{ allowed: mayShare }}
+          summary={viewSummary(surface, query, options, now)}
           run={(name, share) =>
             saveViewAction(
               viewerId,
@@ -836,8 +889,8 @@ export function SavedViews({
           onSaved={(result) => {
             setFlash(
               result.view.shared
-                ? `Saved ${result.view.name}. Shared with the team.`
-                : `Saved ${result.view.name}.`,
+                ? "View saved and shared with the team"
+                : "View saved",
             );
             router.push(openHref(surface, result.view));
           }}
@@ -857,7 +910,7 @@ export function SavedViews({
           }
           run={(name) => renameViewAction(viewerId, dialog.view.id, name)}
           onSaved={(result) => {
-            setFlash(`Renamed to ${result.view.name}.`);
+            setFlash(`View renamed to ${result.view.name}`);
             if (opened?.id === dialog.view.id) router.refresh();
           }}
           onClose={() => setDialog(null)}
@@ -872,7 +925,7 @@ export function SavedViews({
           note="Adds a personal view only you can see."
           run={(name) => saveCopyAction(viewerId, dialog.view.id, name)}
           onSaved={(result) => {
-            setFlash(`Saved ${result.view.name}.`);
+            setFlash("View saved");
             router.push(openHref(surface, result.view));
           }}
           onClose={() => setDialog(null)}
@@ -886,8 +939,8 @@ export function SavedViews({
           onDone={() => {
             setFlash(
               dialog.stop
-                ? `Stopped sharing ${dialog.view.name}.`
-                : "Shared with the team.",
+                ? `Stopped sharing ${dialog.view.name}`
+                : "Shared with the team",
             );
             router.refresh();
           }}
@@ -899,8 +952,12 @@ export function SavedViews({
           view={dialog.view}
           viewer={viewerId}
           onDeleted={() => {
-            setFlash(`Deleted ${dialog.view.name}.`);
-            if (opened?.id === dialog.view.id) router.push(here());
+            if (opened?.id === dialog.view.id) {
+              setDeleted(dialog.view.name);
+              router.push(here());
+            } else {
+              setFlash(`${dialog.view.name} was deleted`);
+            }
           }}
           onClose={() => setDialog(null)}
         />

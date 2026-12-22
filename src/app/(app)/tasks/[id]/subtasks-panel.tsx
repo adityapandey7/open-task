@@ -22,6 +22,7 @@ import {
 import type { TaskErrors } from "@/lib/task";
 import type { SubtaskRow, SubtasksView } from "@/server/work/subtasks";
 import { StatusMenu } from "../../_components/status-menu";
+import { useFocusNext } from "../../_components/use-focus-next";
 import { StatusPill } from "../pill";
 import {
   addSubtask,
@@ -160,9 +161,9 @@ export function SubtasksPanel({
   useEffect(() => {
     if (addFailed) failedAlert.current?.focus();
   }, [addFailed]);
+  const focusNext = useFocusNext();
   /** Back to Add subtask once the form is gone. */
-  const focusAdd = () =>
-    requestAnimationFrame(() => addButton.current?.focus());
+  const focusAdd = () => focusNext(() => addButton.current);
 
   /** Null when it could not be saved; a refusal that ends access is told to the page. */
   async function send<R extends { status: string }>(call: () => Promise<R>) {
@@ -277,7 +278,7 @@ export function SubtasksPanel({
     setErrors(found);
     setAddFailed(false);
     if (Object.keys(found).length > 0) {
-      requestAnimationFrame(() => summary.current?.focus());
+      focusNext(() => summary.current);
       return;
     }
     setAdding(true);
@@ -301,7 +302,7 @@ export function SubtasksPanel({
     }
     if (result.status === "invalid") {
       setErrors(result.errors);
-      requestAnimationFrame(() => summary.current?.focus());
+      focusNext(() => summary.current);
       return;
     }
     setView(result.view);

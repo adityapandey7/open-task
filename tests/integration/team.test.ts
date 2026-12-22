@@ -619,6 +619,23 @@ describe("roles, deactivation and the last Admin", () => {
     ).rejects.toThrow(TypeError);
   });
 
+  it("says whose personal data was erased, here only", async () => {
+    const admin = await member();
+    const gone = await member("MEMBER", admin.workspaceId);
+    const elsewhere = await member();
+    await db.user.updateMany({
+      where: { id: { in: [gone.userId, elsewhere.userId] } },
+      data: { erasedAt: new Date() },
+    });
+    expect((await listTeam(admin, db))!.people).toEqual([
+      expect.objectContaining({ id: admin.membershipId, erased: false }),
+      expect.objectContaining({ id: gone.membershipId, erased: true }),
+    ]);
+    expect(await forWorkspace(admin, db).members.erasedIds()).toEqual(
+      new Set([gone.membershipId]),
+    );
+  });
+
   it("leaves Client users alone", async () => {
     const admin = await member();
     const client = await member("CLIENT", admin.workspaceId);
@@ -661,7 +678,7 @@ describe("roles, deactivation and the last Admin", () => {
     // A role cannot be changed while they are away.
     expect(
       await changeRole(admin, other.membershipId, "ADMIN", db),
-    ).toEqual({ status: "not-found" });
+    ).toEqual({ status: "deactivated" });
 
     // Left over from a race: it must not come back to life either.
     await session(other);

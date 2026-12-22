@@ -30,6 +30,7 @@ import {
 } from "../../lib/subtasks";
 import { groupName, orderGroups, sliceGroups } from "../../lib/task-groups";
 import type { GroupBy } from "../../lib/task-query";
+import { daysBetween, localToday } from "../../lib/work-day";
 import {
   forWorkspace,
   NotFoundError,
@@ -589,7 +590,7 @@ export interface TaskView {
     by: string;
     /** The viewer is the one who reported it. */
     you: boolean;
-    /** "21 Dec 2026, 18:20 UTC" */
+    /** "21 Dec 2026, 23:50" */
     at: string;
     /** How it came (E10 S88). */
     via: "email" | "WhatsApp";
@@ -1039,6 +1040,8 @@ export interface TaskListRow {
   priority: TaskRecord["priority"];
   /** "15 Dec", or null without a due date. */
   due: string | null;
+  /** Whole days past its due date while it is still open; absent otherwise. */
+  late?: number;
   /** A Member or Guest watches it. */
   watching: boolean;
   approval: TaskLine["approvalState"];
@@ -1126,14 +1129,17 @@ export async function listTasks(
 /**
  * One page of the tasks a filter holds. The filter comes from the caller, who
  * has built it from the viewer's own scope (listFilter, permittedFilter).
+ * With `now`, the rows also say how many days late they are.
  */
 export async function taskPage(
   data: Pick<ScopedData, "tasks">,
   filter: TaskFilter,
   asked: ListQuery,
   group: GroupBy | null = null,
+  now?: Date,
 ): Promise<TaskList> {
-  if (group) return groupedPage(data, filter, asked, group);
+  const today = now && localToday(now);
+  if (group) return groupedPage(data, filter, asked, group, today);
   const total = await data.tasks.count(filter);
   const { page, pages, skip } = pageOf(total, asked.page);
   const lines = await data.tasks.page(filter, {
@@ -1147,12 +1153,26 @@ export async function taskPage(
     page,
     pages,
     total,
-    rows: lines.map((line) => listRow(line, filter.involving)),
+    rows: lines.map((line) => listRow(line, filter.involving, today)),
   };
 }
 
-/** One line as a list row shows it (also the base of a Kanban card, S55). */
-export const listRow = (line: TaskLine, involving?: string): TaskListRow => ({
+/** Days past the due date of a task that is neither completed nor parked. */
+function daysLate(line: TaskLine, today: Date): number {
+  const { category } = line.status;
+  if (!line.dueDate || category === "DONE" || category === "PARKED") return 0;
+  return Math.max(0, daysBetween(line.dueDate, today));
+}
+
+/**
+ * One line as a list row shows it (also the base of a Kanban card, S55, which
+ * passes no `today` and marks lateness its own way).
+ */
+export const listRow = (
+  line: TaskLine,
+  involving?: string,
+  today?: Date,
+): TaskListRow => ({
   key: taskKey(line.number),
   title: line.title,
   version: line.version,
@@ -1163,6 +1183,7 @@ export const listRow = (line: TaskLine, involving?: string): TaskListRow => ({
   status: { name: line.status.name, category: line.status.category },
   priority: line.priority,
   due: line.dueDate && shortDay(line.dueDate),
+  ...(today && daysLate(line, today) > 0 ? { late: daysLate(line, today) } : {}),
   watching: line.watching,
   approval: line.approvalState,
   tags: line.tags,
@@ -1207,6 +1228,7 @@ async function groupedPage(
   filter: TaskFilter,
   asked: ListQuery,
   by: GroupBy,
+  today?: Date,
 ): Promise<TaskList> {
   const [total, counted] = await Promise.all([
     data.tasks.count(filter),
@@ -1238,7 +1260,7 @@ async function groupedPage(
           sub: group.sub,
           count: group.count,
           before,
-          rows: lines.map((line) => listRow(line, filter.involving)),
+          rows: lines.map((line) => listRow(line, filter.involving, today)),
         };
       },
     ),

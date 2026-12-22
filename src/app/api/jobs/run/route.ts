@@ -1,9 +1,11 @@
 // Runs the jobs that are due. Called by a scheduler (see README), never by a
 // browser: it needs `Authorization: Bearer $CRON_SECRET`.
+import { seedAuthPrune } from "@/server/jobs/auth-prune";
 import { jobHandlers } from "@/server/jobs/handlers";
 import { isCronAuthorized } from "@/server/jobs/cron-auth";
 import { runDueJobs } from "@/server/jobs";
 import { seedNotifyTicks } from "@/server/jobs/notify-tick";
+import { seedStorageSweep } from "@/server/jobs/storage-sweep";
 import { requestNow, requestScope } from "@/server/jobs/test-clock";
 
 export async function POST(request: Request) {
@@ -14,9 +16,11 @@ export async function POST(request: Request) {
     );
   }
   const now = requestNow(request.headers);
+  await seedStorageSweep(now).catch(() => undefined);
   // The every-minute call keeps each workspace's notification tick going.
   // A failure here must not stop the due jobs from running.
   await seedNotifyTicks(now).catch(() => undefined);
+  await seedAuthPrune(now).catch(() => undefined);
   const summary = await runDueJobs({
     now,
     handlers: jobHandlers(),

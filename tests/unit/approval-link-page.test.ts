@@ -116,11 +116,28 @@ describe("linkedApproval", () => {
       company: "Acme Retail",
       byLink: true,
       you: false,
-      at: "9 Dec 2026, 10:05 UTC",
+      at: "9 Dec 2026, 15:35 IST",
     });
     expect(linkedApproval(view, "m-rohan").decision?.you).toBe(true);
     const withNote = { ...view, approval: { ...view.approval, note: "SECRET" } };
     expect(JSON.stringify(linkedApproval(withNote, "m-anita"))).not.toContain("SECRET");
+  });
+
+  it("gives the workspace's day and names the zone; the due date is not moved (S106)", () => {
+    // 02:00 on 9 Dec in India; still 8 Dec in UTC.
+    const late = {
+      ...view,
+      approval: {
+        ...view.approval,
+        requestedAt: new Date("2026-12-08T20:30:00Z"),
+        decidedAt: new Date("2026-12-31T18:30:00Z"),
+      },
+    };
+    expect(linkedApproval(late, "m-anita")).toMatchObject({
+      sentAt: "9 Dec 2026, 02:00 IST",
+      decision: { at: "1 Jan 2027, 00:00 IST" },
+      dueDate: "2026-12-11",
+    });
   });
 
   it("a team decision names no company and is not by link", () => {

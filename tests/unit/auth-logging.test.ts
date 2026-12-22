@@ -8,7 +8,12 @@ import { prepareSignInLink } from "../../src/server/auth/links";
 vi.mock("next/server", () => ({
   after: (task: () => Promise<void>) => void task(),
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../../src/server/auth/links", () => ({ prepareSignInLink: vi.fn() }));
+// The limits (S101) need the database: tests/integration/rate-limits.test.ts.
+vi.mock("../../src/server/auth/limits", () => ({
+  checkLinkRequest: async () => "send",
+}));
 
 const ADDRESS = "priya@brightlane.in";
 const TOKEN = "a".repeat(64);

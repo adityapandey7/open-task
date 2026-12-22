@@ -6,8 +6,9 @@
 // its History working. Focus moves to the heading when it opens; Close hands it
 // back to the "View reply" button.
 import { unstable_rethrow } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReplyView } from "@/server/work/email-reply";
+import { TaskIcon } from "../task-icon";
 import { loadReply } from "./actions";
 
 type State =
@@ -106,13 +107,18 @@ export function ReplyPanel({
           </div>
           {close}
         </div>
-        <div className="alert alert-danger es-alert" role="alert">
-          <strong>The reply could not be loaded.</strong>
-          <p>The History entry above is not affected. Check your connection and try again.</p>
-          <div className="actions">
-            <button className="btn btn-primary btn-small" type="button" onClick={again}>
-              Try again
-            </button>
+        <div className="alert alert-danger es-alert withicon" role="alert">
+          <TaskIcon name="warn" />
+          <div>
+            <p>
+              <strong>The reply could not be loaded.</strong> The History entry above is not
+              affected. Check your connection and try again.
+            </p>
+            <div className="actions">
+              <button className="btn btn-secondary btn-small" type="button" onClick={again}>
+                Try again
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -130,17 +136,18 @@ export function ReplyPanel({
           </div>
           {close}
         </div>
-        <div className="alert alert-warning es-alert" role="note">
+        <div className="alert alert-warning es-alert withicon" role="note">
+          <TaskIcon name={shown.state === "removed" ? "info" : "lock"} />
           {shown.state === "removed" ? (
-            <>
+            <div>
               <strong>The original reply is no longer available.</strong> Its text was
               removed after 30 days and cannot be restored. The History entry is unchanged.
-            </>
+            </div>
           ) : (
-            <>
+            <div>
               <strong>You do not have access to this reply.</strong> Only an Admin, the
               client&apos;s Manager or the task owner can read it.
-            </>
+            </div>
           )}
         </div>
       </section>
@@ -169,10 +176,11 @@ export function ReplyPanel({
         {whatsapp && " (WhatsApp, number not shown)"}
         <br />
         <strong>Received</strong> {reply.received}
-        {!whatsapp && (
+        {(!whatsapp || reply.subject !== "") && (
           <>
             <br />
-            <strong>Subject</strong> <span className="es-subject">{reply.subject}</span>
+            <strong>{whatsapp ? "In reply to" : "Subject"}</strong>{" "}
+            <span className="es-subject">{reply.subject}</span>
           </>
         )}
         {reply.readAs && (
@@ -181,13 +189,21 @@ export function ReplyPanel({
             <strong>Read as</strong> <span className="badge">{reply.readAs}</span>
           </>
         )}
+        {reply.attached.map((version) => (
+          <Fragment key={version}>
+            <br />
+            <strong>Attached</strong> <span className="badge">{version}</span>
+          </Fragment>
+        ))}
       </p>
       <pre className="es-text" tabIndex={0} aria-label={whatsapp ? "Message text" : "Reply text"}>
         {reply.text}
       </pre>
       <p className="small muted">
         {whatsapp
-          ? "Text only. Kept for 30 days."
+          ? reply.attached.length > 0
+            ? "The text is kept for 30 days. The file stays on the task until someone removes it, like any version."
+            : "Text only. Kept for 30 days."
           : "Plain text only. Quoted history and signatures are not read."}
       </p>
     </section>

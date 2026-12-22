@@ -3,6 +3,7 @@
 // attention, groups, Kanban, Calendar) builds its filter here. No Next.js
 // imports.
 import { conditionOf } from "../../lib/custom-values";
+import { localFullWeekdayDay } from "../../lib/dates";
 import {
   APPROVAL_OPTIONS,
   customFilters,
@@ -160,6 +161,7 @@ async function customFilterFields(
     name: field.name,
     type: field.type,
     archived: field.archivedAt !== null,
+    ...(field.archivedAt && { archivedOn: localFullWeekdayDay(field.archivedAt) }),
     inUse: (usage.fields[field.id] ?? 0) > 0,
     options: field.options.map((option) => ({
       id: option.id,
@@ -281,7 +283,7 @@ export async function filteredTasks(
   const asked = { page: query.page, order: query.order };
   let groupFailed = false;
   const [list, everything] = await Promise.all([
-    taskPage(data, filter, asked, query.group).catch((error: unknown) => {
+    taskPage(data, filter, asked, query.group, now).catch((error: unknown) => {
       // Headings that could not be counted never go beside rows: the page says
       // so and keeps the filters and the grouping set (S51).
       if (!query.group) throw error;

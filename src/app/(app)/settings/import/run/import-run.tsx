@@ -15,7 +15,7 @@ import {
   processedOf,
   reportedOf,
 } from "@/lib/import-run";
-import { fullDay, moment } from "@/lib/dates";
+import { localFullDay, moment } from "@/lib/dates";
 import type { RunPhase, RunView } from "@/server/work/import-run";
 import { Modal } from "../../../people/modal";
 import { Alert, ICON, Icon } from "../import-ui";
@@ -349,7 +349,7 @@ export function ImportRun({
               <strong>You imported this file before.</strong>
             </p>
             <p>
-              The same file was imported on {fullDay(new Date(run.repeat.at))}
+              The same file was imported on {localFullDay(new Date(run.repeat.at))}
               {run.repeat.by ? ` by ${run.repeat.by}` : ""} and created{" "}
               {plural(run.repeat.created, "task")}. Running it again creates only rows that were not
               created before

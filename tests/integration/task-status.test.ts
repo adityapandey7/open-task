@@ -399,7 +399,7 @@ describe("decideReview", () => {
     expect(seen.comments.map((c) => c.body)).toEqual(["Looks good."]);
     const history = (await getHistory(a.admin, t.key, undefined, db))!;
     expect(history.entries.map((e) => e.what[0])).toEqual([
-      "added an internal comment",
+      "added an Internal comment",
       "approved the review",
       "changed status from ",
     ]);

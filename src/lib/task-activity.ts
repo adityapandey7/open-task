@@ -1,6 +1,7 @@
 // Tags, comments and mentions: shared by the task page and the server.
 import { composed } from "./client-work";
 import { BLANK, CONTROL, PASTED } from "./sign-up";
+import { taskCount } from "./status";
 import { cleanDescription } from "./task";
 
 export const TAG_MAX_LENGTH = 30;
@@ -37,6 +38,10 @@ export function checkTag(input: unknown): TextCheck {
     ? { status: "invalid", error: `Use ${TAG_MAX_LENGTH} characters or fewer.` }
     : { status: "ok", value };
 }
+
+/** Why a tag was not removed: tasks took it up meanwhile (S107). */
+export const nowUsed = (tag: string, tasks: number) =>
+  `${taskCount(tasks)} now ${tasks === 1 ? "uses" : "use"} ${tag}, so it was not removed.`;
 
 /** A comment is plain text, kept as typed apart from what cannot be shown. */
 export function checkComment(input: unknown): TextCheck {

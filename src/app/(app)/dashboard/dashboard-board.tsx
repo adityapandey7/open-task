@@ -5,7 +5,7 @@ import Link from "next/link";
 import { attentionOf, GROUP_TEXT } from "@/lib/attention-view";
 import { dashboardHref, formatCount, PRESET_LABELS } from "@/lib/dashboard";
 import { boardQuery } from "@/lib/kanban";
-import { clearFilters, customEmpty } from "@/lib/task-filters";
+import { clearFilters, customEmpty, repeatEmpty } from "@/lib/task-filters";
 import {
   EMPTY_QUERY,
   hasFilters,
@@ -120,12 +120,8 @@ export function DashboardBoard({
         </div>
       )}
       <div className="sechead">
-        <h2 id="list-h">
-          {title}{" "}
-          <span className="count">
-            {formatCount(total)} {total === 1 ? "task" : "tasks"}
-          </span>
-        </h2>
+        {/* No count here: the lines around the board already say it. */}
+        <h2 id="list-h">{title}</h2>
       </div>
       {total > 0 ? (
         <KanbanBoard
@@ -138,6 +134,7 @@ export function DashboardBoard({
         <FilterEmpty
           forced={forcedEmpty}
           custom={customEmpty("/dashboard", query, options)}
+          repeat={repeatEmpty("/dashboard", query, options)}
           fromSharedView={view.opened !== null && !view.opened.mine}
           clearHref={clear}
         />

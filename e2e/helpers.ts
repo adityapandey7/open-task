@@ -67,6 +67,25 @@ export async function breakServerCalls(page: Page) {
 }
 
 /**
+ * Opens `path` as it looks until the streamed part that has `markup` arrives, with
+ * that part's placeholder still in place. The page is not alive: its scripts are
+ * not loaded, as they would ask for the rest.
+ */
+export async function openBefore(page: Page, path: string, markup: string) {
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await page.route(`**${path}`, async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const part = html.lastIndexOf('<div hidden id="S:', html.lastIndexOf(markup));
+    const id = /id="S:([^"]+)"/.exec(html.slice(part))![1];
+    const held = html.replace(`$RC("B:${id}","S:${id}")`, "");
+    expect(held.length).toBeLessThan(html.length);
+    await route.fulfill({ response, body: held });
+  });
+  await page.goto(path);
+}
+
+/**
  * Presses a button and captures the server function call it makes, without
  * letting it through. The result sends that call again with other arguments.
  */
@@ -92,6 +111,45 @@ export async function captureCall(page: Page, press: string | Locator) {
       headers: { ...headers, ...override },
       data: JSON.stringify(args),
     });
+}
+
+/** The heights of the rows on screen, lowest first. */
+export const heights = async (rows: Locator): Promise<number[]> =>
+  (
+    await rows.evaluateAll((all) =>
+      all.map((row) => row.getBoundingClientRect().height),
+    )
+  ).sort((a, b) => a - b);
+
+/** Skeleton rows are as high as real ones, which may wrap: no lower, no higher. */
+export function expectRealHeights(skeleton: number[], real: number[]) {
+  expect(skeleton.length).toBeGreaterThan(0);
+  expect(skeleton[0]).toBeGreaterThanOrEqual(real[0] - 2);
+  expect(skeleton.at(-1)!).toBeLessThanOrEqual(real.at(-1)! + 2);
+}
+
+/** An inline piece of text, such as a date in a sentence, is not split over lines. */
+export async function expectOnOneLine(text: Locator) {
+  await expect(text).toBeVisible();
+  expect(await text.evaluate((element) => element.getClientRects().length)).toBe(1);
+}
+
+/** A file row (.xp-file): on a phone its size is on a line of its own under the name. */
+export async function expectSizeLine(page: Page, file: Locator) {
+  const [icon, name, size, button] = await Promise.all(
+    [".xp-ic", ".xp-fn", ".xp-muted", ".btn"].map(
+      async (part) => (await file.locator(part).boundingBox())!,
+    ),
+  );
+  // The icon stays beside the name at every width.
+  expect(name.x).toBeGreaterThanOrEqual(icon.x + icon.width);
+  if (page.viewportSize()!.width > 640) {
+    expect(size.x).toBeGreaterThanOrEqual(name.x + name.width);
+    return;
+  }
+  expect(icon.y).toBeLessThan(name.y + name.height);
+  expect(size.y).toBeGreaterThanOrEqual(name.y + name.height);
+  expect(button.y).toBeGreaterThanOrEqual(size.y + size.height);
 }
 
 export async function expectNoSidewaysScroll(page: Page) {

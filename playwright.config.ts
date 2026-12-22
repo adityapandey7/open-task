@@ -4,7 +4,11 @@ import { connect } from "node:net";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { testDatabaseUrl } from "./tests/support/env.ts";
-import { databaseUrl, randomDatabaseName } from "./tests/support/test-database.ts";
+import {
+  databaseUrl,
+  randomDatabaseName,
+  randomUploadFolderName,
+} from "./tests/support/test-database.ts";
 
 /** True when something already accepts connections on the port. */
 const listening = (port: number) =>
@@ -34,10 +38,7 @@ process.env.E2E_DATABASE_URL ??= databaseUrl(
 );
 
 // Uploads of a run go to its own temporary directory, removed at the end.
-process.env.E2E_FILE_STORAGE_DIR ??= join(
-  tmpdir(),
-  `opentask-e2e-files-${randomBytes(6).toString("hex")}`,
-);
+process.env.E2E_FILE_STORAGE_DIR ??= join(tmpdir(), randomUploadFolderName());
 
 // The job-runner route's bearer secret for this run; start-server.ts gives it to
 // the server as CRON_SECRET and e2e/job-runner.spec.ts sends it.

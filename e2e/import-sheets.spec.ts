@@ -18,6 +18,7 @@ import {
   signIn,
 } from "./client-work-db";
 import { button, isNarrow } from "./helpers";
+import { localFullDay } from "../src/lib/dates";
 
 const hex = () => randomBytes(8).toString("hex");
 const PATH = "/settings/import/sheets";
@@ -193,7 +194,9 @@ test("the same sheet read twice warns, and is not blocked", async ({ page }) => 
   await root(page).getByRole("button", { name: "Use a different link" }).click();
   await field(page).fill(text);
   await read(page).click();
-  await expect(note(page, "You read this same sheet before.")).toContainText("It was read on");
+  await expect(note(page, "You read this same sheet before.")).toContainText(
+    `It was read on ${localFullDay(new Date())}.`,
+  );
   expect((await counts(admin.workspaceId)).batches).toBe(2);
 });
 

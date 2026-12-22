@@ -8,7 +8,7 @@ export function PortalPage({
 }: {
   /** Called only for a client user, so load the page's data in here. */
   children: (viewer: PortalViewer) => ReactNode;
-  /** Shown while the page loads: nothing about the viewer in it. */
+  /** Shown while the page loads: only what the shell around it already knows. */
   fallback?: ReactNode;
 }) {
   return (

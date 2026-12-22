@@ -6,7 +6,6 @@ import {
   cardCount,
   homeCounts,
   isCapped,
-  localDay,
   monthStart,
   monthStartLabel,
   type Countable,
@@ -68,11 +67,6 @@ describe("the month in the workspace time zone", () => {
     expect(monthStartLabel(at("2026-12-09T08:00:00Z"))).toBe("1 Dec 2026");
     // 31 Dec 20:00 UTC is already January in India.
     expect(monthStartLabel(at("2026-12-31T20:00:00Z"))).toBe("1 Jan 2027");
-  });
-
-  it("names a day by the workspace's calendar, not UTC's", () => {
-    expect(localDay(at("2026-12-08T10:00:00Z"))).toBe("Tue 8 Dec");
-    expect(localDay(at("2026-12-08T19:00:00Z"))).toBe("Wed 9 Dec");
   });
 });
 

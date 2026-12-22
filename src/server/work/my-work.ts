@@ -1,6 +1,6 @@
 // My Work (S25): the actor's own tasks that are due. No Next.js imports; the
 // clock is passed in.
-import { day, weekdayDay } from "../../lib/dates";
+import { day, localDay, localTime, weekdayDay } from "../../lib/dates";
 import { markerWords } from "../../lib/recurrence-view";
 import { forSurface } from "../../lib/saved-views";
 import { taskKey } from "../../lib/task";
@@ -33,8 +33,19 @@ import { filterOptions, ignoredWithCustom, usableConditions } from "./task-query
 import { couldDecideReview, toChoice, type StatusChoice } from "./task-status";
 import { listFilter } from "./tasks";
 
-/** Most rows one section holds; My Work has no paging. */
+/** Most rows one section holds; My Work has no paging, so a cut one says so (S110). */
 export const SECTION_LIMIT = 200;
+
+/** How many tasks a section has, counted only when its rows may have been cut. */
+async function totalOf(
+  data: ScopedData,
+  rows: readonly unknown[],
+  filter: TaskFilter,
+): Promise<number> {
+  if (rows.length < SECTION_LIMIT) return rows.length;
+  // Never fewer than what is shown, if tasks went between the two reads.
+  return Math.max(rows.length, await data.tasks.count(filter));
+}
 
 export interface WorkRow {
   key: string;
@@ -94,8 +105,12 @@ export interface MyWork extends MyWorkAsk {
   /** False for a Guest. */
   showClient: boolean;
   today: WorkRow[];
+  /** How many there are; more than `today` holds when it was cut. */
+  todayTotal: number;
   /** Days that have tasks, soonest first. */
   upcoming: WorkDay[];
+  /** How many there are in all of `upcoming`, likewise. */
+  upcomingTotal: number;
   /** The last day Upcoming reaches: "Wed 16 Dec". */
   horizon: string;
   /** Every status, for the menu on each row; empty if they could not be read. */
@@ -224,15 +239,22 @@ export async function getMyWork(
   ] as const;
   const options = { latestFirst: false, skip: 0, take: SECTION_LIMIT };
   const filtered = hasFilters(query);
+  const [dueFilter, comingFilter] = windows.map((window) =>
+    narrowed(user, { ...mine, due: window }),
+  );
   const [choices, due, coming, everything] = await Promise.all([
     statusChoices(data),
-    data.tasks.page(narrowed(user, { ...mine, due: windows[0] }), options),
-    data.tasks.page(narrowed(user, { ...mine, due: windows[1] }), options),
+    data.tasks.page(dueFilter, options),
+    data.tasks.page(comingFilter, options),
     filtered
       ? Promise.all(
           windows.map((window) => data.tasks.count({ ...mine, due: window })),
         ).then(([a, b]) => a + b)
       : null,
+  ]);
+  const [todayTotal, upcomingTotal] = await Promise.all([
+    totalOf(data, due, dueFilter),
+    totalOf(data, coming, comingFilter),
   ]);
 
   const showClient = actor.role !== "GUEST";
@@ -277,7 +299,9 @@ export async function getMyWork(
   return {
     showClient,
     today: todayRows,
+    todayTotal,
     upcoming: days,
+    upcomingTotal,
     horizon: weekdayDay(horizon),
     choices,
     query: filterChoices ? usableCustom(query, filterChoices).query : query,
@@ -290,7 +314,7 @@ export async function getMyWork(
           ? ignoredWithCustom(raw, query, filterChoices)
           : ignoredFilters(raw),
     asOf: now.toISOString(),
-    everything: everything ?? todayRows.length + coming.length,
+    everything: everything ?? todayTotal + upcomingTotal,
     groups: grouped(query, [...todayRows, ...days.flatMap((d) => d.rows)], choices),
   };
 }
@@ -373,6 +397,8 @@ export interface SectionRow {
 export interface WorkSection {
   showClient: boolean;
   rows: SectionRow[];
+  /** How many there are; more than `rows` holds when it was cut. */
+  total: number;
 }
 
 /**
@@ -419,6 +445,7 @@ export async function getWorkSection(
     skip: 0,
     take: SECTION_LIMIT,
   });
+  const total = await totalOf(data, found, filter);
   // Oldest report first.
   const lines =
     id === "confirm"
@@ -431,6 +458,7 @@ export async function getWorkSection(
   const showClient = actor.role !== "GUEST";
   return {
     showClient,
+    total,
     rows: lines.map((line) => ({
       key: taskKey(line.number),
       title: line.title,
@@ -444,14 +472,10 @@ export async function getWorkSection(
         ? {
             reported: {
               by: line.reportedDone.by,
-              at: `${day(line.reportedDone.at)}, ${clock(line.reportedDone.at)}`,
+              at: `${localDay(line.reportedDone.at)}, ${localTime(line.reportedDone.at)}`,
             },
           }
         : {}),
     })),
   };
 }
-
-/** "18:20" (UTC, as the rest of the task page's times). */
-const clock = (at: Date) =>
-  `${String(at.getUTCHours()).padStart(2, "0")}:${String(at.getUTCMinutes()).padStart(2, "0")}`;

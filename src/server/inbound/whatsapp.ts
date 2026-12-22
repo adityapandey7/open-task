@@ -36,6 +36,7 @@ import {
   ASK_WINDOW_MS,
   extractTextTaskRef,
   PHOTO_REPLY_TEMPLATE,
+  reminderSubject,
   WHATSAPP_REASONS,
 } from "../../lib/whatsapp-reply";
 import { forWorkspace } from "../data";
@@ -121,6 +122,8 @@ export async function ingestWhatsApp(
     number: number;
     readText: string;
     label: string;
+    /** It answers a reminder we sent, rather than naming the task itself. */
+    reminder?: true;
   } | null = null;
   if (registered.length > 0) {
     const quoted = message.threadRef ? await reminderByMessageId(message.threadRef, { db }) : null;
@@ -139,6 +142,7 @@ export async function ingestWhatsApp(
             number: task.number,
             readText: message.text,
             label: person.name ?? "A colleague",
+            reminder: true,
           };
         }
       }
@@ -224,7 +228,10 @@ export async function ingestWhatsApp(
   if (read && resolved) {
     const result = await applyReply({
       data,
-      message,
+      // WhatsApp has no subject; what the message answers is kept in its place.
+      message: resolved.reminder
+        ? { ...message, subject: reminderSubject(taskKey(resolved.number)) }
+        : message,
       messageId: row.id,
       taskNumber: resolved.number,
       sender: resolved.actor,

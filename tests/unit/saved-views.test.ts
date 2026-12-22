@@ -14,6 +14,7 @@ import {
   sameAsView,
   tidyName,
   viewQueryOf,
+  viewSummary,
 } from "../../src/lib/saved-views";
 import { EMPTY_OPTIONS } from "../../src/lib/task-filters";
 import {
@@ -197,5 +198,36 @@ describe("what the menu says about a view", () => {
     expect(describeView(parseTaskQuery(q("client=a")), options, now, "MY_WORK")).toBe(
       "Client: Acme Retail. Grouped by Day",
     );
+  });
+
+  it("lists what a save keeps, line by line", () => {
+    expect(
+      viewSummary(
+        "TASKS",
+        parseTaskQuery(q("client=a&client=n&due=overdue&group=status")),
+        options,
+        now,
+      ),
+    ).toEqual([
+      ["Page", "Tasks"],
+      ["Filters", "Client: Acme Retail, Northstar Clinics. Due: Overdue"],
+      ["Grouping", "Status"],
+      ["Sort", "Due date, earliest first"],
+    ]);
+    // Only a grouping, on another layout; and My Work's own default.
+    expect(
+      viewSummary("DASHBOARD", parseTaskQuery(q("group=client&view=kanban")), options, now).slice(0, 3),
+    ).toEqual([
+      ["Page", "Dashboard (Kanban)"],
+      ["Filters", "No filters"],
+      ["Grouping", "Client"],
+    ]);
+    expect(
+      viewSummary("MY_WORK", parseTaskQuery(q("client=a&view=kanban&group=assignee")), options, now).slice(0, 3),
+    ).toEqual([
+      ["Page", "My Work"],
+      ["Filters", "Client: Acme Retail"],
+      ["Grouping", "Day"],
+    ]);
   });
 });

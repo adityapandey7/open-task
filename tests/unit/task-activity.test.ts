@@ -6,6 +6,7 @@ import {
   checkTag,
   matchesName,
   mentionQuery,
+  nowUsed,
   splitMentions,
 } from "../../src/lib/task-activity";
 import type { ActivityRecord } from "../../src/server/data";
@@ -63,6 +64,15 @@ describe("tag names", () => {
     });
     expect(checkTag(7)).toEqual({ status: "malformed" });
   });
+
+  it("says how many tasks now use a tag", () => {
+    expect(nowUsed("Old logo", 1)).toBe(
+      "1 task now uses Old logo, so it was not removed.",
+    );
+    expect(nowUsed("Old logo", 3)).toBe(
+      "3 tasks now use Old logo, so it was not removed.",
+    );
+  });
 });
 
 describe("comment text", () => {
@@ -119,7 +129,7 @@ describe("history wording", () => {
     expect(plain(entry("watcher", null, "m1"))).toBe("added watcher Neha Iyer");
     expect(plain(entry("tag", "Draft", null))).toBe("removed tag Draft");
     expect(plain(entry("comment", null, "INTERNAL"))).toBe(
-      "added an internal comment",
+      "added an Internal comment",
     );
     expect(plain(entry("dueDate", null, "2026-12-15"))).toBe(
       "changed due date from Not set to 15 Dec 2026",

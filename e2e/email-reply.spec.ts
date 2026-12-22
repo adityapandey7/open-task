@@ -221,20 +221,27 @@ test("Done raises Reported done, never closes the task, and shows on the page an
   await expect(page.locator("main .phead .pill, main .phead [class*='status']").first()).toContainText(
     before.status,
   );
-  // There is nothing to confirm or dismiss yet (S86).
-  await expect(marker(page).getByRole("button")).toHaveCount(0);
+  // Their own report is not theirs to decide (S86); they can read their reply (S131).
+  await expect(marker(page).getByRole("button")).toHaveText(["View reply"]);
   await shot(page, "S85", "done");
+  await openHistory(page, a.neha, n.key);
+  const entry = history(page).locator("li").filter({ hasText: "reported this done" });
+  await expect(entry.locator(".dot.accent svg")).toBeVisible();
+  await expect(entry).toContainText("status unchanged, waiting for confirmation");
+  await shot(page, "S130", "history-reported");
 
   // The Admin's view: says who replied and that nothing was closed.
   await openAs(page, a.admin, `/tasks/${n.key}`);
   await expect(marker(page)).toContainText('Neha Iyer replied "Done"');
   await expect(marker(page)).toContainText("Nothing has been closed");
+  await shot(page, "S130", "confirmer-banner");
 
   // And the list row.
   await openAs(page, a.admin, "/tasks");
   const row = page.locator("main .tasks tr", { hasText: n.title });
   await expect(row.getByText("Reported done")).toBeVisible();
   await expect(row.locator(".emailmark")).toContainText("by email");
+  await shot(page, "S130", "list-row");
 });
 
 // ---- Criterion 4: anything else is an Internal comment ----
@@ -256,6 +263,8 @@ test("any other reply becomes an Internal comment and changes nothing else", asy
   await openHistory(page, a.neha, n.key);
   const entry = history(page).locator("li").filter({ hasText: "added an internal comment" });
   await expect(entry.locator(".emailmark")).toBeVisible();
+  await expect(entry.locator(".badge")).toHaveText("Internal");
+  await expect(entry.locator(".dot.accent svg")).toBeVisible();
   await expect(entry).toContainText(text);
   await shot(page, "S85", "unclear");
 });
@@ -296,12 +305,15 @@ test("a reply from someone who may not edit the task changes nothing, emails nob
   // The owner is told on the task, and in History.
   await openAs(page, a.neha, `/tasks/${n.key}`);
   await expect(note(page)).toContainText("An email reply from Dev Patel did not change this task.");
+  await expect(note(page)).toContainText("cannot edit it, so the request was ignored.");
   await expect(note(page)).toContainText("Nobody was emailed back.");
   await shot(page, "S85", "norights");
   await note(page).getByRole("link", { name: "See History" }).click();
-  await expect(
-    history(page).locator("li").filter({ hasText: "Email reply not applied" }),
-  ).toContainText("sender cannot edit this task");
+  const refused = history(page).locator("li").filter({ hasText: "Email reply not applied" });
+  await expect(refused).toContainText("sender cannot edit this task");
+  await expect(refused).toContainText("from Dev Patel (Member, no edit rights on ");
+  await expect(refused.locator(".dot.warn svg")).toBeVisible();
+  await shot(page, "S130", "history-not-applied");
 
   // The Admin sees a row on Settings > Email capture, with the task.
   await openAs(page, a.admin, "/settings/email-capture");
@@ -336,7 +348,8 @@ test("a reply to a finished task changes nothing and the owner is told it was al
 
   await openAs(page, a.neha, `/tasks/${n.key}`);
   await expect(note(page)).toContainText("Your email reply did not change this task.");
-  await expect(note(page)).toContainText("already completed");
+  await expect(note(page)).toContainText("It was already completed, so it was left as it is.");
+  await expect(note(page)).toContainText("Nothing was sent back to you by email.");
   await shot(page, "S85", "completed");
 
   await openAs(page, a.admin, "/settings/email-capture");
@@ -374,6 +387,8 @@ test("when the reply cannot be loaded the panel says so and Try again works", as
   const restore = await breakServerCalls(page);
   await viewReply(page).click();
   await expect(original(page).getByRole("alert")).toContainText("The reply could not be loaded.");
+  await expect(original(page).getByRole("alert").locator("svg")).toBeVisible();
+  await expect(original(page).getByRole("button", { name: "Try again" })).toHaveClass(/btn-secondary/);
   await shot(page, "S85", "original-error");
   await restore();
   await original(page).getByRole("button", { name: "Try again" }).click();

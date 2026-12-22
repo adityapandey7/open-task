@@ -19,11 +19,19 @@ const Arrow = () => (
   </svg>
 );
 
-export function SubtaskMarker({ parentKey }: { parentKey: string }) {
+export function SubtaskMarker({
+  parentKey,
+  title,
+}: {
+  parentKey: string;
+  /** The parent's title, on the subtask's own page; null if it may not be seen. */
+  title?: string | null;
+}) {
   return (
     <Link className="submarker" href={`/tasks/${parentKey}`} draggable={false}>
       <Arrow />
       {markerWords(parentKey)}
+      {title && `: ${title}`}
     </Link>
   );
 }

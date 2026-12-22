@@ -7,40 +7,8 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { skippedHeading } from "@/lib/email-task";
 import type { OriginalView, SourceView } from "@/server/work/email-source";
+import { TaskIcon } from "../task-icon";
 import { loadEmailSource, loadOriginalMessage } from "./actions";
-
-const MailIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="3" y="5" width="18" height="14" rx="2" />
-    <path d="M3 7l9 6 9-6" />
-  </svg>
-);
-
-const WarnIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M12 3l10 18H2zM12 10v5m0 3v.01" />
-  </svg>
-);
 
 /** What shows while the Source loads apart from the page. */
 export function SourceLoading() {
@@ -147,24 +115,27 @@ export function SourcePanel({
       <section className="panel es" aria-labelledby={headingId}>
         <div className="es-head">
           <span className="es-chip">
-            <MailIcon />
+            <TaskIcon name="mail" />
           </span>
           <div>
             <h2 id={headingId}>Created from email</h2>
           </div>
         </div>
-        <div className="alert alert-danger es-alert" role="alert">
-          <strong>The source of this task did not load.</strong>
-          <p>The rest of the task is shown. Try again.</p>
-          <div className="actions">
-            <button
-              className="btn btn-primary btn-small"
-              type="button"
-              disabled={retrying}
-              onClick={() => void reload()}
-            >
-              {retrying ? "Loading..." : "Try again"}
-            </button>
+        <div className="alert alert-danger es-alert withicon" role="alert">
+          <TaskIcon name="warn" />
+          <div>
+            <strong>The source of this task did not load.</strong>
+            <p>The rest of the task is shown. Try again.</p>
+            <div className="actions">
+              <button
+                className="btn btn-primary btn-small"
+                type="button"
+                disabled={retrying}
+                onClick={() => void reload()}
+              >
+                {retrying ? "Loading..." : "Try again"}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -180,7 +151,7 @@ export function SourcePanel({
       <section className="panel es" aria-labelledby={headingId}>
         <div className="es-head">
           <span className="es-chip">
-            <MailIcon />
+            <TaskIcon name="mail" />
           </span>
           <div>
             <h2 id={headingId}>Created from email</h2>
@@ -224,10 +195,13 @@ export function SourcePanel({
           )}
         </dl>
         {source.original === "removed" && (
-          <div className="alert es-note" role="note">
-            <strong>The original message is no longer available.</strong> Its
-            text was removed and cannot be restored. What was copied into this
-            task, its description and attachments, is unchanged.
+          <div className="alert es-note es-gone" role="note">
+            <TaskIcon name="info" />
+            <div>
+              <strong>The original message is no longer available.</strong> Its
+              text was removed and cannot be restored. What was copied into this
+              task, its description and attachments, is unchanged.
+            </div>
           </div>
         )}
         {source.original !== "no-access" && source.files.skipped.length > 0 && (
@@ -245,6 +219,11 @@ export function SourcePanel({
               disabled={opening}
               onClick={() => (shown ? close() : void open())}
             >
+              {opening ? (
+                <span className="spinner dark" aria-hidden="true" />
+              ) : (
+                <TaskIcon name="doc" size={16} />
+              )}
               {opening ? "Loading..." : "View original message"}
             </button>
             <span className="small muted">
@@ -261,6 +240,7 @@ export function SourcePanel({
               aria-disabled="true"
               aria-describedby={whyId}
             >
+              <TaskIcon name="lock" size={16} />
               View original message
             </button>
             <span className="small muted" id={whyId}>
@@ -276,20 +256,23 @@ export function SourcePanel({
           {original.state === "error" && (
             <section className="panel es" aria-labelledby={`${panelId}-h`}>
               <h2 id={`${panelId}-h`}>Original message</h2>
-              <div className="alert alert-danger es-alert" role="alert">
-                <strong>The original message did not load.</strong>
-                <p>The task itself is fine. Check your connection and try again.</p>
-                <div className="actions">
-                  <button
-                    className="btn btn-primary btn-small"
-                    type="button"
-                    onClick={() => void open()}
-                  >
-                    Try again
-                  </button>
-                  <button className="btn btn-secondary btn-small" type="button" onClick={close}>
-                    Close
-                  </button>
+              <div className="alert alert-danger es-alert withicon" role="alert">
+                <TaskIcon name="warn" />
+                <div>
+                  <strong>The original message did not load.</strong>
+                  <p>The task itself is fine. Check your connection and try again.</p>
+                  <div className="actions">
+                    <button
+                      className="btn btn-primary btn-small"
+                      type="button"
+                      onClick={() => void open()}
+                    >
+                      Try again
+                    </button>
+                    <button className="btn btn-secondary btn-small" type="button" onClick={close}>
+                      Close
+                    </button>
+                  </div>
                 </div>
               </div>
             </section>
@@ -299,10 +282,13 @@ export function SourcePanel({
               <h2 id={`${panelId}-h`} tabIndex={-1} ref={originalHeading}>
                 Original message
               </h2>
-              <div className="alert alert-warning es-alert" role="alert">
-                <strong>You do not have access to this message.</strong> Ask an
-                Admin or the task owner if you need it. This can happen if your
-                access changed while the page was open.
+              <div className="alert alert-warning es-alert withicon" role="alert">
+                <TaskIcon name="lock" />
+                <div>
+                  <strong>You do not have access to this message.</strong> Ask an
+                  Admin or the task owner if you need it. This can happen if your
+                  access changed while the page was open.
+                </div>
               </div>
               <div className="actions">
                 <button className="btn btn-secondary btn-small" type="button" onClick={close}>
@@ -329,7 +315,7 @@ export function SourcePanel({
 function Skipped({ files }: { files: SourceView["files"]["skipped"] }) {
   return (
     <div className="alert alert-warning es-note" role="note">
-      <WarnIcon />
+      <TaskIcon name="warn" />
       <div>
         <p>
           <strong>{skippedHeading(files.length)}</strong>
@@ -351,7 +337,7 @@ function OriginalLoading() {
     <section className="panel es" aria-busy="true" aria-label="Original message">
       <h2>Original message</h2>
       <p className="muted" role="status">
-        Loading the original message...
+        <span className="spinner dark" aria-hidden="true" /> Loading the original message...
       </p>
       <div aria-hidden="true">
         <span className="skel" style={{ width: "60%" }} />

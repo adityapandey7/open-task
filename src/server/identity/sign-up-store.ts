@@ -5,6 +5,7 @@ import type { SignUpDetails } from "../../lib/sign-up";
 import { defaultDbClient } from "../db";
 import { codedError } from "../log";
 import { inTransaction } from "./auth-store";
+import { recordTermsAcceptance } from "./consent-store";
 import { isUsable } from "./usable";
 
 export type AccountState = "none" | "active" | "deactivated";
@@ -28,11 +29,15 @@ export async function findAccountState(
 
 export async function createSignUpRequest(
   { businessName, name, email }: SignUpDetails,
-  { tokenHash, expires }: { tokenHash: string; expires: Date },
+  {
+    tokenHash,
+    expires,
+    termsVersion,
+  }: { tokenHash: string; expires: Date; termsVersion: number },
   db: PrismaClient = defaultDbClient(),
 ): Promise<void> {
   await db.signUpRequest.create({
-    data: { tokenHash, expires, businessName, name, email },
+    data: { tokenHash, expires, termsVersion, businessName, name, email },
   });
 }
 
@@ -112,6 +117,15 @@ export async function completeSignUp(
       throw codedError("LINK_UNAVAILABLE", "The link cannot be used.");
     }
     const { userId } = await createWorkspaceWithAdmin(tx, request);
+    // Agreed to on the form (S102), and theirs now that the address is proven.
+    if (request.termsVersion !== null) {
+      await recordTermsAcceptance(
+        tx,
+        userId,
+        request.termsVersion,
+        request.createdAt,
+      );
+    }
     await startSession(tx, userId, session);
   });
 }

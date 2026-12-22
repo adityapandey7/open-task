@@ -9,9 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { TaskIcon, type TaskIconName } from "../tasks/task-icon";
 
 export interface PageNoticeContent {
-  tone: "info" | "warning" | "danger";
+  /** "done" is the dark bar with a tick that says a task was decided (E10 S86 mockup). */
+  tone: "info" | "warning" | "danger" | "done";
+  /** Only where the screen's mockup has one. */
+  icon?: TaskIconName;
   title: string;
   text?: string;
 }
@@ -42,11 +46,14 @@ export function PageNotice() {
     <div className="page-notice" data-testid="page-notice" aria-live="polite">
       {notice && (
         <div
-          className={`alert alert-${notice.tone}`}
+          className={`alert alert-${notice.tone}${notice.icon ? " withicon" : ""}`}
           role={notice.tone === "danger" ? "alert" : undefined}
         >
-          <strong>{notice.title}</strong>
-          {notice.text && ` ${notice.text}`}
+          {notice.icon && <TaskIcon name={notice.icon} />}
+          <div>
+            <strong>{notice.title}</strong>
+            {notice.text && ` ${notice.text}`}
+          </div>
         </div>
       )}
     </div>

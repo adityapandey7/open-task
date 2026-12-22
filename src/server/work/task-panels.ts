@@ -1,10 +1,10 @@
 // What the panels around one task may show and offer (S18 to S20). No Next.js
 // imports.
-import { forWorkspace, type Person } from "../data";
+import { forWorkspace, type Person, type ScopedData } from "../data";
 import { can } from "../policy/permissions";
 import type { Db, WorkActor } from "./actor";
 import { maySee } from "./comments";
-import { findVisibleTask } from "./tasks";
+import { findVisibleTask, listFilter } from "./tasks";
 
 export interface WatcherView {
   id: string;
@@ -35,7 +35,10 @@ export interface TaskPanels {
   /** Null for someone who may only read watchers and tags. */
   edit: {
     watcherOptions: WatcherOption[];
-    /** Workspace tags not on this task. */
+    /**
+     * Tags not on this task: every one of the workspace for an Admin; for anyone
+     * else only those on a task they may see (S107).
+     */
     tagOptions: string[];
   } | null;
   /** Null for someone who may not post. */
@@ -53,6 +56,16 @@ export interface TaskPanels {
 const named = (person: { name: string | null; email: string }) =>
   person.name ?? person.email;
 
+/** As in the filter bar, a tag of work the actor may not see is not named. */
+async function tagsToSuggest(
+  actor: WorkActor,
+  data: Pick<ScopedData, "clients" | "tags">,
+) {
+  if (actor.role === "ADMIN") return data.tags.list();
+  const filter = await listFilter(actor, data);
+  return filter ? data.tags.onTasksOf(filter) : [];
+}
+
 export async function getTaskPanels(
   actor: WorkActor,
   key: unknown,
@@ -64,9 +77,9 @@ export async function getTaskPanels(
   const { task, facts } = found;
   const edits = can(actor, "task.editWatchersTags", facts);
   const posts = can(actor, "comment.post", facts);
-  const [people, allTags] = await Promise.all([
+  const [people, suggested] = await Promise.all([
     edits || posts ? data.members.people() : [],
-    edits ? data.tags.list() : [],
+    edits ? tagsToSuggest(actor, data) : [],
   ]);
 
   const watching = new Set(task.watchers.map((w) => w.membershipId));
@@ -143,7 +156,7 @@ export async function getTaskPanels(
     edit: edits
       ? {
           watcherOptions: watcherOptions(),
-          tagOptions: allTags.filter(({ id }) => !on.has(id)).map((t) => t.name),
+          tagOptions: suggested.filter(({ id }) => !on.has(id)).map((t) => t.name),
         }
       : null,
     composer: posts

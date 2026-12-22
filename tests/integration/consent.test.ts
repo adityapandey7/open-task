@@ -179,6 +179,11 @@ describe("the consent history", () => {
     ).rejects.toThrow();
     await expect(
       db.consentRecord.create({
+        data: { userId: person.id, kind: "TERMS", action: "WITHDRAWN", version: 1 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      db.consentRecord.create({
         data: { userId: person.id, kind: "WHATSAPP", action: "GRANTED", version: 0 },
       }),
     ).rejects.toThrow();

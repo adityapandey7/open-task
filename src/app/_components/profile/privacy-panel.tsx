@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Modal } from "@/app/(app)/people/modal";
 import { useAction } from "@/app/(app)/people/use-action";
+import { Alert, PATHS } from "@/app/(app)/settings/data-requests/parts";
 import {
   PLACEHOLDER_TITLE,
   PRIVACY_NOTICE_PATH,
@@ -107,7 +108,7 @@ export function PrivacyPanel({
         </div>
       )}
       {notice?.kind === "withdrawn" && (
-        <div className="alert alert-info" role="status">
+        <Alert tone="ok" icon={PATHS.check} role="status">
           <p>
             <strong>WhatsApp consent withdrawn.</strong>
           </p>
@@ -117,7 +118,7 @@ export function PrivacyPanel({
               ? `${plural(notice.skipped)} cancelled.`
               : "No queued messages were waiting."}
           </p>
-        </div>
+        </Alert>
       )}
       {notice?.kind === "granted" && (
         <div className="alert alert-info" role="status">

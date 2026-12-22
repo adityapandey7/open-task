@@ -2,15 +2,23 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { PRIVACY_NOTICE_PATH } from "@/lib/privacy-notice";
 import { checkSignUp, type SignUpDetails } from "@/lib/sign-up";
+import { TERMS_MISSING, TERMS_PATH, TERMS_VERSION } from "@/lib/terms";
 import { Busy, Icon } from "../_components/ui";
 import { requestSignUp, type SignUpRequestResult } from "./actions";
 
+/** `terms`: the version of the Terms the box was ticked for, "" if it was not. */
+type Typed = SignUpDetails & { terms: string };
+
 type State = (SignUpRequestResult | { status: "idle" }) & {
-  typed: SignUpDetails;
+  typed: Typed;
+  /** The Terms in force, as far as this page knows: what its box stands for. */
+  terms: number;
 };
 
-const EMPTY: SignUpDetails = { businessName: "", name: "", email: "" };
+const EMPTY: Typed = { businessName: "", name: "", email: "", terms: "" };
+const TERMS_ID = "sign-up-terms";
 
 // In the order they appear, which decides where focus goes.
 const FIELDS = [
@@ -38,22 +46,31 @@ const FIELDS = [
   },
 ] as const;
 
-async function submit(_previous: State, form: FormData): Promise<State> {
-  const field = (key: keyof SignUpDetails) => String(form.get(key) ?? "");
+async function submit(previous: State, form: FormData): Promise<State> {
+  const field = (key: keyof Typed) => String(form.get(key) ?? "");
   const typed = {
     businessName: field("businessName"),
     name: field("name"),
     email: field("email"),
+    terms: field("terms"),
   };
+  const { terms } = previous;
   const check = checkSignUp(typed);
-  if (check.status === "invalid") {
-    return { status: "invalid", errors: check.errors, typed };
+  // Whether a ticked box is for the Terms in force is the server's to say.
+  if (check.status === "invalid" || !typed.terms) {
+    const errors = {
+      ...(check.status === "invalid" ? check.errors : {}),
+      ...(typed.terms ? {} : { terms: TERMS_MISSING }),
+    };
+    return { status: "invalid", errors, typed, terms };
   }
   try {
-    return { ...(await requestSignUp(typed)), typed };
+    const result = await requestSignUp(typed);
+    const newer = result.status === "invalid" ? result.termsVersion : undefined;
+    return { ...result, typed, terms: newer ?? terms };
   } catch {
     // The request never got an answer.
-    return { status: "failed", typed };
+    return { status: "failed", typed, terms };
   }
 }
 
@@ -69,13 +86,15 @@ function SignUpCard({ onRestart }: { onRestart: () => void }) {
   const [state, action, pending] = useActionState(submit, {
     status: "idle",
     typed: EMPTY,
+    terms: TERMS_VERSION,
   });
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.status !== "invalid") return;
     const first = FIELDS.find(({ key }) => state.errors[key]);
-    if (first) form.current?.querySelector<HTMLElement>(`#${first.id}`)?.focus();
+    const id = first?.id ?? TERMS_ID;
+    form.current?.querySelector<HTMLElement>(`#${id}`)?.focus();
   }, [state]);
 
   if (state.status === "sent") {
@@ -95,6 +114,7 @@ function SignUpCard({ onRestart }: { onRestart: () => void }) {
           {FIELDS.map(({ key }) => (
             <input key={key} type="hidden" name={key} value={state.typed[key]} />
           ))}
+          <input type="hidden" name="terms" value={state.typed.terms} />
           <button
             className="btn btn-secondary btn-block"
             type="submit"
@@ -160,6 +180,42 @@ function SignUpCard({ onRestart }: { onRestart: () => void }) {
             </div>
           );
         })}
+        <div className="pnconsent suterms">
+          <input
+            id={TERMS_ID}
+            name="terms"
+            type="checkbox"
+            value={state.terms}
+            // Never ticked in advance; kept only for the version it was for.
+            defaultChecked={state.typed.terms === String(state.terms)}
+            // A checkbox has no read-only state.
+            onClick={(event) => {
+              if (pending) event.preventDefault();
+            }}
+            aria-disabled={pending || undefined}
+            aria-invalid={errors.terms ? true : undefined}
+            aria-describedby={errors.terms ? `${TERMS_ID}-error` : undefined}
+          />
+          <label htmlFor={TERMS_ID}>
+            I agree to the{" "}
+            <a href={TERMS_PATH} target="_blank" rel="noopener">
+              Terms of use<span className="sr"> (opens in a new tab)</span>
+            </a>{" "}
+            for my business.
+          </label>
+        </div>
+        {errors.terms && (
+          <p className="error-text" id={`${TERMS_ID}-error`} role="alert">
+            {errors.terms}
+          </p>
+        )}
+        <p className="small suprivacy">
+          How we handle personal data is in the{" "}
+          <a href={PRIVACY_NOTICE_PATH} target="_blank" rel="noopener">
+            Privacy notice<span className="sr"> (opens in a new tab)</span>
+          </a>
+          .
+        </p>
         <button
           className="btn btn-primary btn-block"
           type="submit"

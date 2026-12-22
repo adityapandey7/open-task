@@ -18,7 +18,7 @@ import { useDialog } from "../../clients/use-dialog";
 import type { Notice } from "../../people/notice";
 import { useAction } from "../../people/use-action";
 import { moveStatus } from "./actions";
-import { PostApproval } from "./post-approval";
+import { PostApproval, usePostApproval } from "./post-approval";
 import { AddDialog, RemoveDialog, RenameDialog } from "./status-dialogs";
 
 export type StatusRow = StatusSettings["statuses"][number];
@@ -53,6 +53,7 @@ export function StatusesView({
   const { busy, run } = useAction();
   const [moveNotice, setMoveNotice] = useState<Notice | null>(null);
   const { statuses, revision } = settings;
+  const { target, retry, saved } = usePostApproval(viewer, settings);
 
   function move(row: StatusRow, direction: "up" | "down") {
     if (busy) return;
@@ -108,8 +109,10 @@ export function StatusesView({
           const first = index === 0;
           const last = index === statuses.length - 1;
           const block = removalBlock(statuses, row.id);
-          const afterApproval = row.id === settings.postApprovalId;
-          const removable = block === null && !afterApproval;
+          const known = target.state === "known";
+          const afterApproval = known && row.id === target.id;
+          // Any of them may be the locked one until the setting has loaded.
+          const removable = block === null && known && !afterApproval;
           return (
             <li className="status" key={row.id}>
               <div>
@@ -161,7 +164,9 @@ export function StatusesView({
                       ? `The only ${CATEGORY_LABELS[row.category].toLowerCase()} status.`
                       : block === "last-with-role" && row.role
                         ? roleNote(row.role)
-                        : undefined
+                        : known
+                          ? undefined
+                          : "Available once the setting below has loaded."
                   }
                   onClick={() => {
                     if (!removable) return;
@@ -183,7 +188,13 @@ export function StatusesView({
         })}
       </ul>
 
-      <PostApproval viewer={viewer} settings={settings} />
+      <PostApproval
+        viewer={viewer}
+        settings={settings}
+        target={target}
+        onRetry={retry}
+        onSaved={saved}
+      />
 
       {open?.kind === "add" && (
         <AddDialog

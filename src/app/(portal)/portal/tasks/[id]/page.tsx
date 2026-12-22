@@ -134,11 +134,11 @@ async function Task({
           <section className="panel decide col1" aria-label="Your decision">
             <h2>Your decision</h2>
             <div className="alert alert-danger" role="alert">
-              <strong>We could not load this request.</strong> Check your
-              connection and try again. Nothing has been changed.
-            </div>
-            <div className="actions">
-              <RetryButton />
+              <strong>We could not load this request.</strong>
+              <p>
+                Check your connection and try again. Nothing has been changed.
+              </p>
+              <RetryButton small />
             </div>
           </section>
         ) : (

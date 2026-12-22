@@ -33,7 +33,7 @@ export interface CommentView {
   id: string;
   author: string;
   authorDeactivated: boolean;
-  /** "10 Dec 2026, 09:12 UTC" */
+  /** "10 Dec 2026, 14:42" */
   at: string;
   visibility: Visibility;
   body: string;

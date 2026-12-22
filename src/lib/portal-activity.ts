@@ -59,7 +59,11 @@ export interface PortalActivityEvent {
   status: string | null;
 }
 
-/** A position in the log: events strictly older than it follow. */
+/**
+ * A position in the log: events strictly older than it follow. The log is
+ * newest first by time, then by rank, then by id (any fixed order will do);
+ * the query in src/server/data/portal-feed.ts puts it in that order.
+ */
 export interface ActivityCursor {
   ms: number;
   rank: number;
@@ -78,15 +82,6 @@ export function parseCursor(raw: unknown): ActivityCursor | null {
     ? { ms: Number(match[1]), rank: Number(match[2]), id: match[3] }
     : null;
 }
-
-/** Newest first: by time, then by rank, then by id (any fixed order will do). */
-export function newestFirst(a: ActivityCursor, b: ActivityCursor): number {
-  return b.ms - a.ms || b.rank - a.rank || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
-}
-
-/** Whether `a` comes after `cursor` in the log (is older than it). */
-export const isOlder = (a: ActivityCursor, cursor: ActivityCursor): boolean =>
-  newestFirst(cursor, a) < 0;
 
 const clock = new Intl.DateTimeFormat("en-US", {
   timeZone: WORKSPACE_TZ,

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { TERMS_CHANGED, TERMS_MISSING, TERMS_VERSION } from "../src/lib/terms";
 import { createUser, emailCount, newAddress, query, readLink } from "./auth-db";
 import {
   acceptPrivacyNotice,
@@ -30,10 +31,20 @@ const newDetails = () => ({
 });
 type Details = ReturnType<typeof newDetails>;
 
-async function fill(page: Page, details: Details) {
+const termsBox = (page: Page) =>
+  page.getByRole("checkbox", { name: /^I agree to the Terms of use/ });
+/** What the form sends for a ticked box (S102). */
+const agreed = (details: Details) => ({ ...details, terms: String(TERMS_VERSION) });
+
+async function fillText(page: Page, details: Details) {
   await businessField(page).fill(details.businessName);
   await nameField(page).fill(details.name);
   await emailField(page).fill(details.email);
+}
+
+async function fill(page: Page, details: Details) {
+  await fillText(page, details);
+  await termsBox(page).check();
 }
 
 async function requestSignUp(page: Page, details: Details) {
@@ -186,6 +197,7 @@ test("missing fields show errors and create nothing", async ({ page }) => {
     "Enter your business name.",
     "Enter your name.",
     "Enter your email address.",
+    TERMS_MISSING,
   ]);
   await expect(businessField(page)).toBeFocused();
   for (const field of [businessField, nameField, emailField]) {
@@ -197,7 +209,7 @@ test("missing fields show errors and create nothing", async ({ page }) => {
   await emailField(page).fill(email);
   await businessField(page).fill("Brightlane Studio");
   await button(page, SUBMIT).click();
-  await expect(alerts(page)).toHaveText(["Enter your name."]);
+  await expect(alerts(page)).toHaveText(["Enter your name.", TERMS_MISSING]);
   await expect(nameField(page)).toBeFocused();
   await expect(emailField(page)).toHaveValue(email);
 
@@ -223,6 +235,7 @@ test("invalid values are explained and kept", async ({ page }) => {
     "Use 100 characters or fewer.",
     "Enter your name.",
     "Enter a full email address, like you@company.com.",
+    TERMS_MISSING,
   ]);
   await expect(businessField(page)).toHaveValue(long);
   await expect(nameField(page)).toHaveValue("   ");
@@ -231,8 +244,99 @@ test("invalid values are explained and kept", async ({ page }) => {
   await saveScreenshot(page, "S09", "invalid");
 });
 
-test("the server validates for itself", async ({ page, request, baseURL }) => {
+// S102 criterion 1.
+test("the Terms box starts unticked, and its links open without signing in", async ({ page }) => {
+  await page.goto("/sign-up");
+  await page.waitForLoadState("networkidle");
+  await expect(termsBox(page)).not.toBeChecked();
+  await expectNoSidewaysScroll(page);
+  await saveScreenshot(page, "S102");
+
+  for (const [name, path, title] of [
+    ["Terms of use", "/terms", "Terms of use"],
+    ["Privacy notice", "/privacy", "Privacy notice"],
+  ]) {
+    const opened = page.waitForEvent("popup");
+    await page.locator("main").getByRole("link", { name }).click();
+    const tab = await opened;
+    await expect(tab).toHaveURL(path);
+    await expect(heading(tab, title)).toBeVisible();
+    if (path === "/terms") {
+      await expect(tab.locator("main")).toContainText(`Version ${TERMS_VERSION}`);
+      await expectNoSidewaysScroll(tab);
+      await saveScreenshot(tab, "S102", "terms");
+    }
+    await tab.close();
+  }
+  // Reading is not agreeing: the link is inside the box's label.
+  await expect(termsBox(page)).not.toBeChecked();
+});
+
+// S102 criterion 2.
+test("without agreeing to the Terms in force nothing is sent", async ({ page }) => {
   const details = newDetails();
+  await page.goto("/sign-up");
+  await page.waitForLoadState("networkidle");
+  await fillText(page, details);
+  await button(page, SUBMIT).click();
+  await expect(alerts(page)).toHaveText([TERMS_MISSING]);
+  await expect(termsBox(page)).toBeFocused();
+  await expect(termsBox(page)).toHaveAttribute("aria-invalid", "true");
+  await expect(termsBox(page)).toHaveAccessibleDescription(TERMS_MISSING);
+  await saveScreenshot(page, "S102", "unticked");
+
+  // The Terms change while the page is open. The versions swap places on the
+  // way: the page's own is no longer in force on the server, the next one is.
+  const [shown, next] = [TERMS_VERSION, TERMS_VERSION + 1].map(String);
+  await page.route("**/sign-up", async (route) => {
+    const body = route.request().method() === "POST" && route.request().postData();
+    if (!body) return route.continue();
+    const [input] = JSON.parse(body);
+    const terms = input.terms === shown ? next : shown;
+    const response = await route.fetch({ postData: JSON.stringify([{ ...input, terms }]) });
+    const text = (await response.text()).replace(`"termsVersion":${shown}`, `"termsVersion":${next}`);
+    await route.fulfill({ response, body: text });
+  });
+  await page.keyboard.press("Space");
+  await expect(termsBox(page)).toBeChecked();
+  await button(page, SUBMIT).click();
+  await expect(alerts(page)).toHaveText([TERMS_CHANGED]);
+  await expect(termsBox(page)).not.toBeChecked();
+  await expect(termsBox(page)).toBeFocused();
+  await expect(emailField(page)).toHaveValue(details.email);
+  await saveScreenshot(page, "S102", "changed");
+  expect(await pending(details.email)).toBe(0);
+  expect(await emailCount(details.email)).toBe(0);
+
+  await termsBox(page).check();
+  await button(page, SUBMIT).click();
+  await expect(heading(page, "Check your email")).toBeVisible();
+});
+
+// S102 criterion 3.
+test("the new Admin's agreement is on record, from when the form was sent", async ({ page }) => {
+  const details = newDetails();
+  await openLink(page, details);
+  const [request] = await query<{ created_at: Date }>(
+    "SELECT created_at FROM sign_up_requests WHERE email = $1",
+    [details.email],
+  );
+  const records = () =>
+    query<{ version: number; action: string; recorded_at: Date }>(
+      `SELECT c.version, c.action, c.recorded_at FROM consent_records c
+       JOIN users u ON u.id = c.user_id WHERE u.email = $1 AND c.kind = 'TERMS'`,
+      [details.email],
+    );
+  expect(await records()).toEqual([]);
+  await button(page, "Create workspace").click();
+  await expect(heading(page, "Before you start: our privacy notice")).toBeVisible();
+  expect(await records()).toEqual([
+    { version: TERMS_VERSION, action: "ACCEPTED", recorded_at: request.created_at },
+  ]);
+});
+
+test("the server validates for itself", async ({ page, request, baseURL }) => {
+  const details = agreed(newDetails());
   await page.goto("/sign-up");
   await fill(page, details);
   const send = await captureCall(page, SUBMIT);
@@ -244,6 +348,13 @@ test("the server validates for itself", async ({ page, request, baseURL }) => {
   );
   expect(await answer({ ...details, name: "a".repeat(101) })).toContain(
     '"name":"Use 100 characters or fewer."',
+  );
+  // The box too: left out, made up, or ticked for other Terms (S102).
+  for (const terms of [undefined, "", true, "yes"]) {
+    expect(await answer({ ...details, terms })).toContain(TERMS_MISSING);
+  }
+  expect(await answer({ ...details, terms: String(TERMS_VERSION + 1) })).toContain(
+    TERMS_CHANGED,
   );
   for (const input of [
     { ...details, businessName: "Bright\0lane" },
@@ -282,7 +393,7 @@ test("every kind of address gets the same answer, and its own email", async ({
   const orphan = await createUser();
   await query("DELETE FROM memberships WHERE user_id = $1", [orphan.userId]);
   const unknown = newAddress();
-  const details = newDetails();
+  const details = agreed(newDetails());
   await page.goto("/sign-up");
   await fill(page, details);
   const send = await captureCall(page, SUBMIT);

@@ -387,6 +387,7 @@ test("a notification of a task you can no longer see shows nothing about it, in 
   await openPanel(page);
   await expect(rowsIn(panel(page)).first()).toContainText("You no longer have access to this task.");
   await expect(panel(page)).not.toContainText(secretTitle);
+  await shot(page, "S125", "access-lost-panel");
   await page.keyboard.press("Escape");
 
   // Opening it marks it read and shows a notice, not a task.
@@ -463,6 +464,7 @@ test("the bell shows unread up to 99+, for a Guest too, and the portal has none"
   await shot(page, "S58", "bell-12");
   await fill(87);
   await expectBell("Notifications, 99 unread", "99");
+  await shot(page, "S125", "bell-99");
   await fill(1);
   await expectBell("Notifications, more than 99 unread", "99+");
   await shot(page, "S58", "bell-99-plus");
@@ -478,6 +480,7 @@ test("the bell shows unread up to 99+, for a Guest too, and the portal has none"
   await page.goto("/notifications");
   await expect(heading(page, "Notifications")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "No notifications yet" })).toBeVisible();
+  await shot(page, "S125", "guest");
 
   // A client user has no bell, and the address sends them to the portal.
   await openAs(page, a.anita, "/portal");
@@ -508,10 +511,59 @@ test("the bell asks again after moving to another page and shows no badge or err
   await expect(bell(page)).toHaveAccessibleName("Notifications");
   await expect(bell(page).locator(".bellcount")).toHaveCount(0);
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  await shot(page, "S125", "bell-no-count");
   await unbreak();
 });
 
 // ---- The panel ----
+
+test("the badge stays while the panel loads and when it cannot load", async ({ page }) => {
+  const a = await agency();
+  await eight(a);
+  await openAs(page, a.neha, "/home");
+  await expect(bell(page).locator(".bellcount")).toHaveText("3");
+  const release = await holdServerCalls(page);
+  await bell(page).click();
+  await expect(panel(page)).toHaveAttribute("aria-busy", "true");
+  await expect(bell(page).locator(".bellcount")).toHaveText("3");
+  await shot(page, "S125", "panel-loading");
+  release();
+  await expect(rowsIn(panel(page))).toHaveCount(5);
+  await page.unrouteAll({ behavior: "wait" });
+  await page.keyboard.press("Escape");
+
+  const unbreak = await breakServerCalls(page);
+  await bell(page).click();
+  await expect(panel(page).getByRole("alert")).toContainText("We could not load your notifications.");
+  await expect(bell(page).locator(".bellcount")).toHaveText("3");
+  await shot(page, "S125", "panel-failed");
+  await unbreak();
+});
+
+// S125: it failed now and then on a busy machine. The key is pressed here at the
+// worst moment: the list is on the page, and the step that moves the focus to
+// its first control is still to come.
+test("Escape at the moment the list arrives gives the focus back to the bell", async ({ page }) => {
+  const a = await agency();
+  await eight(a);
+  await openAs(page, a.neha, "/home");
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const open = document.getElementById("npanel");
+      if (!open || open.hasAttribute("aria-busy")) return;
+      observer.disconnect();
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+      document.body.dataset.pressed = "yes";
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  await bell(page).click();
+  await expect(page.locator("body")).toHaveAttribute("data-pressed", "yes");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(bell(page)).toBeFocused();
+});
 
 test("the panel lists the latest five, marks all read, and works by keyboard", async ({ page }) => {
   const a = await agency();
@@ -769,6 +821,8 @@ test("the page with nothing yet, while loading, and when it cannot load", async 
   await page.unrouteAll({ behavior: "wait" });
   await expect(markAll(page.locator("main"))).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("main .empty").getByRole("link", { name: "Notification settings" })).toBeVisible();
+  // As wide as in the mockup, not as wide as the page (S125).
+  expect((await page.locator(".npage .empty").boundingBox())!.width).toBeLessThanOrEqual(480);
   await shot(page, "S58", "empty");
 
   // Failed: a row the app cannot read fails this list only, and Try again asks again.

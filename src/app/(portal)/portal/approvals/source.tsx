@@ -36,7 +36,20 @@ export function Source({
           <span className="sub">Link shared by {workspaceName}</span>
           <p className="url">{source.url}</p>
           <p className="outside">
-            Opens a page outside this portal. We do not check what is on it.
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+            </svg>
+            <span>
+              Opens a page outside this portal. We do not check what is on it.
+            </span>
           </p>
           <a
             className="btn btn-secondary"
@@ -50,7 +63,9 @@ export function Source({
       </div>
     );
   }
-  const summary = `${source.type}, ${sizeLabel(source.size)}`;
+  const type =
+    source.type === "PowerPoint" ? "PowerPoint presentation" : source.type;
+  const summary = `${type}, ${sizeLabel(source.size)}`;
   if (source.preview === "download") {
     return (
       <div className="dlcard">

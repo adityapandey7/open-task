@@ -25,6 +25,7 @@ import {
 } from "@/lib/bulk-edit";
 import type { BulkOptions } from "@/server/work/bulk";
 import { Busy } from "../../_components/ui";
+import { AlertIcon, TickIcon, WarnIcon } from "../_components/state-icons";
 import { Modal } from "../people/modal";
 import { applyBulk } from "./actions";
 import type { BulkRow } from "./bulk-state";
@@ -278,6 +279,13 @@ export function BulkPanel({
 
   const hint = blocker ?? problem;
   const hintId = `${ids}-hint`;
+  const hintLine = hint && (
+    <p className="hint-line" id={hintId}>
+      {/* Dates name a problem to fix; the others only say what comes next. */}
+      {(kind === "dates" || !blocker) && <AlertIcon />}
+      {hint}
+    </p>
+  );
   const applyLabel = `Apply to ${taskCount(count)}`;
   const applyButton = (
     <button
@@ -379,6 +387,7 @@ export function BulkPanel({
                     aria-label={`${label} to set`}
                     value={choice.value}
                     disabled={busy}
+                    aria-invalid={choice.value === "" ? true : undefined}
                     aria-describedby={hint ? hintId : undefined}
                     onChange={(event) =>
                       set({ ...choice, value: event.target.value })
@@ -413,7 +422,8 @@ export function BulkPanel({
       {report && (
         <section className={`result ${report.tone}`} aria-labelledby={`${ids}-rh`}>
           <h4 id={`${ids}-rh`} ref={heading} tabIndex={-1}>
-            {report.heading}
+            {report.tone === "ok" ? <TickIcon /> : <WarnIcon />}
+            <span>{report.heading}</span>
           </h4>
           <p>{report.text}</p>
           {report.skipped.length > 0 && (
@@ -511,11 +521,7 @@ export function BulkPanel({
                 Applying the change to {taskCount(count)}
               </p>
             ) : (
-              hint && (
-                <p className="hint-line" id={hintId}>
-                  {hint}
-                </p>
-              )
+              hintLine
             )}
           </div>
         ))}
@@ -527,11 +533,7 @@ export function BulkPanel({
               Applying the change to {taskCount(count)}
             </p>
           ) : (
-            hint && (
-              <p className="hint-line" id={hintId}>
-                {hint}
-              </p>
-            )
+            hintLine
           )}
           <div className="sheetfoot">{applyButton}</div>
         </Sheet>

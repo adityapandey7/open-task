@@ -146,6 +146,110 @@ test("an Admin edits a client and is warned about removing a Manager", async ({
   await expect(status(page).first()).toHaveText("Changes to GreenLeaf saved.");
 });
 
+// ---- S105: another Admin saves the client while its dialog is open ----
+
+const setManagers = async (clientId: string, workspaceId: string, members: string[]) => {
+  await query("DELETE FROM client_managers WHERE client_id = $1", [clientId]);
+  for (const member of members) {
+    await query(
+      `INSERT INTO client_managers (id, workspace_id, client_id, membership_id)
+       VALUES (gen_random_uuid(), $1, $2, $3)`,
+      [workspaceId, clientId, member],
+    );
+  }
+};
+const CHANGED = "Not saved yet. This client was changed while you were editing.";
+
+test("a save over someone else's Managers is refused, and says what changed", async ({ page }) => {
+  const { admin, arjun, rahul } = await studio();
+  await addMember(admin, "Kavita Rao", "MANAGER");
+  const client = await addClient(admin, "Harbour Tea", [arjun]);
+  const { workspaceId } = admin;
+  await openAs(page, admin, "/clients");
+
+  await button(page, "Edit: Harbour Tea").click();
+  await manager(page, "Kavita Rao").check();
+  await setManagers(client, workspaceId, [rahul.membershipId]);
+  await button(page, "Save changes").press("Enter");
+
+  const message = dialog(page).getByRole("alert");
+  await expect(message).toHaveText(
+    `${CHANGED} Rahul Verma was added as a Manager. Arjun Mehta was removed. Your own changes are kept. Check the list, then save again.`,
+  );
+  await expect(message).toBeFocused();
+  await expect(manager(page, "Arjun Mehta")).not.toBeChecked();
+  await expect(manager(page, "Kavita Rao")).toBeChecked();
+  await expect(manager(page, "Rahul Verma")).toBeChecked();
+  const choice = (name: string) => dialog(page).locator("label.choice").filter({ hasText: name });
+  await expect(choice("Arjun Mehta")).toContainText("Removed while you were editing");
+  await expect(choice("Rahul Verma")).toContainText("Added while you were editing");
+  await expect(choice("Kavita Rao")).not.toContainText("while you were editing");
+  await expect(dialog(page).getByRole("status")).toHaveCount(0);
+  const saved = async () =>
+    (await clientsIn(workspaceId)).find(({ name }) => name === "Harbour Tea")?.managers;
+  expect(await saved()).toBe("Rahul Verma");
+  await shot(page, "S105", "changed");
+
+  // Going against the other Admin is allowed, with the usual warning.
+  await manager(page, "Rahul Verma").uncheck();
+  await expect(dialog(page).getByRole("status")).toHaveText(
+    "Rahul Verma will lose access to Harbour Tea, its projects and its tasks, including tasks they own.",
+  );
+  await shot(page, "S105", "overrule");
+  await manager(page, "Rahul Verma").check();
+
+  const restore = await breakServerCalls(page);
+  await button(page, "Save changes").press("Enter");
+  await expect(message).toHaveText("We could not save your changes. Please try again.");
+  await expect(button(page, "Save changes")).toBeFocused();
+  await expect(choice("Rahul Verma")).toContainText("Added while you were editing");
+  await shot(page, "S105", "failed");
+  await restore();
+
+  // Changed once more: refused the same way, against what was last shown.
+  await setManagers(client, workspaceId, []);
+  await button(page, "Save changes").click();
+  await expect(message).toHaveText(
+    `${CHANGED} Rahul Verma was removed as a Manager. Your own changes are kept. Check the list, then save again.`,
+  );
+  await expect(manager(page, "Rahul Verma")).not.toBeChecked();
+  await manager(page, "Rahul Verma").check();
+  await button(page, "Save changes").click();
+  await expect(status(page)).toHaveText("Changes to Harbour Tea saved.");
+  expect(await saved()).toBe("Kavita Rao, Rahul Verma");
+});
+
+test("two new names for one client: mine stays typed, and the saved one is shown", async ({ page }) => {
+  const { admin, arjun } = await studio();
+  const client = await addClient(admin, "Harbour Tea", [arjun]);
+  const rename = (name: string) =>
+    query("UPDATE client_companies SET name = $1 WHERE id = $2", [name, client]);
+  await openAs(page, admin, "/clients");
+
+  await button(page, "Edit: Harbour Tea").click();
+  await nameField(page).fill("Harbour Tea India");
+  await rename("Harbour Tea Pvt Ltd");
+  await button(page, "Save changes").click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    `${CHANGED} The name is now Harbour Tea Pvt Ltd. Your own changes are kept. Check them, then save again.`,
+  );
+  await expect(nameField(page)).toHaveValue("Harbour Tea India");
+  await expect(nameField(page)).toHaveAccessibleDescription("The saved name is Harbour Tea Pvt Ltd.");
+  await shot(page, "S105", "renamed");
+  await button(page, "Save changes").click();
+  await expect(status(page)).toHaveText("Changes to Harbour Tea India saved.");
+
+  // A name I did not touch simply becomes the new one.
+  await button(page, "Edit: Harbour Tea India").click();
+  await manager(page, "Rahul Verma").check();
+  await rename("Harbour Tea Exports");
+  await button(page, "Save changes").click();
+  await expect(dialog(page).getByRole("alert")).toContainText("The name is now Harbour Tea Exports.");
+  await expect(nameField(page)).toHaveValue("Harbour Tea Exports");
+  await expect(dialog(page).getByText("The saved name is")).toHaveCount(0);
+  await button(page, "Cancel").click();
+});
+
 test("a failed create keeps what was typed", async ({ page }) => {
   const admin = await newAdmin();
   await openAs(page, admin, "/clients");

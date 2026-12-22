@@ -3,6 +3,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
+import { sweepBeforeRun } from "../tests/support/leftovers.ts";
 import { createMigratedDatabase } from "../tests/support/test-database.ts";
 
 const { E2E_DATABASE_URL: url, E2E_CONFIGURED_DATABASE_URL: configured } =
@@ -36,6 +37,9 @@ const env = {
   // the e2e-only job handlers). Never set outside e2e; see src/server/jobs/test-clock.ts.
   E2E_TEST_CLOCK: "1",
 };
+
+// Here, not in playwright.config.ts: every worker loads that file again.
+await sweepBeforeRun(configured);
 
 // Build first so that a failed build leaves no database behind.
 execFileSync(process.execPath, [nextCli, "build"], { env, stdio: "inherit" });

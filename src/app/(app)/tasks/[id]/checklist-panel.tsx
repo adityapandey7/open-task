@@ -41,6 +41,7 @@ import {
   restoreChecklistItem,
   tickChecklistItem,
 } from "./actions";
+import { HISTORY_CHANGED } from "./activity";
 import { useEnded } from "./gate";
 
 const NOT_SAVED = "We could not save that. Please try again.";
@@ -218,6 +219,8 @@ export function ChecklistPanel({
         ended("edit");
         return null;
       }
+      // An open History tab reads its list again.
+      if (result.status === "ok") window.dispatchEvent(new Event(HISTORY_CHANGED));
       return result as Exclude<R, { status: "stale" | "failed" | "denied" }>;
     } catch (error) {
       unstable_rethrow(error); // The redirect to sign in.

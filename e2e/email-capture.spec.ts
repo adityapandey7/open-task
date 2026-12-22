@@ -662,7 +662,9 @@ test("lists rejected and unmatched messages as metadata only, newest first, 10 a
   await expect(first).toContainText(hash.slice(0, 8));
   await expect(first).toContainText("Workspace");
   await expect(first).toContainText("Sender not allowed");
-  await expect(first).toContainText("UTC");
+  await expect(first.locator('[data-l="Received"]')).toHaveText(
+    /^\d{1,2} \w{3} \d{4}, \d{2}:\d{2}$/,
+  );
   await expect(rows.nth(1)).toContainText("Not verified (SPF or DKIM failed)");
   await expect(rows.nth(1)).toContainText(s.website);
   await expect(rows.nth(2)).toContainText("Address is off");

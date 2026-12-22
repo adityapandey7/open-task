@@ -232,7 +232,7 @@ describe("what the page may show", () => {
       title: `Task ${t.key.slice(2)} homepage`,
       dueDate: null,
       version: 2,
-      sentAt: expect.stringMatching(/ UTC$/),
+      sentAt: expect.stringMatching(/^\d{1,2} \w{3} \d{4}, \d\d:\d\d IST$/),
       decision: null,
       source: {
         kind: "link",

@@ -1,6 +1,6 @@
 // Client companies. Every function checks the actor itself, and takes only ids
 // of this workspace's clients and memberships. No Next.js imports.
-import { checkClientName } from "../../lib/client-work";
+import { checkClientName, type ClientChanges } from "../../lib/client-work";
 import {
   forWorkspace,
   NameTakenError,
@@ -135,6 +135,8 @@ export type SaveClientOutcome =
   | { status: "denied" }
   | { status: "gone" }
   | { status: "invalid"; field: "name" | "managers"; error: string }
+  /** Someone else saved it first; nothing was stored. The client as it is now. */
+  | { status: "changed"; client: ClientSummary; changes: ClientChanges }
   | { status: "ok"; client: ClientSummary };
 
 const NOT_A_MANAGER = {
@@ -161,11 +163,51 @@ export interface ClientInput {
   managerIds: unknown;
 }
 
+export interface ClientEdit extends ClientInput {
+  /**
+   * The name and Managers the form started from, `{ name, managerIds }`: if the
+   * client has changed since, nothing is stored (S105). Not compared if left out.
+   */
+  opened?: unknown;
+}
+
+function openedWith(value: unknown): { name: string; managerIds: string[] } | null {
+  if (value === undefined) return null;
+  const { name, managerIds } = (value ?? {}) as Record<string, unknown>;
+  if (typeof name !== "string") throw new TypeError("Not a client.");
+  return { name, managerIds: chosenIds(managerIds) };
+}
+
+/**
+ * What differs between the client as the form had it and as it is stored; null
+ * if nothing does. Only active Managers count: the form offers no one else, and
+ * someone who has stopped being one has a message of their own.
+ */
+function changesSince(
+  opened: { name: string; managerIds: string[] },
+  stored: ClientSummary,
+  eligible: Map<string, string>,
+): ClientChanges | null {
+  const now = stored.managers.map((manager) => manager.id);
+  const people = (ids: string[]) =>
+    ids.map((id) => ({ id, name: eligible.get(id)! })).sort(byName);
+  const changes = {
+    name: stored.name === opened.name ? null : stored.name,
+    added: people(now.filter((id) => !opened.managerIds.includes(id))),
+    removed: people(
+      opened.managerIds.filter((id) => eligible.has(id) && !now.includes(id)),
+    ),
+  };
+  return changes.name === null && changes.added.length + changes.removed.length === 0
+    ? null
+    : changes;
+}
+
 /** Creates (a null `id`) or updates, with the assignments, all or nothing. */
 async function save(
   actor: WorkActor,
   id: string | null,
-  input: ClientInput,
+  input: ClientEdit,
   db?: Db,
 ): Promise<SaveClientOutcome> {
   if (!can(actor, "client.manage")) return { status: "denied" };
@@ -175,17 +217,30 @@ async function save(
     return { status: "invalid", field: "name", error: checked.error };
   }
   const chosen = chosenIds(input.managerIds);
+  const opened = openedWith(input.opened);
   const data = forWorkspace(actor, db);
 
   try {
     return await data.transaction(async (tx): Promise<SaveClientOutcome> => {
-      const before = id === null ? null : await tx.clients.get(id);
-      const eligible = new Set(
-        (await tx.members.people()).filter(isManager).map((p) => p.id),
+      // Held first: of two saves at once, the second sees what the first did.
+      const before = id === null ? null : await tx.clients.hold(id);
+      const eligible = new Map(
+        (await tx.members.people())
+          .filter(isManager)
+          .map((p) => [p.id, p.name ?? p.email]),
       );
       // Another workspace's id is simply not among them.
       if (!chosen.every((member) => eligible.has(member))) {
         return NOT_A_MANAGER;
+      }
+      if (before && opened) {
+        const stored = summary(before);
+        const same =
+          stored.name === checked.name &&
+          stored.managers.length === chosen.length &&
+          stored.managers.every((manager) => chosen.includes(manager.id));
+        const changes = same ? null : changesSince(opened, stored, eligible);
+        if (changes) return { status: "changed", client: stored, changes };
       }
       const saved = before
         ? await tx.clients.rename(before.id, checked.name)
@@ -217,7 +272,7 @@ export const createClient = (actor: WorkActor, input: ClientInput, db?: Db) =>
 export const updateClient = (
   actor: WorkActor,
   id: unknown,
-  input: ClientInput,
+  input: ClientEdit,
   db?: Db,
 ) =>
   // Anything but a string names no client, and must not mean "create".

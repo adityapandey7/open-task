@@ -43,3 +43,13 @@ export function assertDisposableDatabase(
   }
   return target.database;
 }
+
+const LOCAL_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
+
+/** Throws unless the URL points at a Postgres server on this machine. */
+export function assertLocalServer(configuredUrl: string): void {
+  const { host } = parse(configuredUrl);
+  if (!LOCAL_HOSTS.includes(host)) {
+    throw new Error(`Refusing: "${host}" is not a server on this machine.`);
+  }
+}

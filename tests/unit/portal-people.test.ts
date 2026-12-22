@@ -60,6 +60,14 @@ describe("the page's wording", () => {
     expect(expiredLine(gone, true)).toBe("Invitation expired Mon 7 Dec");
   });
 
+  it("words the workspace's day, not the UTC one (S106)", () => {
+    // 02:00 on Wed 9 Dec in India; still Tue 8 Dec in UTC.
+    const late = new Date("2026-12-08T20:30:00Z");
+    expect(joinedLine(late)).toBe("Joined Wed 9 Dec");
+    expect(invitedLine(late, false)).toBe("Invited Wed 2 Dec. Expires Wed 9 Dec.");
+    expect(expiredLine(late, true)).toBe("Invitation expired Wed 9 Dec");
+  });
+
   it("refuses a date it cannot read instead of printing nonsense", () => {
     const broken = new Date("infinity");
     expect(() => joinedLine(broken)).toThrow(RangeError);

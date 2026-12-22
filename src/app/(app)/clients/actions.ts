@@ -43,9 +43,11 @@ export async function updateClient(
   clientId: unknown,
   name: unknown,
   managerIds: unknown,
+  /** The name and Managers the dialog started from. */
+  opened: unknown,
 ) {
   return run(screen, (actor) =>
-    clients.updateClient(actor, clientId, { name, managerIds }),
+    clients.updateClient(actor, clientId, { name, managerIds, opened }),
   );
 }
 
