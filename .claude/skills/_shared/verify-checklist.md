@@ -15,4 +15,6 @@ Run in order; stop at first failure and fix (max 3 loops, then report to user).
    `npm run test:perf` is judged the same way: output to a file, exit code read, never through a pipe.
    If Docker will not start, a temporary native Postgres may be used while developing, but the final `npm run verify` before an epic is marked done runs on the Docker database.
    A story about a flaky test needs a root cause or a written decision to accept the flake; clean repeat runs alone do not close it.
+   If the first full verify fails and a later one passes, the story file records the failed test names and their `--repeat-each` result before the story is set to `done`.
+   Specs that depend on the weekday or date pin the clock. Before an epic-closing verify, run the date-dependent specs once with the system date faked to a weekend and to a month end.
 6. Report: commands run, pass/fail, screenshot paths, deviations. Do not claim success for anything not actually run.

@@ -2,6 +2,7 @@
 
 // The phone number and WhatsApp choice, one Save for both (S40 mockup). The
 // server decides everything shown as saved: the consent times are set there.
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useAction } from "@/app/(app)/people/use-action";
 import { Busy } from "@/app/_components/ui";
@@ -139,9 +140,27 @@ export function ProfileForm({
   const id = useId();
   const { busy, run } = useAction();
   const whatsappState = useWhatsAppState();
+  const router = useRouter();
+  const [seen, setSeen] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [phone, setPhone] = useState(initial.phone ?? "");
   const [whatsapp, setWhatsapp] = useState(initial.on);
+  // The Privacy switch below saves the same choice and refreshes the page.
+  // A refresh after this form's own save carries what it already shows, and must
+  // not undo what the person has typed since: only a real difference is taken.
+  if (seen !== initial) {
+    setSeen(initial);
+    if (
+      initial.phone !== saved.phone ||
+      initial.on !== saved.on ||
+      initial.onAt !== saved.onAt ||
+      initial.offAt !== saved.offAt
+    ) {
+      setSaved(initial);
+      setPhone(initial.phone ?? "");
+      setWhatsapp(initial.on);
+    }
+  }
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<Banner>(null);
   const [bannerNumber, setBannerNumber] = useState<string | null>(null);
@@ -174,6 +193,8 @@ export function ProfileForm({
         setWhatsapp(view.on);
         setBannerNumber(view.phone);
         setBanner(view.on ? "saved-on" : view.phone ? "saved-off" : "saved-none");
+        // The Privacy section shows the same choice and its consent times.
+        router.refresh();
       },
       () => setBanner("failed"),
     );

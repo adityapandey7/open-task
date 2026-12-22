@@ -54,6 +54,8 @@ model Workspace {
   importRows ImportRow[]
   customFieldOptions CustomFieldOption[]
   customFieldValues CustomFieldValue[]
+  workspaceExports WorkspaceExport[]
+  dataRequests DataRequest[]
   /// The number of the newest task: short IDs are T-1, T-2, ... per workspace.
   lastTaskNumber Int @default(0) @map("last_task_number")
   /// The status a task moves to when a client approves it (S37); null means the
@@ -82,6 +84,9 @@ model User {
   /// that state without a phone.
   whatsappOptInAt  DateTime? @map("whatsapp_opt_in_at") @db.Timestamptz(3)
   whatsappOptOutAt DateTime? @map("whatsapp_opt_out_at") @db.Timestamptz(3)
+  /// When an Admin erased this person (E11 S93): name, email and phone are
+  /// replaced and cannot be brought back. Set once; marks the erasure as done.
+  erasedAt      DateTime?   @map("erased_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   membership    Membership?
@@ -171,7 +176,10 @@ model Membership {
   notificationsCaused Notification[] @relation("NotificationActor")
   notificationPreferences NotificationPreference[]
   modeNotices        ModeNotice[]
-  importBatches      ImportBatch[]
+  workspaceExports   WorkspaceExport[]
+  dataRequestsRun    DataRequest[] @relation("DataRequestRunner")
+  dataRequestsAbout  DataRequest[] @relation("DataRequestSubject")
+  importBatches     ImportBatch[]
   ownedRules       RecurrenceRule[] @relation("RuleOwner")
   createdRules       RecurrenceRule[] @relation("RuleCreator")
   stoppedRules       RecurrenceRule[] @relation("RuleStopper")
@@ -1197,6 +1205,153 @@ model RecurrenceRun {
   @@unique([workspaceId, id])
   @@unique([workspaceId, ruleId, runDay])
   @@map("recurrence_runs")
+}
+
+enum WorkspaceExportStatus {
+  /// Queued or being built by the `export.workspace` job.
+  PREPARING
+  /// The zip is in storage and may be downloaded until expiresAt.
+  READY
+  /// The job stopped; no file was kept.
+  FAILED
+  /// The file was deleted (24 hours passed, or a new export replaced it).
+  EXPIRED
+}
+
+/// One export of everything in a workspace, made by an Admin (E11 S91). At most
+/// one is PREPARING or READY at a time (a partial unique index); a new request
+/// replaces a READY one. The zip is kept in file storage under `storageKey`
+/// until `expiresAt`. Counts are written by the job. Admin only.
+model WorkspaceExport {
+  id            String                @id @default(uuid())
+  workspaceId   String                @map("workspace_id")
+  /// The Admin who asked: the only person whose phone number is in the file.
+  requestedById String                @map("requested_by_id")
+  status        WorkspaceExportStatus @default(PREPARING)
+  /// While PREPARING, and where a FAILED one stopped: "records", "files" or "packing".
+  step          String                @default("records")
+  /// 0 to 100, while PREPARING.
+  progress      Int                   @default(0)
+  /// Files in the zip so far, and how many there will be (while PREPARING).
+  filesDone     Int                   @default(0) @map("files_done")
+  filesTotal    Int                   @default(0) @map("files_total")
+  fileName      String?               @map("file_name")
+  size          Int?
+  storageKey    String?               @unique @map("storage_key")
+  /// What the zip holds (READY, and EXPIRED ones that were).
+  tableCount    Int?                  @map("table_count")
+  recordCount   Int?                  @map("record_count")
+  fileCount     Int?                  @map("file_count")
+  /// Why a FAILED one failed: "files" (an uploaded file could not be read) or "other".
+  failure       String?
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  finishedAt    DateTime?             @map("finished_at") @db.Timestamptz(3)
+  expiresAt     DateTime?             @map("expires_at") @db.Timestamptz(3)
+  workspace     Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  requestedBy   Membership            @relation(fields: [workspaceId, requestedById], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, createdAt])
+  @@map("workspace_exports")
+}
+
+enum DataRequestKind {
+  /// What the workspace holds about one person, as a zip.
+  ACCESS
+  /// Anonymise one person's identity and the text they wrote.
+  ERASURE
+}
+
+enum DataRequestStatus {
+  /// An access copy being made, or an erasure running.
+  PREPARING
+  /// An access copy whose zip may be downloaded until expiresAt.
+  READY
+  /// An erasure that was carried out.
+  DONE
+  /// It stopped and changed nothing that stays changed; Try again re-runs it.
+  FAILED
+  /// An access copy whose file was deleted.
+  EXPIRED
+}
+
+/// A personal data request an Admin ran (E11 S93): the audit record. It names
+/// the person only by id and role, never by name or email, so that it holds no
+/// personal data after an erasure. The summary (counts, and the names of files the
+/// person uploaded) is JSON text written when an erasure is done. Admin only.
+model DataRequest {
+  id                  String            @id @default(uuid())
+  workspaceId         String            @map("workspace_id")
+  /// DR-0007: the n of the reference, counted for each workspace.
+  number              Int
+  kind                DataRequestKind
+  status              DataRequestStatus @default(PREPARING)
+  /// The Admin who ran it.
+  requestedById       String            @map("requested_by_id")
+  /// The person: a membership, or an invitation that has no membership yet (no
+  /// foreign key: an erased invitation is deleted). Exactly one is set.
+  subjectMembershipId String?           @map("subject_membership_id")
+  subjectInvitationId String?           @map("subject_invitation_id")
+  /// The role they had, kept after the account is anonymised.
+  subjectRole         Role              @map("subject_role")
+  /// An access copy's step while PREPARING: gathering, writing or packing.
+  step                String            @default("gathering")
+  progress            Int               @default(0)
+  fileName            String?           @map("file_name")
+  size                Int?
+  storageKey          String?           @unique @map("storage_key")
+  tableCount          Int?              @map("table_count")
+  recordCount         Int?              @map("record_count")
+  /// Where a FAILED one stopped: account, comments, records, or other.
+  failure             String?
+  /// JSON text: what an erasure did and what it left. Null until DONE.
+  summary             String?
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  finishedAt          DateTime?         @map("finished_at") @db.Timestamptz(3)
+  expiresAt           DateTime?         @map("expires_at") @db.Timestamptz(3)
+  workspace           Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  requestedBy         Membership        @relation("DataRequestRunner", fields: [workspaceId, requestedById], references: [workspaceId, id], onDelete: Restrict)
+  subject             Membership?       @relation("DataRequestSubject", fields: [workspaceId, subjectMembershipId], references: [workspaceId, id], onDelete: Restrict)
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, number])
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, subjectMembershipId])
+  @@map("data_requests")
+}
+
+enum ConsentKind {
+  PRIVACY_NOTICE
+  WHATSAPP
+}
+
+enum ConsentAction {
+  /// A privacy notice version was accepted.
+  ACCEPTED
+  /// WhatsApp messages were turned on.
+  GRANTED
+  /// WhatsApp messages were turned off.
+  WITHDRAWN
+}
+
+/// What a person agreed to, or withdrew, and when (E11 S92). Global and
+/// append-only (a trigger refuses UPDATE, DELETE and TRUNCATE): the history is the
+/// evidence, so a new choice is a new row. Deliberately not a relation to User,
+/// so that nothing can cascade into it. Reached only through
+/// src/server/identity/consent-store.ts.
+model ConsentRecord {
+  id         String        @id @default(uuid())
+  userId     String        @map("user_id")
+  kind       ConsentKind
+  action     ConsentAction
+  /// The privacy notice version in force (src/lib/privacy-notice.ts), for every kind.
+  version    Int
+  recordedAt DateTime      @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  @@index([userId, kind, recordedAt])
+  @@map("consent_records")
 }
 
 /// Infrastructure key/value table. Holds no product data.

@@ -16,7 +16,7 @@ Read `docs/RETRO.md`: surface any `open` improvements relevant to this epic and 
 Delegate to `planner`: explore the repo and the epic; propose 2–3 approaches with trade-offs and a recommendation. Ask the user to choose. Save the decision to `docs/epics/E##-slug/plan.md`.
 
 ## 2. Plan
-`planner` orders stories by `depends_on`, lists architecture/data/API decisions and test strategy. Append to `plan.md`. Show it and get user approval before any code.
+`planner` orders stories by `depends_on`, lists architecture/data/API decisions and test strategy, and names every dependency on a story in another epic that is not merged yet with what ships without it. Append to `plan.md`. Show it and get user approval before any code.
 
 ## 3. Per story (in order; repeat until all done)
 a. **Mockup — only if `ui: true`**: set status `mockup-pending`. `mockup-designer` builds the HTML mockup + desktop/mobile screenshots per `.claude/skills/_shared/mockup-guidelines.md`. Check the designer's list of states it did not check, and look at those yourself; do not approve on overall structure alone. **STOP and ask the user** (AskUserQuestion: approve / request changes, with file paths). Iterate on feedback. Do not write any implementation until approved; then set `mockup-approved` and record `mockup:` path. Mockup work for the next UI stories may run in the background (a `mockup-designer` agent) while the current story is built, but approval still comes before that story's implementation starts.
@@ -29,7 +29,7 @@ b. **Implement**: set `in-progress`; `implementer` builds code + tests against a
 c. **Test**: `tester` runs `.claude/skills/_shared/verify-checklist.md` (typecheck, lint, Vitest, Playwright for UI).
 d. **Visual check — UI stories**: `visual-qa` captures screenshots at 1280px and 390px and compares with the approved mockup; fix blockers.
 e. **Fix loop**: max 3 iterations per story, then stop and ask the user how to proceed.
-f. **Close story**: only when all checks pass, set `done`, update `docs/BACKLOG.md`. Offer a per-story commit message; commit only if the user agrees.
+f. **Close story**: only when all checks pass, set `done`, update `docs/BACKLOG.md`. A `ui: true` story needs `visual-qa` run (or the screenshots you opened listed in the story file); a first verify that failed before a later pass is recorded in the story file with the failed tests; all notes are written with the Edit tool, never a shell append. Offer a per-story commit message; commit only if the user agrees.
 
 ## Changing course
 At any approval gate, or whenever the user asks for a scope/approach change mid-epic, pause the story loop and invoke the `my-ship-replan` skill (Skill tool, args: epic id + the change). Then resume from the updated plan; stories reset to `mockup-pending` go back through the mockup gate.

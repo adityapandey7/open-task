@@ -56,6 +56,8 @@ import * as imports from "../../src/server/work/imports";
 import * as importMapping from "../../src/server/work/import-mapping";
 import * as importRun from "../../src/server/work/import-run";
 import * as exportWork from "../../src/server/work/export";
+import * as workspaceExport from "../../src/server/work/workspace-export";
+import * as dataRequests from "../../src/server/work/data-requests";
 import * as calendar from "../../src/server/work/calendar";
 import * as kanban from "../../src/server/work/kanban";
 import * as myWork from "../../src/server/work/my-work";
@@ -358,6 +360,8 @@ const nothing = (value: unknown): boolean => {
         "cannot-watch",
         // The no-login page's answer to every link that does not work (S44).
         "refused",
+        // The workspace export's download answers every refusal alike (E11 S91).
+        "unavailable",
       ].includes(status);
     }
     return Object.values(rest).every(nothing);
@@ -1665,6 +1669,20 @@ const staffProbes: Record<string, Probe> = {
   // export.ts (E09 S78): a client user exports nothing, however the view is asked for
   openExport: (u) =>
     exportWork.openExport(u, new URLSearchParams("format=csv"), new Date(), db),
+  // workspace-export.ts (E11 S91): a client user asks for, reads and downloads nothing
+  openWorkspaceExport: (u) => workspaceExport.openWorkspaceExport(u, "Hostile Studio", db),
+  requestWorkspaceExport: (u) => workspaceExport.requestWorkspaceExport(u, db),
+  openWorkspaceDownload: (u) => workspaceExport.openWorkspaceDownload(u, randomUUID(), db),
+  // data-requests.ts (E11 S93): a client user lists, starts, retries, reads and downloads nothing
+  openDataRequests: (u) => dataRequests.openDataRequests(u, "Hostile Studio", db),
+  openStartRequest: (u) => dataRequests.openStartRequest(u, "Hostile Studio", db),
+  startAccessRequest: (u) =>
+    dataRequests.startAccessRequest(u, { kind: "member", id: u.membershipId }, db),
+  startErasureRequest: (u) =>
+    dataRequests.startErasureRequest(u, { kind: "member", id: u.membershipId }, db),
+  reopenRequest: (u) => dataRequests.reopenRequest(u, randomUUID(), db),
+  openDataRequest: (u) => dataRequests.openDataRequest(u, randomUUID(), db),
+  openDataRequestDownload: (u) => dataRequests.openDataRequestDownload(u, randomUUID(), db),
 };
 
 /** Exported by src/server/work but not a function that serves an actor. */
@@ -1687,6 +1705,16 @@ const NOT_FOR_ACTORS = [
   "importRunAlive", // takes ids of its caller (the run pages and startImport), reads no actor's data
   "importRunHandler", // a job handler: it takes a job, not an actor
   "createImportRunHandler", // makes a job handler
+  "createExportHandler", // makes a job handler (E11 S91)
+  "workspaceExportHandler", // a job handler: it takes a job, not an actor
+  "createExpireHandler", // makes a job handler
+  "workspaceExpireHandler", // a job handler: it takes a job, not an actor
+  "FilesUnreadableError", // an error class
+  "registerEraser", // adds an eraser at start-up (E11 S93); takes no actor
+  "registeredErasers", // the list of them
+  "failRequest", // marks a request FAILED for the erasure that ran it, after that erasure's own checks (E11 S93)
+  "createAccessHandler", // makes a job handler
+  "dataRequestExpireHandler", // a job handler: it takes a job, not an actor
   "SECTION_LIMIT",
   "mayEverOwn",
   "GONE",

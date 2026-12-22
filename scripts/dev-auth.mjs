@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { PRIVACY_NOTICE_VERSION } from "../src/lib/privacy-notice.ts";
 
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -59,6 +60,13 @@ async function createUser() {
     `INSERT INTO memberships (id, workspace_id, user_id, role, updated_at)
      VALUES ($1, $2, $3, 'ADMIN', now())`,
     [randomUUID(), workspaceId, userId],
+  );
+  // Accepted already, so that signing in lands on the app and not on the privacy
+  // notice (E11 S92). To see the notice, use a user made through sign-up.
+  await db.query(
+    `INSERT INTO consent_records (id, user_id, kind, action, version)
+     VALUES ($1, $2, 'PRIVACY_NOTICE', 'ACCEPTED', $3)`,
+    [randomUUID(), userId, PRIVACY_NOTICE_VERSION],
   );
   await db.query("COMMIT");
   console.log(`Created ${email} as Admin of "Local workspace".`);

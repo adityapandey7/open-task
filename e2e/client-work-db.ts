@@ -5,6 +5,7 @@ import {
   companyFor,
   createSession,
   createUser,
+  insertUser,
   query,
   type TestUser,
 } from "./auth-db";
@@ -45,10 +46,7 @@ export async function addMember(
   clientId?: string,
 ): Promise<Member> {
   const user = { userId: randomUUID(), name, email: address(name) };
-  await query(
-    "INSERT INTO users (id, email, name, updated_at) VALUES ($1, $2, $3, now())",
-    [user.userId, user.email, name],
-  );
+  await insertUser(user);
   await query(
     `INSERT INTO memberships (id, workspace_id, user_id, role, client_id, updated_at)
      VALUES ($1, $2, $3, $4, $5, now())`,

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S93 Personal data requests and erasure - mockup</title>
+<style>/* Tokens from the approved S08 mockup (same as S49 to S71, S91 and S92), unchanged. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.focus{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+
+/* ---- Sheet scaffolding (mockup only) ---- */
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header{margin-bottom:var(--space-5)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.state{margin:0 0 var(--space-6);scroll-margin-top:var(--space-4);padding-bottom:var(--space-1)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-1);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.fbar-top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.fbar-top .brand{font-weight:700;color:var(--color-accent)}
+.fbar-top .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.fbar-top .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.fbar-top .role.plain{background:var(--color-border);color:var(--color-text)}
+.main{padding:var(--space-5);min-width:0}
+.scrim{position:absolute;inset:0;background:rgba(28,40,38,.55);display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+
+/* ---- Controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-danger{background:var(--color-danger);border-color:var(--color-danger);color:#fff}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn.busy{cursor:progress}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}
+.alert p{margin:0}
+.alert p+p{margin-top:var(--space-1)}
+.alert>div{min-width:0;flex:1}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info,.alert-ok{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert .btn{margin-top:var(--space-2)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.plain{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.badge.bad{background:var(--color-danger-soft);color:var(--color-danger)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.card h2,.card h3{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.card+.card{margin-top:var(--space-4)}
+.mut{color:var(--color-text-muted)}
+.sm{font-size:var(--text-sm)}
+
+/* ---- Page ---- */
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.crumb a{display:inline-flex;align-items:center;min-height:var(--control-height)}
+.pg{max-width:860px}
+.pg .lead{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.kv{display:grid;grid-template-columns:170px minmax(0,1fr);gap:var(--space-2) var(--space-4);margin:0 0 var(--space-4)}
+.kv dt{color:var(--color-text-muted);font-weight:600}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.acts{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
+.status{min-height:24px;margin:var(--space-3) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-3)}
+.head h2,.head h3{margin:0}
+.prog{height:12px;border-radius:6px;background:var(--color-border);overflow:hidden;margin:var(--space-2) 0}
+.prog>span{display:block;height:100%;background:var(--color-accent);border-radius:6px}
+.steps{list-style:none;margin:var(--space-3) 0 var(--space-4);padding:0;font-size:var(--text-sm)}
+.steps li{display:flex;gap:var(--space-2);align-items:center;min-height:28px}
+.steps .done{color:var(--color-text-muted)}
+.steps .now{font-weight:600}
+.dot{width:18px;height:18px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.dot.o{border:2px solid var(--color-border-input);border-radius:50%}
+.file{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);margin:0 0 var(--space-4);flex-wrap:wrap}
+.file .fn{font-weight:600;overflow-wrap:anywhere;flex:1;min-width:200px}
+.denied{max-width:560px;margin:var(--space-6) auto;text-align:center}
+.denied p{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.hist{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+.hist th,.hist td{text-align:left;padding:var(--space-3) var(--space-2) var(--space-3) 0;border-bottom:1px solid var(--color-border);vertical-align:top}
+.hist th{color:var(--color-text-muted);font-weight:600}
+.hist td small{display:block;color:var(--color-text-muted)}
+.hist a.row{display:inline-flex;align-items:center;min-height:var(--control-height)}
+
+/* ---- Form ---- */
+.field{margin:0 0 var(--space-4);border:0;padding:0;min-width:0}
+.field>label,.field>legend{display:block;font-weight:600;margin:0 0 var(--space-1);padding:0}
+.hint{margin:0 0 var(--space-2);color:var(--color-text-muted);font-size:var(--text-sm)}
+.input{display:block;width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.input.err{border-color:var(--color-danger);border-width:2px}
+.errtxt{margin:var(--space-1) 0 0;color:var(--color-danger);font-size:var(--text-sm);font-weight:600}
+.opt{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface);margin:0 0 var(--space-2);min-height:var(--control-height)}
+.opt.on{border-color:var(--color-accent);border-width:2px;background:var(--color-accent-soft)}
+.opt input{margin:4px 0 0;width:18px;height:18px;flex:none}
+.opt label{font-weight:600;display:block}
+.opt p{margin:0;font-size:var(--text-sm);color:var(--color-text-muted);font-weight:400}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);margin:0 0 var(--space-4)}
+.cols h3{font-size:var(--text-base);margin:0 0 var(--space-2)}
+.cols ul{margin:0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.cols li{margin-bottom:var(--space-1)}
+.box{border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);background:var(--color-bg)}
+.box.stay{background:var(--color-surface)}
+.box.gone{background:var(--color-danger-soft);border-color:var(--color-danger)}
+
+/* ---- Dialog ---- */
+.dialog{background:var(--color-surface);border-radius:var(--radius-md);box-shadow:0 12px 40px rgba(0,0,0,.3);max-width:620px;width:100%;padding:var(--space-5);max-height:calc(100% - 8px);overflow:auto}
+.dialog h3{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.dialog ul{margin:0 0 var(--space-3);padding-left:var(--space-5);font-size:var(--text-sm)}
+.dialog li{margin-bottom:var(--space-1)}
+.dialog h4{margin:var(--space-3) 0 var(--space-1);font-size:var(--text-sm)}
+.dialog .acts{justify-content:flex-end;margin-top:var(--space-4)}
+
+@media (max-width:640px){
+  .toc ol{columns:1}
+  .main{padding:var(--space-4)}
+  .kv{grid-template-columns:1fr;gap:0}
+  .kv dd{margin-bottom:var(--space-2)}
+  .acts{flex-direction:column;align-items:stretch}
+  .acts .btn{width:100%}
+  .file .btn{width:100%}
+  .card{padding:var(--space-4)}
+  .cols{grid-template-columns:1fr}
+  .hist th:nth-child(3),.hist td:nth-child(3){display:none}
+  .frame.tall{min-height:1120px !important}
+  .scrim{align-items:flex-start}
+  .dialog{padding:var(--space-4);max-height:none}
+  .dialog .acts .btn{flex:1 1 100%}
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></symbol>
+</svg>
+<div class="page">
+<header>
+  <h1>S93 Personal data requests and erasure</h1>
+  <p>Mockup for <code>/settings/data-requests</code> (Admin only). When a person asks what the workspace holds about them, or asks to be erased, an Admin records the request here and runs it. An <strong>access copy</strong> reuses the S91 export job and zip, limited to one person. An <strong>erasure</strong> anonymises the person's identity and the free text they wrote themselves, in one step, and cannot be undone. Task history stays consistent: the person's name is replaced by "Erased person" everywhere it appears. Rules: the last active Admin cannot be erased, an Admin cannot erase themselves, and other people's text that mentions the person is left as written.</p>
+  <nav class="toc" aria-label="States"><strong>States</strong>
+    <ol>
+      <li><a href="#s1">Requests list, empty</a></li>
+      <li><a href="#s2">Requests list, with history</a></li>
+      <li><a href="#s3">Start a request: choose person and kind</a></li>
+      <li><a href="#s4">Start a request: erasure chosen, with impact preview</a></li>
+      <li><a href="#s5">Erasure confirmation dialog</a></li>
+      <li><a href="#s6">Erasure dialog, confirmation typed</a></li>
+      <li><a href="#s7">In progress (access and erasure)</a></li>
+      <li><a href="#s8">Done: access copy, download</a></li>
+      <li><a href="#s9">Done: erasure summary</a></li>
+      <li><a href="#s10">Failed, with retry</a></li>
+      <li><a href="#s11">Refused: last active Admin</a></li>
+      <li><a href="#s12">Refused: yourself</a></li>
+      <li><a href="#s13">Refused: person not found or in another workspace</a></li>
+      <li><a href="#s14">Non-Admin refused</a></li>
+    </ol></nav>
+</header>
+
+<!-- ============ 1 Empty ============ -->
+<section class="state" id="s1" aria-labelledby="h-s1">
+  <h2 id="h-s1">1. Requests list, empty - default</h2>
+  <p class="note">First visit. Explains the two kinds of request before the Admin starts one. Settings list gets one new row, "Personal data requests", visible to Admins only. The people who can be chosen are workspace members, invited people and portal Clients.</p>
+  <div class="frame" data-shot="empty">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Personal data requests</h1>
+      <p class="lead">Fulfil a person's request to see, or to erase, the personal data Brightside Studio holds about them.</p>
+      <div class="card">
+        <div class="head"><h2>Requests</h2><a class="btn btn-primary" href="#">New request</a></div>
+        <p style="margin:0 0 var(--space-3)"><strong>No requests yet.</strong></p>
+        <ul class="sm" style="margin:0;padding-left:var(--space-5)">
+          <li><strong>Access copy:</strong> a zip with everything the workspace holds about one person, available for 24 hours.</li>
+          <li><strong>Erasure:</strong> removes the person's name, email, phone and the text they wrote. Task history stays, showing "Erased person". It cannot be undone.</li>
+        </ul>
+        <p class="status" role="status" aria-live="polite">No requests have been made.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 2 History ============ -->
+<section class="state" id="s2" aria-labelledby="h-s2">
+  <h2 id="h-s2">2. Requests list, with history</h2>
+  <p class="note">Newest first. The list is an audit record: it keeps who asked, who ran it, when and the outcome, but after an erasure the person is shown only as "Erased person" with the request reference, so the audit itself holds no personal data. Each row opens the request's detail (states 7 to 10). The Requested-by column is hidden on narrow screens and appears in the detail.</p>
+  <div class="frame" data-shot="history">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Personal data requests</h1>
+      <p class="lead">Fulfil a person's request to see, or to erase, the personal data Brightside Studio holds about them.</p>
+      <div class="card">
+        <div class="head"><h2>Requests</h2><a class="btn btn-primary" href="#">New request</a></div>
+        <table class="hist">
+          <thead><tr><th scope="col">Person</th><th scope="col">Request</th><th scope="col">Run by</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><td><a class="row" href="#">Meera Kapoor</a><small>Client, Kapoor Interiors</small></td><td>Access copy<small>21 Dec 2026, 11:20</small></td><td>Anita Rao</td><td><span class="badge warn">Preparing</span></td></tr>
+            <tr><td><a class="row" href="#">Karan Shah</a><small>Member</small></td><td>Erasure<small>21 Dec 2026, 10:05</small></td><td>Anita Rao</td><td><span class="badge bad">Failed</span></td></tr>
+            <tr><td><a class="row" href="#">Erased person</a><small>Ref DR-0007</small></td><td>Erasure<small>14 Dec 2026, 15:48</small></td><td>Rahul Mehta</td><td><span class="badge">Done</span></td></tr>
+            <tr><td><a class="row" href="#">Priya Nair</a><small>Member</small></td><td>Access copy<small>9 Dec 2026, 09:12</small></td><td>Anita Rao</td><td><span class="badge plain">Expired</span></td></tr>
+            <tr><td><a class="row" href="#">Jonas Weber</a><small>Client, Weber Print</small></td><td>Access copy<small>2 Dec 2026, 17:30</small></td><td>Rahul Mehta</td><td><span class="badge">Done</span></td></tr>
+          </tbody>
+        </table>
+        <p class="status" role="status" aria-live="polite">5 requests. 1 preparing, 1 failed.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 3 Start ============ -->
+<section class="state" id="s3" aria-labelledby="h-s3">
+  <h2 id="h-s3">3. Start a request: choose person and kind</h2>
+  <p class="note">One screen, two required choices. The person is picked from a searchable list of everyone in this workspace (members, invited people, portal Clients) by name, with email shown to tell namesakes apart. Kind is a radio group; nothing is preselected so an erasure is never one careless click. Continue is disabled until both are chosen.</p>
+  <div class="frame" data-shot="start">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>New personal data request</h1>
+      <p class="lead">Record who is asking and what they asked for.</p>
+      <form class="card">
+        <div class="field"><label for="p3">Person</label><p class="hint" id="p3h">Search by name or email. Only people in Brightside Studio are listed.</p>
+          <input class="input" id="p3" aria-describedby="p3h" placeholder="Start typing a name or email" /></div>
+        <fieldset class="field"><legend>What did they ask for?</legend>
+          <div class="opt"><input type="radio" name="k3" id="k3a"><div><label for="k3a">Access copy</label><p>Everything the workspace holds about them, as a zip they can be sent.</p></div></div>
+          <div class="opt"><input type="radio" name="k3" id="k3b"><div><label for="k3b">Erasure</label><p>Remove or anonymise their personal data. This cannot be undone.</p></div></div>
+        </fieldset>
+        <div class="acts"><button type="button" class="btn btn-primary" aria-disabled="true" aria-describedby="w3">Continue</button><a class="btn" href="#">Cancel</a><span id="w3" class="mut sm">Choose a person and a request type.</span></div>
+      </form>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 4 Erasure chosen ============ -->
+<section class="state" id="s4" aria-labelledby="h-s4">
+  <h2 id="h-s4">4. Start a request: erasure chosen</h2>
+  <p class="note">Person and Erasure chosen. A preview counts what would be anonymised so the Admin sees the scale before the confirmation dialog. Continue opens the dialog (state 5); nothing changes yet. The empty-person validation error is shown in state 13.</p>
+  <div class="frame" data-shot="start-erasure">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>New personal data request</h1>
+      <p class="lead">Record who is asking and what they asked for.</p>
+      <form class="card">
+        <div class="field"><label for="p4">Person</label>
+          <input class="input" id="p4" value="Priya Nair (priya.nair@brightside.example)" /></div>
+        <fieldset class="field"><legend>What did they ask for?</legend>
+          <div class="opt"><input type="radio" name="k4" id="k4a"><div><label for="k4a">Access copy</label><p>Everything the workspace holds about them, as a zip they can be sent.</p></div></div>
+          <div class="opt on"><input type="radio" name="k4" id="k4b" checked><div><label for="k4b">Erasure</label><p>Remove or anonymise their personal data. This cannot be undone.</p></div></div>
+        </fieldset>
+        <div class="alert alert-warn" role="note"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>What this would change for Priya Nair (Member)</strong></p><p>Name, email and phone anonymised. 41 comments and 17 task descriptions she wrote redacted. 23 notifications and 2 sign-in sessions deleted. She is signed out and can no longer sign in. 126 tasks, assignments and history entries stay, showing "Erased person".</p></div></div>
+        <div class="acts"><button type="button" class="btn btn-danger">Continue to erasure</button><a class="btn" href="#">Cancel</a></div>
+      </form>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 5 Dialog ============ -->
+<section class="state" id="s5" aria-labelledby="h-s5">
+  <h2 id="h-s5">5. Erasure confirmation dialog</h2>
+  <p class="note">States what is anonymised, what stays, and that it cannot be undone. The Admin must type the person's exact email to enable the red button; paste is allowed. Focus starts on Cancel (the safe action), returns to Continue on close, Escape cancels, and the background is inert. The dialog scrolls inside itself on short screens.</p>
+  <div class="frame tall" style="min-height:820px" data-shot="dialog">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main" aria-hidden="true"><div class="pg"><h1>New personal data request</h1><p class="lead">Record who is asking and what they asked for.</p></div></div>
+    <div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dg5t" aria-describedby="dg5d">
+      <h3 id="dg5t">Erase Priya Nair? This cannot be undone.</h3>
+      <div id="dg5d">
+        <h4>Anonymised or removed</h4>
+        <ul><li>Name, email, phone and avatar are replaced. She can no longer sign in, and her sessions end now.</li>
+          <li>Comments and task descriptions she wrote are redacted.</li>
+          <li>Her notifications are deleted, and WhatsApp messages still queued for her are skipped.</li>
+          <li>Her name and email are cleared from invitations, sent-email records and imported spreadsheet cells.</li></ul>
+        <h4>Stays as it is</h4>
+        <ul><li>Tasks, projects, statuses and the activity history. Her name shows as "Erased person" so the history still reads correctly.</li>
+          <li>Other people's comments that mention her. They are left as written.</li>
+          <li>Uploaded files, and this request's audit record (with no personal data).</li></ul>
+        <p class="sm mut" style="margin:0 0 var(--space-3)">Backups are not rewritten; they age out under the backup retention period.</p>
+        <div class="field" style="margin:0"><label for="c5">Type <strong>priya.nair@brightside.example</strong> to confirm</label>
+          <input class="input" id="c5" autocomplete="off" aria-describedby="c5h" /><p class="hint" id="c5h" style="margin:var(--space-1) 0 0">Must match her email exactly.</p></div>
+      </div>
+      <div class="acts"><button type="button" class="btn focus">Cancel</button><button type="button" class="btn btn-danger" aria-disabled="true" style="background:var(--color-bg);border-color:var(--color-border);color:var(--color-text-muted)">Erase Priya Nair</button></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 6 Dialog ready ============ -->
+<section class="state" id="s6" aria-labelledby="h-s6">
+  <h2 id="h-s6">6. Erasure dialog, confirmation typed</h2>
+  <p class="note">The typed email matches, so the red button becomes active. Pressing it closes the dialog and shows the request in progress (state 7); the button locks to prevent a second press. If the text is wrong the button stays disabled and no error is shown until blur, then "That is not her email."</p>
+  <div class="frame tall" style="min-height:820px" data-shot="dialog-ready">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main" aria-hidden="true"><div class="pg"><h1>New personal data request</h1><p class="lead">Record who is asking and what they asked for.</p></div></div>
+    <div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dg6t" aria-describedby="dg6d">
+      <h3 id="dg6t">Erase Priya Nair? This cannot be undone.</h3>
+      <div id="dg6d">
+        <h4>Anonymised or removed</h4>
+        <ul><li>Name, email, phone and avatar are replaced. She can no longer sign in, and her sessions end now.</li>
+          <li>Comments and task descriptions she wrote are redacted.</li>
+          <li>Her notifications are deleted, and WhatsApp messages still queued for her are skipped.</li>
+          <li>Her name and email are cleared from invitations, sent-email records and imported spreadsheet cells.</li></ul>
+        <h4>Stays as it is</h4>
+        <ul><li>Tasks, projects, statuses and the activity history. Her name shows as "Erased person" so the history still reads correctly.</li>
+          <li>Other people's comments that mention her. They are left as written.</li>
+          <li>Uploaded files, and this request's audit record (with no personal data).</li></ul>
+        <p class="sm mut" style="margin:0 0 var(--space-3)">Backups are not rewritten; they age out under the backup retention period.</p>
+        <div class="field" style="margin:0"><label for="c6">Type <strong>priya.nair@brightside.example</strong> to confirm</label>
+          <input class="input focus" id="c6" autocomplete="off" value="priya.nair@brightside.example" /></div>
+      </div>
+      <div class="acts"><button type="button" class="btn">Cancel</button><button type="button" class="btn btn-danger">Erase Priya Nair</button></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 7 In progress ============ -->
+<section class="state" id="s7" aria-labelledby="h-s7">
+  <h2 id="h-s7">7. In progress</h2>
+  <p class="note">Erasure runs as one step under the workspace lock, so it shows a short busy state and never a half-erased person; if it fails nothing is changed. An access copy is a background job with visible steps, like S91. The page checks every few seconds and announces changes politely; closing the page is safe. Both are shown for comparison.</p>
+  <p class="note" style="margin-bottom:var(--space-2)"><strong>7a. Erasure running</strong></p>
+  <div class="frame" data-shot="progress-erasure" style="margin-bottom:var(--space-4)">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>Erasure of Priya Nair</h1>
+      <div class="card" aria-busy="true">
+        <div class="head"><h2>Erasing</h2><span class="badge warn">In progress</span></div>
+        <dl class="kv"><dt>Request</dt><dd>DR-0009, erasure</dd><dt>Run by</dt><dd>You (Anita Rao)</dd><dt>Started</dt><dd>21 Dec 2026, 11:32</dd></dl>
+        <ul class="steps">
+          <li class="done"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg>Account anonymised and sessions ended</li>
+          <li class="now"><span class="spin" aria-hidden="true"></span>Redacting her comments and descriptions</li>
+          <li><span class="dot o" aria-hidden="true"></span>Clearing invitations, sent email and imported cells</li>
+        </ul>
+        <p class="mut sm" style="margin:0">This usually takes a few seconds. Please keep this page open; if you leave, the result is shown in the request list.</p>
+        <p class="status" role="status" aria-live="polite">Erasing Priya Nair: redacting comments.</p>
+      </div>
+    </div></div>
+  </div>
+  <p class="note" style="margin-bottom:var(--space-2)"><strong>7b. Access copy preparing</strong></p>
+  <div class="frame" data-shot="progress-access">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>Access copy for Meera Kapoor</h1>
+      <div class="card" aria-busy="true">
+        <div class="head"><h2>Preparing</h2><span class="badge warn">Preparing</span></div>
+        <dl class="kv"><dt>Request</dt><dd>DR-0008, access copy</dd><dt>Run by</dt><dd>You (Anita Rao)</dd><dt>Started</dt><dd>21 Dec 2026, 11:20</dd></dl>
+        <div class="prog" role="progressbar" aria-label="Access copy progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><span style="width:40%"></span></div>
+        <ul class="steps">
+          <li class="done"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg>Records about her gathered</li>
+          <li class="now"><span class="spin" aria-hidden="true"></span>Writing spreadsheets</li>
+          <li><span class="dot o" aria-hidden="true"></span>Packing the zip file</li>
+        </ul>
+        <p class="status" role="status" aria-live="polite">Preparing the access copy for Meera Kapoor, 40 percent.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 8 Done access ============ -->
+<section class="state" id="s8" aria-labelledby="h-s8">
+  <h2 id="h-s8">8. Done: access copy, download</h2>
+  <p class="note">Same download rules as S91: a signed-in Admin of this workspace, 24 hours, 404 for any other case. The zip holds only that person's records (their profile, what they wrote, tasks assigned to them, their notifications and consent records), as CSV plus <code>data.json</code> and a README. The Admin sends it to the person; the app does not email it.</p>
+  <div class="frame" data-shot="done-access">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>Access copy for Meera Kapoor</h1>
+      <div class="alert alert-ok" role="status"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg><div><p><strong>The access copy is ready.</strong></p><p>Available until 22 Dec 2026, 11:24. Send it to Meera yourself, by a channel you trust.</p></div></div>
+      <div class="card">
+        <div class="head"><h2>Request DR-0008</h2><span class="badge">Done</span></div>
+        <div class="file"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="fn">meera-kapoor-access-2026-12-21.zip</span><span class="mut">212 KB</span><a class="btn btn-primary" href="#">Download</a></div>
+        <dl class="kv">
+          <dt>Person</dt><dd>Meera Kapoor, Client (Kapoor Interiors)</dd>
+          <dt>Run by</dt><dd>You (Anita Rao)</dd>
+          <dt>Finished</dt><dd>21 Dec 2026, 11:24</dd>
+          <dt>Contains</dt><dd>6 spreadsheets, 58 records</dd>
+          <dt>Link expires</dt><dd>22 Dec 2026, 11:24 - sign in as an Admin to download</dd>
+        </dl>
+        <p class="mut sm" style="margin:0">Other people's names appear only where they are part of her records, such as the author of a comment on her task.</p>
+        <p class="status" role="status" aria-live="polite">Access copy ready, 212 KB, expires 22 Dec 2026, 11:24.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 9 Done erasure ============ -->
+<section class="state" id="s9" aria-labelledby="h-s9">
+  <h2 id="h-s9">9. Done: erasure summary</h2>
+  <p class="note">A permanent record of what was done, with counts, and what was deliberately left. No personal data is shown: the person appears as "Erased person" with the request reference. There is no download and no undo.</p>
+  <div class="frame" data-shot="done-erasure">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>Erasure of Erased person</h1>
+      <div class="alert alert-ok" role="status"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg><div><p><strong>The erasure is complete.</strong></p><p>Their personal details have been removed or anonymised. This cannot be undone.</p></div></div>
+      <div class="card">
+        <div class="head"><h2>Request DR-0009</h2><span class="badge">Done</span></div>
+        <dl class="kv"><dt>Run by</dt><dd>You (Anita Rao)</dd><dt>Finished</dt><dd>21 Dec 2026, 11:32</dd><dt>Was</dt><dd>Member (access ended)</dd></dl>
+        <div class="cols">
+          <div class="box gone"><h3>Anonymised or removed</h3><ul>
+            <li>Account: name, email, phone, avatar</li>
+            <li>41 comments and 17 task descriptions redacted</li>
+            <li>23 notifications and 2 sessions deleted</li>
+            <li>3 queued WhatsApp messages skipped</li>
+            <li>1 invitation, 12 sent-email records and 4 imported cells cleared</li></ul></div>
+          <div class="box stay"><h3>Left in place</h3><ul>
+            <li>126 tasks, assignments and history entries, now showing "Erased person"</li>
+            <li>9 comments by other people that mention them</li>
+            <li>Uploaded files</li>
+            <li>This audit record, with no personal data</li></ul></div>
+        </div>
+        <p class="mut sm" style="margin:0">Backups are not rewritten and age out under the backup retention period. Stored inbound email text is added to this list when email capture is switched on.</p>
+        <p class="status" role="status" aria-live="polite">Erasure DR-0009 complete.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 10 Failed ============ -->
+<section class="state" id="s10" aria-labelledby="h-s10">
+  <h2 id="h-s10">10. Failed, with retry</h2>
+  <p class="note">An erasure that fails rolls back completely, so the message can say plainly that nothing changed. A failed access copy looks the same with "no download was made". Try again re-runs the same request; erasure is safe to repeat (idempotent) and still asks for the typed email. The alert is role=alert.</p>
+  <div class="frame" data-shot="failed">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>Erasure of Karan Shah</h1>
+      <div class="alert alert-error" role="alert"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>The erasure did not finish.</strong></p><p>Something went wrong while redacting comments, so everything was rolled back. Nothing about Karan Shah was changed and he can still sign in. Try again; if it keeps failing, quote reference DR-0010 to whoever looks after your Open Task setup.</p><button class="btn btn-primary">Try again</button></div></div>
+      <div class="card">
+        <div class="head"><h2>Request DR-0010</h2><span class="badge bad">Failed</span></div>
+        <dl class="kv" style="margin:0"><dt>Person</dt><dd>Karan Shah, Member</dd><dt>Run by</dt><dd>You (Anita Rao)</dd><dt>Started</dt><dd>21 Dec 2026, 10:05</dd><dt>Stopped</dt><dd>21 Dec 2026, 10:05 while redacting comments</dd></dl>
+        <p class="status" role="status" aria-live="polite">Erasure failed. Nothing was changed. Try again.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 11 Last admin ============ -->
+<section class="state" id="s11" aria-labelledby="h-s11">
+  <h2 id="h-s11">11. Refused: last active Admin</h2>
+  <p class="note">Shown on the start screen as soon as such a person and Erasure are chosen, and enforced again on the server when the request is made (so a stale page cannot bypass it). An access copy for this person is still allowed. The message names the way forward: make someone else an Admin first.</p>
+  <div class="frame" data-shot="refused-last-admin">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>New personal data request</h1>
+      <p class="lead">Record who is asking and what they asked for.</p>
+      <form class="card">
+        <div class="field"><label for="p11">Person</label><input class="input" id="p11" value="Rahul Mehta (rahul@brightside.example)" /></div>
+        <fieldset class="field"><legend>What did they ask for?</legend>
+          <div class="opt"><input type="radio" name="k11" id="k11a"><div><label for="k11a">Access copy</label><p>Everything the workspace holds about them, as a zip they can be sent.</p></div></div>
+          <div class="opt on"><input type="radio" name="k11" id="k11b" checked aria-describedby="e11"><div><label for="k11b">Erasure</label><p>Remove or anonymise their personal data. This cannot be undone.</p></div></div>
+        </fieldset>
+        <div class="alert alert-error" role="alert" id="e11"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>Rahul Mehta is the last active Admin and cannot be erased.</strong></p><p>A workspace must always have an Admin. Make another member an Admin in Members, then try again. You can still make an access copy for him.</p></div></div>
+        <div class="acts"><button type="button" class="btn btn-danger" aria-disabled="true">Continue to erasure</button><a class="btn" href="#">Cancel</a></div>
+      </form>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 12 Yourself ============ -->
+<section class="state" id="s12" aria-labelledby="h-s12">
+  <h2 id="h-s12">12. Refused: yourself</h2>
+  <p class="note">An Admin cannot erase their own account, even when other Admins exist; another Admin has to run it. This is the rule that stops a person locking themselves out mid-session. Access copy for yourself is allowed.</p>
+  <div class="frame" data-shot="refused-self">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>New personal data request</h1>
+      <p class="lead">Record who is asking and what they asked for.</p>
+      <form class="card">
+        <div class="field"><label for="p12">Person</label><input class="input" id="p12" value="Anita Rao (anita@brightside.example) - you" /></div>
+        <fieldset class="field"><legend>What did they ask for?</legend>
+          <div class="opt"><input type="radio" name="k12" id="k12a"><div><label for="k12a">Access copy</label><p>Everything the workspace holds about them, as a zip they can be sent.</p></div></div>
+          <div class="opt on"><input type="radio" name="k12" id="k12b" checked aria-describedby="e12"><div><label for="k12b">Erasure</label><p>Remove or anonymise their personal data. This cannot be undone.</p></div></div>
+        </fieldset>
+        <div class="alert alert-error" role="alert" id="e12"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>You cannot erase your own account.</strong></p><p>Ask another Admin to run this request. You can still make an access copy for yourself.</p></div></div>
+        <div class="acts"><button type="button" class="btn btn-danger" aria-disabled="true">Continue to erasure</button><a class="btn" href="#">Cancel</a></div>
+      </form>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 13 Not found ============ -->
+<section class="state" id="s13" aria-labelledby="h-s13">
+  <h2 id="h-s13">13. Refused: person not found or in another workspace</h2>
+  <p class="note">Happens when a request is sent for an id that is not in this workspace (a stale page, a tampered link, or someone in another workspace). The server answers the same way for both, so it does not reveal that the person exists elsewhere. Nothing is created and the request does not appear in the list.</p>
+  <div class="frame" data-shot="refused-not-found">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="pg">
+      <p class="crumb"><a href="#">&larr; Personal data requests</a></p>
+      <h1>New personal data request</h1>
+      <p class="lead">Record who is asking and what they asked for.</p>
+      <div class="alert alert-error" role="alert"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>We could not find that person in Brightside Studio.</strong></p><p>They may have been removed, or the page is out of date. No request was made. Search for the person again.</p></div></div>
+      <form class="card">
+        <div class="field"><label for="p13">Person</label><input class="input err" id="p13" aria-invalid="true" aria-describedby="p13e" placeholder="Start typing a name or email" />
+          <p class="errtxt" id="p13e">Choose a person from the list.</p></div>
+        <fieldset class="field"><legend>What did they ask for?</legend>
+          <div class="opt"><input type="radio" name="k13" id="k13a"><div><label for="k13a">Access copy</label><p>Everything the workspace holds about them, as a zip they can be sent.</p></div></div>
+          <div class="opt on"><input type="radio" name="k13" id="k13b" checked><div><label for="k13b">Erasure</label><p>Remove or anonymise their personal data. This cannot be undone.</p></div></div>
+        </fieldset>
+        <div class="acts"><button type="button" class="btn btn-primary" aria-disabled="true">Continue</button><a class="btn" href="#">Cancel</a></div>
+      </form>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 14 Non-Admin ============ -->
+<section class="state" id="s14" aria-labelledby="h-s14">
+  <h2 id="h-s14">14. Non-Admin refused</h2>
+  <p class="note">A Manager or Member who types <code>/settings/data-requests</code> sees this refusal, and the same applies to direct calls to run an access copy or an erasure (denied on the server, nothing created). The Settings list does not show the row to them. Portal Clients get the same not-found page as any unknown address.</p>
+  <div class="frame" data-shot="non-admin">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role plain">Manager</span></div>
+    <div class="main"><div class="denied">
+      <h1>Only Admins can handle personal data requests</h1>
+      <p>Your role is Manager. Ask an Admin of Brightside Studio to fulfil access and erasure requests.</p>
+      <a class="btn btn-primary" href="#">Back to My Work</a>
+    </div></div>
+  </div>
+</section>
+</div>
+</body></html>

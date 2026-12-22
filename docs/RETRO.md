@@ -59,3 +59,11 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E08 | 5 | Dialog and overlay screenshots are taken at viewport size, not full page. | agent (implementer) | adopted |
 | E08 | 6 | Error alerts use the shared pattern: warning icon, red text, message under the field replacing the hint. | agent (implementer) | adopted |
 | E08 | 7 | Before an epic-closing verify, check no other Playwright or Next process is running (one runner shares the database and `test-results`); and find the cause of the two focus-return flakes (S58 bell, S64 complete dialog) instead of re-running. | template (verify-checklist), tests | open |
+| E11 | 1 | Make `scripts/verify.mjs` refuse to start (or wait) when another verify, Playwright or `next build` process is running, and say which. | code (scripts/verify.mjs) | adopted |
+| E11 | 2 | Pin the clock in weekday- and date-dependent e2e specs; run the epic-closing verify once with the date faked to a weekend and a month end. | tests, template (verify-checklist) | adopted |
+| E11 | 3 | When a first full verify fails and a later one passes, the story file records the failed tests and their `--repeat-each` result before `done`. | skill (my-ship, my-ship-epic), template (verify-checklist) | adopted |
+| E11 | 4 | Visual QA is not optional for `ui: true` stories: run `visual-qa`, or record the screenshots the orchestrator opened; no `done` with unexplained unopened screenshots. | skill (my-ship, my-ship-epic) | adopted |
+| E11 | 5 | Document the parallel-epic worktree recipe in CLAUDE.md and read `turbopack.root` from an env variable so no temporary edit to `next.config.ts` is needed. | CLAUDE.md, code (next.config.ts) | adopted |
+| E11 | 6 | The orchestrator edits docs with Edit only, including closing notes (repeat of E07 #4). | skill (my-ship-epic) | adopted |
+| E11 | 7 | At capture and planning, list cross-epic dependencies on unmerged stories and say what ships without them. | skill (capture-requirements, my-ship-epic) | adopted |
+| E11 | 8 | Backlog follow-ups: legal review of the privacy notice text, a displayed time zone, a maintained zip library, the E10 email-text eraser and the backup retention number. | backlog | adopted |

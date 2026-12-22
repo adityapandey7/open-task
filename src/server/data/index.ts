@@ -99,6 +99,176 @@ export interface ImportBatchRecord extends NewImportBatch {
   stoppedReason: "role" | "deactivated" | null;
 }
 
+/** An export of the whole workspace as stored (E11 S91). */
+export interface WorkspaceExportRecord {
+  id: string;
+  requestedById: string;
+  status: "PREPARING" | "READY" | "FAILED" | "EXPIRED";
+  step: "records" | "files" | "packing";
+  progress: number;
+  filesDone: number;
+  filesTotal: number;
+  fileName: string | null;
+  size: number | null;
+  storageKey: string | null;
+  tableCount: number | null;
+  recordCount: number | null;
+  fileCount: number | null;
+  failure: "files" | "other" | null;
+  createdAt: Date;
+  finishedAt: Date | null;
+  expiresAt: Date | null;
+}
+
+/** What a finished export is. */
+export interface WorkspaceExportResult {
+  fileName: string;
+  size: number;
+  storageKey: string;
+  tableCount: number;
+  recordCount: number;
+  fileCount: number;
+  finishedAt: Date;
+  expiresAt: Date;
+}
+
+/** A personal data request as stored (E11 S93). It names its person by id and role only. */
+export interface DataRequestRecord {
+  id: string;
+  number: number;
+  kind: "ACCESS" | "ERASURE";
+  status: "PREPARING" | "READY" | "DONE" | "FAILED" | "EXPIRED";
+  requestedById: string;
+  subjectMembershipId: string | null;
+  subjectInvitationId: string | null;
+  subjectRole: Role;
+  step: "gathering" | "writing" | "packing";
+  progress: number;
+  fileName: string | null;
+  size: number | null;
+  storageKey: string | null;
+  tableCount: number | null;
+  recordCount: number | null;
+  failure: "account" | "comments" | "records" | "other" | null;
+  summary: string | null;
+  createdAt: Date;
+  /** When it last changed: how an erasure that was started and never finished is told. */
+  updatedAt: Date;
+  finishedAt: Date | null;
+  expiresAt: Date | null;
+}
+
+/** Someone a request can be about: a member, or a person invited who has not joined. */
+export interface DataSubject {
+  kind: "member" | "invited";
+  /** The membership id, or the invitation id. */
+  id: string;
+  role: Role;
+  clientId: string | null;
+  name: string | null;
+  email: string;
+  deactivatedAt: Date | null;
+  /** An erased person: their data is already gone. */
+  erased: boolean;
+}
+
+/** What a finished access copy is. */
+export interface DataRequestFile {
+  fileName: string;
+  size: number;
+  storageKey: string;
+  tableCount: number;
+  recordCount: number;
+  finishedAt: Date;
+  expiresAt: Date;
+}
+
+const DATA_REQUEST = {
+  id: true,
+  number: true,
+  kind: true,
+  status: true,
+  requestedById: true,
+  subjectMembershipId: true,
+  subjectInvitationId: true,
+  subjectRole: true,
+  step: true,
+  progress: true,
+  fileName: true,
+  size: true,
+  storageKey: true,
+  tableCount: true,
+  recordCount: true,
+  failure: true,
+  summary: true,
+  createdAt: true,
+  updatedAt: true,
+  finishedAt: true,
+  expiresAt: true,
+} as const;
+
+/** The tables of a workspace that an export reads, by model name. */
+export const EXPORT_READERS = {
+  Workspace: "workspace",
+  Membership: "membership",
+  Invitation: "invitation",
+  ClientCompany: "clientCompany",
+  ClientManager: "clientManager",
+  Project: "project",
+  TaskStatus: "taskStatus",
+  Task: "task",
+  Deliverable: "deliverable",
+  Approval: "approval",
+  ApprovalMessage: "approvalMessage",
+  SavedView: "savedView",
+  Notification: "notification",
+  NotificationPreference: "notificationPreference",
+  ChecklistItem: "checklistItem",
+  ModeNotice: "modeNotice",
+  ImportBatch: "importBatch",
+  ImportRow: "importRow",
+  RecurrenceRule: "recurrenceRule",
+  RecurrenceRun: "recurrenceRun",
+  CustomField: "customField",
+  CustomFieldOption: "customFieldOption",
+  CustomFieldValue: "customFieldValue",
+  ActivityEntry: "activityEntry",
+  TaskWatcher: "taskWatcher",
+  Tag: "tag",
+  TaskTag: "taskTag",
+  Comment: "comment",
+  CommentMention: "commentMention",
+} as const;
+
+/** The column names of an exported table, as the database client names them. */
+export function exportScalars(model: keyof typeof EXPORT_READERS): string[] {
+  const names = (Prisma as unknown as Record<string, Record<string, string> | undefined>)[
+    `${model}ScalarFieldEnum`
+  ];
+  if (!names) throw new Error(`No columns for ${model}.`);
+  return Object.values(names);
+}
+
+const EXPORT_RECORD = {
+  id: true,
+  requestedById: true,
+  status: true,
+  step: true,
+  progress: true,
+  filesDone: true,
+  filesTotal: true,
+  fileName: true,
+  size: true,
+  storageKey: true,
+  tableCount: true,
+  recordCount: true,
+  fileCount: true,
+  failure: true,
+  createdAt: true,
+  finishedAt: true,
+  expiresAt: true,
+} as const;
+
 /** What step 2 stores on the batch, and for each row whether it is skipped. */
 export interface ImportMappingSave {
   mapping: string[];
@@ -1306,6 +1476,78 @@ export interface ScopedData {
     dismiss(id: string, membershipId: string, now: Date): Promise<boolean>;
   };
   /**
+   * Exports of the whole workspace (E11 S91). Admin only, checked by the
+   * caller. At most one is PREPARING or READY (a partial unique index).
+   */
+  exports: {
+    /** The newest export of the workspace; null if none was ever made. */
+    latest(): Promise<WorkspaceExportRecord | null>;
+    /** Null if it is not in this workspace. */
+    get(id: string): Promise<WorkspaceExportRecord | null>;
+    /** The one that is PREPARING or READY; null if none. */
+    live(): Promise<WorkspaceExportRecord | null>;
+    /** Adds a PREPARING export; a second live one throws NameTakenError. */
+    begin(requestedById: string): Promise<WorkspaceExportRecord>;
+    /** READY to EXPIRED, whatever the time; the storage key to delete, or null if it was not READY. */
+    retire(id: string): Promise<{ storageKey: string | null } | null>;
+    /** READY and past `now` to EXPIRED; the storage key to delete, or null if nothing changed. */
+    expireDue(id: string, now: Date): Promise<{ storageKey: string | null } | null>;
+    /** While PREPARING only. */
+    progress(
+      id: string,
+      state: { step: "records" | "files" | "packing"; progress: number; filesDone: number; filesTotal: number },
+    ): Promise<void>;
+    /** PREPARING to READY. False if it was no longer PREPARING (the file is then not wanted). */
+    finish(id: string, result: WorkspaceExportResult): Promise<boolean>;
+    /** PREPARING to FAILED, at the step it had reached. */
+    fail(id: string, failure: "files" | "other", now: Date): Promise<boolean>;
+    /** The rows of one table of this workspace, in id order after `afterId`. Members come with name, email and phone. */
+    page(
+      model: keyof typeof EXPORT_READERS,
+      afterId: string | null,
+      take: number,
+    ): Promise<Record<string, unknown>[]>;
+    count(model: keyof typeof EXPORT_READERS): Promise<number>;
+    /** The uploaded files of deliverables (not links), in id order. */
+    files(afterId: string | null, take: number): Promise<{ id: string; fileName: string; storageKey: string }[]>;
+    fileCount(): Promise<number>;
+  };
+  /**
+   * Personal data requests (E11 S93), the audit record. Admin only, checked by
+   * the caller. `begin` needs `tasks.holdNumbering()` called first in the same
+   * transaction, so that two requests never get the same number. Whatever
+   * touches a person's account is in src/server/identity, not here.
+   */
+  dataRequests: {
+    /** Newest first. */
+    list(): Promise<DataRequestRecord[]>;
+    /** Null if it is not in this workspace. */
+    get(id: string): Promise<DataRequestRecord | null>;
+    /** Everyone a request can be about: members (client users too) and pending invitations. */
+    subjects(): Promise<DataSubject[]>;
+    /** One of them; null if it is not in this workspace. */
+    subject(kind: "member" | "invited", id: string): Promise<DataSubject | null>;
+    /** Adds a PREPARING request, with the next number. */
+    begin(request: {
+      kind: "ACCESS" | "ERASURE";
+      requestedById: string;
+      subject: { kind: "member" | "invited"; id: string; role: Role };
+    }): Promise<DataRequestRecord>;
+    /** While PREPARING only. */
+    progress(
+      id: string,
+      state: { step: "gathering" | "writing" | "packing"; progress: number },
+    ): Promise<void>;
+    /** An access copy PREPARING to READY. False if it was no longer PREPARING (the file is then not wanted). */
+    finish(id: string, result: DataRequestFile): Promise<boolean>;
+    /** PREPARING to FAILED, with where it stopped. */
+    fail(id: string, failure: "account" | "comments" | "records" | "other", now: Date): Promise<boolean>;
+    /** FAILED back to PREPARING, for Try again. False if it was not FAILED. */
+    retry(id: string, now: Date): Promise<boolean>;
+    /** READY and past `now` to EXPIRED; the storage key to delete, or null if nothing changed. */
+    expireDue(id: string, now: Date): Promise<{ storageKey: string | null } | null>;
+  };
+  /**
    * Uploaded spreadsheets as parsed text (E09 S74). Staff only. Call
    * `createBatch` inside a transaction, so that a batch never exists without
    * all of its rows.
@@ -1820,6 +2062,8 @@ type Delegates = Pick<
   | "modeNotice"
   | "importBatch"
   | "importRow"
+  | "workspaceExport"
+  | "dataRequest"
   | "customField"
   | "customFieldOption"
   | "customFieldValue"
@@ -2772,6 +3016,17 @@ async function orRefused<T>(query: PromiseLike<T>): Promise<T> {
     if (hasCode(error, "P2003", "P2025")) throw new NotFoundError();
     throw error;
   }
+}
+
+/** The delegate of an exported table, for the few calls an export makes on every table. */
+function exportDelegate(db: Delegates, model: keyof typeof EXPORT_READERS) {
+  if (!Object.hasOwn(EXPORT_READERS, model)) {
+    throw new TypeError("That table is not exported.");
+  }
+  return db[EXPORT_READERS[model]] as unknown as {
+    findMany(args: unknown): Promise<Record<string, unknown>[]>;
+    count(args: unknown): Promise<number>;
+  };
 }
 
 function scopedData(db: Delegates, workspaceId: string): ScopedData {
@@ -4307,6 +4562,313 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           data: { dismissedAt: now },
         });
         return (await db.modeNotice.count({ where })) > 0;
+      },
+    },
+    exports: {
+      latest() {
+        return db.workspaceExport.findFirst({
+          where: { workspaceId },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: EXPORT_RECORD,
+        }) as Promise<WorkspaceExportRecord | null>;
+      },
+      get(id) {
+        return db.workspaceExport.findFirst({
+          where: { workspaceId, id: requireId(id) },
+          select: EXPORT_RECORD,
+        }) as Promise<WorkspaceExportRecord | null>;
+      },
+      live() {
+        return db.workspaceExport.findFirst({
+          where: { workspaceId, status: { in: ["PREPARING", "READY"] } },
+          select: EXPORT_RECORD,
+        }) as Promise<WorkspaceExportRecord | null>;
+      },
+      async begin(requestedById) {
+        return (await orRefused(
+          db.workspaceExport.create({
+            data: { workspaceId, requestedById: requireId(requestedById) },
+            select: EXPORT_RECORD,
+          }),
+        )) as WorkspaceExportRecord;
+      },
+      async retire(id) {
+        const where = { workspaceId, id: requireId(id), status: "READY" as const };
+        const row = await db.workspaceExport.findFirst({ where, select: { storageKey: true } });
+        if (!row) return null;
+        const { count } = await db.workspaceExport.updateMany({
+          where,
+          data: { status: "EXPIRED" },
+        });
+        return count === 1 ? { storageKey: row.storageKey } : null;
+      },
+      async expireDue(id, now) {
+        const where = {
+          workspaceId,
+          id: requireId(id),
+          status: "READY" as const,
+          expiresAt: { lte: now },
+        };
+        const row = await db.workspaceExport.findFirst({ where, select: { storageKey: true } });
+        if (!row) return null;
+        const { count } = await db.workspaceExport.updateMany({
+          where,
+          data: { status: "EXPIRED" },
+        });
+        return count === 1 ? { storageKey: row.storageKey } : null;
+      },
+      async progress(id, state) {
+        await db.workspaceExport.updateMany({
+          where: { workspaceId, id: requireId(id), status: "PREPARING" },
+          data: {
+            step: state.step,
+            progress: Math.max(0, Math.min(100, Math.round(state.progress))),
+            filesDone: state.filesDone,
+            filesTotal: state.filesTotal,
+          },
+        });
+      },
+      async finish(id, result) {
+        const { count } = await db.workspaceExport.updateMany({
+          where: { workspaceId, id: requireId(id), status: "PREPARING" },
+          data: {
+            status: "READY",
+            step: "packing",
+            progress: 100,
+            fileName: result.fileName,
+            size: result.size,
+            storageKey: result.storageKey,
+            tableCount: result.tableCount,
+            recordCount: result.recordCount,
+            fileCount: result.fileCount,
+            finishedAt: result.finishedAt,
+            expiresAt: result.expiresAt,
+          },
+        });
+        return count === 1;
+      },
+      async fail(id, failure, now) {
+        const { count } = await db.workspaceExport.updateMany({
+          where: { workspaceId, id: requireId(id), status: "PREPARING" },
+          data: { status: "FAILED", failure, finishedAt: now },
+        });
+        return count === 1;
+      },
+      async page(model, afterId, take) {
+        const delegate = exportDelegate(db, model);
+        if (model === "Workspace") {
+          if (afterId) return [];
+          return delegate.findMany({ where: { id: workspaceId }, take });
+        }
+        return delegate.findMany({
+          where: { workspaceId, ...(afterId ? { id: { gt: requireId(afterId) } } : {}) },
+          orderBy: { id: "asc" },
+          take,
+          ...(model === "Membership"
+            ? { include: { user: { select: { name: true, email: true, phone: true } } } }
+            : {}),
+        });
+      },
+      count(model) {
+        const delegate = exportDelegate(db, model);
+        return delegate.count({ where: model === "Workspace" ? { id: workspaceId } : { workspaceId } });
+      },
+      async files(afterId, take) {
+        const rows = await db.deliverable.findMany({
+          where: {
+            workspaceId,
+            kind: "FILE",
+            storageKey: { not: null },
+            ...(afterId ? { id: { gt: requireId(afterId) } } : {}),
+          },
+          orderBy: { id: "asc" },
+          take,
+          select: { id: true, fileName: true, storageKey: true },
+        });
+        return rows.map((row) => ({
+          id: row.id,
+          fileName: row.fileName ?? "file",
+          storageKey: row.storageKey as string,
+        }));
+      },
+      fileCount() {
+        return db.deliverable.count({
+          where: { workspaceId, kind: "FILE", storageKey: { not: null } },
+        });
+      },
+    },
+    dataRequests: {
+      list() {
+        return db.dataRequest.findMany({
+          where: { workspaceId },
+          orderBy: [{ createdAt: "desc" }, { number: "desc" }],
+          select: DATA_REQUEST,
+        }) as Promise<DataRequestRecord[]>;
+      },
+      get(id) {
+        return db.dataRequest.findFirst({
+          where: { workspaceId, id: requireId(id) },
+          select: DATA_REQUEST,
+        }) as Promise<DataRequestRecord | null>;
+      },
+      async subjects() {
+        const [members, invited] = await Promise.all([
+          db.membership.findMany({
+            where: { workspaceId },
+            select: {
+              id: true,
+              role: true,
+              clientId: true,
+              deactivatedAt: true,
+              user: { select: { name: true, email: true, erasedAt: true } },
+            },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          }),
+          db.invitation.findMany({
+            where: { workspaceId, acceptedAt: null },
+            select: { id: true, role: true, clientId: true, email: true },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          }),
+        ]);
+        return [
+          ...members.map(
+            ({ user, ...member }): DataSubject => ({
+              kind: "member",
+              ...member,
+              name: user.name,
+              email: user.email,
+              erased: user.erasedAt !== null,
+            }),
+          ),
+          ...invited.map(
+            (invitation): DataSubject => ({
+              kind: "invited",
+              ...invitation,
+              name: null,
+              deactivatedAt: null,
+              erased: false,
+            }),
+          ),
+        ];
+      },
+      async subject(kind, id) {
+        if (kind === "invited") {
+          const found = await db.invitation.findFirst({
+            where: { workspaceId, id: requireId(id), acceptedAt: null },
+            select: { id: true, role: true, clientId: true, email: true },
+          });
+          return (
+            found && {
+              kind: "invited",
+              ...found,
+              name: null,
+              deactivatedAt: null,
+              erased: false,
+            }
+          );
+        }
+        const found = await db.membership.findFirst({
+          where: { workspaceId, id: requireId(id) },
+          select: {
+            id: true,
+            role: true,
+            clientId: true,
+            deactivatedAt: true,
+            user: { select: { name: true, email: true, erasedAt: true } },
+          },
+        });
+        if (!found) return null;
+        const { user, ...member } = found;
+        return {
+          kind: "member",
+          ...member,
+          name: user.name,
+          email: user.email,
+          erased: user.erasedAt !== null,
+        };
+      },
+      async begin({ kind, requestedById, subject }) {
+        const { _max } = await db.dataRequest.aggregate({
+          where: { workspaceId },
+          _max: { number: true },
+        });
+        const member = subject.kind === "member";
+        return (await orRefused(
+          db.dataRequest.create({
+            data: {
+              number: (_max.number ?? 0) + 1,
+              kind,
+              requestedById: requireId(requestedById),
+              subjectMembershipId: member ? requireId(subject.id) : null,
+              subjectInvitationId: member ? null : requireId(subject.id),
+              subjectRole: subject.role,
+              workspaceId,
+            },
+            select: DATA_REQUEST,
+          }),
+        )) as DataRequestRecord;
+      },
+      async progress(id, state) {
+        await db.dataRequest.updateMany({
+          where: { workspaceId, id: requireId(id), status: "PREPARING" },
+          data: {
+            step: state.step,
+            progress: Math.max(0, Math.min(100, Math.round(state.progress))),
+          },
+        });
+      },
+      async finish(id, result) {
+        const { count } = await db.dataRequest.updateMany({
+          where: { workspaceId, id: requireId(id), kind: "ACCESS", status: "PREPARING" },
+          data: {
+            status: "READY",
+            step: "packing",
+            progress: 100,
+            fileName: result.fileName,
+            size: result.size,
+            storageKey: result.storageKey,
+            tableCount: result.tableCount,
+            recordCount: result.recordCount,
+            finishedAt: result.finishedAt,
+            expiresAt: result.expiresAt,
+          },
+        });
+        return count === 1;
+      },
+      async fail(id, failure, now) {
+        const { count } = await db.dataRequest.updateMany({
+          where: { workspaceId, id: requireId(id), status: "PREPARING" },
+          data: { status: "FAILED", failure, finishedAt: now },
+        });
+        return count === 1;
+      },
+      async retry(id) {
+        const { count } = await db.dataRequest.updateMany({
+          where: { workspaceId, id: requireId(id), status: "FAILED" },
+          data: {
+            status: "PREPARING",
+            failure: null,
+            finishedAt: null,
+            step: "gathering",
+            progress: 0,
+          },
+        });
+        return count === 1;
+      },
+      async expireDue(id, now) {
+        const where = {
+          workspaceId,
+          id: requireId(id),
+          status: "READY" as const,
+          expiresAt: { lte: now },
+        };
+        const row = await db.dataRequest.findFirst({ where, select: { storageKey: true } });
+        if (!row) return null;
+        const { count } = await db.dataRequest.updateMany({
+          where,
+          data: { status: "EXPIRED" },
+        });
+        return count === 1 ? { storageKey: row.storageKey } : null;
       },
     },
     imports: {

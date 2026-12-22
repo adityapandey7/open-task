@@ -37,6 +37,24 @@ export function failReadForTest(token: unknown, env: Env = process.env): void {
   }
 }
 
+export const TEST_NOTICE_VERSION_HEADER = "x-test-notice-version";
+
+/**
+ * The privacy notice version in force for a request (E11 S92). Under the flag,
+ * `x-test-notice-version` raises it, so a test can see the "new version" page
+ * without the code holding a second version. Ignored without the flag, and never
+ * below the real version.
+ */
+export function requestNoticeVersion(
+  headers: Headers,
+  real: number,
+  env: Env = process.env,
+): number {
+  if (!testClockEnabled(env)) return real;
+  const given = Number(headers.get(TEST_NOTICE_VERSION_HEADER));
+  return Number.isInteger(given) && given > real ? given : real;
+}
+
 /** "Now" for a request: the header under the flag, otherwise the real time. */
 export function requestNow(headers: Headers, env: Env = process.env): Date {
   if (testClockEnabled(env)) {

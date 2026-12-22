@@ -1,0 +1,1153 @@
+// E11 S93: personal data requests against a real database and a temporary file
+// store. Who may ask; yourself and the last Admin refused; an erasure that
+// anonymises the person and what they wrote and leaves everyone else's data and
+// every other workspace alone; the erased person cannot sign in and their
+// sessions end; queued WhatsApp skipped; consent records kept; an audit record
+// without personal data; a failed erasure that rolls back and can be retried;
+// the access copy and its download. Every assertion is on this test's own workspaces.
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import {
+  DATA_ACCESS_JOB,
+  DATA_EXPIRE_JOB,
+  DATA_LINK_MS,
+  ERASED_NAME,
+  REDACTED_TEXT,
+  accessJobPrefix,
+  readSummary,
+  referenceOf,
+  type Eraser,
+} from "../../src/lib/data-requests";
+import {
+  eraseSubject,
+  previewErasureOf,
+  retryErasure,
+} from "../../src/server/auth/data-requests";
+import { forWorkspace } from "../../src/server/data";
+import { createDbClient } from "../../src/server/db";
+import {
+  ErasureStepError,
+  eraseMember,
+  findActiveActor,
+  gatherAccessTables,
+} from "../../src/server/identity";
+import { runDueJobs, type JobHandlers } from "../../src/server/jobs";
+import { localStorage } from "../../src/server/storage";
+import type { WorkActor } from "../../src/server/work/actor";
+import {
+  createAccessHandler,
+  createExpireHandler,
+  openDataRequest,
+  openDataRequestDownload,
+  openDataRequests,
+  openStartRequest,
+  reopenRequest,
+  startAccessRequest,
+  startErasureRequest,
+} from "../../src/server/work/data-requests";
+import { createTask } from "../../src/server/work/tasks";
+import { companyFor } from "../support/client-user";
+import { seedTwoWorkspaces } from "../support/isolation";
+import {
+  createMigratedDatabase,
+  databaseUrl,
+  dropDatabase,
+  randomDatabaseName,
+} from "../support/test-database";
+import { unzipText } from "../support/unzip";
+
+const configured = inject("configuredDatabaseUrl");
+const url = databaseUrl(configured, randomDatabaseName("test"));
+const db = createDbClient(url);
+let directory: string;
+beforeAll(async () => {
+  directory = await mkdtemp(join(tmpdir(), "opentask-datareq-"));
+  await createMigratedDatabase(url, configured);
+});
+afterAll(async () => {
+  await db.$disconnect();
+  await dropDatabase(url, configured);
+  await rm(directory, { recursive: true, force: true });
+});
+
+const hex = () => randomBytes(8).toString("hex");
+const MINUTE = 60_000;
+const storage = () => localStorage(directory);
+const files = async () => (await readdir(directory)).sort();
+
+const handlers = (): JobHandlers => ({
+  [DATA_ACCESS_JOB]: createAccessHandler({
+    storage: storage(),
+    gather: (workspaceId, subject, client) => gatherAccessTables(workspaceId, subject, client),
+  }),
+  [DATA_EXPIRE_JOB]: createExpireHandler({ storage: storage() }),
+});
+
+type Role = WorkActor["role"];
+
+interface Person extends WorkActor {
+  userId: string;
+  name: string;
+  email: string;
+  phone: string | null;
+}
+
+let phones = 0;
+async function person(workspaceId: string, role: Role, label: string, withPhone = true): Promise<Person> {
+  const name = `${label} ${hex()}`;
+  const email = `${hex()}@example.test`;
+  const phone = withPhone ? `+9198765${String(10000 + ++phones).slice(-5)}` : null;
+  const user = await db.user.create({
+    data: {
+      name,
+      email,
+      phone,
+      whatsappOptInAt: phone ? new Date("2026-12-01T00:00:00Z") : null,
+    },
+  });
+  const { id } = await db.membership.create({
+    data: { workspaceId, userId: user.id, role, clientId: await companyFor(db, workspaceId, role) },
+  });
+  return { workspaceId, membershipId: id, role, userId: user.id, name, email, phone };
+}
+
+/** A workspace with a task and what its people have written. */
+async function site(seed: { workspaceId: string; membershipId: string }, label: string) {
+  const admin: WorkActor = { workspaceId: seed.workspaceId, membershipId: seed.membershipId, role: "ADMIN" };
+  const data = forWorkspace(admin, db);
+  const client = await data.clients.create(`${label} client ${hex()}`);
+  const title = `${label} task ${hex()}`;
+  const made = await createTask(
+    admin,
+    {
+      title,
+      description: "Written by the first Admin",
+      clientId: client.id,
+      projectId: "",
+      ownerId: admin.membershipId,
+      statusId: "",
+      priority: "MEDIUM",
+      startDate: "",
+      dueDate: "",
+    },
+    db,
+  );
+  if (made.status !== "ok") throw new Error(JSON.stringify(made));
+  const task = await db.task.findFirstOrThrow({ where: { workspaceId: admin.workspaceId, title } });
+  return { admin, client, task, title };
+}
+
+type Site = Awaited<ReturnType<typeof site>>;
+
+/** Everything one person has in the workspace, for the erasure to find. */
+async function populate(s: Site, subject: Person, other: WorkActor) {
+  const { workspaceId } = s.admin;
+  const secretComment = `my email is ${subject.email} ${hex()}`;
+  const comments = [
+    await db.comment.create({ data: { workspaceId, taskId: s.task.id, authorId: subject.membershipId, body: secretComment } }),
+    await db.comment.create({ data: { workspaceId, taskId: s.task.id, authorId: subject.membershipId, body: `second ${hex()}` } }),
+  ];
+  const mention = await db.comment.create({
+    data: { workspaceId, taskId: s.task.id, authorId: other.membershipId, body: `Thanks ${subject.name}, noted` },
+  });
+  await db.commentMention.create({
+    data: { workspaceId, commentId: mention.id, membershipId: subject.membershipId },
+  });
+  // A second task whose description the person wrote, and one line of history that is theirs.
+  const second = await db.task.create({
+    data: {
+      workspaceId,
+      number: 900 + Math.floor(Math.random() * 90000),
+      clientId: s.task.clientId,
+      title: `Second ${hex()}`,
+      description: `Priya's private plan ${hex()}`,
+      ownerId: other.membershipId,
+      assignedById: other.membershipId,
+      statusId: s.task.statusId,
+    },
+  });
+  await db.activityEntry.create({
+    data: {
+      workspaceId,
+      entityType: "task",
+      entityId: second.id,
+      actorId: subject.membershipId,
+      field: "description",
+      oldValue: null,
+      newValue: second.description,
+      source: "APP",
+    },
+  });
+  await db.activityEntry.create({
+    data: {
+      workspaceId,
+      entityType: "task",
+      entityId: s.task.id,
+      actorId: subject.membershipId,
+      field: "checklist",
+      oldValue: null,
+      newValue: `Call ${subject.phone} ${hex()}`,
+      source: "APP",
+    },
+  });
+  await db.activityEntry.create({
+    data: {
+      workspaceId,
+      entityType: "task",
+      entityId: s.task.id,
+      actorId: subject.membershipId,
+      field: "priority",
+      oldValue: "LOW",
+      newValue: "HIGH",
+      source: "APP",
+    },
+  });
+  await db.notification.create({
+    data: {
+      workspaceId,
+      recipientId: subject.membershipId,
+      event: "ASSIGNED",
+      taskId: s.task.id,
+      dedupeKey: `assigned:${hex()}`,
+    },
+  });
+  await db.notification.create({
+    data: {
+      workspaceId,
+      recipientId: other.membershipId,
+      event: "ASSIGNED",
+      taskId: s.task.id,
+      dedupeKey: `assigned:${hex()}`,
+    },
+  });
+  const session = await db.session.create({
+    data: { sessionToken: hex(), userId: subject.userId, expires: new Date(Date.now() + 86_400_000) },
+  });
+  await db.verificationToken.create({
+    data: { identifier: subject.email, token: hex(), expires: new Date(Date.now() + 86_400_000) },
+  });
+  await db.consentRecord.create({
+    data: { userId: subject.userId, kind: "PRIVACY_NOTICE", action: "ACCEPTED", version: 1 },
+  });
+  await db.consentRecord.create({
+    data: { userId: subject.userId, kind: "WHATSAPP", action: "GRANTED", version: 1 },
+  });
+  const queued = await db.outboundWhatsApp.create({
+    data: { userId: subject.userId, workspaceId, template: "approval_request", params: {}, status: "PENDING" },
+  });
+  const sentWhatsApp = await db.outboundWhatsApp.create({
+    data: { userId: subject.userId, workspaceId, template: "approval_request", params: {}, status: "SENT" },
+  });
+  const email = await db.outboundEmail.create({
+    data: { workspaceId, to: subject.email, subject: `For ${subject.name}`, body: `Dear ${subject.name}`, status: "SENT" },
+  });
+  const pendingEmail = await db.outboundEmail.create({
+    data: { workspaceId, to: subject.email, subject: "Reminder", body: "Please look", status: "PENDING" },
+  });
+  const invitation = await db.invitation.create({
+    data: {
+      workspaceId,
+      email: subject.email,
+      role: subject.role === "CLIENT" ? "CLIENT" : "MEMBER",
+      clientId: subject.role === "CLIENT" ? s.client.id : null,
+      invitedById: other.membershipId,
+      tokenHash: hex(),
+      expires: new Date(Date.now() + 86_400_000),
+      acceptedAt: new Date(),
+    },
+  });
+  const batch = await db.importBatch.create({
+    data: {
+      workspaceId,
+      createdById: other.membershipId,
+      fileName: "people.csv",
+      fileSha256: hex(),
+      fileSize: 100,
+      fileKind: "CSV",
+      headers: ["Task", "Who", "Name", "Note"],
+      rowCount: 1,
+      columnCount: 4,
+    },
+  });
+  const row = await db.importRow.create({
+    data: { workspaceId, batchId: batch.id, rowNumber: 1, cells: ["Call", subject.email.toUpperCase(), subject.name, "unrelated"] },
+  });
+  const fileName = `plan-${hex()}.pdf`;
+  await db.deliverable.create({
+    data: {
+      workspaceId,
+      taskId: s.task.id,
+      kind: "FILE",
+      fileName,
+      size: 10,
+      storageKey: randomBytes(16).toString("hex"),
+      addedById: subject.membershipId,
+    },
+  });
+  return { secretComment, comments, mention, second, session, queued, sentWhatsApp, email, pendingEmail, invitation, row, fileName };
+}
+
+async function world() {
+  const seeded = await seedTwoWorkspaces(db);
+  const a = await site(seeded.a, "Alpha");
+  const b = await site(seeded.b, "Bravo");
+  const firstAdmin: Person = {
+    ...a.admin,
+    userId: seeded.a.userId,
+    name: `First Admin ${hex()}`,
+    email: (await db.user.findUniqueOrThrow({ where: { id: seeded.a.userId } })).email,
+    phone: null,
+  };
+  await db.user.update({ where: { id: seeded.a.userId }, data: { name: firstAdmin.name } });
+  const secondAdmin = await person(seeded.a.workspaceId, "ADMIN", "Second Admin");
+  const manager = await person(seeded.a.workspaceId, "MANAGER", "Manager");
+  const subject = await person(seeded.a.workspaceId, "MEMBER", "Priya");
+  const guest = await person(seeded.a.workspaceId, "GUEST", "Guest");
+  const client = await person(seeded.a.workspaceId, "CLIENT", "Meera");
+  const bravo = await person(seeded.b.workspaceId, "MEMBER", "Bravo");
+  const mine = await populate(a, subject, secondAdmin);
+  const theirs = await populate(b, bravo, b.admin);
+  return { seeded, a, b, firstAdmin, secondAdmin, manager, subject, guest, client, bravo, mine, theirs };
+}
+type World = Awaited<ReturnType<typeof world>>;
+
+/** One erasure end to end: asked and run. */
+async function erase(asker: WorkActor, subject: Person, options: Parameters<typeof eraseSubject>[4] = {}) {
+  return eraseSubject(asker, { kind: "member", id: subject.membershipId }, subject.email, db, options);
+}
+
+const countRequests = (workspaceId: string) => db.dataRequest.count({ where: { workspaceId } });
+
+/** A snapshot of one person's rows, to show that a refused or failed attempt changed none. */
+async function snapshot(w: World) {
+  const { subject, mine } = w;
+  return JSON.stringify({
+    user: await db.user.findUnique({ where: { id: subject.userId } }),
+    membership: await db.membership.findUnique({ where: { id: subject.membershipId } }),
+    comments: await db.comment.findMany({ where: { authorId: subject.membershipId }, orderBy: { id: "asc" } }),
+    sessions: await db.session.count({ where: { userId: subject.userId } }),
+    tokens: await db.verificationToken.count({ where: { identifier: subject.email } }),
+    notifications: await db.notification.count({ where: { recipientId: subject.membershipId } }),
+    queued: (await db.outboundWhatsApp.findUnique({ where: { id: mine.queued.id } }))?.status,
+    task: await db.task.findUnique({ where: { id: mine.second.id } }),
+    history: await db.activityEntry.findMany({ where: { actorId: subject.membershipId }, orderBy: { id: "asc" } }),
+  });
+}
+
+describe("who may handle personal data requests", () => {
+  it("refuses a Manager, a Member, a Guest and a client user, on every call, and creates nothing", async () => {
+    const w = await world();
+    const before = await snapshot(w);
+    const requests = await countRequests(w.a.admin.workspaceId);
+    const chosen = { kind: "member", id: w.subject.membershipId } as const;
+    for (const who of [w.manager, w.guest, w.client, { ...w.subject }] as WorkActor[]) {
+      const label = who.role;
+      expect((await openDataRequests(who, "Alpha", db)).status, label).toBe("denied");
+      expect((await openStartRequest(who, "Alpha", db)).status, label).toBe("denied");
+      expect((await startAccessRequest(who, chosen, db)).status, label).toBe("denied");
+      expect((await startErasureRequest(who, chosen, db)).status, label).toBe("denied");
+      expect((await previewErasureOf(who, chosen, db)).status, label).toBe("denied");
+      expect((await eraseSubject(who, chosen, w.subject.email, db)).status, label).toBe("denied");
+      expect((await retryErasure(who, randomUUID(), w.subject.email, db)).status, label).toBe("denied");
+      expect((await reopenRequest(who, randomUUID(), db)).status, label).toBe("denied");
+      expect((await openDataRequest(who, randomUUID(), db)).status, label).toBe("denied");
+      expect((await openDataRequestDownload(who, randomUUID(), db)).status, label).toBe("unavailable");
+    }
+    expect(await countRequests(w.a.admin.workspaceId)).toBe(requests);
+    expect(await snapshot(w)).toBe(before);
+  });
+
+  it("refuses an Admin who has been deactivated, even with an old session", async () => {
+    const w = await world();
+    await db.membership.update({ where: { id: w.secondAdmin.membershipId }, data: { deactivatedAt: new Date() } });
+    const before = await snapshot(w);
+    expect((await startAccessRequest(w.secondAdmin, { kind: "member", id: w.subject.membershipId }, db)).status).toBe("denied");
+    expect((await erase(w.secondAdmin, w.subject)).status).toBe("denied");
+    expect(await snapshot(w)).toBe(before);
+  });
+
+  it("offers every member, client user and invited person of this workspace, and nobody else", async () => {
+    const w = await world();
+    await db.invitation.create({
+      data: {
+        workspaceId: w.a.admin.workspaceId,
+        email: `invited-${hex()}@example.test`,
+        role: "MANAGER",
+        invitedById: w.firstAdmin.membershipId,
+        tokenHash: hex(),
+        expires: new Date(Date.now() + 86_400_000),
+      },
+    });
+    const read = await openStartRequest(w.firstAdmin, "Alpha", db);
+    if (read.status !== "ok") throw new Error("denied");
+    const emails = read.view.choices.map((c) => c.email);
+    for (const p of [w.firstAdmin, w.secondAdmin, w.manager, w.subject, w.guest, w.client]) {
+      expect(emails, p.role).toContain(p.email);
+    }
+    expect(emails).not.toContain(w.bravo.email);
+    expect(read.view.choices.some((c) => c.roleText.startsWith("Invited"))).toBe(true);
+    expect(read.view.choices.find((c) => c.email === w.client.email)?.roleText).toMatch(/^Client, /);
+    expect(read.view.choices.find((c) => c.you)?.email).toBe(w.firstAdmin.email);
+  });
+});
+
+describe("tenant isolation", () => {
+  it("never lists, reads, starts or downloads another workspace's request or person", async () => {
+    const w = await world();
+    const mineStarted = await startAccessRequest(w.firstAdmin, { kind: "member", id: w.subject.membershipId }, db);
+    if (mineStarted.status !== "ok") throw new Error(JSON.stringify(mineStarted));
+    const outsider = w.b.admin;
+    const before = await countRequests(w.b.admin.workspaceId);
+    // B's Admin names A's person: the same answer as for an id that does not exist.
+    const foreign = { kind: "member", id: w.subject.membershipId } as const;
+    const missing = { kind: "member", id: randomUUID() } as const;
+    for (const chosen of [foreign, missing]) {
+      expect((await startAccessRequest(outsider, chosen, db)).status).toBe("not-found");
+      expect((await startErasureRequest(outsider, chosen, db)).status).toBe("not-found");
+      expect((await previewErasureOf(outsider, chosen, db)).status).toBe("not-found");
+    }
+    expect((await eraseSubject(outsider, foreign, w.subject.email, db)).status).toBe("not-found");
+    expect((await openDataRequest(outsider, mineStarted.id, db)).status).toBe("not-found");
+    expect((await openDataRequestDownload(outsider, mineStarted.id, db)).status).toBe("unavailable");
+    expect((await reopenRequest(outsider, mineStarted.id, db)).status).toBe("not-found");
+    const list = await openDataRequests(outsider, "Bravo", db);
+    if (list.status !== "ok") throw new Error("denied");
+    expect(list.view.rows).toEqual([]);
+    expect(await countRequests(w.b.admin.workspaceId)).toBe(before);
+    expect(await forWorkspace(outsider, db).dataRequests.get(mineStarted.id)).toBeNull();
+    // And the person is untouched.
+    const user = await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } });
+    expect(user.erasedAt).toBeNull();
+  });
+});
+
+describe("what an erasure may not do", () => {
+  it("refuses yourself, whether or not other Admins exist, and changes nothing", async () => {
+    const w = await world();
+    const before = await snapshot(w);
+    const requests = await countRequests(w.a.admin.workspaceId);
+    const me = { kind: "member", id: w.firstAdmin.membershipId } as const;
+    expect((await previewErasureOf(w.firstAdmin, me, db)).status).toBe("self");
+    expect((await startErasureRequest(w.firstAdmin, me, db)).status).toBe("self");
+    expect((await eraseSubject(w.firstAdmin, me, w.firstAdmin.email, db)).status).toBe("self");
+    expect(await countRequests(w.a.admin.workspaceId)).toBe(requests);
+    const user = await db.user.findUniqueOrThrow({ where: { id: w.firstAdmin.userId } });
+    expect(user.erasedAt).toBeNull();
+    expect(user.email).toBe(w.firstAdmin.email);
+    expect(await snapshot(w)).toBe(before);
+    // The start screen says so before anything is asked.
+    const read = await openStartRequest(w.firstAdmin, "Alpha", db);
+    if (read.status !== "ok") throw new Error("denied");
+    expect(read.view.choices.find((c) => c.you)?.erasable).toBe("self");
+    expect(read.view.choices.find((c) => c.email === w.secondAdmin.email)?.erasable).toBeNull();
+  });
+
+  it("refuses the last active Admin, in the preview, on starting, and again inside the transaction", async () => {
+    const w = await world();
+    // Only one active Admin is left: the second is deactivated.
+    await db.membership.update({ where: { id: w.secondAdmin.membershipId }, data: { deactivatedAt: new Date() } });
+    const me = { kind: "member", id: w.firstAdmin.membershipId } as const;
+    expect((await previewErasureOf(w.firstAdmin, me, db)).status).toBe("last-admin");
+    expect((await startErasureRequest(w.firstAdmin, me, db)).status).toBe("last-admin");
+    const read = await openStartRequest(w.firstAdmin, "Alpha", db);
+    if (read.status !== "ok") throw new Error("denied");
+    expect(read.view.choices.find((c) => c.you)?.erasable).toBe("last-admin");
+    // A request that exists, run by the store itself (a page that was already open):
+    // the transaction counts the Admins again and refuses.
+    const request = await forWorkspace(w.firstAdmin, db).transaction(async (tx) => {
+      await tx.tasks.holdNumbering();
+      return tx.dataRequests.begin({
+        kind: "ERASURE",
+        requestedById: w.firstAdmin.membershipId,
+        subject: { kind: "member", id: w.firstAdmin.membershipId, role: "ADMIN" },
+      });
+    });
+    const outcome = await eraseMember(
+      { asker: w.firstAdmin, requestId: request.id, membershipId: w.firstAdmin.membershipId, now: new Date() },
+      db,
+    );
+    expect(outcome.status).toBe("last-admin");
+    expect((await db.user.findUniqueOrThrow({ where: { id: w.firstAdmin.userId } })).erasedAt).toBeNull();
+    expect((await db.dataRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe("PREPARING");
+  });
+
+  it("refuses when the Admin who asked lost the right between the page and the run", async () => {
+    const w = await world();
+    const begun = await startErasureRequest(w.firstAdmin, { kind: "member", id: w.subject.membershipId }, db);
+    if (begun.status !== "ok") throw new Error(JSON.stringify(begun));
+    await db.membership.update({ where: { id: w.firstAdmin.membershipId }, data: { role: "MANAGER" } });
+    const before = await snapshot(w);
+    const outcome = await eraseMember(
+      { asker: w.firstAdmin, requestId: begun.id, membershipId: w.subject.membershipId, now: new Date() },
+      db,
+    );
+    expect(outcome.status).toBe("forbidden");
+    expect(await snapshot(w)).toBe(before);
+    expect((await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } })).erasedAt).toBeNull();
+  });
+
+  it("lets two Admins erase each other at once only one way: at most one of them is erased", async () => {
+    const w = await world();
+    const results = await Promise.all([
+      erase(w.firstAdmin, w.secondAdmin),
+      eraseSubject(
+        w.secondAdmin,
+        { kind: "member", id: w.firstAdmin.membershipId },
+        w.firstAdmin.email,
+        db,
+      ),
+    ]);
+    const done = results.filter((r) => r.status === "ok").length;
+    expect(done).toBeLessThanOrEqual(1);
+    const active = await db.membership.count({
+      where: { workspaceId: w.a.admin.workspaceId, role: "ADMIN", deactivatedAt: null },
+    });
+    expect(active).toBeGreaterThanOrEqual(1);
+  });
+
+  it("still allows an access copy for yourself", async () => {
+    const w = await world();
+    const mine = await startAccessRequest(w.firstAdmin, { kind: "member", id: w.firstAdmin.membershipId }, db);
+    expect(mine.status).toBe("ok");
+  });
+
+  it("asks for the person's exact email and creates nothing for a wrong one", async () => {
+    const w = await world();
+    const requests = await countRequests(w.a.admin.workspaceId);
+    const before = await snapshot(w);
+    const chosen = { kind: "member", id: w.subject.membershipId } as const;
+    for (const typed of ["", "someone.else@example.test", w.subject.email.slice(0, -1), undefined, 42]) {
+      const answer = await eraseSubject(w.firstAdmin, chosen, typed, db);
+      expect(answer.status, String(typed)).toBe("email-mismatch");
+    }
+    expect(await countRequests(w.a.admin.workspaceId)).toBe(requests);
+    expect(await snapshot(w)).toBe(before);
+  });
+});
+
+describe("an erasure", () => {
+  let w: World;
+  let id: string;
+  let when: Date;
+  let tasksBefore: number;
+  let historyBefore: number;
+  beforeAll(async () => {
+    w = await world();
+    when = new Date("2026-12-21T11:32:00Z");
+    tasksBefore = await db.task.count({ where: { workspaceId: w.a.admin.workspaceId } });
+    historyBefore = await db.activityEntry.count({ where: { workspaceId: w.a.admin.workspaceId } });
+    const done = await erase(w.firstAdmin, w.subject, { now: when });
+    if (done.status !== "ok") throw new Error(JSON.stringify(done));
+    id = done.id;
+  });
+
+  it("anonymises the person: name, email, phone, WhatsApp choice, and ends their access", async () => {
+    const user = await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } });
+    expect(user.name).toBe(ERASED_NAME);
+    expect(user.email).toMatch(/^erased-[0-9a-f]{16}@erased\.invalid$/);
+    expect(user.phone).toBeNull();
+    expect(user.whatsappOptInAt).toBeNull();
+    expect(user.whatsappOptOutAt).toBeNull();
+    expect(user.erasedAt).toEqual(when);
+    for (const text of [w.subject.name, w.subject.email, w.subject.phone!]) {
+      expect(JSON.stringify(user)).not.toContain(text);
+    }
+    const membership = await db.membership.findUniqueOrThrow({ where: { id: w.subject.membershipId } });
+    expect(membership.deactivatedAt).toEqual(when);
+    expect(membership.role).toBe("MEMBER");
+  });
+
+  it("ends their sessions and sign-in links, and the erased person cannot sign in", async () => {
+    expect(await db.session.count({ where: { userId: w.subject.userId } })).toBe(0);
+    expect(await db.verificationToken.count({ where: { identifier: w.subject.email } })).toBe(0);
+    expect(await findActiveActor({ userId: w.subject.userId }, db)).toBeNull();
+    expect(await findActiveActor({ email: w.subject.email }, db)).toBeNull();
+    // Their old address belongs to nobody: a sign-in link for it finds no account.
+    expect(await db.user.findUnique({ where: { email: w.subject.email } })).toBeNull();
+  });
+
+  it("redacts what they wrote, and nothing that others wrote", async () => {
+    const theirs = await db.comment.findMany({ where: { authorId: w.subject.membershipId } });
+    expect(theirs).toHaveLength(2);
+    for (const comment of theirs) expect(comment.body).toBe(REDACTED_TEXT);
+    // Another person's comment that names them is left as written.
+    const mention = await db.comment.findUniqueOrThrow({ where: { id: w.mine.mention.id } });
+    expect(mention.body).toBe(w.mine.mention.body);
+    expect(await db.commentMention.count({ where: { membershipId: w.subject.membershipId } })).toBe(1);
+    // The description they wrote is gone; the one an Admin wrote is not.
+    const second = await db.task.findUniqueOrThrow({ where: { id: w.mine.second.id } });
+    expect(second.description).toBe("");
+    expect(second.version).toBe(w.mine.second.version + 1);
+    const first = await db.task.findUniqueOrThrow({ where: { id: w.a.task.id } });
+    expect(first.description).toBe("Written by the first Admin");
+  });
+
+  it("keeps the history consistent: the entries stay, only their typed text is replaced", async () => {
+    const entries = await db.activityEntry.findMany({
+      where: { workspaceId: w.a.admin.workspaceId, actorId: w.subject.membershipId },
+      orderBy: { sequence: "asc" },
+    });
+    expect(entries.map((e) => e.field)).toEqual(["description", "checklist", "priority"]);
+    expect(entries[0].newValue).toBe(REDACTED_TEXT);
+    expect(entries[1].newValue).toBe(REDACTED_TEXT);
+    expect(entries[1].oldValue).toBeNull();
+    // Values that are not text a person typed stay.
+    expect(entries[2]).toMatchObject({ oldValue: "LOW", newValue: "HIGH" });
+    // Tasks and the membership the history points at are all still there.
+    expect(await db.task.count({ where: { workspaceId: w.a.admin.workspaceId } })).toBe(tasksBefore);
+    expect(await db.activityEntry.count({ where: { workspaceId: w.a.admin.workspaceId } })).toBe(historyBefore);
+    expect(await db.membership.count({ where: { id: w.subject.membershipId } })).toBe(1);
+  });
+
+  it("deletes their notifications and skips what was queued for them, and sends nothing more", async () => {
+    expect(await db.notification.count({ where: { recipientId: w.subject.membershipId } })).toBe(0);
+    expect((await db.outboundWhatsApp.findUniqueOrThrow({ where: { id: w.mine.queued.id } })).status).toBe("SKIPPED");
+    // A message that was already sent stays as a record of what happened.
+    expect((await db.outboundWhatsApp.findUniqueOrThrow({ where: { id: w.mine.sentWhatsApp.id } })).status).toBe("SENT");
+  });
+
+  it("clears their address from invitations, sent email and imported cells", async () => {
+    const invitation = await db.invitation.findUniqueOrThrow({ where: { id: w.mine.invitation.id } });
+    expect(invitation.email).toMatch(/^erased-[0-9a-f]{16}@erased\.invalid$/);
+    for (const id of [w.mine.email.id, w.mine.pendingEmail.id]) {
+      const sent = await db.outboundEmail.findUniqueOrThrow({ where: { id } });
+      expect(sent.to).toMatch(/@erased\.invalid$/);
+      expect(sent.subject).toBe(REDACTED_TEXT);
+      expect(sent.body).toBe(REDACTED_TEXT);
+    }
+    expect((await db.outboundEmail.findUniqueOrThrow({ where: { id: w.mine.pendingEmail.id } })).status).toBe("SKIPPED");
+    expect((await db.outboundEmail.findUniqueOrThrow({ where: { id: w.mine.email.id } })).status).toBe("SENT");
+    const row = await db.importRow.findUniqueOrThrow({ where: { id: w.mine.row.id } });
+    expect(row.cells).toEqual(["Call", "", "", "unrelated"]);
+  });
+
+  it("leaves uploaded files, and lists the names of the ones the person uploaded", async () => {
+    const kept = await db.deliverable.findMany({ where: { addedById: w.subject.membershipId } });
+    expect(kept.map((d) => d.fileName)).toEqual([w.mine.fileName]);
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id } });
+    expect(readSummary(request.summary).kept.files).toEqual([w.mine.fileName]);
+  });
+
+  it("does not touch the consent history: it is evidence", async () => {
+    const records = await db.consentRecord.findMany({ where: { userId: w.subject.userId } });
+    expect(records.map((r) => `${r.kind}:${r.action}`).sort()).toEqual(["PRIVACY_NOTICE:ACCEPTED", "WHATSAPP:GRANTED"]);
+    // And the database still refuses to change it, even by someone who erases.
+    await expect(db.consentRecord.deleteMany({ where: { userId: w.subject.userId } })).rejects.toThrow();
+  });
+
+  it("leaves everyone else's data and the other workspace as it was", async () => {
+    const other = await db.user.findUniqueOrThrow({ where: { id: w.secondAdmin.userId } });
+    expect(other).toMatchObject({ name: w.secondAdmin.name, email: w.secondAdmin.email, erasedAt: null });
+    expect(await db.notification.count({ where: { recipientId: w.secondAdmin.membershipId } })).toBeGreaterThan(0);
+    const bravo = await db.user.findUniqueOrThrow({ where: { id: w.bravo.userId } });
+    expect(bravo).toMatchObject({ name: w.bravo.name, email: w.bravo.email, phone: w.bravo.phone, erasedAt: null });
+    expect(await db.session.count({ where: { userId: w.bravo.userId } })).toBe(1);
+    expect(await db.verificationToken.count({ where: { identifier: w.bravo.email } })).toBe(1);
+    const bravoComments = await db.comment.findMany({ where: { authorId: w.bravo.membershipId }, orderBy: { id: "asc" } });
+    expect(bravoComments.map((c) => c.body).sort()).toEqual(w.theirs.comments.map((c) => c.body).sort());
+    expect((await db.task.findUniqueOrThrow({ where: { id: w.theirs.second.id } })).description).toBe(
+      w.theirs.second.description,
+    );
+    expect((await db.outboundWhatsApp.findUniqueOrThrow({ where: { id: w.theirs.queued.id } })).status).toBe("PENDING");
+    expect((await db.outboundEmail.findUniqueOrThrow({ where: { id: w.theirs.email.id } })).to).toBe(w.bravo.email);
+    expect((await db.invitation.findUniqueOrThrow({ where: { id: w.theirs.invitation.id } })).email).toBe(w.bravo.email);
+    expect((await db.importRow.findUniqueOrThrow({ where: { id: w.theirs.row.id } })).cells).toContain(w.bravo.name);
+    const bravoHistory = await db.activityEntry.findMany({
+      where: { workspaceId: w.b.admin.workspaceId, actorId: w.bravo.membershipId, field: "checklist" },
+    });
+    expect(bravoHistory.every((e) => e.newValue !== REDACTED_TEXT)).toBe(true);
+  });
+
+  it("writes an audit record with no personal data, a reference, and what was done", async () => {
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id } });
+    expect(request).toMatchObject({
+      kind: "ERASURE",
+      status: "DONE",
+      subjectMembershipId: w.subject.membershipId,
+      subjectRole: "MEMBER",
+      requestedById: w.firstAdmin.membershipId,
+      failure: null,
+    });
+    expect(request.finishedAt).toEqual(when);
+    const raw = JSON.stringify(request);
+    for (const personal of [w.subject.name, w.subject.email, w.subject.phone!, w.mine.secretComment]) {
+      expect(raw, personal).not.toContain(personal);
+    }
+    const summary = readSummary(request.summary);
+    expect(summary.removed).toMatchObject({
+      comments: 2,
+      descriptions: 1,
+      history: 2,
+      notifications: 1,
+      sessions: 1,
+      whatsapp: 1,
+      invitations: 1,
+      emails: 2,
+      cells: 2,
+    });
+    expect(summary.kept.mentions).toBe(1);
+    expect(summary.kept.history).toBe(3);
+    expect(summary.kept.tasks).toBe(0);
+    // The page shows the person as erased, with the reference, and not by name.
+    const detail = await openDataRequest(w.firstAdmin, id, db);
+    if (detail.status !== "ok") throw new Error("not ok");
+    expect(detail.view).toMatchObject({ phase: "done", person: ERASED_NAME, erased: true, confirmEmail: null });
+    expect(detail.view.reference).toBe(referenceOf(request.number));
+    const list = await openDataRequests(w.firstAdmin, "Alpha", db);
+    if (list.status !== "ok") throw new Error("denied");
+    const row = list.view.rows.find((r) => r.id === id)!;
+    expect(row).toMatchObject({ person: ERASED_NAME, detail: `Ref ${referenceOf(request.number)}`, phase: "done" });
+    expect(JSON.stringify(list.view)).not.toContain(w.subject.name);
+  });
+
+  it("is safe to run again: nothing more changes, no second request is made", async () => {
+    const before = await snapshot(w);
+    const requests = await countRequests(w.a.admin.workspaceId);
+    const again = await erase(w.firstAdmin, { ...w.subject, email: (await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } })).email });
+    expect(again.status).toBe("already");
+    expect(await countRequests(w.a.admin.workspaceId)).toBe(requests);
+    expect(await snapshot(w)).toBe(before);
+    // Their old address no longer names anyone.
+    expect((await eraseSubject(w.firstAdmin, { kind: "member", id: w.subject.membershipId }, w.subject.email, db)).status).toBe("email-mismatch");
+    // And an erased person is not offered any more.
+    const read = await openStartRequest(w.firstAdmin, "Alpha", db);
+    if (read.status !== "ok") throw new Error("denied");
+    expect(read.view.choices.map((c) => c.email)).not.toContain(w.subject.email);
+    expect((await startAccessRequest(w.firstAdmin, { kind: "member", id: w.subject.membershipId }, db)).status).toBe("not-found");
+  });
+});
+
+describe("an erasure that fails", () => {
+  it("rolls back every step, says where it stopped, and can be tried again to the same result", async () => {
+    const w = await world();
+    const before = await snapshot(w);
+    const chosen = { kind: "member", id: w.subject.membershipId } as const;
+    // A real failure inside the comments step: the database refuses the update.
+    const guard = `fail_${hex()}`;
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION ${guard}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused for the test'; END; $$`,
+    );
+    await db.$executeRawUnsafe(
+      `CREATE TRIGGER ${guard} BEFORE UPDATE ON comments FOR EACH ROW WHEN (OLD.workspace_id = '${w.a.admin.workspaceId}') EXECUTE FUNCTION ${guard}()`,
+    );
+    const failed = await eraseSubject(w.firstAdmin, chosen, w.subject.email, db);
+    expect(failed.status).toBe("failed");
+    if (failed.status !== "failed") throw new Error("expected a failure");
+
+    // Nothing the earlier step did stays: the account is as it was, with its sessions.
+    expect(await snapshot(w)).toBe(before);
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id: failed.id } });
+    expect(request).toMatchObject({ status: "FAILED", failure: "comments", summary: null });
+    const view = await openDataRequest(w.firstAdmin, failed.id, db);
+    if (view.status !== "ok") throw new Error("not ok");
+    expect(view.view).toMatchObject({ phase: "failed", failure: "comments", confirmEmail: w.subject.email });
+    expect(view.view.person).toBe(w.subject.name);
+
+    // Trying again asks for the email again, and fails the same way while the cause stays.
+    expect((await retryErasure(w.firstAdmin, failed.id, "wrong@example.test", db)).status).toBe("email-mismatch");
+    expect((await db.dataRequest.findUniqueOrThrow({ where: { id: failed.id } })).status).toBe("FAILED");
+    expect((await retryErasure(w.firstAdmin, failed.id, w.subject.email, db)).status).toBe("failed");
+    expect(await snapshot(w)).toBe(before);
+    expect(await countRequests(w.a.admin.workspaceId)).toBe(1);
+
+    // The cause goes away: the same request is run to the end.
+    await db.$executeRawUnsafe(`DROP TRIGGER ${guard} ON comments`);
+    await db.$executeRawUnsafe(`DROP FUNCTION ${guard}()`);
+    const retried = await retryErasure(w.firstAdmin, failed.id, w.subject.email, db);
+    expect(retried).toEqual({ status: "ok", id: failed.id });
+    const done = await db.dataRequest.findUniqueOrThrow({ where: { id: failed.id } });
+    expect(done).toMatchObject({ status: "DONE", failure: null });
+    expect(readSummary(done.summary).removed.comments).toBe(2);
+    expect((await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } })).erasedAt).not.toBeNull();
+    // Running it once more does nothing.
+    expect((await retryErasure(w.firstAdmin, failed.id, "anything", db)).status).toBe("already");
+    expect(await countRequests(w.a.admin.workspaceId)).toBe(1);
+  });
+
+  it("stops at the step that failed, and a failing eraser undoes the whole erasure", async () => {
+    const w = await world();
+    const chosen = { kind: "member", id: w.subject.membershipId } as const;
+    const before = await snapshot(w);
+    const seen: string[] = [];
+    const broken: Eraser = {
+      key: "email-text",
+      label: "Stored inbound email text",
+      erase: async ({ email }) => {
+        seen.push(email);
+        throw new Error("cannot reach the store");
+      },
+    };
+    const failed = await eraseSubject(w.firstAdmin, chosen, w.subject.email, db, { erasers: [broken] });
+    expect(failed.status).toBe("failed");
+    expect(seen).toEqual([w.subject.email]);
+    expect(await snapshot(w)).toBe(before);
+    if (failed.status !== "failed") throw new Error("expected a failure");
+    expect((await db.dataRequest.findUniqueOrThrow({ where: { id: failed.id } })).failure).toBe("records");
+
+    // A hook that fails in the first step, then the last one.
+    for (const step of ["account", "comments", "records"] as const) {
+      const hit = await retryErasure(w.firstAdmin, failed.id, w.subject.email, db, {
+        hooks: {
+          beforeStep: (name) => {
+            if (name === step) throw new Error(`stop at ${step}`);
+          },
+        },
+      });
+      expect(hit.status).toBe("failed");
+      expect(await snapshot(w)).toBe(before);
+      expect((await db.dataRequest.findUniqueOrThrow({ where: { id: failed.id } })).failure).toBe(step);
+    }
+    expect(ErasureStepError.name).toBe("ErasureStepError");
+  });
+
+  it("runs a registered eraser inside the transaction and counts what it removed", async () => {
+    const w = await world();
+    const eraser: Eraser = {
+      key: "email-text",
+      label: "Stored inbound email text",
+      erase: async ({ tx, workspaceId, email, membershipId, userId }) => {
+        expect(membershipId).toBe(w.subject.membershipId);
+        expect(workspaceId).toBe(w.a.admin.workspaceId);
+        // It is told who they were, and sees the account as the erasure has left it so far.
+        expect(email).toBe(w.subject.email);
+        const [row] = await tx.$queryRawUnsafe<{ name: string }[]>(
+          "SELECT name FROM users WHERE id = $1",
+          userId,
+        );
+        expect(row.name).toBe(ERASED_NAME);
+        return tx.$executeRawUnsafe(
+          `UPDATE import_rows SET reason = $1 WHERE workspace_id = $2`,
+          "erased by the registered eraser",
+          workspaceId,
+        );
+      },
+    };
+    const done = await erase(w.firstAdmin, w.subject, { erasers: [eraser] });
+    if (done.status !== "ok") throw new Error(JSON.stringify(done));
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id: done.id } });
+    expect(readSummary(request.summary).extra).toEqual([
+      { key: "email-text", label: "Stored inbound email text", count: 1 },
+    ]);
+    expect((await db.importRow.findUniqueOrThrow({ where: { id: w.mine.row.id } })).reason).toBe(
+      "erased by the registered eraser",
+    );
+  });
+});
+
+describe("the activity log stays append-only", () => {
+  it("refuses a change, a delete and a truncate outside an erasure", async () => {
+    const w = await world();
+    const entry = await db.activityEntry.findFirstOrThrow({ where: { workspaceId: w.a.admin.workspaceId } });
+    await expect(
+      db.activityEntry.updateMany({ where: { id: entry.id }, data: { newValue: REDACTED_TEXT } }),
+    ).rejects.toThrow(/append-only/);
+    await expect(db.activityEntry.deleteMany({ where: { id: entry.id } })).rejects.toThrow(/append-only/);
+    await expect(db.$executeRawUnsafe("TRUNCATE activity_entries CASCADE")).rejects.toThrow(/append-only/);
+  });
+
+  it("allows, inside an erasure transaction, only the removal text in place of the text, and no delete", async () => {
+    const w = await world();
+    const entry = await db.activityEntry.create({
+      data: {
+        workspaceId: w.a.admin.workspaceId,
+        entityType: "task",
+        entityId: w.a.task.id,
+        actorId: w.subject.membershipId,
+        field: "description",
+        oldValue: "before",
+        newValue: "after",
+        source: "APP",
+      },
+    });
+    const inErasure = (run: (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) => Promise<unknown>) =>
+      db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT set_config('opentask.erasure', 'on', true)`;
+        return run(tx);
+      });
+    // Anything but the marker, a different column, or a delete is still refused.
+    await expect(
+      inErasure((tx) => tx.activityEntry.updateMany({ where: { id: entry.id }, data: { newValue: "something else" } })),
+    ).rejects.toThrow(/append-only/);
+    await expect(
+      inErasure((tx) => tx.activityEntry.updateMany({ where: { id: entry.id }, data: { field: "title", newValue: REDACTED_TEXT } })),
+    ).rejects.toThrow(/append-only/);
+    await expect(
+      inErasure((tx) => tx.activityEntry.updateMany({ where: { id: entry.id }, data: { actorId: w.firstAdmin.membershipId } })),
+    ).rejects.toThrow(/append-only/);
+    await expect(inErasure((tx) => tx.activityEntry.deleteMany({ where: { id: entry.id } }))).rejects.toThrow(/append-only/);
+    // A null value cannot be turned into text.
+    const nulls = await db.activityEntry.create({
+      data: {
+        workspaceId: w.a.admin.workspaceId,
+        entityType: "task",
+        entityId: w.a.task.id,
+        actorId: w.subject.membershipId,
+        field: "description",
+        oldValue: null,
+        newValue: "x",
+        source: "APP",
+      },
+    });
+    await expect(
+      inErasure((tx) => tx.activityEntry.updateMany({ where: { id: nulls.id }, data: { oldValue: REDACTED_TEXT } })),
+    ).rejects.toThrow(/append-only/);
+    // The redaction itself works, and ends with the transaction.
+    await inErasure((tx) =>
+      tx.activityEntry.updateMany({ where: { id: entry.id }, data: { oldValue: REDACTED_TEXT, newValue: REDACTED_TEXT } }),
+    );
+    expect(await db.activityEntry.findUniqueOrThrow({ where: { id: entry.id } })).toMatchObject({
+      oldValue: REDACTED_TEXT,
+      newValue: REDACTED_TEXT,
+    });
+    await expect(
+      db.activityEntry.updateMany({ where: { id: nulls.id }, data: { newValue: REDACTED_TEXT } }),
+    ).rejects.toThrow(/append-only/);
+  });
+});
+
+describe("a client user and an invited person", () => {
+  it("is erased by the same flow, including the note they left on an approval", async () => {
+    const w = await world();
+    const { workspaceId } = w.a.admin;
+    const deliverable = await db.deliverable.create({
+      data: {
+        workspaceId,
+        taskId: w.a.task.id,
+        kind: "LINK",
+        url: "https://example.test/doc",
+        version: 7,
+        addedById: w.firstAdmin.membershipId,
+      },
+    });
+    const approval = await db.approval.create({
+      data: {
+        workspaceId,
+        taskId: w.a.task.id,
+        deliverableId: deliverable.id,
+        status: "CHANGES_REQUESTED",
+        requestedById: w.firstAdmin.membershipId,
+        decidedById: w.client.membershipId,
+        decidedAt: new Date(),
+        decidedVia: "PORTAL",
+        note: `Please call ${w.client.name} back`,
+      },
+    });
+    const read = await openStartRequest(w.firstAdmin, "Alpha", db);
+    if (read.status !== "ok") throw new Error("denied");
+    expect(read.view.choices.find((c) => c.email === w.client.email)?.erasable).toBeNull();
+    const done = await erase(w.firstAdmin, w.client);
+    if (done.status !== "ok") throw new Error(JSON.stringify(done));
+    expect((await db.approval.findUniqueOrThrow({ where: { id: approval.id } })).note).toBe(REDACTED_TEXT);
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id: done.id } });
+    expect(request.subjectRole).toBe("CLIENT");
+    expect(readSummary(request.summary).removed.approvalNotes).toBe(1);
+    expect(await findActiveActor({ userId: w.client.userId }, db)).toBeNull();
+  });
+
+  it("deletes the invitation of someone who never joined, and the address in sent email", async () => {
+    const w = await world();
+    const email = `invited-${hex()}@example.test`;
+    const invitation = await db.invitation.create({
+      data: {
+        workspaceId: w.a.admin.workspaceId,
+        email,
+        role: "MANAGER",
+        invitedById: w.firstAdmin.membershipId,
+        tokenHash: hex(),
+        expires: new Date(Date.now() + 86_400_000),
+      },
+    });
+    const sent = await db.outboundEmail.create({
+      data: { workspaceId: w.a.admin.workspaceId, to: email, subject: "You are invited", body: "Join us", status: "SENT" },
+    });
+    const chosen = { kind: "invited", id: invitation.id } as const;
+    expect((await eraseSubject(w.firstAdmin, chosen, "nobody@example.test", db)).status).toBe("email-mismatch");
+    const done = await eraseSubject(w.firstAdmin, chosen, email, db);
+    if (done.status !== "ok") throw new Error(JSON.stringify(done));
+    expect(await db.invitation.count({ where: { id: invitation.id } })).toBe(0);
+    expect((await db.outboundEmail.findUniqueOrThrow({ where: { id: sent.id } })).to).toMatch(/@erased\.invalid$/);
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id: done.id } });
+    expect(request).toMatchObject({ status: "DONE", subjectMembershipId: null, subjectRole: "MANAGER" });
+    expect(JSON.stringify(request)).not.toContain(email);
+    const detail = await openDataRequest(w.firstAdmin, done.id, db);
+    if (detail.status !== "ok") throw new Error("not ok");
+    expect(detail.view.person).toBe(ERASED_NAME);
+  });
+});
+
+describe("an access copy", () => {
+  async function ask(w: World, asker: WorkActor, subject: Person, now = new Date()) {
+    const started = await startAccessRequest(asker, { kind: "member", id: subject.membershipId }, db, now);
+    if (started.status !== "ok") throw new Error(JSON.stringify(started));
+    const run = await runDueJobs({
+      now: new Date(now.getTime() + MINUTE),
+      handlers: handlers(),
+      db,
+      dedupePrefix: accessJobPrefix(started.id),
+    });
+    expect(run.errors).toEqual([]);
+    void w;
+    return started.id;
+  }
+
+  const zipOf = async (actor: WorkActor, id: string, now = new Date()) => {
+    const opened = await openDataRequestDownload(actor, id, db, now, storage());
+    if (opened.status !== "ok") throw new Error("not available");
+    const chunks: Buffer[] = [];
+    for await (const chunk of opened.content) chunks.push(chunk as Buffer);
+    return { zip: Buffer.concat(chunks), size: opened.size, fileName: opened.fileName };
+  };
+
+  it("holds the person's records and no one else's, and nothing of another workspace", async () => {
+    const w = await world();
+    const id = await ask(w, w.firstAdmin, w.subject);
+    const { zip, size, fileName } = await zipOf(w.firstAdmin, id);
+    expect(size).toBe(zip.length);
+    expect(fileName).toMatch(/^priya-[0-9a-f]{16}-access-\d{4}-\d{2}-\d{2}\.zip$/);
+    const entries = unzipText(zip);
+    expect(Object.keys(entries).sort()).toEqual(
+      [
+        "README.txt",
+        "data.json",
+        ...["profile", "comments", "tasks", "activity", "notifications", "consent-records", "deliverables", "approvals", "invitations"].map(
+          (name) => `csv/${name}.csv`,
+        ),
+      ].sort(),
+    );
+    expect(entries["csv/profile.csv"]).toContain(w.subject.name);
+    expect(entries["csv/profile.csv"]).toContain(w.subject.email);
+    expect(entries["csv/profile.csv"]).toContain(w.subject.phone!);
+    expect(entries["csv/comments.csv"]).toContain(w.mine.secretComment);
+    expect(entries["csv/consent-records.csv"]).toContain("WHATSAPP");
+    expect(entries["csv/deliverables.csv"]).toContain(w.mine.fileName);
+    expect(entries["csv/activity.csv"]).toContain("checklist");
+    expect(entries["README.txt"]).toContain("Access copy for");
+    const data = JSON.parse(entries["data.json"]) as { tables: Record<string, Record<string, unknown>[]> };
+    expect(data.tables.comments).toHaveLength(2);
+    expect(data.tables.notifications).toHaveLength(1);
+    // Other people's phone numbers and email, and the other workspace, are absent.
+    const all = Object.values(entries).join("\n");
+    for (const foreign of [
+      w.secondAdmin.phone ?? "no-phone",
+      w.bravo.name,
+      w.bravo.email,
+      w.bravo.phone!,
+      w.theirs.secretComment,
+      w.b.title,
+      w.b.admin.workspaceId,
+      w.mine.mention.body,
+    ]) {
+      expect(all, foreign).not.toContain(foreign);
+    }
+    const row = await db.dataRequest.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ status: "READY", kind: "ACCESS", tableCount: 9, size });
+    expect(row.expiresAt!.getTime() - row.finishedAt!.getTime()).toBe(DATA_LINK_MS);
+    // Making a copy changes nothing about the person.
+    expect((await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } })).email).toBe(w.subject.email);
+    expect(JSON.stringify(row)).not.toContain(w.subject.email);
+  });
+
+  it("is for an Admin of this workspace only, and for 24 hours", async () => {
+    const w = await world();
+    const id = await ask(w, w.firstAdmin, w.subject);
+    const now = new Date();
+    for (const who of [w.manager, w.guest, w.client, w.subject, w.b.admin] as WorkActor[]) {
+      expect((await openDataRequestDownload(who, id, db, now, storage())).status, who.role).toBe("unavailable");
+    }
+    // Another Admin of the workspace can download it.
+    const second = await openDataRequestDownload(w.secondAdmin, id, db, now, storage());
+    expect(second.status).toBe("ok");
+    if (second.status === "ok") second.content.destroy();
+    // Past the 24 hours the route says no, whatever the status says.
+    const late = new Date(now.getTime() + DATA_LINK_MS + MINUTE);
+    expect((await openDataRequestDownload(w.firstAdmin, id, db, late, storage())).status).toBe("unavailable");
+    // An erasure has no file to download.
+    const erased = await erase(w.firstAdmin, w.client);
+    if (erased.status !== "ok") throw new Error("not ok");
+    expect((await openDataRequestDownload(w.firstAdmin, erased.id, db, now, storage())).status).toBe("unavailable");
+  });
+
+  it("is removed by the expiry job, and the page then says it expired", async () => {
+    const w = await world();
+    const now = new Date();
+    const id = await ask(w, w.firstAdmin, w.subject, now);
+    const ready = await db.dataRequest.findUniqueOrThrow({ where: { id } });
+    expect(await files()).toContain(ready.storageKey!);
+    const run = await runDueJobs({
+      now: new Date(ready.expiresAt!.getTime() + MINUTE),
+      handlers: handlers(),
+      db,
+      dedupePrefix: `${DATA_EXPIRE_JOB}:${id}`,
+    });
+    expect(run.errors).toEqual([]);
+    expect(await files()).not.toContain(ready.storageKey!);
+    expect((await db.dataRequest.findUniqueOrThrow({ where: { id } })).status).toBe("EXPIRED");
+    const view = await openDataRequest(w.firstAdmin, id, db, new Date(ready.expiresAt!.getTime() + 2 * MINUTE));
+    if (view.status !== "ok") throw new Error("not ok");
+    expect(view.view.phase).toBe("expired");
+    expect(view.view.fileName).toBe(ready.fileName);
+  });
+
+  it("fails cleanly when the person is gone, keeps no file, and Try again makes a new job", async () => {
+    const w = await world();
+    const before = await files();
+    const now = new Date();
+    const started = await startAccessRequest(w.firstAdmin, { kind: "member", id: w.subject.membershipId }, db, now);
+    if (started.status !== "ok") throw new Error("not ok");
+    // The person is erased by another Admin before the job runs.
+    await erase(w.secondAdmin, w.subject);
+    const run = await runDueJobs({
+      now: new Date(now.getTime() + MINUTE),
+      handlers: handlers(),
+      db,
+      dedupePrefix: accessJobPrefix(started.id),
+    });
+    expect(run.errors).toEqual([]);
+    const failed = await db.dataRequest.findUniqueOrThrow({ where: { id: started.id } });
+    expect(failed).toMatchObject({ status: "FAILED", failure: "other", storageKey: null });
+    expect(await files()).toEqual(before);
+    const view = await openDataRequest(w.firstAdmin, started.id, db, new Date(now.getTime() + 2 * MINUTE));
+    if (view.status !== "ok") throw new Error("not ok");
+    expect(view.view).toMatchObject({ phase: "failed", person: ERASED_NAME });
+    // Try again: back to PREPARING with a job of its own.
+    const again = await reopenRequest(w.firstAdmin, started.id, db, new Date(now.getTime() + 3 * MINUTE));
+    expect(again.status).toBe("ok");
+    expect(await db.scheduledJob.count({ where: { dedupeKey: { startsWith: accessJobPrefix(started.id) } } })).toBe(2);
+    expect((await reopenRequest(w.firstAdmin, started.id, db)).status).toBe("not-failed");
+  });
+
+  it("shows a request whose job never came as stopped, after the grace period", async () => {
+    const w = await world();
+    const long = new Date(Date.now() - 10 * MINUTE);
+    const request = await forWorkspace(w.firstAdmin, db).dataRequests.begin({
+      kind: "ACCESS",
+      requestedById: w.firstAdmin.membershipId,
+      subject: { kind: "member", id: w.subject.membershipId, role: "MEMBER" },
+    });
+    await db.dataRequest.update({ where: { id: request.id }, data: { updatedAt: long } });
+    const view = await openDataRequest(w.firstAdmin, request.id, db);
+    if (view.status !== "ok") throw new Error("not ok");
+    expect(view.view).toMatchObject({ phase: "failed", failure: "other" });
+  });
+});
+
+describe("the list", () => {
+  it("is newest first, with the person and who ran it, and counts what is running and what failed", async () => {
+    const w = await world();
+    const t0 = new Date("2026-12-21T09:00:00Z");
+    const first = await startAccessRequest(w.firstAdmin, { kind: "member", id: w.manager.membershipId }, db, t0);
+    const second = await startAccessRequest(w.secondAdmin, { kind: "member", id: w.guest.membershipId }, db, t0);
+    if (first.status !== "ok" || second.status !== "ok") throw new Error("not ok");
+    await db.dataRequest.update({ where: { id: first.id }, data: { status: "FAILED", failure: "other", finishedAt: t0 } });
+    const list = await openDataRequests(w.firstAdmin, "Alpha", db, new Date(t0.getTime() + MINUTE));
+    if (list.status !== "ok") throw new Error("denied");
+    expect(list.view.rows.map((r) => r.id)).toEqual([second.id, first.id]);
+    expect(list.view.rows[0]).toMatchObject({ person: w.guest.name, detail: "Guest", runBy: w.secondAdmin.name, phase: "preparing" });
+    expect(list.view.rows[1]).toMatchObject({ person: w.manager.name, detail: "Manager", runBy: "You", phase: "failed" });
+    expect(list.view).toMatchObject({ preparing: 1, failed: 1 });
+    expect(list.view.rows.map((r) => r.reference)).toEqual(["DR-0002", "DR-0001"]);
+  });
+});

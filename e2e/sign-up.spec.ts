@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createUser, emailCount, newAddress, query, readLink } from "./auth-db";
 import {
+  acceptPrivacyNotice,
   breakServerCalls,
   button,
   captureCall,
@@ -148,7 +149,10 @@ test("a new person creates a workspace and is its Admin", async ({ page }) => {
 
   await button(page, "Create workspace").click();
 
-  // A new Admin lands on setup step 2, the template picker (E09 S71).
+  // The privacy notice comes first (E11 S92), then setup step 2, the template
+  // picker (E09 S71), where a new Admin lands.
+  await expect(heading(page, "Before you start: our privacy notice")).toBeVisible();
+  await acceptPrivacyNotice(page);
   await expect(page).toHaveURL("/settings/templates?setup=1");
   await expect(heading(page, "Start from a template")).toBeVisible();
   const account = await openAccount(page);
@@ -438,6 +442,7 @@ test("a failed creation leaves nothing and can be retried", async ({
   await saveScreenshot(page, "S09", "creating");
   release();
 
+  await acceptPrivacyNotice(page);
   await expect(heading(page, "Start from a template")).toBeVisible();
   expect(await roles(details.email)).toHaveLength(1);
 });
@@ -488,6 +493,7 @@ test("a used link is refused and signs nobody in", async ({
   await expect(heading(late, "Confirm your new workspace")).toBeVisible();
 
   await button(page, "Create workspace").click();
+  await acceptPrivacyNotice(page);
   await expect(heading(page, "Start from a template")).toBeVisible();
 
   await button(late, "Create workspace").click();
@@ -522,6 +528,7 @@ test("a second link cannot create a second workspace", async ({ page }) => {
 
   await page.goto(first);
   await button(page, "Create workspace").click();
+  await acceptPrivacyNotice(page);
   await expect(heading(page, "Start from a template")).toBeVisible();
   await page.context().clearCookies();
   await page.goto(second);
@@ -580,6 +587,7 @@ test("someone signed in is offered their workspace, not the form", async ({
   const details = newDetails();
   await openLink(page, details);
   await button(page, "Create workspace").click();
+  await acceptPrivacyNotice(page);
   await expect(heading(page, "Start from a template")).toBeVisible();
 
   await page.goto("/sign-up");

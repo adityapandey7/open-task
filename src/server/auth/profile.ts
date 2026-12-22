@@ -44,7 +44,8 @@ export async function getOwnProfile(
 }
 
 export type SaveOutcome =
-  | { status: "ok"; profile: OwnProfile }
+  /** `skipped`: queued WhatsApp messages cancelled because this save withdrew consent. */
+  | { status: "ok"; profile: OwnProfile; skipped: number }
   /** The number cannot be used; nothing was saved. */
   | { status: "invalid"; error: string }
   /** WhatsApp was asked for without a number; nothing was saved. */
@@ -70,7 +71,7 @@ export async function saveOwnProfile(
     return { status: "invalid", error: PHONE_ERROR };
   }
   const phone = parsed.status === "ok" ? parsed.phone : null;
-  return updateOwnConsent(
+  const saved = await updateOwnConsent(
     actor.userId,
     (
       current,
@@ -96,8 +97,37 @@ export async function saveOwnProfile(
       } else if (wasOn && !wantOn) {
         write.whatsappOptOutAt = now;
       }
-      return { write, outcome: { status: "ok", profile: toProfile(write) } };
+      return {
+        write,
+        outcome: { status: "ok", profile: toProfile(write), skipped: 0 },
+      };
     },
     identityDb(client),
+  );
+  if (!saved) return null;
+  const { outcome, skipped } = saved;
+  return outcome.status === "ok" ? { ...outcome, skipped } : outcome;
+}
+
+/**
+ * Turns WhatsApp on or off for the number already stored (the Privacy switch).
+ * Turning it on without a number is refused as on the form; nothing is saved.
+ */
+export async function setOwnWhatsApp(
+  actor: Pick<Actor, "userId">,
+  on: unknown,
+  client?: IdentityDb,
+  now: Date = new Date(),
+): Promise<SaveOutcome | null> {
+  if (typeof on !== "boolean") {
+    return { status: "invalid", error: PHONE_ERROR };
+  }
+  const stored = await findOwnConsent(actor.userId, identityDb(client));
+  if (!stored) return null;
+  return saveOwnProfile(
+    actor,
+    { phone: stored.phone ?? "", whatsapp: on },
+    client,
+    now,
   );
 }

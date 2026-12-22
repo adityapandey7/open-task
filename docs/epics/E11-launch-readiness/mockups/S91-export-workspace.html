@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S91 Export all workspace data - mockup</title>
+<style>/* Tokens from the approved S08 mockup (same as S49 to S71 and S92), unchanged. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.focus{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+
+/* ---- Sheet scaffolding (mockup only) ---- */
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header{margin-bottom:var(--space-5)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.state{margin:0 0 var(--space-6);scroll-margin-top:var(--space-4);padding-bottom:var(--space-1)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-1);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.fbar-top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.fbar-top .brand{font-weight:700;color:var(--color-accent)}
+.fbar-top .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.fbar-top .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.fbar-top .role.plain{background:var(--color-border);color:var(--color-text)}
+.main{padding:var(--space-5);min-width:0}
+
+/* ---- Controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn.busy{cursor:progress}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}
+.alert p{margin:0}
+.alert p+p{margin-top:var(--space-1)}
+.alert>div{min-width:0;flex:1}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info,.alert-ok{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert .btn{margin-top:var(--space-2)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.plain{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning)}
+.badge.bad{background:var(--color-danger-soft);color:var(--color-danger)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.card h2,.card h3{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.mut{color:var(--color-text-muted)}
+
+/* ---- Settings page ---- */
+.crumb{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.crumb a{display:inline-flex;align-items:center;min-height:var(--control-height)}
+.exp{max-width:760px}
+.exp .lead{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.exp .card+.card{margin-top:var(--space-4)}
+.inc{margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.inc li{margin-bottom:var(--space-1)}
+.kv{display:grid;grid-template-columns:170px minmax(0,1fr);gap:var(--space-2) var(--space-4);margin:0 0 var(--space-4);font-size:var(--text-base)}
+.kv dt{color:var(--color-text-muted);font-weight:600}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.acts{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
+.status{min-height:24px;margin:var(--space-3) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-3)}
+.head h2,.head h3{margin:0}
+.prog{height:12px;border-radius:6px;background:var(--color-border);overflow:hidden;margin:var(--space-2) 0}
+.prog>span{display:block;height:100%;background:var(--color-accent);border-radius:6px}
+.steps{list-style:none;margin:var(--space-3) 0 var(--space-4);padding:0;font-size:var(--text-sm)}
+.steps li{display:flex;gap:var(--space-2);align-items:center;min-height:28px}
+.steps .done{color:var(--color-text-muted)}
+.steps .now{font-weight:600}
+.dot{width:18px;height:18px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.dot.o{border:2px solid var(--color-border-input);border-radius:50%}
+.file{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);margin:0 0 var(--space-4);flex-wrap:wrap}
+.file .fn{font-weight:600;overflow-wrap:anywhere;flex:1;min-width:200px}
+.file.gone{opacity:.75}
+.file.gone .fn{text-decoration:line-through}
+.denied{max-width:560px;margin:var(--space-6) auto;text-align:center}
+.denied h1{margin-bottom:var(--space-2)}
+.denied p{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.hist{width:100%;border-collapse:collapse;font-size:var(--text-sm);margin-top:var(--space-2)}
+.hist th,.hist td{text-align:left;padding:var(--space-2) var(--space-2) var(--space-2) 0;border-bottom:1px solid var(--color-border);vertical-align:top}
+.hist th{color:var(--color-text-muted);font-weight:600}
+
+@media (max-width:640px){
+  .toc ol{columns:1}
+  .main{padding:var(--space-4)}
+  .kv{grid-template-columns:1fr;gap:0}
+  .kv dd{margin-bottom:var(--space-2)}
+  .acts{flex-direction:column;align-items:stretch}
+  .acts .btn{width:100%}
+  .file .btn{width:100%}
+  .card{padding:var(--space-4)}
+  .hist th:nth-child(3),.hist td:nth-child(3){display:none}
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></symbol>
+</svg>
+<div class="page">
+<header>
+  <h1>S91 Export all workspace data</h1>
+  <p>Mockup for <code>/settings/export</code> (Admin only). An Admin requests one export of everything in the workspace; a background job (<code>export.workspace</code>) builds a zip with one CSV per record type, a <code>data.json</code>, a README and the uploaded files. The finished export can be downloaded for 24 hours, only by a signed-in Admin of this workspace. One export can be live per workspace at a time. Members' names and emails are included; phone numbers are included only for the Admin who requests the export.</p>
+  <nav class="toc" aria-label="States"><strong>States</strong>
+    <ol>
+      <li><a href="#s1">Idle, no previous export</a></li>
+      <li><a href="#s2">Requesting (request sent)</a></li>
+      <li><a href="#s3">Preparing (job running)</a></li>
+      <li><a href="#s4">Ready to download</a></li>
+      <li><a href="#s5">Expired</a></li>
+      <li><a href="#s6">Failed, with retry</a></li>
+      <li><a href="#s7">Request could not be sent</a></li>
+      <li><a href="#s8">Another export already running</a></li>
+      <li><a href="#s9">Non-Admin refused</a></li>
+      <li><a href="#s10">Download link denied (expired or not allowed)</a></li>
+    </ol></nav>
+</header>
+
+<!-- ============ 1 Idle ============ -->
+<section class="state" id="s1" aria-labelledby="h-s1">
+  <h2 id="h-s1">1. Idle, no previous export - default</h2>
+  <p class="note">First visit. Explains what is and is not in the file before the Admin starts it. Phone numbers: only the requesting Admin's own number is in the file; other members' phone numbers are left out (names and emails are included). Settings list gets one new row, "Export workspace data", visible to Admins only.</p>
+  <div class="frame" data-shot="idle">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio. Your records belong to your business, and you can take them with you at any time.</p>
+      <div class="card">
+        <h2>What is in the export</h2>
+        <ul class="inc">
+          <li>Every record, one spreadsheet (CSV) per type: clients, projects, tasks, comments, approvals, statuses, templates, notifications and the activity history.</li>
+          <li>All uploaded files and deliverables, in their own folder.</li>
+          <li>A <code>data.json</code> copy of the same records, and a README that explains each file.</li>
+          <li>Members' names and emails. Phone numbers are included only for you, the Admin requesting the export.</li>
+          <li>Nothing from any other workspace.</li>
+        </ul>
+        <div class="alert alert-info" style="margin-top:var(--space-4)" role="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><p>The file can contain personal data about your clients and team. Store it somewhere safe. The download link works for 24 hours and only for a signed-in Admin of this workspace.</p></div></div>
+        <div class="acts"><button class="btn btn-primary">Request export</button></div>
+        <p class="status" role="status" aria-live="polite">No export has been made yet.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 2 Requesting ============ -->
+<section class="state" id="s2" aria-labelledby="h-s2">
+  <h2 id="h-s2">2. Requesting</h2>
+  <p class="note">Between pressing Request export and the server confirming the job is queued (normally under a second). The button locks so it cannot be pressed twice. Motion is removed under reduced-motion.</p>
+  <div class="frame" data-shot="requesting">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio. Your records belong to your business, and you can take them with you at any time.</p>
+      <div class="card" aria-busy="true">
+        <h2>Request an export</h2>
+        <p class="mut" style="margin:0 0 var(--space-4)">Everything in the workspace, plus uploaded files. You can leave this page once it starts.</p>
+        <div class="acts"><button class="btn btn-primary busy" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Requesting...</button></div>
+        <p class="status" role="status" aria-live="polite">Sending your request...</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 3 Preparing ============ -->
+<section class="state" id="s3" aria-labelledby="h-s3">
+  <h2 id="h-s3">3. Preparing (background job running)</h2>
+  <p class="note">The page checks progress every few seconds and announces changes politely. It is safe to close the page: the job keeps going and the result is here when the Admin returns. A new export cannot be started while this one runs.</p>
+  <div class="frame" data-shot="preparing">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio.</p>
+      <div class="card" aria-busy="true">
+        <div class="head"><h2>Export in progress</h2><span class="badge warn">Preparing</span></div>
+        <dl class="kv"><dt>Requested by</dt><dd>You (Anita Rao)</dd><dt>Started</dt><dd>21 Dec 2026, 10:42</dd></dl>
+        <div class="prog" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55"><span style="width:55%"></span></div>
+        <ul class="steps">
+          <li class="done"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg>Records written to spreadsheets</li>
+          <li class="now"><span class="spin" aria-hidden="true"></span>Adding uploaded files (212 of 384)</li>
+          <li><span class="dot o" aria-hidden="true"></span>Packing the zip file</li>
+        </ul>
+        <p class="mut" style="margin:0;font-size:var(--text-sm)">This usually takes a few minutes. You can leave this page; the download will be here when it is ready.</p>
+        <div class="acts" style="margin-top:var(--space-4)"><button class="btn" aria-disabled="true" aria-describedby="why3">Request export</button><span id="why3" class="mut" style="font-size:var(--text-sm)">Unavailable while this export is running.</span></div>
+        <p class="status" role="status" aria-live="polite">Preparing your export: adding uploaded files, 55 percent.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 4 Ready ============ -->
+<section class="state" id="s4" aria-labelledby="h-s4">
+  <h2 id="h-s4">4. Ready to download</h2>
+  <p class="note">Shows the file name, size, what it holds and exactly when the link stops working. Download is a normal link to the download route, which re-checks Admin, workspace and expiry on every request. Requesting a new export replaces this one (the old file is removed), so it is a secondary action with its consequence stated.</p>
+  <div class="frame" data-shot="ready">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio.</p>
+      <div class="alert alert-ok" role="status"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg><div><p><strong>Your export is ready.</strong></p><p>It is available until 22 Dec 2026, 10:49 (about 24 hours).</p></div></div>
+      <div class="card">
+        <div class="head"><h2>Latest export</h2><span class="badge">Ready</span></div>
+        <div class="file"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="fn">brightside-studio-export-2026-12-21.zip</span><span class="mut">48.6 MB</span><a class="btn btn-primary" href="#">Download</a></div>
+        <dl class="kv">
+          <dt>Requested by</dt><dd>You (Anita Rao)</dd>
+          <dt>Finished</dt><dd>21 Dec 2026, 10:49</dd>
+          <dt>Contains</dt><dd>14 spreadsheets, 6,412 records, 384 files</dd>
+          <dt>Link expires</dt><dd>22 Dec 2026, 10:49 - you must be signed in as an Admin to download</dd>
+        </dl>
+        <p class="mut" style="margin:0 0 var(--space-3);font-size:var(--text-sm)">Need a fresh copy? A new export replaces this one and its file is deleted.</p>
+        <div class="acts"><button class="btn">Request a new export</button></div>
+        <p class="status" role="status" aria-live="polite">Export ready. 48.6 MB, expires 22 Dec 2026, 10:49.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 5 Expired ============ -->
+<section class="state" id="s5" aria-labelledby="h-s5">
+  <h2 id="h-s5">5. Expired</h2>
+  <p class="note">After 24 hours the file is deleted and the link no longer works. The page keeps a record that an export was made, with no Download button, and offers a new export.</p>
+  <div class="frame" data-shot="expired">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio.</p>
+      <div class="alert alert-warn" role="status"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>Your last export has expired.</strong></p><p>Download links last 24 hours and the file has been deleted. Request a new export to get a fresh copy.</p></div></div>
+      <div class="card">
+        <div class="head"><h2>Latest export</h2><span class="badge plain">Expired</span></div>
+        <div class="file gone"><span class="fn">brightside-studio-export-2026-12-19.zip</span><span class="mut">File deleted</span></div>
+        <dl class="kv">
+          <dt>Requested by</dt><dd>Anita Rao</dd>
+          <dt>Finished</dt><dd>19 Dec 2026, 16:05</dd>
+          <dt>Expired</dt><dd>20 Dec 2026, 16:05</dd>
+        </dl>
+        <div class="acts"><button class="btn btn-primary">Request export</button></div>
+        <p class="status" role="status" aria-live="polite">Last export expired on 20 Dec 2026.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 6 Failed ============ -->
+<section class="state" id="s6" aria-labelledby="h-s6">
+  <h2 id="h-s6">6. Failed, with retry</h2>
+  <p class="note">The job stopped before the zip was finished. No partial file is offered. The message says what happened in plain words, that nothing in the workspace was changed, and Try again starts a fresh export. The alert is role=alert so it is announced once.</p>
+  <div class="frame" data-shot="failed">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio.</p>
+      <div class="alert alert-error" role="alert"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>The export did not finish.</strong></p><p>We could not read some uploaded files, so no download was made. Nothing in your workspace was changed. Try again; if it keeps failing, quote reference EXP-3F9A to whoever looks after your Open Task setup.</p><button class="btn btn-primary">Try again</button></div></div>
+      <div class="card">
+        <div class="head"><h2>Latest export</h2><span class="badge bad">Failed</span></div>
+        <dl class="kv" style="margin:0">
+          <dt>Requested by</dt><dd>You (Anita Rao)</dd>
+          <dt>Started</dt><dd>21 Dec 2026, 10:42</dd>
+          <dt>Stopped</dt><dd>21 Dec 2026, 10:47 while adding uploaded files</dd>
+        </dl>
+        <p class="status" role="status" aria-live="polite">Export failed. Try again.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 7 Request error ============ -->
+<section class="state" id="s7" aria-labelledby="h-s7">
+  <h2 id="h-s7">7. Request could not be sent</h2>
+  <p class="note">The request never reached the server (network or server error), so no export exists. Distinct from state 6, where a job started and failed. The page is back to idle with the error above the button.</p>
+  <div class="frame" data-shot="request-error">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio.</p>
+      <div class="card">
+        <h2>Request an export</h2>
+        <div class="alert alert-error" role="alert" style="margin-top:var(--space-3)"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>We could not start the export.</strong></p><p>Nothing was requested. Check your connection and try again.</p></div></div>
+        <div class="acts"><button class="btn btn-primary">Try again</button></div>
+        <p class="status" role="status" aria-live="polite">Error: export not requested.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 8 Already running ============ -->
+<section class="state" id="s8" aria-labelledby="h-s8">
+  <h2 id="h-s8">8. Another export is already running</h2>
+  <p class="note">Only one live export per workspace. If a second Admin opens the page, or presses Request while a job runs, they see who started it and when, and the button stays disabled with the reason beside it. The page updates on its own and shows the download when the export is ready.</p>
+  <div class="frame" data-shot="already-running">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="exp">
+      <p class="crumb"><a href="#">&larr; Settings</a></p>
+      <h1>Export workspace data</h1>
+      <p class="lead">Download a copy of everything in Brightside Studio.</p>
+      <div class="alert alert-info" role="status"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div><p><strong>An export is already running.</strong></p><p>Rahul Mehta started it at 10:42. Only one export can run at a time, so you cannot start another until it finishes.</p></div></div>
+      <div class="card" aria-busy="true">
+        <div class="head"><h2>Export in progress</h2><span class="badge warn">Preparing</span></div>
+        <dl class="kv"><dt>Requested by</dt><dd>Rahul Mehta</dd><dt>Started</dt><dd>21 Dec 2026, 10:42</dd></dl>
+        <div class="prog" role="progressbar" aria-label="Export progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="30"><span style="width:30%"></span></div>
+        <p class="mut" style="margin:0 0 var(--space-4);font-size:var(--text-sm)">Preparing: writing records to spreadsheets. The download will appear here for any Admin when it finishes. Phone numbers in this export are those of the Admin who requested it.</p>
+        <div class="acts"><button class="btn" aria-disabled="true" aria-describedby="why8">Request export</button><span id="why8" class="mut" style="font-size:var(--text-sm)">Unavailable while Rahul's export is running.</span></div>
+        <p class="status" role="status" aria-live="polite">An export started by Rahul Mehta is running.</p>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 9 Non-Admin ============ -->
+<section class="state" id="s9" aria-labelledby="h-s9">
+  <h2 id="h-s9">9. Non-Admin refused</h2>
+  <p class="note">A Manager or Member who types <code>/settings/export</code> sees a refusal; the Settings list and sidebar do not show the link to them. Nothing about any earlier export is revealed. Portal Clients get the same not-found page as any unknown address.</p>
+  <div class="frame" data-shot="non-admin">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role plain">Member</span></div>
+    <div class="main"><div class="denied">
+      <h1>Only Admins can export workspace data</h1>
+      <p>Your role is Member. Ask an Admin of Brightside Studio if you need a copy of the workspace records.</p>
+      <a class="btn btn-primary" href="#">Back to My Work</a>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 10 Link denied ============ -->
+<section class="state" id="s10" aria-labelledby="h-s10">
+  <h2 id="h-s10">10. Download link denied</h2>
+  <p class="note">Opening a download link after it expired, when signed out, as a non-Admin, or from another workspace all give the same plain "not available" page (HTTP 404), so the page cannot be used to learn whether an export exists. Signed-out visitors are sent to sign in first; after signing in as a non-Admin they land here.</p>
+  <div class="frame" data-shot="link-denied">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div>
+    <div class="main"><div class="denied">
+      <h1>This download is not available</h1>
+      <p>The link may have expired (links last 24 hours), or you may not have access to it. Admins can request a new export from Settings.</p>
+      <a class="btn btn-primary" href="#">Go to Export settings</a>
+    </div></div>
+  </div>
+</section>
+</div>
+</body></html>

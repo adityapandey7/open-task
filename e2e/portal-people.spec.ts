@@ -19,6 +19,7 @@ import {
   type Member,
 } from "./client-work-db";
 import {
+  acceptPrivacyNotice,
   breakServerCalls,
   button,
   captureCall,
@@ -506,6 +507,7 @@ test("a client user invites a colleague, who joins the same company", async ({
   await expect(heading(invitee, "Join Brightlane Studio")).toBeVisible();
   await invitee.getByLabel("Your name").fill("Sana Khan");
   await button(invitee, "Join").click();
+  await acceptPrivacyNotice(invitee);
   await expect(invitee).toHaveURL("/portal?welcome=1");
   expect(await membershipOf(email)).toEqual([
     { role: "CLIENT", client_id: a.acme },

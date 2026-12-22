@@ -65,6 +65,11 @@ const EXPECTED: [Action, string][] = [
   ["import.manage", "A C - - -"],
   // Exporting a view to CSV or Excel (E09 S78): Admin, and a Manager for assigned clients
   ["export.manage", "A C - - -"],
+  // Exporting everything in the workspace and downloading it (E11 S91): Admin only
+  ["workspaceExport.manage", "A - - - -"],
+  // Access copy and erasure of one person's data (E11 S93): Admin only
+  ["dataRequest.access", "A - - - -"],
+  ["dataRequest.erase", "A - - - -"],
   // Invite client users
   ["clientUser.invite", "A C - K -"],
   // Deactivate and reactivate them, resend and cancel their invitations (S30)
@@ -107,7 +112,7 @@ describe("permission matrix", () => {
   it("covers every role and action", () => {
     expect([...ROLES]).toEqual(COLUMNS);
     expect(EXPECTED.map(([action]) => action)).toEqual([...ACTIONS]);
-    expect(cases).toHaveLength(150);
+    expect(cases).toHaveLength(165);
   });
 
   it("uses the same roles as the database", () => {

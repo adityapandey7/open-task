@@ -5,6 +5,7 @@ import {
   companyFor,
   createSession,
   createUser,
+  insertUser,
   query,
   readLink,
   type TestUser,
@@ -42,10 +43,7 @@ const newAdmin = async () =>
 
 async function addMember(workspaceId: string, role: string, name: string) {
   const user = { userId: randomUUID(), name, email: address() };
-  await query(
-    "INSERT INTO users (id, email, name, updated_at) VALUES ($1, $2, $3, now())",
-    [user.userId, user.email, name],
-  );
+  await insertUser(user);
   await query(
     `INSERT INTO memberships (id, workspace_id, user_id, role, client_id, updated_at)
      VALUES ($1, $2, $3, $4, $5, now())`,
@@ -283,8 +281,11 @@ test("reading a link uses nothing, and another user cannot take it", async ({
     [visitor, second].map((tab) => button(tab, "Join workspace").click()),
   );
   for (const tab of [visitor, second]) {
+    // The one who joined is first shown the privacy notice (E11 S92).
     await expect(
-      heading(tab, "My Work").or(heading(tab, "This link was already used")),
+      heading(tab, "Before you start: our privacy notice").or(
+        heading(tab, "This link was already used"),
+      ),
     ).toBeVisible();
   }
   expect(

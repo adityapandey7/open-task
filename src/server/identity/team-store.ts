@@ -226,9 +226,11 @@ export async function changeMembership(
 }
 
 /** Runs `apply` in a serializable transaction, again if it loses a race. */
-async function serializable<T>(
+export async function serializable<T>(
   db: PrismaClient,
   apply: (tx: Prisma.TransactionClient) => Promise<T>,
+  /** Longer than Prisma's 5 s default, for a transaction that rewrites many rows (E11 S93). */
+  timeout?: number,
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -237,6 +239,7 @@ async function serializable<T>(
       return await db.$transaction(apply, {
         isolationLevel: "Serializable",
         maxWait: 10_000,
+        ...(timeout ? { timeout } : {}),
       });
     } catch (error) {
       if (attempt === ATTEMPTS || !isWriteConflict(error)) throw error;

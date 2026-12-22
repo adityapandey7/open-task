@@ -13,6 +13,17 @@ export const heading = (page: Page, name: string) =>
 export const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
+/**
+ * Accepts the privacy notice that someone who has just signed up or joined sees
+ * before their first page (E11 S92). The page then goes on to where they were
+ * headed, so the caller's next expectation is unchanged.
+ */
+export async function acceptPrivacyNotice(page: Page) {
+  await expect(page).toHaveURL(/\/privacy\/accept/);
+  await page.getByRole("checkbox", { name: /I have read the privacy notice/ }).check();
+  await page.locator("main .pnfoot button.btn-primary").click();
+}
+
 export const menu = (page: Page) =>
   page.getByRole("dialog", { name: "Menu" });
 

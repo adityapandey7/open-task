@@ -178,7 +178,7 @@ test("a valid link, opened signed out, shows who decides, the deliverable and th
   await expect(action(page, "Request changes")).toBeVisible();
   await expect(action(page, "Add comment")).toBeVisible();
   await expect(panel(page)).toContainText("Approving or requesting changes closes this request. A comment does not.");
-  await expect(page.locator("footer")).toContainText(
+  await expect(page.locator("footer.lfoot")).toContainText(
     "This link is personal to you and works until the request is decided or 14 days after it was sent. Please do not forward it.",
   );
   // No cookie of any kind was made.
@@ -451,7 +451,7 @@ test("approving: the dialog, the confirmation, a read-only page afterwards, and 
   await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Anita Rao \(Acme Retail\) by link, \d+ \w+ 2026, \d\d:\d\d UTC$/);
   await expect(main(page).locator(".decision blockquote")).toHaveText(NOTE);
   await expect(main(page)).toContainText("Nothing more is needed from you. You can close this page.");
-  await expect(page.locator("footer")).toContainText("This link no longer allows any decision.");
+  await expect(page.locator("footer.lfoot")).toContainText("This link no longer allows any decision.");
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await shot(page, "S44", "approved");
   expect(await approvalRow(a, t.key)).toMatchObject({ status: "APPROVED", note: NOTE, decided_via: "TOKEN", decided_by_id: a.anita.membershipId });

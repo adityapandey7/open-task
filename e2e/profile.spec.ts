@@ -128,8 +128,11 @@ for (const surface of SURFACES) {
         "Phone and WhatsApp",
         // The team also chooses its notifications here (S59).
         ...(surface.name === "staff" ? ["Notifications"] : []),
+        // The notice accepted and the WhatsApp consent switch (E11 S92).
+        "Privacy",
       ]);
-      const account = page$(page).locator("section dl");
+      // "Your account" is the first definition list; the Privacy section has one too.
+      const account = page$(page).locator("section dl").first();
       await expect(account).toContainText(person.name);
       await expect(account).toContainText(person.email);
       await expect(phoneBox(page)).toHaveValue("");

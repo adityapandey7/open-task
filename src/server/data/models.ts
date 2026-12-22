@@ -72,6 +72,13 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // What a task holds for a custom field (E08 S69); staff only, never reaches
   // the portal.
   CustomFieldValue: tenant,
+  // An Admin's export of the whole workspace (E11 S91): status, counts and the
+  // storage key of the zip; staff only, Admin only, never reaches the portal.
+  WorkspaceExport: tenant,
+  // The audit record of an access copy or an erasure of one person's data (E11
+  // S93): names the person by id and role only; staff only, Admin only, never
+  // reaches the portal.
+  DataRequest: tenant,
   ActivityEntry: { ...tenant, appendOnly: true },
   TaskWatcher: tenant,
   Tag: tenant,
@@ -79,6 +86,9 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   Comment: { ...tenant, appendOnly: true },
   CommentMention: { ...tenant, appendOnly: true },
   User: { kind: "global" },
+  // What a person agreed to or withdrew (E11 S92): append-only in the database,
+  // reached only through src/server/identity/consent-store.ts.
+  ConsentRecord: { kind: "global" },
   Session: { kind: "system" },
   VerificationToken: { kind: "system" },
   SignUpRequest: { kind: "system" },
