@@ -249,8 +249,8 @@ describe("dashboard server work at 5,000 tasks", () => {
     report("export csv", csvMs, SERVER_BUDGET_MS.export);
     expect(csvMs).toBeLessThan(SERVER_BUDGET_MS.export);
     const xlsxMs = await timed(xlsx);
-    report("export xlsx", xlsxMs, SERVER_BUDGET_MS.export);
-    expect(xlsxMs).toBeLessThan(SERVER_BUDGET_MS.export);
+    report("export xlsx", xlsxMs, SERVER_BUDGET_MS.exportXlsx);
+    expect(xlsxMs).toBeLessThan(SERVER_BUDGET_MS.exportXlsx);
     const opened = await openExport(admin, all, NOW, db);
     if (opened.status !== "ok") throw new Error("denied");
     expect(opened.count).toBe(PERF_SEED.main.tasks);

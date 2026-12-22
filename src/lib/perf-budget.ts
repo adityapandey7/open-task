@@ -74,8 +74,14 @@ export const SERVER_BUDGET_MS = {
   calendar: 100,
   /** An import of IMPORT_PERF_ROWS rows (S76), Start to done, every chunk. Measured 20.7 s (26 chunks, one run, local Docker Postgres); bound about twice that. */
   import: 40_000,
-  /** An export of 5,000 tasks (S78) to CSV, read to the last byte, and to Excel. */
+  /** An export of 5,000 tasks (S78) to CSV, read to the last byte. */
   export: 500,
+  /**
+   * The same export to Excel (S129). The workbook is the CSV read (about 220 ms) plus about 190 ms
+   * inside `write-excel-file` (per-cell XML building in node_modules, no option to switch it off);
+   * 400 to 433 ms on a quiet machine, 520 to 585 ms under moderate load. Bound set with that margin.
+   */
+  exportXlsx: 800,
 } as const;
 /** The rows of the import the budget above is measured at. */
 export const IMPORT_PERF_ROWS = 5000;

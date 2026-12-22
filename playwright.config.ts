@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { connect } from "node:net";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { testDatabaseUrl } from "./tests/support/env.ts";
 import { databaseUrl, randomDatabaseName } from "./tests/support/test-database.ts";
@@ -82,7 +82,14 @@ export default defineConfig({
           use: { ...chromium, viewport: { width: 390, height: 844 } },
         },
       ],
-  workers: process.env.E2E_PERF ? 1 : undefined,
+  // All workers share one `next start` process, which runs on one thread. At
+  // the default (half the cores: 6 here) the workers' requests queue behind each
+  // other there: an upload (session, reads, a transaction) that takes 0.1 s alone
+  // took 3 to 5 s, and the specs that wait 5 s for it failed. With 4 they pass.
+  // Not a stall of the upload itself (S129).
+  workers: process.env.E2E_PERF
+    ? 1
+    : Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))),
   webServer: {
     // Builds, creates and migrates the E2E database, then starts the server.
     command: `node e2e/start-server.ts ${port}`,
