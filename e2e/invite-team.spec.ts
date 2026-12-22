@@ -5,12 +5,14 @@ import {
   companyFor,
   createSession,
   createUser,
+  insertUser,
   query,
   readLink,
   sessionCount,
   type TestUser,
 } from "./auth-db";
 import {
+  acceptPrivacyNotice,
   breakServerCalls,
   button,
   captureCall,
@@ -91,10 +93,7 @@ async function addMember(
     name,
     email: email || address(name.split(" ")[0].toLowerCase()),
   };
-  await query(
-    "INSERT INTO users (id, email, name, updated_at) VALUES ($1, $2, $3, now())",
-    [user.userId, user.email, name],
-  );
+  await insertUser(user);
   await query(
     `INSERT INTO memberships
        (id, workspace_id, user_id, role, updated_at, deactivated_at, client_id)
@@ -220,6 +219,7 @@ test("an invited person joins with the invited role", async ({
     await invitee.getByLabel("Your name").fill("Rohan Das");
     await button(invitee, "Join workspace").click();
 
+    await acceptPrivacyNotice(invitee);
     await expect(invitee).toHaveURL("/home?welcome=1");
     // My Work streams its sections, so a "Loading your sections" status can
     // sit beside the welcome notice for a moment: look for the notice itself.
@@ -824,6 +824,7 @@ test("joining: name needed, progress, failure and retry", async ({ page }) => {
   await shot(page, "accept-joining");
   expect(await memberOf(email)).toEqual([]);
   release();
+  await acceptPrivacyNotice(page);
   await expect(page).toHaveURL("/home?welcome=1");
 });
 

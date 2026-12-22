@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S92 Privacy notice and consent records - mockup</title>
+<style>/* Tokens from the approved S08 mockup (same as S49 to S71), unchanged. */
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;--color-placeholder:#66736f;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4{line-height:1.3}
+a{color:var(--color-accent);font-weight:600}
+:focus-visible,.focus{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+
+/* ---- Sheet scaffolding (mockup only) ---- */
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header{margin-bottom:var(--space-5)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.state{margin:0 0 var(--space-6);scroll-margin-top:var(--space-4);padding-bottom:var(--space-1)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-1);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.frame+.frame,.frame+.flab{margin-top:var(--space-4)}
+.flab{margin:var(--space-3) 0 var(--space-1);font-size:var(--text-sm);font-weight:600;color:var(--color-text-muted)}
+.fbar-top{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.fbar-top .brand{font-weight:700;color:var(--color-accent)}
+.fbar-top .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.fbar-top .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.main{padding:var(--space-5);min-width:0}
+.dim{filter:none;opacity:1}
+.scrim{position:absolute;inset:0;background:rgba(28,40,38,.55);display:flex;align-items:center;justify-content:center;padding:var(--space-4)}
+
+/* ---- Controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-danger{background:var(--color-danger);border-color:var(--color-danger);color:var(--color-on-accent)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn.busy{cursor:progress}
+.linkbtn{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-3);font-weight:600;color:var(--color-accent);text-decoration:underline;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}
+.alert p{margin:0}
+.alert>div{min-width:0;flex:1}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info,.alert-ok{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert .btn{margin-top:var(--space-2)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.plain{background:var(--color-border);color:var(--color-text)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5)}
+.card h3{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.mut{color:var(--color-text-muted)}
+
+/* ---- Notice page ---- */
+.gatewrap{max-width:680px;margin:0 auto}
+.gatewrap h1{margin-bottom:var(--space-1)}
+.gatewrap .lead{margin:0 0 var(--space-4);color:var(--color-text-muted)}
+.vrow{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.nbody{border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg);padding:var(--space-4);max-height:260px;overflow:auto;font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.nbody:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.nbody h4{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.nbody h4~h4{margin-top:var(--space-3)}
+.nbody p{margin:0}
+.consent{display:flex;gap:var(--space-3);align-items:flex-start;min-height:var(--control-height);margin:0 0 var(--space-4);padding:var(--space-2) 0}
+.consent input{width:24px;height:24px;margin:10px 0 0;flex:none;accent-color:var(--color-accent)}
+.consent label{padding:10px 0;min-height:var(--control-height);cursor:pointer}
+.consent .req{color:var(--color-danger);font-weight:700}
+.gfoot{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
+.gfoot .btn-primary,.gfoot .btn[aria-disabled]{min-width:220px}
+.status{min-height:24px;margin:var(--space-2) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.diffbox{display:grid;grid-template-columns:auto 1fr;gap:var(--space-1) var(--space-4);margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);font-size:var(--text-sm)}
+.diffbox dt{color:var(--color-text-muted);font-weight:600}
+.diffbox dd{margin:0}
+
+/* ---- Profile ---- */
+.prof{max-width:760px}
+.prof>h3.pt{font-size:var(--text-xl);margin:0 0 var(--space-4)}
+.kv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--space-2) var(--space-4);margin:0 0 var(--space-3);font-size:var(--text-base)}
+.kv dt{color:var(--color-text-muted);font-weight:600}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-3) 0;border-top:1px solid var(--color-border);margin-top:var(--space-3)}
+.swrow .t{font-weight:600}
+.swrow p{margin:var(--space-1) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.switch{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--control-height);min-width:var(--control-height);padding:0 var(--space-1);background:none;border:0;cursor:pointer;font-weight:600}
+.switch .track{width:48px;height:28px;border-radius:14px;background:var(--color-border-input);position:relative;flex:none}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.switch[aria-checked="true"] .track{background:var(--color-accent)}
+.switch[aria-checked="true"] .track::after{left:23px}
+@media (prefers-reduced-motion:reduce){.switch .track::after{transition:none}}
+.sw-state{min-width:28px}
+
+/* ---- Dialog ---- */
+.dialog{background:var(--color-surface);border-radius:var(--radius-md);box-shadow:0 12px 40px rgba(0,0,0,.3);max-width:480px;width:100%;padding:var(--space-5)}
+.dialog h3{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.dialog ul{margin:0 0 var(--space-4);padding-left:var(--space-5)}
+.dialog li{margin-bottom:var(--space-1)}
+.dialog .acts{display:flex;gap:var(--space-3);justify-content:flex-end;flex-wrap:wrap}
+
+/* ---- Approval page ---- */
+.approve{max-width:620px;margin:0 auto}
+.approve .row{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-4)}
+.sitefoot{border-top:1px solid var(--color-border);margin-top:var(--space-6);padding:var(--space-3) var(--space-4);text-align:center;font-size:var(--text-sm);color:var(--color-text-muted);background:var(--color-surface)}
+.sitefoot a{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-2)}
+
+@media (max-width:640px){
+  .toc ol{columns:1}
+  .main{padding:var(--space-4)}
+  .kv{grid-template-columns:1fr;gap:0}
+  .kv dd{margin-bottom:var(--space-2)}
+  .gfoot .btn-primary,.gfoot .btn[aria-disabled]{width:100%}
+  .gfoot{flex-direction:column;align-items:stretch}
+  .gfoot .linkbtn{justify-content:center}
+  .swrow{align-items:flex-start;flex-direction:column;gap:var(--space-2)}
+  .dialog .acts .btn{flex:1 1 100%}
+  .approve .row .btn{width:100%}
+  .card{padding:var(--space-4)}
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+</svg>
+<div class="page">
+<header>
+  <h1>S92 Privacy notice and consent records</h1>
+  <p>Mockup for the privacy notice gate (<code>/privacy/accept</code>), the Privacy section on <code>/profile</code> and <code>/portal/profile</code>, withdrawing WhatsApp consent, and the no-login approval page. Notice text is a labelled placeholder with a constant version; legal text is supplied by the owner. This story alone does not establish DPDP or GDPR compliance.</p>
+  <nav class="toc" aria-label="States"><strong>States</strong>
+    <ol>
+      <li><a href="#s1">Notice, staff, first sign-in</a></li>
+      <li><a href="#s1b">Notice, portal Client</a></li>
+      <li><a href="#s2">Saving</a></li>
+      <li><a href="#s3">Error with Try again</a></li>
+      <li><a href="#s4">New version re-prompt</a></li>
+      <li><a href="#s5">Profile Privacy section (staff)</a></li>
+      <li><a href="#s5b">Portal profile Privacy section</a></li>
+      <li><a href="#s6">Withdraw WhatsApp: confirm dialog</a></li>
+      <li><a href="#s6b">Withdrawn: confirmation</a></li>
+      <li><a href="#s7">No-login approval page footer link</a></li>
+    </ol></nav>
+</header>
+
+<!-- ============ 1 Notice staff ============ -->
+<section class="state" id="s1" aria-labelledby="h-s1">
+  <h2 id="h-s1">1. Privacy notice at first sign-in (staff) - default</h2>
+  <p class="note">Shown once after sign-in, before any workspace page. Accept and continue stays disabled until the box is ticked (aria-disabled, so it can still be focused and explain itself). Sign out is always available. Second frame shows the keyboard focus ring on the checkbox and the ticked, enabled state.</p>
+  <p class="flab">Unticked, button disabled</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="gatewrap card">
+      <h1>Before you start: our privacy notice</h1>
+      <p class="lead">Priya, please read how Brightside Studio and Open Task handle your personal data, then confirm to continue.</p>
+      <div class="alert alert-warn" role="note"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>Placeholder text, pending legal review.</strong> The wording below is not final legal text and must be replaced before launch.</p></div></div>
+      <p class="vrow"><span class="badge">Version 1</span><span class="mut">Effective 20 Dec 2026</span></p>
+      <div class="nbody" tabindex="0" role="region" aria-label="Privacy notice text">
+        <h4>What we collect</h4><p>Your name, email address, optional phone number, the tasks and comments you create, and sign-in activity needed to keep your account secure.</p>
+        <h4>Why we use it</h4><p>To run your workspace, send reminders and approval requests, and keep a record of who did what.</p>
+        <h4>Messages</h4><p>WhatsApp reminders are sent only if you turn them on in your profile. You can turn them off at any time.</p>
+        <h4>Your rights</h4><p>You can ask for a copy of your data or ask us to erase it. Contact your workspace Admin.</p>
+      </div>
+      <div class="consent"><input type="checkbox" id="c1" aria-describedby="c1h"><label for="c1">I have read the privacy notice (version 1) and I agree to it. <span class="req">Required</span></label></div>
+      <div class="gfoot"><button class="btn btn-primary" aria-disabled="true">Accept and continue</button><button class="linkbtn">Sign out</button></div>
+      <p class="status" id="c1h" role="status" aria-live="polite">Tick the box to continue.</p>
+    </div></div>
+  </div>
+  <p class="flab">Ticked, button enabled, checkbox keyboard focus</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="gatewrap card">
+      <div class="consent"><input class="focus" type="checkbox" id="c1x" checked><label for="c1x">I have read the privacy notice (version 1) and I agree to it. <span class="req">Required</span></label></div>
+      <div class="gfoot"><button class="btn btn-primary">Accept and continue</button><button class="linkbtn">Sign out</button></div>
+      <p class="status" role="status" aria-live="polite">Ready. Accepting records version 1 and the time.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 1b Notice portal ============ -->
+<section class="state" id="s1b" aria-labelledby="h-s1b">
+  <h2 id="h-s1b">1b. Privacy notice at first sign-in (portal Client)</h2>
+  <p class="note">Same page and same text for portal Clients, inside the simpler portal shell. Sign out returns to the portal sign-in.</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Client portal - Brightside Studio</span><span class="role">Client</span></div>
+    <div class="main"><div class="gatewrap card">
+      <h1>Before you start: our privacy notice</h1>
+      <p class="lead">Marcus, please read how Brightside Studio and Open Task handle your personal data, then confirm to continue.</p>
+      <div class="alert alert-warn" role="note"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>Placeholder text, pending legal review.</strong> The wording below is not final legal text and must be replaced before launch.</p></div></div>
+      <p class="vrow"><span class="badge">Version 1</span><span class="mut">Effective 20 Dec 2026</span></p>
+      <div class="nbody" tabindex="0" role="region" aria-label="Privacy notice text">
+        <h4>What we collect</h4><p>Your name, email address and the approvals and comments you submit on your projects.</p>
+        <h4>Why we use it</h4><p>To show you the work shared with you and to record your approvals.</p>
+        <h4>Your rights</h4><p>You can ask for a copy of your data or ask us to erase it. Contact Brightside Studio.</p>
+      </div>
+      <div class="consent"><input type="checkbox" id="c1b"><label for="c1b">I have read the privacy notice (version 1) and I agree to it. <span class="req">Required</span></label></div>
+      <div class="gfoot"><button class="btn btn-primary" aria-disabled="true">Accept and continue</button><button class="linkbtn">Sign out</button></div>
+      <p class="status" role="status" aria-live="polite">Tick the box to continue.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 2 Saving ============ -->
+<section class="state" id="s2" aria-labelledby="h-s2">
+  <h2 id="h-s2">2. Saving acceptance</h2>
+  <p class="note">Checkbox and Sign out are locked while the record is written. The button shows a spinner and the live region announces progress. Motion is removed under reduced-motion.</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="gatewrap card" aria-busy="true">
+      <h1>Before you start: our privacy notice</h1>
+      <p class="vrow"><span class="badge">Version 1</span><span class="mut">Placeholder text, pending legal review</span></p>
+      <div class="consent"><input type="checkbox" checked disabled><label>I have read the privacy notice (version 1) and I agree to it. <span class="req">Required</span></label></div>
+      <div class="gfoot"><button class="btn btn-primary busy" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Saving...</button><button class="linkbtn" disabled style="color:var(--color-text-muted);cursor:not-allowed">Sign out</button></div>
+      <p class="status" role="status" aria-live="polite">Saving your acceptance...</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 3 Error ============ -->
+<section class="state" id="s3" aria-labelledby="h-s3">
+  <h2 id="h-s3">3. Error saving, Try again</h2>
+  <p class="note">The record was not written, so the user is not let through. The box stays ticked; Try again repeats the same request. The alert is role=alert so it is announced once.</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="gatewrap card">
+      <h1>Before you start: our privacy notice</h1>
+      <p class="vrow"><span class="badge">Version 1</span><span class="mut">Placeholder text, pending legal review</span></p>
+      <div class="alert alert-error" role="alert"><svg class="ic" aria-hidden="true" style="color:var(--color-danger)"><use href="#i-warn"/></svg><div><p><strong>We could not save your acceptance.</strong></p><p>Nothing was recorded and you have not been signed out. Check your connection and try again.</p><button class="btn btn-primary">Try again</button></div></div>
+      <div class="consent"><input type="checkbox" checked><label>I have read the privacy notice (version 1) and I agree to it. <span class="req">Required</span></label></div>
+      <div class="gfoot"><button class="btn btn-primary">Accept and continue</button><button class="linkbtn">Sign out</button></div>
+      <p class="status" role="status" aria-live="polite">Error: acceptance not saved.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 4 Re-prompt ============ -->
+<section class="state" id="s4" aria-labelledby="h-s4">
+  <h2 id="h-s4">4. New notice version re-prompt</h2>
+  <p class="note">Shown on the next request after a new version ships to anyone who accepted an older one. Says what they accepted before, and when. The checkbox is empty again; each acceptance appends a new record, old ones are kept.</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="gatewrap card">
+      <h1>We updated our privacy notice</h1>
+      <p class="lead">Please review the changes and accept version 2 to keep using your workspace.</p>
+      <div class="alert alert-warn" role="note"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><div><p><strong>Placeholder text, pending legal review.</strong></p></div></div>
+      <dl class="diffbox"><dt>You accepted</dt><dd>Version 1 on 21 Dec 2026 at 09:14</dd><dt>Now required</dt><dd>Version 2, effective 14 Mar 2027</dd><dt>What changed</dt><dd>We added how long we keep sign-in activity (90 days).</dd></dl>
+      <div class="nbody" tabindex="0" role="region" aria-label="Privacy notice text, version 2">
+        <h4>What we keep and for how long</h4><p>Sign-in activity is kept for 90 days, then deleted. Tasks and comments are kept while your workspace is active.</p>
+        <h4>What we collect</h4><p>Your name, email address, optional phone number, the tasks and comments you create, and sign-in activity.</p>
+      </div>
+      <div class="consent"><input type="checkbox" id="c4"><label for="c4">I have read the updated privacy notice (version 2) and I agree to it. <span class="req">Required</span></label></div>
+      <div class="gfoot"><button class="btn btn-primary" aria-disabled="true">Accept and continue</button><button class="linkbtn">Sign out</button></div>
+      <p class="status" role="status" aria-live="polite">Tick the box to continue.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 5 Profile staff ============ -->
+<section class="state" id="s5" aria-labelledby="h-s5">
+  <h2 id="h-s5">5. Privacy section on /profile (staff)</h2>
+  <p class="note">Read-only record of the accepted notice plus the WhatsApp consent switch. Both switch states are shown: on (consented, saved) and off (withdrawn).</p>
+  <p class="flab">WhatsApp consent on, saved</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="prof">
+      <h3 class="pt">Profile</h3>
+      <section class="card" aria-labelledby="pv1"><h3 id="pv1">Privacy</h3>
+        <dl class="kv"><dt>Privacy notice</dt><dd>Version 1 accepted on 21 Dec 2026 at 09:14</dd></dl>
+        <p class="mut" style="margin:0;font-size:var(--text-sm)"><a href="#s5">Read the privacy notice</a> (placeholder text, pending legal review)</p>
+        <div class="swrow"><div><div class="t" id="wl1">WhatsApp reminders</div><p id="wd1">You agreed to receive task reminders on WhatsApp, saved 21 Dec 2026 at 09:20.</p></div>
+          <button class="switch focus" role="switch" aria-checked="true" aria-labelledby="wl1" aria-describedby="wd1"><span class="track"></span><span class="sw-state">On</span></button></div>
+        <p class="status" role="status" aria-live="polite" style="color:var(--color-accent-hover)">Saved.</p>
+      </section>
+    </div></div>
+  </div>
+  <p class="flab">WhatsApp consent withdrawn</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="prof">
+      <section class="card" aria-labelledby="pv2"><h3 id="pv2">Privacy</h3>
+        <dl class="kv"><dt>Privacy notice</dt><dd>Version 1 accepted on 21 Dec 2026 at 09:14</dd></dl>
+        <div class="swrow"><div><div class="t" id="wl2">WhatsApp reminders</div><p>You withdrew consent on 22 Dec 2026 at 16:02. No WhatsApp messages are sent to you.</p></div>
+          <button class="switch" role="switch" aria-checked="false" aria-labelledby="wl2"><span class="track"></span><span class="sw-state">Off</span></button></div>
+      </section>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 5b Portal profile ============ -->
+<section class="state" id="s5b" aria-labelledby="h-s5b">
+  <h2 id="h-s5b">5b. Privacy section on /portal/profile (Client)</h2>
+  <p class="note">Same section inside the portal shell. Portal Clients get WhatsApp reminders only if the workspace has their phone number; the switch is shown the same way.</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Client portal - Brightside Studio</span><span class="role">Client</span></div>
+    <div class="main"><div class="prof">
+      <h3 class="pt">Your profile</h3>
+      <section class="card" aria-labelledby="pv3"><h3 id="pv3">Privacy</h3>
+        <dl class="kv"><dt>Privacy notice</dt><dd>Version 1 accepted on 21 Dec 2026 at 11:42</dd></dl>
+        <p class="mut" style="margin:0;font-size:var(--text-sm)"><a href="#s5b">Read the privacy notice</a> (placeholder text, pending legal review)</p>
+        <div class="swrow"><div><div class="t" id="wl3">WhatsApp approval reminders</div><p>You agreed to receive approval reminders on WhatsApp, saved 21 Dec 2026 at 11:45.</p></div>
+          <button class="switch" role="switch" aria-checked="true" aria-labelledby="wl3"><span class="track"></span><span class="sw-state">On</span></button></div>
+        <p class="status" role="status" aria-live="polite"></p>
+      </section>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 6 Withdraw dialog ============ -->
+<section class="state" id="s6" aria-labelledby="h-s6">
+  <h2 id="h-s6">6. Withdrawing WhatsApp consent: confirm dialog</h2>
+  <p class="note">Opens when the switch is turned off. Focus moves to Cancel (the safe action) and returns to the switch on close; Escape cancels. Background is inert.</p>
+  <div class="frame" style="min-height:520px">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main" aria-hidden="true"><div class="prof">
+      <section class="card"><h3>Privacy</h3>
+        <dl class="kv"><dt>Privacy notice</dt><dd>Version 1 accepted on 21 Dec 2026 at 09:14</dd></dl>
+        <div class="swrow"><div><div class="t">WhatsApp reminders</div><p>You agreed to receive task reminders on WhatsApp.</p></div>
+          <span class="switch"><span class="track"></span><span class="sw-state">On</span></span></div>
+      </section>
+    </div></div>
+    <div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dg-t" aria-describedby="dg-d">
+      <h3 id="dg-t">Withdraw WhatsApp consent?</h3>
+      <div id="dg-d"><p style="margin:0 0 var(--space-2)">If you withdraw consent:</p>
+      <ul><li>Reminders stop immediately.</li><li>Messages already queued for you (3 right now) are cancelled and will not be sent.</li><li>You can turn WhatsApp back on later. Your withdrawal time is kept on record.</li></ul></div>
+      <div class="acts"><button class="btn focus">Cancel</button><button class="btn btn-danger">Withdraw consent</button></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 6b Confirmation ============ -->
+<section class="state" id="s6b" aria-labelledby="h-s6b">
+  <h2 id="h-s6b">6b. Consent withdrawn: confirmation</h2>
+  <p class="note">After saving, the switch is off and the live region announces the result with the count of cancelled messages. Failure here would reuse the error pattern from state 3 and leave the switch on.</p>
+  <p class="flab">Confirming (in progress)</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="prof"><section class="card"><h3>Privacy</h3>
+      <div class="swrow" style="border-top:0;margin-top:0"><div><div class="t">WhatsApp reminders</div><p>Saving your choice...</p></div>
+        <button class="switch" role="switch" aria-checked="false" aria-disabled="true" style="cursor:progress"><span class="track"></span><span class="spin" aria-hidden="true"></span></button></div>
+      <p class="status" role="status" aria-live="polite">Withdrawing consent...</p></section></div></div>
+  </div>
+  <p class="flab">Done</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div>
+    <div class="main"><div class="prof"><section class="card"><h3>Privacy</h3>
+      <div class="alert alert-ok" role="status" aria-live="polite"><svg class="ic" aria-hidden="true" style="color:var(--color-accent)"><use href="#i-check"/></svg><div><p><strong>WhatsApp consent withdrawn.</strong></p><p>Reminders have stopped. 3 queued messages were cancelled.</p></div></div>
+      <dl class="kv"><dt>Privacy notice</dt><dd>Version 1 accepted on 21 Dec 2026 at 09:14</dd></dl>
+      <div class="swrow"><div><div class="t" id="wl6">WhatsApp reminders</div><p>You withdrew consent on 22 Dec 2026 at 16:02.</p></div>
+        <button class="switch focus" role="switch" aria-checked="false" aria-labelledby="wl6"><span class="track"></span><span class="sw-state">Off</span></button></div>
+    </section></div></div>
+  </div>
+</section>
+
+<!-- ============ 7 Approval page ============ -->
+<section class="state" id="s7" aria-labelledby="h-s7">
+  <h2 id="h-s7">7. No-login approval page: footer link only</h2>
+  <p class="note">The emailed approval link is never blocked by the notice. The only addition is a footer link that opens the notice in a new view; nothing is recorded on this page and no checkbox appears.</p>
+  <div class="frame">
+    <div class="fbar-top"><span class="brand">Open Task</span><span class="ws">Approval request from Brightside Studio</span></div>
+    <div class="main"><div class="approve card">
+      <h1>Approve "Spring campaign landing page"?</h1>
+      <p class="mut" style="margin:0">Requested by Priya Nair on 20 Dec 2026. Review the work, then choose an option.</p>
+      <div class="row"><button class="btn btn-primary">Approve</button><button class="btn">Request changes</button></div>
+    </div></div>
+    <footer class="sitefoot">Brightside Studio via Open Task &middot; <a href="#s7">Privacy notice</a></footer>
+  </div>
+</section>
+</div>
+</body></html>

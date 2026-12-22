@@ -17,4 +17,6 @@ Run in order; stop at first failure and fix (max 3 loops, then report to user).
    If Docker will not start, a temporary native Postgres may be used while developing, but the final `npm run verify` before an epic is marked done runs on the Docker database.
    On a memory-tight machine (check free memory first), if plain `npm run verify` fails in Vitest with timeouts that differ each run and pass when re-run alone, run the same steps separately — `npx tsc --noEmit`, `npm run lint`, `npx vitest run --maxWorkers=3`, `npx playwright test`, `npm run test:perf` — each with output to a file and its exit code read, and record in the story that the single command was not used (E10).
    A story about a flaky test needs a root cause or a written decision to accept the flake; clean repeat runs alone do not close it.
+   If the first full verify fails and a later one passes, the story file records the failed test names and their `--repeat-each` result before the story is set to `done`.
+   Specs that depend on the weekday or date pin the clock. Before an epic-closing verify, run the date-dependent specs once with the system date faked to a weekend and to a month end.
 6. Report: commands run, pass/fail, screenshot paths, deviations. Do not claim success for anything not actually run.

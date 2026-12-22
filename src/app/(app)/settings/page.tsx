@@ -55,6 +55,24 @@ export default function SettingsPage() {
                 </span>
               </li>
             )}
+            {/* Export all workspace data (E11 S91): Admin only. */}
+            {can(viewer.actor, "workspaceExport.manage") && (
+              <li className="row">
+                <Link href="/settings/export">Export workspace data</Link>
+                <span className="meta">
+                  Download a copy of all records and files.
+                </span>
+              </li>
+            )}
+            {/* Access and erasure requests (E11 S93): Admin only. */}
+            {can(viewer.actor, "dataRequest.access") && (
+              <li className="row">
+                <Link href="/settings/data-requests">Personal data requests</Link>
+                <span className="meta">
+                  Give a person a copy of their data, or erase it.
+                </span>
+              </li>
+            )}
           </ul>
         </>
       )}

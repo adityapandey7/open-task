@@ -56,9 +56,11 @@ describe("migrations", () => {
       "client_managers",
       "comment_mentions",
       "comments",
+      "consent_records",
       "custom_field_options",
       "custom_field_values",
       "custom_fields",
+      "data_requests",
       "deliverables",
       "import_batches",
       "import_rows",
@@ -84,6 +86,7 @@ describe("migrations", () => {
       "tasks",
       "users",
       "verification_tokens",
+      "workspace_exports",
       "workspaces",
     ]);
   });

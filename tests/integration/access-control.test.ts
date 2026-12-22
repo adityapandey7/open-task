@@ -470,6 +470,36 @@ async function seed(): Promise<World> {
     data: { status: "APPROVED", decidedById: clientX.membershipId, decidedAt: new Date(), decidedVia: "TOKEN" },
   });
 
+  // An export and an access copy that are ready to download, and an erasure that stopped (E11).
+  const ready = {
+    workspaceId,
+    requestedById: admin.membershipId,
+    status: "READY" as const,
+    size: 10,
+    tableCount: 1,
+    recordCount: 1,
+    finishedAt: new Date(),
+    expiresAt: new Date(Date.now() + 86_400_000),
+  };
+  const exported = await db.workspaceExport.create({
+    data: { ...ready, fileName: "export.zip", storageKey: randomUUID(), fileCount: 0 },
+  });
+  const about = { subjectMembershipId: member.membershipId, subjectRole: "MEMBER" as const };
+  const accessCopy = await db.dataRequest.create({
+    data: { ...ready, ...about, number: 1, kind: "ACCESS", fileName: "access.zip", storageKey: randomUUID() },
+  });
+  const failedErasure = await db.dataRequest.create({
+    data: {
+      ...about,
+      workspaceId,
+      requestedById: admin.membershipId,
+      number: 2,
+      kind: "ERASURE",
+      status: "FAILED",
+      failure: "other",
+    },
+  });
+
   const target: Target = {
     internal: {
       key: internalKey,
@@ -505,6 +535,9 @@ async function seed(): Promise<World> {
     templateId: TEMPLATES[0].id,
     checklistItemId: added1.added,
     tagId: tagged.id,
+    exportId: exported.id,
+    accessRequestId: accessCopy.id,
+    erasureRequestId: failedErasure.id,
   };
   void whatsapp;
   return {
@@ -682,6 +715,8 @@ async function fingerprint(): Promise<Fingerprint> {
     importBatch: db.importBatch.findMany({ where, orderBy }),
     captureAddress: db.captureAddress.findMany({ where, orderBy }),
     allowedSender: db.allowedSender.findMany({ where, orderBy }),
+    workspaceExport: db.workspaceExport.findMany({ where, orderBy }),
+    dataRequest: db.dataRequest.findMany({ where, orderBy }),
     tag: db.tag.findMany({ where, orderBy }),
     taskWatcher: db.taskWatcher.findMany({ where }),
     inboundMessage: db.inboundMessage.findMany({ where, orderBy }),

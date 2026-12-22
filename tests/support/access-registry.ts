@@ -108,6 +108,10 @@ export interface Target {
   templateId: string;
   checklistItemId: string;
   tagId: string;
+  /** A READY workspace export, a READY access copy and a FAILED erasure of the Member (E11 S91, S93). */
+  exportId: string;
+  accessRequestId: string;
+  erasureRequestId: string;
 }
 
 /** What a call is built from. */
@@ -586,6 +590,64 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
       calls: (a) => [[a.s, a.rev, a.t.statusId, a.t.otherStatusId]],
     },
   },
+  "(app)/settings/export/actions.ts": {
+    // Another workspace's Admin exports, and reads the state of, their own workspace.
+    requestExport: {
+      class: "role-gated",
+      gate: "workspaceExport.manage",
+      auth: "get",
+      allow: OTHER_ADMIN,
+      calls: (a) => [[a.s]],
+    },
+    readExport: {
+      class: "role-gated",
+      gate: "workspaceExport.manage",
+      auth: "get",
+      allow: OTHER_ADMIN,
+      calls: (a) => [[a.s]],
+    },
+  },
+  "(app)/settings/data-requests/actions.ts": {
+    previewErasureAction: {
+      class: "role-gated",
+      gate: "dataRequest.erase",
+      auth: "get",
+      calls: (a) => [[a.s, `member:${a.t.memberMembershipId}`], [a.s, `invited:${a.t.staffInvitationId}`]],
+    },
+    startAccessAction: {
+      class: "role-gated",
+      gate: "dataRequest.access",
+      auth: "get",
+      calls: (a) => [[a.s, `member:${a.t.memberMembershipId}`], [a.s, `invited:${a.t.staffInvitationId}`]],
+    },
+    eraseAction: {
+      class: "role-gated",
+      gate: "dataRequest.erase",
+      auth: "get",
+      calls: (a) => [
+        [a.s, `member:${a.t.memberMembershipId}`, "someone@example.test"],
+        [a.s, `invited:${a.t.staffInvitationId}`, "someone@example.test"],
+      ],
+    },
+    retryErasureAction: {
+      class: "role-gated",
+      gate: "dataRequest.erase",
+      auth: "get",
+      calls: (a) => [[a.s, a.t.erasureRequestId, "someone@example.test"]],
+    },
+    retryAccessAction: {
+      class: "role-gated",
+      gate: "dataRequest.access",
+      auth: "get",
+      calls: (a) => [[a.s, a.t.accessRequestId], [a.s, a.t.erasureRequestId]],
+    },
+    readRequestAction: {
+      class: "role-gated",
+      gate: "dataRequest.access",
+      auth: "get",
+      calls: (a) => [[a.s, a.t.accessRequestId], [a.s, a.t.erasureRequestId]],
+    },
+  },
   "(app)/settings/templates/actions.ts": {
     applyPickedTemplate: {
       class: "role-gated",
@@ -889,6 +951,19 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
       class: "any",
       allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
       calls: (a) => [[a.s, "", false]],
+    },
+    setWhatsAppConsent: {
+      class: "any",
+      allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
+      calls: (a) => [[a.s, false]],
+    },
+  },
+  "privacy/accept/actions.ts": {
+    // Everyone signed in accepts for themself: the call names no person.
+    acceptNotice: {
+      class: "any",
+      allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
+      calls: () => [[1]],
     },
   },
   "approve/[token]/actions.ts": {
@@ -1195,6 +1270,26 @@ export const ROUTES: Record<string, RouteEntry> = {
       // workspace's Admin exports their own (empty) list.
       allow: ["manager", "adminB"],
       request: () => ({ request: get("/api/export?format=csv") }),
+    },
+  },
+  "api/export/workspace/[id]/route.ts": {
+    GET: {
+      class: "role-gated",
+      gate: "workspaceExport.manage",
+      request: (a) => ({
+        request: get(`/api/export/workspace/${a.t.exportId}`),
+        params: { id: a.t.exportId },
+      }),
+    },
+  },
+  "api/data-requests/[id]/route.ts": {
+    GET: {
+      class: "role-gated",
+      gate: "dataRequest.access",
+      request: (a) => ({
+        request: get(`/api/data-requests/${a.t.accessRequestId}`),
+        params: { id: a.t.accessRequestId },
+      }),
     },
   },
   "api/import/report/route.ts": {
@@ -1572,6 +1667,11 @@ export const PAGES: Record<string, PageEntry> = {
   "sign-up/confirm/page.tsx": { class: "public", note: "Reads only whether the link works (it uses nothing up)." },
   "invite/page.tsx": { class: "public", note: "Reads only whether the invitation works; names the workspace to its invitee only." },
   "approve/[token]/page.tsx": { class: "public", note: "A working approval link shows its one request; any other link is one neutral page." },
+  "privacy/page.tsx": { class: "public", note: "The privacy notice text; no data is read." },
+  "privacy/accept/page.tsx": {
+    class: "public",
+    note: "Any signed-in person, before the notice is accepted, so behind no area: signed out goes to sign in; shows only the caller's own name, workspace and accepted version.",
+  },
   "(app)/[...missing]/page.tsx": { class: "viewer" },
   "(app)/notifications/page.tsx": { class: "viewer" },
   "(app)/profile/page.tsx": { class: "viewer" },
@@ -1598,6 +1698,10 @@ export const PAGES: Record<string, PageEntry> = {
   "(app)/settings/custom-fields/new/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/custom-fields/[id]/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/email-capture/page.tsx": { class: "area", area: "settings", roles: ADMIN },
+  "(app)/settings/export/page.tsx": { class: "area", area: "settings", roles: ADMIN },
+  "(app)/settings/data-requests/page.tsx": { class: "area", area: "settings", roles: ADMIN },
+  "(app)/settings/data-requests/new/page.tsx": { class: "area", area: "settings", roles: ADMIN },
+  "(app)/settings/data-requests/[id]/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/import/page.tsx": { class: "area", area: "import", roles: ADMIN_MANAGER },
   "(app)/settings/import/map/page.tsx": { class: "area", area: "import", roles: ADMIN_MANAGER },
   "(app)/settings/import/run/page.tsx": { class: "area", area: "import", roles: ADMIN_MANAGER },
@@ -1627,6 +1731,10 @@ export const JOBS: JobEntry[] = [
   { name: "recurrence.generate", class: "internal", coveredBy: "tests/integration/recurrence.test.ts" },
   { name: "import.run", class: "internal", coveredBy: "tests/integration/import-run.test.ts" },
   { name: "inbound.prune", class: "internal", coveredBy: "tests/integration/inbound.test.ts" },
+  { name: "export.workspace", class: "internal", coveredBy: "tests/integration/workspace-export.test.ts" },
+  { name: "export.expire", class: "internal", coveredBy: "tests/integration/workspace-export.test.ts" },
+  { name: "dataRequest.access", class: "internal", coveredBy: "tests/integration/data-requests.test.ts" },
+  { name: "dataRequest.expire", class: "internal", coveredBy: "tests/integration/data-requests.test.ts" },
   // Only registered under the e2e test-clock flag (src/server/jobs/test-clock.ts).
   { name: "e2e.record", class: "internal", coveredBy: "tests/integration/jobs.test.ts" },
   { name: "e2e.flaky", class: "internal", coveredBy: "tests/integration/jobs.test.ts" },

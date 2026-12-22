@@ -18,6 +18,7 @@ Scaffolded by epic `E00-foundation`.
 - Verify all (typecheck, lint, Vitest, Playwright, performance budget; stops at first failure): `npm run verify`
 - New migration: `npx prisma migrate dev --name <name>`, then `npx prisma generate`. The new folder must sort after the last one in `prisma/migrations/`; `migrate dev` names it with today's date, so rename it before applying if it would sort earlier.
 - Screenshots: `e2e/__screenshots__/` and `test-results/`
+- Parallel epic in a git worktree (so two verify runs never share a folder): `git worktree add -b <branch> ../<folder> main`, copy `.env`, make `node_modules` a junction to the main folder's, copy `src/generated`, and set `NEXT_TURBOPACK_ROOT` to the folder that holds both (the parent of the two) before `npm run verify` or any build. Never edit `next.config.ts` for this. `npm run verify` refuses to start while another verify, Playwright or `next build` process is running (override: `VERIFY_GUARD=off`).
 
 ## Artifacts (markdown in repo)
 - `docs/BACKLOG.md` — index of epics/stories and status

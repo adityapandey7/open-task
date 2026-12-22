@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runSteps, STEPS } from "../../scripts/verify.mjs";
+import { otherRunners, runSteps, STEPS } from "../../scripts/verify.mjs";
 
 let dir: string;
 beforeEach(() => {
@@ -63,8 +63,31 @@ describe("verify", () => {
     const link = join(dir, "linked");
     symlinkSync(real, link, "junction"); // "junction" is ignored outside Windows
 
-    const { status } = spawnSync(process.execPath, [join(link, "verify.mjs")]);
+    const { status } = spawnSync(process.execPath, [join(link, "verify.mjs")], {
+      env: { ...process.env, VERIFY_GUARD: "off" },
+    });
 
     expect(status).toBe(7);
+  });
+});
+
+describe("otherRunners", () => {
+  const table = [
+    { pid: 1, ppid: 0, cmd: "System" },
+    { pid: 10, ppid: 1, cmd: "cmd.exe /c node scripts/verify.mjs" },
+    { pid: 11, ppid: 10, cmd: "node scripts/verify.mjs" },
+    { pid: 12, ppid: 11, cmd: "node vitest.mjs run" },
+    { pid: 20, ppid: 1, cmd: "node scripts/verify.mjs" },
+    { pid: 21, ppid: 1, cmd: "node node_modules/@playwright/test/cli.js playwright test e2e/x.spec.ts" },
+    { pid: 22, ppid: 1, cmd: "node node_modules/next/dist/bin/next build" },
+    { pid: 30, ppid: 1, cmd: "node some-editor.js" },
+  ];
+
+  it("ignores this process and its ancestors, and lists another runner", () => {
+    expect(otherRunners(table, 12).map((p: { pid: number }) => p.pid)).toEqual([20, 21, 22]);
+  });
+
+  it("finds nothing when only this run is on the machine", () => {
+    expect(otherRunners(table.filter((p) => ![20, 21, 22].includes(p.pid)), 12)).toEqual([]);
   });
 });

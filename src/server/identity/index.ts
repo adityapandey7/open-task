@@ -8,6 +8,15 @@ export { createAuthAdapter, inTransaction } from "./auth-store";
 export { findApprovalLink } from "./approval-link-store";
 export { findCaptureAddress } from "./capture-address-store";
 export { findOwnConsent, updateOwnConsent } from "./profile-store";
+export {
+  countQueuedWhatsApp,
+  findNoticeAcceptance,
+  listWhatsAppChoices,
+  recordNoticeAcceptance,
+  type NoticeAcceptance,
+  type RecordOutcome,
+} from "./consent-store";
+export * from "./data-request-store";
 export * from "./sign-up-store";
 export * from "./team-store";
 

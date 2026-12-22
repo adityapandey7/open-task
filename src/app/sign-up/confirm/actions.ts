@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { acceptPathThen, PRIVACY_ACCEPT_PATH } from "@/lib/privacy-notice";
 import { signUpWithLink } from "@/server/auth/session";
 import { offeredTemplates } from "@/server/template-registry";
 
@@ -15,7 +16,12 @@ export async function confirmSignUp(token: unknown) {
   // A new Admin's workspace is empty, so the next step is the template picker
   // (E09 S71) when any template is offered; otherwise straight to My Work.
   if (status === "created") {
-    redirect((await offeredTemplates()).length > 0 ? SETUP_HREF : "/home");
+    // The privacy notice comes first (S92), then the step chosen here.
+    redirect(
+      (await offeredTemplates()).length > 0
+        ? acceptPathThen(SETUP_HREF)
+        : PRIVACY_ACCEPT_PATH,
+    );
   }
   return status;
 }

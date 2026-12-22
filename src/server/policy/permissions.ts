@@ -57,6 +57,12 @@ export const ACTIONS = [
   "export.manage",
   /** Forwarding addresses and allowed senders for email capture (E10 S80): Admin only. */
   "capture.manage",
+  /** Exporting everything in the workspace, and downloading it (E11 S91): Admin only. */
+  "workspaceExport.manage",
+  /** Making an access copy of one person's data and downloading it (E11 S93): Admin only. */
+  "dataRequest.access",
+  /** Erasing one person's personal data (E11 S93): Admin only. */
+  "dataRequest.erase",
   "clientUser.invite",
   /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
   "clientUser.manage",
@@ -125,6 +131,9 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "import.manage": "all",
     "export.manage": "all",
     "capture.manage": "all",
+    "workspaceExport.manage": "all",
+    "dataRequest.access": "all",
+    "dataRequest.erase": "all",
     "clientUser.invite": "all",
     "clientUser.manage": "all",
     "dashboard.view": "all",

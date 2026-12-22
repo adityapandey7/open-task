@@ -3,6 +3,7 @@
 // Nothing here needs the browser, so none of it is a client module.
 import type { ReactNode } from "react";
 import { sizeLabel } from "@/lib/deliverable";
+import { PRIVACY_NOTICE_PATH } from "@/lib/privacy-notice";
 import type { LinkedApproval } from "@/server/portal/serialise";
 import { Preview } from "@/app/(portal)/portal/approvals/preview";
 
@@ -22,6 +23,22 @@ export function NeutralBar() {
     <header className="lbar neutral">
       <span className="lname">Approval request</span>
     </header>
+  );
+}
+
+/**
+ * The foot of every approval page (S92 mockup state 7): who sent it, and the
+ * privacy notice, which opens in a new tab. Nothing is recorded here and nobody
+ * is blocked: this page needs no sign-in.
+ */
+export function LinkFooter({ agency }: { agency?: string }) {
+  return (
+    <footer className="sitefoot">
+      {agency ? `${agency} via Open Task` : "Open Task"} &middot;{" "}
+      <a href={PRIVACY_NOTICE_PATH} target="_blank" rel="noopener">
+        Privacy notice<span className="sr"> (opens in a new tab)</span>
+      </a>
+    </footer>
   );
 }
 

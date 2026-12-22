@@ -3,11 +3,14 @@
 // own record is ever loaded.
 import type { ReactNode } from "react";
 import { RetryButton } from "@/app/(portal)/_components/retry-button";
+import { consentMoment } from "@/lib/profile";
+import { getOwnPrivacy } from "@/server/auth/privacy";
 import { getOwnProfile } from "@/server/auth/profile";
 import type { Actor } from "@/server/auth/session";
 import { logFailure } from "@/server/log";
+import { PrivacyPanel } from "./privacy-panel";
 import { ProfileForm } from "./profile-form";
-import { toView } from "./view";
+import { toView, type PrivacyView } from "./view";
 import { WhatsAppStateProvider } from "./whatsapp-state";
 
 export const PROFILE_TITLE = "My profile";
@@ -65,12 +68,27 @@ export async function ProfilePage({
   /** Staff only: the notification choices, after the phone panel (S59). */
   notifications?: ReactNode;
 }) {
-  const view = await getOwnProfile(actor)
-    .then((profile) => profile && toView(profile))
-    .catch((error) => {
-      logFailure("profile-load-failed", error);
-      return null;
-    });
+  const [view, privacy] = await Promise.all([
+    getOwnProfile(actor)
+      .then((profile) => profile && toView(profile))
+      .catch((error) => {
+        logFailure("profile-load-failed", error);
+        return null;
+      }),
+    // Without it the Privacy section is left out rather than shown wrong.
+    getOwnPrivacy(actor)
+      .then(
+        (own): PrivacyView => ({
+          noticeVersion: own.accepted?.version ?? null,
+          acceptedAt: own.accepted && consentMoment(own.accepted.at),
+          queued: own.queued,
+        }),
+      )
+      .catch((error) => {
+        logFailure("privacy-load-failed", error);
+        return null;
+      }),
+  ]);
   return (
     <div className={notifications ? "pf pf-wide" : "pf"}>
       <h1>{PROFILE_TITLE}</h1>
@@ -103,6 +121,14 @@ export async function ProfilePage({
               workspace={workspace}
             />
             {notifications}
+            {privacy && (
+              <PrivacyPanel
+                screen={actor.membershipId}
+                initial={view}
+                privacy={privacy}
+                portal={company !== null}
+              />
+            )}
           </WhatsAppStateProvider>
         </>
       )}

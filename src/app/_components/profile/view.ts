@@ -16,6 +16,16 @@ export interface ProfileView {
   needsReview: boolean;
 }
 
+/** What the Privacy section shows of the accepted notice (S92). */
+export interface PrivacyView {
+  /** The newest notice version accepted; null if none (not reachable past the gate). */
+  noticeVersion: number | null;
+  /** "Tue 8 Dec 2026, 4:12 pm" */
+  acceptedAt: string | null;
+  /** Queued WhatsApp messages a withdrawal would cancel, when the page loaded. */
+  queued: number;
+}
+
 export function toView(profile: OwnProfile): ProfileView {
   return {
     phone: profile.phoneDisplay,

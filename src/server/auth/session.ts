@@ -1,10 +1,16 @@
 // Reading and ending the session inside a Next.js request.
 import NextAuth, { type NextAuthConfig } from "next-auth";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
+import {
+  PRIVACY_ACCEPT_PATH,
+  PRIVACY_NOTICE_VERSION,
+} from "../../lib/privacy-notice";
 import { deleteSession, findActiveActor, type Actor } from "../identity";
+import { requestNoticeVersion } from "../jobs/test-clock";
+import { noticeRequired } from "./privacy";
 import { authConfig, sessionCookieName } from "./config";
 import {
   inspectInviteLink,
@@ -37,12 +43,26 @@ export const getActor = cache(async (): Promise<Actor | null> => {
   return userId ? findActiveActor({ userId }) : null;
 });
 
+/** The privacy notice version in force for this request. */
+export async function currentNoticeVersion(): Promise<number> {
+  return requestNoticeVersion(await headers(), PRIVACY_NOTICE_VERSION);
+}
+
+/** Whether this signed-in user still has to accept the notice (once per request). */
+const mustAcceptNotice = cache(async (userId: string): Promise<boolean> =>
+  noticeRequired({ userId }, await currentNoticeVersion()),
+);
+
 /**
  * Call at the top of every protected page, server function and route handler.
- * Nothing relies on proxy for this.
+ * Nothing relies on proxy for this. Someone who has not accepted the current
+ * privacy notice is sent to accept it first (E11 S92); the accept page and
+ * signing out do not come through here.
  */
 export async function requireActor(): Promise<Actor> {
-  return (await getActor()) ?? redirect(SIGN_IN_REQUIRED_PATH);
+  const actor = (await getActor()) ?? redirect(SIGN_IN_REQUIRED_PATH);
+  if (await mustAcceptNotice(actor.userId)) redirect(PRIVACY_ACCEPT_PATH);
+  return actor;
 }
 
 /** Runs a link's redemption and sets whatever session cookie it produces. */

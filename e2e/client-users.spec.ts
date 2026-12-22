@@ -23,6 +23,7 @@ import {
   studio,
 } from "./client-work-db";
 import {
+  acceptPrivacyNotice,
   breakServerCalls,
   button,
   captureCall,
@@ -218,6 +219,7 @@ test("an Admin invites a client user, who joins that company and lands in the po
   await invitee.getByLabel("Your name").fill("Priya Nair");
   await button(invitee, "Join").click();
 
+  await acceptPrivacyNotice(invitee);
   await expect(invitee).toHaveURL("/portal?welcome=1");
   await expect(
     status(invitee).filter({ hasText: "Welcome to" }),
@@ -1050,6 +1052,7 @@ test("joining: failure, progress, a used link, an account made meanwhile, someon
   await shot(invitee, "S30", "accept-busy");
   expect(await membershipOf(email)).toEqual([]);
   release();
+  await acceptPrivacyNotice(invitee);
   await expect(invitee).toHaveURL("/portal?welcome=1");
 
   // State 39: opening the used link again.

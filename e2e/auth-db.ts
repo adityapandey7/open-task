@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 import pg from "pg";
+import { PRIVACY_NOTICE_VERSION } from "../src/lib/privacy-notice.ts";
 
 export async function query<Row extends pg.QueryResultRow>(
   sql: string,
@@ -26,12 +27,46 @@ export interface TestUser {
 
 export const newAddress = () => `priya-${randomUUID().slice(0, 8)}@brightlane.in`;
 
+/**
+ * Records that a user accepted the privacy notice, so that signing in as them
+ * lands on the page under test and not on the notice (E11 S92). Every user an
+ * e2e seed makes goes through here; a test about the notice itself passes
+ * `accept: false` to createUser.
+ */
+export async function acceptNotice(
+  userId: string,
+  { version = PRIVACY_NOTICE_VERSION, at = new Date() } = {},
+): Promise<void> {
+  await query(
+    `INSERT INTO consent_records (id, user_id, kind, action, version, recorded_at)
+     VALUES ($1, $2, 'PRIVACY_NOTICE', 'ACCEPTED', $3, $4)`,
+    [randomUUID(), userId, version, at],
+  );
+}
+
+/**
+ * A user row, with the notice accepted. The one way e2e seeds insert a user
+ * directly; a membership is added by the caller.
+ */
+export async function insertUser(
+  user: { userId: string; email: string; name: string | null },
+  { accept = true } = {},
+): Promise<void> {
+  await query(
+    "INSERT INTO users (id, email, name, updated_at) VALUES ($1, $2, $3, now())",
+    [user.userId, user.email, user.name],
+  );
+  if (accept) await acceptNotice(user.userId);
+}
+
 /** A user with an active membership in a workspace of their own. */
 export async function createUser({
   role = "MEMBER",
   name = "Priya Sharma",
   email = newAddress(),
   workspaceName = "E2E",
+  /** False for a user who has not yet seen the privacy notice. */
+  accept = true,
 } = {}): Promise<TestUser> {
   const user = { userId: randomUUID(), email, name };
   const workspaceId = randomUUID();
@@ -39,10 +74,7 @@ export async function createUser({
     "INSERT INTO workspaces (id, name, updated_at) VALUES ($1, $2, now())",
     [workspaceId, workspaceName],
   );
-  await query(
-    "INSERT INTO users (id, email, name, updated_at) VALUES ($1, $2, $3, now())",
-    [user.userId, user.email, user.name],
-  );
+  await insertUser(user, { accept });
   await query(
     `INSERT INTO memberships (id, workspace_id, user_id, role, client_id, updated_at)
      VALUES ($1, $2, $3, $4, $5, now())`,

@@ -13,7 +13,12 @@ import { IMPORT_RUN_JOB } from "../../lib/import-run";
 import { INBOUND_PRUNE_JOB } from "../../lib/inbound";
 import { inboundPruneHandler } from "../inbound/prune";
 import { RECURRENCE_JOB } from "../../lib/recurrence";
+import { EXPORT_EXPIRE_JOB, EXPORT_WORKSPACE_JOB } from "../../lib/workspace-export";
+import { DATA_ACCESS_JOB, DATA_EXPIRE_JOB } from "../../lib/data-requests";
+import { dataRequestAccessHandler } from "../auth/data-requests";
+import { dataRequestExpireHandler } from "../work/data-requests";
 import { importRunHandler } from "../work/import-run";
+import { workspaceExpireHandler, workspaceExportHandler } from "../work/workspace-export";
 import { recurrenceGenerateHandler } from "../work/recurrence";
 import { notifyDeliverHandler } from "../notify/deliver";
 import { notifyDigestHandler, notifyDigestSendHandler } from "../notify/digest";
@@ -66,6 +71,10 @@ export function jobHandlers(
     [RECURRENCE_JOB]: recurrenceGenerateHandler,
     [IMPORT_RUN_JOB]: importRunHandler,
     [INBOUND_PRUNE_JOB]: inboundPruneHandler,
+    [EXPORT_WORKSPACE_JOB]: workspaceExportHandler,
+    [EXPORT_EXPIRE_JOB]: workspaceExpireHandler,
+    [DATA_ACCESS_JOB]: dataRequestAccessHandler,
+    [DATA_EXPIRE_JOB]: dataRequestExpireHandler,
   };
   if (testClockEnabled(env)) {
     handlers["e2e.record"] = e2eRecord;

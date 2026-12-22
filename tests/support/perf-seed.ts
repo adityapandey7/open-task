@@ -5,6 +5,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { PrismaClient } from "../../src/generated/prisma/client";
 import { PERF_SEED } from "../../src/lib/perf-budget.ts";
+import { PRIVACY_NOTICE_VERSION } from "../../src/lib/privacy-notice.ts";
 import { localToday } from "../../src/lib/work-day.ts";
 
 export interface WorkspaceSpec {
@@ -356,6 +357,17 @@ export async function writeWorkspace(db: PrismaClient, plan: Plan): Promise<void
   const { workspace } = plan;
   await db.workspace.create({ data: workspace });
   await db.user.createMany({ data: plan.users });
+  // Everyone has accepted the privacy notice, so signing in lands on the page
+  // being measured (E11 S92). The records stay when the seed is removed: the
+  // table is append-only, and they name no one.
+  await db.consentRecord.createMany({
+    data: plan.users.map((user) => ({
+      userId: user.id,
+      kind: "PRIVACY_NOTICE" as const,
+      action: "ACCEPTED" as const,
+      version: PRIVACY_NOTICE_VERSION,
+    })),
+  });
   await db.membership.createMany({ data: plan.memberships });
   await db.clientCompany.createMany({ data: plan.clients });
   await db.clientManager.createMany({ data: plan.clientManagers });

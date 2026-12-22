@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
   // pdfkit reads its own data files at run time (E09 S79).
   serverExternalPackages: ["pdfkit"],
+  // A git worktree whose node_modules is a junction to another folder sets
+  // NEXT_TURBOPACK_ROOT to that folder's parent (see CLAUDE.md); normally unset.
+  ...(process.env.NEXT_TURBOPACK_ROOT
+    ? { turbopack: { root: process.env.NEXT_TURBOPACK_ROOT } }
+    : {}),
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {

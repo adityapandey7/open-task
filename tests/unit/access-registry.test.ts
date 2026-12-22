@@ -137,7 +137,12 @@ describe("job handlers", () => {
   it("are all wired into jobHandlers(): an exported handler nobody registers is a loose end", () => {
     const wired = readFileSync(join(root, "src", "server", "jobs", "handlers.ts"), "utf8");
     // A factory that makes a handler is used by the one that is wired.
-    const factories = ["createImportRunHandler"];
+    const factories = [
+      "createImportRunHandler",
+      "createExportHandler",
+      "createAccessHandler",
+      "createExpireHandler",
+    ];
     for (const { name, file } of exportedHandlers()) {
       if (factories.includes(name)) continue;
       expect(wired, `${name} in ${file}`).toContain(name);

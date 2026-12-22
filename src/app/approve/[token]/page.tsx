@@ -10,7 +10,7 @@ import { failReadForTest } from "@/server/jobs/test-clock";
 import { getLinkedApproval } from "@/server/portal/link";
 import { LinkDecision } from "./decision";
 import { Unavailable } from "./unavailable";
-import { DecidedPage, LinkBar, NeutralBar } from "./parts";
+import { DecidedPage, LinkBar, LinkFooter, NeutralBar } from "./parts";
 
 export const metadata: Metadata = {
   title: "Approval request",
@@ -63,6 +63,7 @@ async function Approve({ params }: Props) {
       <div className="lpage">
         <NeutralBar />
         <Unavailable />
+        <LinkFooter />
       </div>
     );
   }
@@ -74,6 +75,7 @@ async function Approve({ params }: Props) {
       ) : (
         <DecidedPage approval={approval} />
       )}
+      <LinkFooter agency={approval.workspaceName} />
     </div>
   );
 }
