@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S86 Confirm reported completion - mockup</title>
+<style>
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4,h5{line-height:1.3}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.toc a{color:var(--color-accent);font-weight:600}
+.state{margin:var(--space-6) 0;scroll-margin-top:var(--space-4);padding-bottom:var(--space-2)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.plabel{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-4) 0 var(--space-1);font-weight:600}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.frame.phone{max-width:390px}
+.bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.bar .brand{font-weight:700;color:var(--color-accent)}
+.bar .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.bar .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.bar .bell{position:relative;display:inline-flex}
+.bar .bell b{position:absolute;top:-6px;right:-8px;background:var(--color-danger);color:#fff;border-radius:999px;font-size:.6875rem;padding:0 5px;line-height:16px}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.crumbs a{color:var(--color-accent)}
+.main{padding:var(--space-5);min-width:0}
+.phone .main{padding:var(--space-3)}
+.phead{display:flex;justify-content:space-between;gap:var(--space-4);align-items:flex-start;margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead>div{min-width:0;flex:1}
+.phead h3{font-size:var(--text-xl);margin:0;overflow-wrap:anywhere}
+.phone .phead h3{font-size:1.25rem}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.tid{font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);background:var(--color-border);padding:1px var(--space-2);border-radius:var(--radius-sm);color:var(--color-text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn-link{border-color:transparent;background:transparent;color:var(--color-accent);padding:0 var(--space-2)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.btn-primary[aria-disabled="true"]{background:#5f8f80;border-color:#5f8f80;color:#fff}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sk{animation:none!important}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}.alert p{margin:0}.alert>div{min-width:0;flex:1}
+.alert .acts,.marker .acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3)}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.alert a,.marker a{color:var(--color-accent);font-weight:600}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.grey{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning);border:1px solid var(--color-warning)}
+.pill{display:inline-block;padding:2px var(--space-3);border-radius:999px;background:var(--color-border);font-size:var(--text-sm);font-weight:600}
+.pill.done{background:var(--color-accent-soft);color:var(--color-accent-hover)}
+.card,.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);margin:0 0 var(--space-4);min-width:0}
+.phone .card,.phone .panel{padding:var(--space-3)}
+.panel h4,.card h4{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.panel h4 .badge,.card h4 .badge{margin-left:var(--space-2);vertical-align:2px}
+.muted{color:var(--color-text-muted)}
+.small{font-size:var(--text-sm)}
+.empty{background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4)}
+.empty h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.empty p{margin:0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.sk{display:block;height:14px;border-radius:4px;background:linear-gradient(90deg,var(--color-border) 25%,#eef1ee 50%,var(--color-border) 75%);background-size:200% 100%;animation:sh 1.4s linear infinite;margin:var(--space-2) 0}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--space-4);align-items:start}
+.detail .col{min-width:0}
+dl.facts{margin:0}
+dl.facts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+dl.facts>div:first-child{border-top:0}
+dl.facts dt{color:var(--color-text-muted)}
+dl.facts dd{margin:0;overflow-wrap:anywhere}
+.phone dl.facts>div{grid-template-columns:1fr;gap:0}
+.toast{display:flex;gap:var(--space-3);align-items:center;background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);width:max-content;max-width:100%;margin:var(--space-3) 0}
+.filters{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.fchip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:36px;padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:999px;background:var(--color-surface);font-weight:600;font-size:var(--text-sm);color:var(--color-text);text-decoration:none}
+.fchip.on{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.tbl{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);font-size:var(--text-sm)}
+.tbl th{text-align:left;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);color:var(--color-text-muted)}
+.tbl td{padding:var(--space-3);border-top:1px solid var(--color-border);vertical-align:top}
+.tbl td a{color:var(--color-accent);font-weight:600}
+.tbl .sub{display:block;color:var(--color-text-muted)}
+.tbl .tl{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin-top:var(--space-1)}
+.tbl .ttl{overflow-wrap:anywhere}
+.src-mark,.via{display:inline-flex;gap:var(--space-1);align-items:center;font-size:var(--text-sm);color:var(--color-text-muted)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.hist li:first-child{border-top:0}
+.hist .dot{width:32px;height:32px;border-radius:50%;background:var(--color-border);display:flex;align-items:center;justify-content:center}
+.hist .dot.em{background:var(--color-accent-soft);color:var(--color-accent)}
+.hist .dot.wn{background:var(--color-warning-soft);color:var(--color-warning)}
+.hist .what{font-weight:600}
+.hist .meta{color:var(--color-text-muted);margin-top:2px}
+.hist .via{font-weight:600;color:var(--color-accent-hover)}
+.hist a{color:var(--color-accent);font-weight:600}
+.hist .quote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-left:3px solid var(--color-border-input);background:var(--color-bg);overflow-wrap:anywhere}
+.chg{display:inline-flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+.chg s{color:var(--color-text-muted)}
+.marker{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-warning);background:var(--color-warning-soft);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.marker .ic{margin-top:2px;color:var(--color-warning)}.marker p{margin:0}.marker strong{color:var(--color-warning)}.marker>div{min-width:0;flex:1}
+.marker.calm{background:var(--color-surface);border-color:var(--color-border-input)}
+.marker.calm .ic{color:var(--color-text-muted)}.marker.calm strong{color:var(--color-text)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+/* dialog */
+.scrim{background:rgba(28,40,38,.5);padding:var(--space-5) var(--space-4);display:flex;justify-content:center}
+.dialog{background:var(--color-surface);border-radius:var(--radius-md);box-shadow:0 12px 40px rgba(28,40,38,.3);width:100%;max-width:560px;padding:var(--space-5)}
+.dialog h4{margin:0 0 var(--space-3);font-size:var(--text-lg)}
+.dialog p{margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.dialog label{display:block;font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.dialog .opt{font-weight:400;color:var(--color-text-muted)}
+.dialog textarea{width:100%;min-height:84px;padding:var(--space-2) var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface);resize:vertical}
+.dialog .hint{margin:var(--space-1) 0 var(--space-3);color:var(--color-text-muted);font-size:var(--text-sm)}
+.dialog .outcome{display:block;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.dialog .dfoot{display:flex;gap:var(--space-2);justify-content:flex-end;flex-wrap:wrap}
+.dialog .alert{margin-bottom:var(--space-3)}
+.dialog ul{margin:var(--space-2) 0 0;padding-left:var(--space-5)}
+.sheet-wrap{background:rgba(28,40,38,.5);display:flex;flex-direction:column;justify-content:flex-end;min-height:560px}
+.sheet-wrap .dialog{max-width:none;border-radius:var(--radius-md) var(--radius-md) 0 0;padding:var(--space-4)}
+.sheet-wrap .dfoot .btn{flex:1}
+/* notifications */
+.nlist{list-style:none;margin:0;padding:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden}
+.nlist li{display:grid;grid-template-columns:12px 32px minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) var(--space-4);border-top:1px solid var(--color-border);font-size:var(--text-sm);align-items:start}
+.nlist li:first-child{border-top:0}
+.nlist .u{width:10px;height:10px;border-radius:50%;background:var(--color-accent);margin-top:8px}
+.nlist .u.read{background:transparent;border:1px solid var(--color-border-input)}
+.nlist .dot{width:32px;height:32px;border-radius:50%;background:var(--color-warning-soft);color:var(--color-warning);display:flex;align-items:center;justify-content:center}
+.nlist .dot.ok{background:var(--color-accent-soft);color:var(--color-accent)}
+.nlist .dot.gr{background:var(--color-border);color:var(--color-text)}
+.nlist a{color:var(--color-text);font-weight:600}
+.nlist .when{color:var(--color-text-muted);margin-top:2px}
+.nlist .quote{margin:var(--space-1) 0 0;padding:2px var(--space-3);border-left:3px solid var(--color-border-input);color:var(--color-text-muted)}
+.rules{border-collapse:collapse;width:100%;font-size:var(--text-sm);background:var(--color-surface);border:1px solid var(--color-border)}
+.rules th,.rules td{text-align:left;padding:var(--space-2) var(--space-3);border-top:1px solid var(--color-border);vertical-align:top}
+.rules th{background:var(--color-bg);color:var(--color-text-muted);width:30%}
+.mwsec{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-4) var(--space-5);margin:0 0 var(--space-4)}
+.mwsec h4{margin:0;font-size:var(--text-lg);display:flex;gap:var(--space-2);align-items:center}
+.mwsec .hintl{margin:var(--space-1) 0 var(--space-3);font-size:var(--text-sm);color:var(--color-text-muted)}
+.mwrow{display:grid;grid-template-columns:minmax(0,1fr) 190px 190px auto;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm);align-items:center}
+.mwrow a{color:var(--color-accent);font-weight:600}
+.mwrow .sub{display:block;color:var(--color-text-muted)}
+.phone .mwsec{padding:var(--space-3)}
+.phone .mwrow{grid-template-columns:minmax(0,1fr);gap:2px}
+.phone .mwrow .btn{margin-top:var(--space-2)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+@media (max-width:760px){
+  .main{padding:var(--space-4)}
+  .card,.panel,.mwsec{padding:var(--space-3)}
+  .toc ol{columns:1}
+  .detail{grid-template-columns:minmax(0,1fr)}
+  dl.facts>div{grid-template-columns:1fr;gap:0}
+  .phead>div{flex-basis:100%}
+  .phead .btn,.alert .acts .btn,.marker .acts .btn{flex:1}
+  .split,.opts{grid-template-columns:minmax(0,1fr)}
+  .tbl thead{position:absolute;left:-9999px}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-top:1px solid var(--color-border);padding:var(--space-3)}
+  .tbl tr:first-child{border-top:0}
+  .tbl td{border:0;padding:2px 0}
+  .tbl td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted);font-weight:400}
+  .tbl td.t[data-l]::before{content:none}
+  .mwrow{grid-template-columns:minmax(0,1fr);gap:2px}
+  .mwrow .btn{margin-top:var(--space-2)}
+  .scrim{padding:var(--space-3) var(--space-2)}
+  .dialog{padding:var(--space-4)}
+  .dialog .dfoot .btn{flex:1}
+  .rules th{width:36%}
+  .nlist li{padding:var(--space-3)}
+}
+/* phone frames: the same rules, forced */
+.phone .marker .acts .btn,.phone .alert .acts .btn{flex:1}
+.phone .phead>div{flex-basis:100%}
+.phone .split{grid-template-columns:minmax(0,1fr)}
+.phone .nlist li{padding:var(--space-3)}
+.phone .dialog .dfoot .btn{flex:1}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4m0 1h12l-2 4 2 4H5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9v.01"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6m0-6l-6 6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></symbol>
+</defs></svg>
+<div class="page">
+
+<header><h1>S86 Confirm reported completion</h1>
+<p>A "Done" reported by email (S85) never closes a task. This story adds the person's decision: a permitted confirmer clicks <strong>Confirm</strong> (the task goes to Completed through the normal status flow) or <strong>Dismiss</strong> (the flag goes, the task stays open). This sheet shows both buttons and their dialogs, every way a decision can fail or be stale, what the reporter and Clients see, how a confirmer finds tasks waiting, and the two in-app notifications.</p>
+<p>Look follows S80, S82 and S85 (same tokens, same task page, same marker). Today is 22 Dec 2026, 09:15. Running example: T-305 "Homepage banner still shows last year's sale dates", owner and reporter Priya Nair (Manager, Northwind Traders), reported "Done" by email on 21 Dec 2026, 18:20. Confirmer: Admin Sam Okafor. Second example for the Under review rules: T-312 "Q1 brochure artwork", Harbor &amp; Co., owner Marcus Webb (Member), Manager Elena Rossi.</p>
+<p><strong>Assumptions to confirm</strong> (not in the story or plan): (a) <em>Who confirms</em>: Admin, or the Manager of the task's client; never the reporter (plan decision; replaces "or the task owner"). A Member who is not the reporter sees the flag but no buttons. The server decides; the buttons are only hidden for those who cannot use them. (b) <em>Confirm</em> moves the task to the workspace's first Completed-category status by the same code as a normal status change, so every rule of that flow still applies (open-subtasks warning, version check, Under review rule below). (c) <em>Notes</em>: both dialogs have an optional note, stored in the History entry (Internal, never shown to Clients) and shown to the reporter in their notification; it is not also posted as a comment. (d) <em>Any other way the task is completed</em> (status control, Kanban, bulk edit, approval) clears the flag and writes "Report cleared" to History, so a Completed task never keeps a stale flag. (e) <em>Dismiss</em> does not block a later "Done" by email: a new reply raises the flag again and tells the confirmers again. (f) <em>Notifications</em>: two new in-app event types, one to the confirmers when a report arrives, one to the reporter when it is decided; email and WhatsApp copies follow each person's existing notification preferences (S59, S60), which is the open question at the end. (g) <em>My Work</em> gets a "To confirm" section for Admins and Managers, the task list gets an "Awaiting confirmation" chip; the Needs attention panel is not changed. (h) The story says the report "appears in the confirmer's My Work"; the plan's confirmer rule is used for who sees it there.</p>
+<nav class="toc" aria-label="States"><strong>States</strong><ol>
+<li><a href="#banner">Banner for a confirmer, and what each button does</a></li>
+<li><a href="#confirm">Confirm dialog: open, saving, error, subtasks warning</a></li>
+<li><a href="#dismiss">Dismiss dialog: open, saving, error</a></li>
+<li><a href="#conflict">Someone already decided, task edited meanwhile</a></li>
+<li><a href="#after">After Confirm and after Dismiss: page, toast, History</a></li>
+<li><a href="#reporter">The reporter's view</a></li>
+<li><a href="#review">Task under review: Confirm and the review rules</a></li>
+<li><a href="#find">Finding tasks: list chip and My Work "To confirm"</a></li>
+<li><a href="#notify">Notifications: confirmers and reporter</a></li>
+<li><a href="#denied">No permission: Member, permission lost, Client, no confirmer</a></li>
+<li><a href="#stale">Stale: task completed or changed elsewhere</a></li>
+<li><a href="#phone">Phone layouts</a></li></ol></nav></header>
+
+<!-- ============ BANNER ============ -->
+<section class="state" id="banner"><h2>Banner for a confirmer, and what each button does</h2>
+<p class="note">S85's marker now carries the two buttons, for the people who may use them. Same warning colour, icon plus text. Confirm is the primary button; Dismiss is secondary, so the two are never mistaken. Both open a dialog (next sections), because each needs a second look at the facts and an optional note. The "Reported done" badge next to the status stays until a decision is made.</p>
+<p class="plabel">Task page, seen by Sam Okafor (Admin)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="bell"><svg class="ic"><use href="#i-bell"/></svg><b>2</b></span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs"><a href="#">Tasks</a></p>
+<div class="marker" role="region" aria-label="Reported done, needs confirmation"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> Priya Nair replied "Done" on 21 Dec 2026, 18:20. Nothing has been closed until you decide. <a href="#">View reply</a></p>
+<div class="acts"><button class="btn btn-primary btn-small">Confirm and complete</button><button class="btn btn-small">Dismiss</button></div></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span> &nbsp;<span class="badge warn"><svg class="ic" style="width:14px;height:14px"><use href="#i-flag"/></svg> Reported done</span></p></div><a class="btn" href="#">Edit task</a></div>
+<div class="detail"><div class="col"><section class="panel"><h4>Description</h4><p style="margin:0">The banner on the homepage still says "Winter sale 1 to 14 Jan 2026". It should say 2027.</p></section></div>
+<div class="col"><section class="panel"><dl class="facts"><div><dt>Owner</dt><dd>Priya Nair</dd></div><div><dt>Status</dt><dd>In progress</dd></div><div><dt>Due date</dt><dd>Fri 25 Dec 2026</dd></div><div><dt>Client</dt><dd>Northwind Traders</dd></div></dl></section></div></div>
+</div></div>
+<p class="plabel">What each button does</p>
+<div class="opts">
+<section class="panel" style="margin:0"><h4>Confirm and complete</h4><dl class="facts"><div><dt>Task</dt><dd>Moves to Completed, through the normal status change (same version check, same rules).</dd></div><div><dt>Flag</dt><dd>Cleared.</dd></div><div><dt>History</dt><dd>One entry: "Sam Okafor confirmed report from Priya Nair", with In progress to Completed and the Email source link, so both people are logged.</dd></div><div><dt>Told</dt><dd>Priya, in the app. The other confirmers see the flag is gone.</dd></div></dl></section>
+<section class="panel" style="margin:0"><h4>Dismiss</h4><dl class="facts"><div><dt>Task</dt><dd>Status and every other field unchanged; stays open.</dd></div><div><dt>Flag</dt><dd>Cleared. A later emailed "Done" raises it again.</dd></div><div><dt>History</dt><dd>One entry: "Sam Okafor dismissed report from Priya Nair", with the optional note and the Email source link.</dd></div><div><dt>Told</dt><dd>Priya, in the app, with the note if there is one.</dd></div></dl></section></div>
+</section>
+
+<!-- ============ CONFIRM ============ -->
+<section class="state" id="confirm"><h2>Confirm dialog: open, saving, error, subtasks warning</h2>
+<p class="note">A modal, like the review decision dialog (S27): focus goes to the note, Escape or Cancel closes it, nothing changes until the button is pressed. It repeats the facts the person is deciding on and says exactly what will happen. While saving, both buttons are disabled and the note is read-only.</p>
+<p class="plabel">Open</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="c1">
+<h4 id="c1">Confirm Priya Nair's report on T-305</h4>
+<p>Homepage banner still shows last year's sale dates. Northwind Traders. Priya replied "Done" by email on 21 Dec 2026, 18:20. <a href="#" style="color:var(--color-accent);font-weight:600">View reply</a></p>
+<label for="n1">Note <span class="opt">(optional)</span></label><textarea id="n1"></textarea>
+<p class="hint">Saved in History. Internal: Clients never see it.</p>
+<span class="outcome">Status will change from <strong>In progress</strong> to <strong>Completed</strong>. History records that you confirmed Priya's report, and Priya is told.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Confirm and complete</button></div></div></div></div>
+<p class="plabel">Saving</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-busy="true" aria-labelledby="c2">
+<h4 id="c2">Confirm Priya Nair's report on T-305</h4>
+<label for="n2">Note <span class="opt">(optional)</span></label><textarea id="n2" readonly>Checked on the live site, banner now says 2027.</textarea>
+<span class="outcome" style="margin-top:var(--space-3)">Status will change from <strong>In progress</strong> to <strong>Completed</strong>.</span>
+<div class="dfoot"><button class="btn" aria-disabled="true">Cancel</button><button class="btn btn-primary" aria-disabled="true"><span class="spin"></span> Saving...</button></div></div></div></div>
+<p class="plabel">Error: not saved (network or server)</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="c3">
+<h4 id="c3">Confirm Priya Nair's report on T-305</h4>
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>T-305 did not save.</strong> Its status is still In progress and the report is still waiting. Your note is kept below. Try again.</p></div></div>
+<label for="n3">Note <span class="opt">(optional)</span></label><textarea id="n3">Checked on the live site, banner now says 2027.</textarea>
+<span class="outcome" style="margin-top:var(--space-3)">Status will change from <strong>In progress</strong> to <strong>Completed</strong>.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Try again</button></div></div></div></div>
+<p class="plabel">Subtasks still open (the existing completion warning, asked by the server every time)</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="c4">
+<h4 id="c4">Confirm Priya Nair's report on T-305</h4>
+<div class="alert alert-warn" role="status"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>2 subtasks are still open.</strong> They stay open when T-305 is completed.</p><ul><li>T-306 Update email header, Priya Nair, In progress, due Fri 25 Dec</li><li>T-307 Check gift cards page, Marcus Webb, Not started</li></ul></div></div>
+<span class="outcome">Status will change from <strong>In progress</strong> to <strong>Completed</strong>.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Complete anyway</button></div></div></div></div>
+</section>
+
+<!-- ============ DISMISS ============ -->
+<section class="state" id="dismiss"><h2>Dismiss dialog: open, saving, error</h2>
+<p class="note">Same modal pattern. Dismiss is not a "no" to the work: it only says the task is not finished yet, so the wording is plain and the button is not red. The note is where a confirmer says what is missing; Priya sees it.</p>
+<p class="plabel">Open</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d1">
+<h4 id="d1">Dismiss Priya Nair's report on T-305</h4>
+<p>Homepage banner still shows last year's sale dates. Priya replied "Done" by email on 21 Dec 2026, 18:20.</p>
+<label for="dn1">Note for Priya <span class="opt">(optional)</span></label><textarea id="dn1"></textarea>
+<p class="hint">Priya sees this in her notification and in History. Internal: Clients never see it.</p>
+<span class="outcome">T-305 stays <strong>In progress</strong>. The Reported done flag is removed. Priya can report it done again by email.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Dismiss report</button></div></div></div></div>
+<p class="plabel">Saving</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-busy="true" aria-labelledby="d2">
+<h4 id="d2">Dismiss Priya Nair's report on T-305</h4>
+<label for="dn2">Note for Priya <span class="opt">(optional)</span></label><textarea id="dn2" readonly>The footer email header still shows 2026.</textarea>
+<div class="dfoot" style="margin-top:var(--space-4)"><button class="btn" aria-disabled="true">Cancel</button><button class="btn btn-primary" aria-disabled="true"><span class="spin"></span> Saving...</button></div></div></div></div>
+<p class="plabel">Error, and a note that is too long</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d3">
+<h4 id="d3">Dismiss Priya Nair's report on T-305</h4>
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>T-305 did not save.</strong> The report is still waiting and your note is kept below. Try again.</p></div></div>
+<label for="dn3">Note for Priya <span class="opt">(optional)</span></label><textarea id="dn3" aria-invalid="true" style="border-color:var(--color-danger);border-width:2px">The footer email header still shows 2026 and the gift cards page still has the old dates as well ... (long note)</textarea>
+<p style="color:var(--color-danger);font-weight:600;margin:var(--space-1) 0 var(--space-3)"><svg class="ic"><use href="#i-warn"/></svg> Use 1,000 characters or fewer. This note is 1,142.</p>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Dismiss report</button></div></div></div></div>
+</section>
+
+<!-- ============ CONFLICT ============ -->
+<section class="state" id="conflict"><h2>Someone already decided, task edited meanwhile</h2>
+<p class="note">Two confirmers (or a confirmer and a status change) can race. The server checks the flag and the task version inside the same save; the loser sees what happened and nothing is written twice. On Close, the page reloads to show the stored state. "Already decided" comes in two forms, by outcome.</p>
+<p class="plabel">Already confirmed by someone else (Sam pressed Confirm second)</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="x1">
+<h4 id="x1">Confirm Priya Nair's report on T-305</h4>
+<div class="alert alert-warn" role="status"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Elena Rossi already confirmed this report at 09:12.</strong> T-305 is Completed. You did not change anything.</p></div></div>
+<div class="dfoot"><button class="btn btn-primary">Close and show latest</button></div></div></div></div>
+<p class="plabel">Already dismissed by someone else (Sam pressed Confirm, then sees the task is open)</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="x2">
+<h4 id="x2">Confirm Priya Nair's report on T-305</h4>
+<div class="alert alert-warn" role="status"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Elena Rossi dismissed this report at 09:12.</strong> T-305 is still In progress and no longer waiting for confirmation. Her note: "The footer email header still shows 2026." You did not change anything.</p></div></div>
+<div class="dfoot"><button class="btn btn-primary">Close and show latest</button></div></div></div></div>
+<p class="plabel">Task edited meanwhile: the report is still waiting, but the task is not what the confirmer saw</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="x3">
+<h4 id="x3">Confirm Priya Nair's report on T-305</h4>
+<div class="alert alert-warn" role="status"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>T-305 changed. Showing the latest.</strong> Jordan Reyes moved it from In progress to Waiting for client at 09:14. The report is still waiting. Check it, then confirm again.</p></div></div>
+<span class="outcome">Status will change from <strong>Waiting for client</strong> to <strong>Completed</strong>.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Confirm and complete</button></div></div></div></div>
+</section>
+
+<!-- ============ AFTER ============ -->
+<section class="state" id="after"><h2>After Confirm and after Dismiss: page, toast, History</h2>
+<p class="note">Success is shown three ways: a short status message (polite live region), the page itself (flag and badge gone, status changed or unchanged) and a History entry. History is the existing append-only list; the entry names the confirmer, the reporter and the Email source with the same "View reply" link as S85.</p>
+<p class="plabel">After Confirm: Sam's page</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="toast" role="status"><svg class="ic"><use href="#i-ok"/></svg>T-305 confirmed and completed. Priya Nair is told.</div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill done">Completed</span></p></div><a class="btn" href="#">Edit task</a></div>
+<section class="panel" style="margin:0"><h4>History</h4><ol class="hist">
+<li><span class="dot em"><svg class="ic"><use href="#i-ok"/></svg></span><div><div class="what">Sam Okafor confirmed report from Priya Nair <span class="chg"><s>In progress</s> to <strong>Completed</strong></span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; reported 21 Dec 2026, 18:20 &middot; confirmed 22 Dec 2026, 09:15 &middot; <a href="#">View reply</a></div><p class="quote">Checked on the live site, banner now says 2027.</p></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="what">Priya Nair reported this done</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:20 &middot; status unchanged, waiting for confirmation &middot; <a href="#">View reply</a></div></div></li></ol></section></div></div>
+<p class="plabel">After Dismiss: Sam's page</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="toast" role="status"><svg class="ic"><use href="#i-ok"/></svg>Report dismissed. T-305 is still In progress. Priya Nair is told.</div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span></p></div><a class="btn" href="#">Edit task</a></div>
+<section class="panel" style="margin:0"><h4>History</h4><ol class="hist">
+<li><span class="dot wn"><svg class="ic"><use href="#i-x"/></svg></span><div><div class="what">Sam Okafor dismissed report from Priya Nair <span class="muted" style="font-weight:400">(status unchanged)</span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; reported 21 Dec 2026, 18:20 &middot; dismissed 22 Dec 2026, 09:15 &middot; <a href="#">View reply</a></div><p class="quote">The footer email header still shows 2026.</p></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="what">Priya Nair reported this done</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:20 &middot; <a href="#">View reply</a></div></div></li></ol></section></div></div>
+</section>
+
+<!-- ============ REPORTER ============ -->
+<section class="state" id="reporter"><h2>The reporter's view</h2>
+<p class="note">Priya reported it, so she has no buttons and the page says who can confirm (names are the Admins and the client's other Managers she could ask; capped at three names plus "and 2 more"). After a decision she sees the outcome in three places: a notice on the task page (closable, shown until she closes it), the History entry, and her notification. A Completed task needs no notice beyond its status.</p>
+<p class="plabel">Waiting (unchanged from S85, shown for completeness)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="marker" role="note"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> You replied "Done" on 21 Dec 2026, 18:20. The task is still open until Sam Okafor (Admin) confirms it in the app. <a href="#">View reply</a></p></div></div></div></div>
+<p class="plabel">Decided: confirmed</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="alert alert-info" role="status"><svg class="ic"><use href="#i-ok"/></svg><div><p><strong>Sam Okafor confirmed your report.</strong> T-305 is Completed (22 Dec 2026, 09:15). Note: "Checked on the live site, banner now says 2027."</p><div class="acts"><button class="btn btn-small">Close</button></div></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill done">Completed</span></p></div></div></div></div>
+<p class="plabel">Decided: dismissed</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="alert alert-warn" role="status"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Sam Okafor dismissed your report.</strong> T-305 is still open (In progress). Note: "The footer email header still shows 2026." Reply "Done" to a notification when it is finished.</p><div class="acts"><button class="btn btn-small">Close</button></div></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span></p></div><a class="btn" href="#">Edit task</a></div></div></div>
+</section>
+
+<!-- ============ REVIEW ============ -->
+<section class="state" id="review"><h2>Task under review: Confirm and the review rules</h2>
+<p class="note">Rule from S27 and the status flow: completing a task that is Under review is the reviewer's decision (a Manager of the client or an Admin, never the task's own owner). Confirm goes through the same check, so it can never bypass review. Three cases, from the code's own rules. (1) The confirmer could decide the review: the button says "Confirm and approve", and the dialog says it is also the review approval. (2) The confirmer owns the task, so cannot decide its review: Confirm is disabled with the reason; Dismiss still works. (3) "Needs a deliverable" applies only to sending a task to review, not to completing it, so Confirm never asks for one. The existing Review decision panel stays below; Approve there also clears the flag (rule d).</p>
+<p class="plabel">Elena Rossi (Manager, Harbor &amp; Co.) opens T-312, reported done by Marcus Webb, status Under review</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="marker" role="region" aria-label="Reported done, needs confirmation"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> Marcus Webb replied "Done" on 22 Dec 2026, 08:40. T-312 is Under review, so confirming also approves the review. <a href="#">View reply</a></p>
+<div class="acts"><button class="btn btn-primary btn-small">Confirm and approve</button><button class="btn btn-small">Dismiss</button></div></div></div>
+<div class="phead"><div><h3>Q1 brochure artwork</h3><p><span class="tid">T-312</span> &nbsp;<span class="pill">Under review</span> &nbsp;<span class="badge warn"><svg class="ic" style="width:14px;height:14px"><use href="#i-flag"/></svg> Reported done</span></p></div></div>
+<section class="panel" style="margin:0"><h4>Review decision</h4><p class="small" style="margin:0 0 var(--space-3)">Sent for review by Marcus Webb on 19 Dec 2026 with deliverable "brochure-v2.pdf". Approve to complete it, or request changes with a note.</p><div class="acts" style="display:flex;gap:var(--space-2)"><button class="btn btn-primary">Approve</button><button class="btn">Request changes</button></div></section></div></div>
+<p class="plabel">Its dialog</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="r1">
+<h4 id="r1">Confirm Marcus Webb's report on T-312</h4>
+<p>Q1 brochure artwork. Harbor &amp; Co. Marcus replied "Done" by email on 22 Dec 2026, 08:40. The task is <strong>Under review</strong>; you are a Manager of this client, so you may decide the review.</p>
+<label for="r1n">Note <span class="opt">(optional)</span></label><textarea id="r1n"></textarea>
+<p class="hint">Saved in History. Internal: Clients never see it.</p>
+<span class="outcome">Status will change from <strong>Under review</strong> to <strong>Completed</strong>. History records the review approval and that you confirmed Marcus's report.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Confirm and approve</button></div></div></div></div>
+<p class="plabel">Confirmer owns the task (Elena owns T-312; Marcus, a Member, reported): Confirm cannot be used</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="marker" role="region" aria-label="Reported done"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> Marcus Webb replied "Done" on 22 Dec 2026, 08:40. T-312 is Under review and you own it, so you cannot decide its review. Another Manager or an Admin (Sam Okafor) can confirm. You can still dismiss the report.</p>
+<div class="acts"><button class="btn btn-primary btn-small" aria-disabled="true" aria-describedby="why">Confirm and approve</button><button class="btn btn-small">Dismiss</button></div><p class="small muted" id="why" style="margin-top:var(--space-2)"><svg class="ic"><use href="#i-lock"/></svg> Confirm is off: you cannot approve your own task.</p></div></div></div></div>
+</section>
+
+<!-- ============ FIND ============ -->
+<section class="state" id="find"><h2>Finding tasks: list chip and My Work "To confirm"</h2>
+<p class="note">Fits the existing places. <strong>Task list:</strong> the quick-filter row from S82 (All tasks, Needs triage, From email) gets an "Awaiting confirmation" chip with a count; it appears for Admins and Managers when at least one report is waiting in what they may confirm, and stays while it is the active filter. Reporters and Members do not get the chip; they find their own flagged tasks by the badge in the list. <strong>My Work:</strong> Admins and Managers get a new "To confirm" section next to "To review" (Members have no such section, as in S26), oldest report first, each row with a Review link that opens the task (no buttons in the list: the decision needs the dialog's facts). <strong>Needs attention panel:</strong> left as is; it is about tasks that may slip, and a reported task is not slipping.</p>
+<p class="plabel">Task list, chip active (Sam, Admin)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="filters" role="group" aria-label="Quick filters"><a class="fchip" href="#">All tasks</a><a class="fchip" href="#">Needs triage <span class="badge warn">1</span></a><a class="fchip" href="#">From email</a><a class="fchip on" href="#" aria-current="true">Awaiting confirmation <span class="badge warn">3</span></a></div>
+<table class="tbl"><thead><tr><th>Task</th><th>Client</th><th>Reported by</th><th>Status</th><th>Reported</th></tr></thead><tbody>
+<tr><td class="t"><a href="#">T-305</a> <span class="ttl">Homepage banner still shows last year's sale dates</span><div class="tl"><span class="badge warn">Reported done</span><span class="src-mark"><svg class="ic"><use href="#i-mail"/></svg>by email</span></div></td><td data-l="Client">Northwind Traders<span class="sub">Website build</span></td><td data-l="Reported by">Priya Nair</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Reported">21 Dec, 18:20</td></tr>
+<tr><td class="t"><a href="#">T-312</a> <span class="ttl">Q1 brochure artwork</span><div class="tl"><span class="badge warn">Reported done</span><span class="src-mark"><svg class="ic"><use href="#i-mail"/></svg>by email</span></div></td><td data-l="Client">Harbor &amp; Co.<span class="sub">Brochures</span></td><td data-l="Reported by">Marcus Webb</td><td data-l="Status"><span class="pill">Under review</span></td><td data-l="Reported">22 Dec, 08:40</td></tr>
+<tr><td class="t"><a href="#">T-318</a> <span class="ttl">Send signed contract to accounts</span><div class="tl"><span class="badge warn">Reported done</span><span class="src-mark"><svg class="ic"><use href="#i-mail"/></svg>by email</span></div></td><td data-l="Client">Harbor &amp; Co.<span class="sub">Admin</span></td><td data-l="Reported by">Marcus Webb</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Reported">22 Dec, 08:52</td></tr></tbody></table></div></div>
+<p class="plabel">Task list, chip active, loading (rows only; chips stay)</p>
+<div class="frame"><div class="main" aria-busy="true"><div class="filters"><a class="fchip" href="#">All tasks</a><a class="fchip on" href="#">Awaiting confirmation <span class="badge warn">3</span></a></div><div class="card" style="margin:0"><span class="sk" style="width:70%"></span><span class="sk" style="width:90%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:80%"></span></div></div></div>
+<p class="plabel">Task list, chip active, nothing waiting (after the last decision)</p>
+<div class="frame"><div class="main"><div class="filters"><a class="fchip" href="#">All tasks</a><a class="fchip on" href="#">Awaiting confirmation</a></div><div class="empty"><h5>Nothing is waiting for confirmation</h5><p>When someone replies "Done" to a notification email, the task shows here until an Admin or the client's Manager confirms or dismisses it.</p></div></div></div>
+<p class="plabel">My Work: "To confirm" section (Sam, Admin), shown below "To review"</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<section class="mwsec" aria-labelledby="tc"><h4 id="tc">To confirm <span class="badge warn">3</span></h4><p class="hintl">Done reported by email or WhatsApp, in clients you can confirm for. Oldest report first. Not your own reports.</p>
+<div class="mwrow"><div><a href="#">T-305</a> Homepage banner still shows last year's sale dates<span class="sub">Northwind Traders</span></div><div>Priya Nair<span class="sub">21 Dec, 18:20</span></div><div><span class="pill">In progress</span></div><a class="btn btn-small" href="#">Review</a></div>
+<div class="mwrow"><div><a href="#">T-312</a> Q1 brochure artwork<span class="sub">Harbor &amp; Co.</span></div><div>Marcus Webb<span class="sub">22 Dec, 08:40</span></div><div><span class="pill">Under review</span></div><a class="btn btn-small" href="#">Review</a></div>
+<div class="mwrow"><div><a href="#">T-318</a> Send signed contract to accounts<span class="sub">Harbor &amp; Co.</span></div><div>Marcus Webb<span class="sub">22 Dec, 08:52</span></div><div><span class="pill">In progress</span></div><a class="btn btn-small" href="#">Review</a></div></section></div></div>
+<div class="opts" style="margin-top:var(--space-4)"><div><p class="plabel" style="margin-top:0">My Work section: loading</p><div class="frame"><div class="main"><section class="mwsec" aria-busy="true" style="margin:0"><h4>To confirm</h4><p class="hintl">Loading...</p><span class="sk" style="width:80%"></span><span class="sk" style="width:65%"></span></section></div></div></div>
+<div><p class="plabel" style="margin-top:0">My Work section: empty</p><div class="frame"><div class="main"><section class="mwsec" style="margin:0"><h4>To confirm</h4><div class="empty" style="margin-top:var(--space-3)"><h5>Nothing to confirm</h5><p>Reported "Done" replies for your clients appear here.</p></div></section></div></div></div></div>
+<p class="plabel">My Work section: error (this section only; the others still show)</p>
+<div class="frame"><div class="main"><section class="mwsec" style="margin:0"><h4>To confirm</h4><div class="alert alert-error" role="alert" style="margin:var(--space-3) 0 0"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>We could not load the tasks to confirm.</strong> Nothing was changed. Try again.</p><div class="acts"><button class="btn btn-small">Try again</button></div></div></div></section></div></div>
+</section>
+
+<!-- ============ NOTIFY ============ -->
+<section class="state" id="notify"><h2>Notifications: confirmers and reporter</h2>
+<p class="note">Two new events in the existing in-app pipeline (bell panel and the Notifications page), worded like "Priya assigned you T-245". Each opens the task. The bell badge counts them like any other unread item.</p>
+<p class="plabel">Sam's bell panel (Admin): a report arrived</p>
+<div class="frame"><div class="main"><ul class="nlist" aria-label="Notifications">
+<li><span class="u" title="Unread"></span><span class="dot"><svg class="ic"><use href="#i-flag"/></svg></span><div><a href="#">Priya Nair reported T-305 done by email.</a> Needs your confirmation.<div class="when">Homepage banner still shows last year's sale dates &middot; 21 Dec, 18:20</div></div></li>
+<li><span class="u" title="Unread"></span><span class="dot"><svg class="ic"><use href="#i-flag"/></svg></span><div><a href="#">Marcus Webb reported T-312 done by email.</a> Needs your confirmation.<div class="when">Q1 brochure artwork &middot; 22 Dec, 08:40</div></div></li>
+<li><span class="u read"></span><span class="dot gr"><svg class="ic"><use href="#i-info"/></svg></span><div><a href="#">Priya assigned you T-301.</a><div class="when">20 Dec, 11:02</div></div></li></ul></div></div>
+<p class="plabel">Priya's bell panel (reporter): decided</p>
+<div class="frame"><div class="main"><ul class="nlist" aria-label="Notifications">
+<li><span class="u" title="Unread"></span><span class="dot ok"><svg class="ic"><use href="#i-ok"/></svg></span><div><a href="#">Sam Okafor confirmed your report on T-305.</a> It is now Completed.<div class="when">Homepage banner still shows last year's sale dates &middot; 22 Dec, 09:15</div></div></li>
+<li><span class="u" title="Unread"></span><span class="dot"><svg class="ic"><use href="#i-x"/></svg></span><div><a href="#">Sam Okafor dismissed your report on T-290.</a> It is still open.<div class="when">Archive old brand files &middot; 22 Dec, 09:20</div><p class="quote">The footer email header still shows 2026.</p></div></li></ul></div></div>
+<p class="plabel">Rules</p>
+<table class="rules"><tbody>
+<tr><th>Who is told a report arrived</th><td>Every Admin and the Manager of the task's client who may confirm. Never the reporter, never a Client, never a deactivated person, never someone who cannot see the task.</td></tr>
+<tr><th>Who is told it was decided</th><td>The reporter only. The person who decided is not told. Other confirmers see the flag gone and (if they open the old notification) the outcome.</td></tr>
+<tr><th>Once only</th><td>One notification per report and person (keyed on task, person and the time of the report). A repeat "Done" while the flag is up adds none. After a dismiss, a new "Done" is a new report and tells again.</td></tr>
+<tr><th>Open an old one</th><td>Always opens the task, which shows the real current state: still waiting (with buttons), already decided, or Completed.</td></tr>
+<tr><th>Email, WhatsApp</th><td>Follow each person's notification settings (open question 3). Nothing is sent to a Client.</td></tr></tbody></table>
+</section>
+
+<!-- ============ DENIED ============ -->
+<section class="state" id="denied"><h2>No permission: Member, permission lost, Client, no confirmer</h2>
+<p class="note">Story criterion: a Client confirming is denied. Nothing in the Client's own screens offers it, and a forged request is refused by the server with no change and no information (same answer as "not found"). Below: what each person who may not confirm sees.</p>
+<p class="plabel">Member who can see the task (Jordan Lee, not the reporter): flag visible, no buttons, says who can</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div><div class="main">
+<div class="marker calm" role="note"><svg class="ic"><use href="#i-lock"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> Priya Nair replied "Done" on 21 Dec 2026, 18:20. Sam Okafor (Admin) can confirm or dismiss it. You cannot.</p></div></div></div></div>
+<p class="plabel">Permission lost while the dialog was open (role changed, or removed from the client)</p>
+<div class="frame"><div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="p1">
+<h4 id="p1">Confirm Priya Nair's report on T-305</h4>
+<div class="alert alert-error" role="alert"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Nothing was changed.</strong> You no longer have permission to confirm or dismiss reports on this task. Reload to see what you can do now.</p></div></div>
+<div class="dfoot"><button class="btn btn-primary">Reload</button></div></div></div></div>
+<p class="plabel">Client user: no flag, no email source, no buttons; the task simply shows its status</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Northwind Traders portal</span><span class="role">Client</span></div><div class="main"><div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span></p></div></div><p class="small muted" style="margin:0">After a confirmation, the portal shows the task as Completed like any other completion, with no mention of email or of who confirmed it.</p></div></div>
+<p class="plabel">The reporter is the only Admin and the client has no Manager: nobody may confirm</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="marker" role="note"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Reported done by email, but nobody can confirm it.</strong> You replied "Done" on 22 Dec 2026, 09:30, and you cannot confirm your own report. There is no other Admin and Northwind Traders has no Manager. Invite an Admin, or assign a Manager to the client, and they can confirm it here.</p>
+<div class="acts"><a class="btn btn-small" href="#">People</a><a class="btn btn-small" href="#">Northwind Traders</a></div></div></div></div></div>
+</section>
+
+<!-- ============ STALE ============ -->
+<section class="state" id="stale"><h2>Stale: task completed or changed elsewhere</h2>
+<p class="note">A page left open can be out of date. If the task is completed by any other route while the report was waiting, the flag is cleared (rule d), so the buttons go and a polite message says why. If the task is only edited, the report stays waiting and the dialog's "changed" state (above) applies when the person presses a button.</p>
+<p class="plabel">Sam has the page open; Elena completes T-305 with the status control. The page updates on refocus or reload</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="alert alert-info" role="status"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>T-305 was completed by Elena Rossi at 09:12.</strong> The Done report is cleared; there is nothing left to confirm.</p><div class="acts"><button class="btn btn-small">Show latest</button></div></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill done">Completed</span></p></div></div>
+<section class="panel" style="margin:0"><h4>History</h4><ol class="hist">
+<li><span class="dot"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="what">Report from Priya Nair cleared: task completed by Elena Rossi</div><div class="meta">22 Dec 2026, 09:12 &middot; no confirmation was needed</div></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-ok"/></svg></span><div><div class="what">Elena Rossi completed this task <span class="chg"><s>In progress</s> to <strong>Completed</strong></span></div><div class="meta">22 Dec 2026, 09:12</div></div></li></ol></section></div></div>
+<p class="plabel">An old notification or My Work row for a task decided meanwhile opens the task as it is now (Completed or open without the flag); the task list chip count drops on the next load</p>
+</section>
+
+<!-- ============ PHONE ============ -->
+<section class="state" id="phone"><h2>Phone layouts</h2>
+<p class="note">390px wide. The banner buttons stack full width at 44px height; dialogs become a bottom sheet with full-width buttons; the My Work rows stack; notifications keep their icon and text. These frames force the phone rules so they can be read at 1280px; the page itself switches at 760px.</p>
+<div class="opts">
+<div><p class="plabel" style="margin-top:0">Banner with buttons</p><div class="frame phone"><div class="main">
+<div class="marker"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> Priya Nair replied "Done" on 21 Dec 2026, 18:20. Nothing has been closed until you decide. <a href="#">View reply</a></p><div class="acts" style="flex-direction:column"><button class="btn btn-primary">Confirm and complete</button><button class="btn">Dismiss</button></div></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> <span class="pill">In progress</span> <span class="badge warn">Reported done</span></p></div></div></div></div></div>
+<div><p class="plabel" style="margin-top:0">Confirm dialog as a bottom sheet</p><div class="frame phone"><div class="sheet-wrap"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="m1">
+<h4 id="m1">Confirm Priya Nair's report on T-305</h4>
+<p>Homepage banner still shows last year's sale dates. Northwind Traders. Priya replied "Done" on 21 Dec, 18:20.</p>
+<label for="mn1">Note <span class="opt">(optional)</span></label><textarea id="mn1"></textarea>
+<p class="hint">Saved in History. Internal.</p>
+<span class="outcome">Status will change from <strong>In progress</strong> to <strong>Completed</strong>.</span>
+<div class="dfoot"><button class="btn">Cancel</button><button class="btn btn-primary">Confirm</button></div></div></div></div></div>
+<div><p class="plabel">My Work "To confirm"</p><div class="frame phone"><div class="main"><section class="mwsec" style="margin:0"><h4>To confirm <span class="badge warn">3</span></h4><p class="hintl">Oldest report first.</p>
+<div class="mwrow"><div><a href="#">T-305</a> Homepage banner still shows last year's sale dates<span class="sub">Northwind Traders</span></div><div>Priya Nair &middot; 21 Dec, 18:20</div><div><span class="pill">In progress</span></div><a class="btn btn-small" href="#">Review</a></div>
+<div class="mwrow"><div><a href="#">T-312</a> Q1 brochure artwork<span class="sub">Harbor &amp; Co.</span></div><div>Marcus Webb &middot; 22 Dec, 08:40</div><div><span class="pill">Under review</span></div><a class="btn btn-small" href="#">Review</a></div></section></div></div></div>
+<div><p class="plabel">Notifications and the conflict state</p><div class="frame phone"><div class="main"><ul class="nlist">
+<li><span class="u"></span><span class="dot"><svg class="ic"><use href="#i-flag"/></svg></span><div><a href="#">Priya Nair reported T-305 done by email.</a> Needs your confirmation.<div class="when">21 Dec, 18:20</div></div></li>
+<li><span class="u"></span><span class="dot ok"><svg class="ic"><use href="#i-ok"/></svg></span><div><a href="#">Sam Okafor confirmed your report on T-305.</a><div class="when">22 Dec, 09:15</div></div></li></ul>
+<div class="alert alert-warn" role="status" style="margin:var(--space-3) 0 0"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Elena Rossi already confirmed this report at 09:12.</strong> You did not change anything.</p><div class="acts"><button class="btn btn-primary btn-small">Close and show latest</button></div></div></div></div></div></div>
+</div>
+</section>
+
+<section class="state" id="questions"><h2>Open questions</h2>
+<ol class="note" style="font-size:var(--text-base)">
+<li><strong>Reporter can complete in the app.</strong> The reporter (the owner) may still set Completed themselves with the status control, which clears the flag. So "cannot confirm own report" blocks only the Confirm button, not the owner closing their own task in the app. Keep it that way (recommended: a signed-in owner acting in the app is a person deciding), or stop owners completing a task while it has a flag?</li>
+<li><strong>Task waiting on a client's approval</strong> (status with role Client review): not mocked. Recommended: Confirm is off with "This task is waiting for the client's decision", Dismiss stays.</li>
+<li><strong>Email and WhatsApp copies</strong> of the two notifications: follow existing preferences (recommended), or in-app only?</li>
+<li><strong>Dismiss note</strong> is stored in History only (assumption c). Say if it should also be an Internal comment, as in S27.</li>
+<li><strong>Chip and My Work scope</strong> (assumption g) and no change to Needs attention.</li>
+</ol></section>
+
+</div></body></html>

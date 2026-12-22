@@ -21,9 +21,15 @@ import {
   type OverdueMessage,
 } from "../../lib/overdue-message";
 import type { ChannelChoices } from "../../lib/notification-prefs";
+import {
+  addReplyHint,
+  NOTIFICATION_HEADER_NAME,
+  notificationMessageId,
+} from "../../lib/reply-token";
 import { taskKey } from "../../lib/task";
 import { appOrigin } from "../auth/config";
 import type { Person, ScopedData } from "../data";
+import { notificationDomain, replyAddressFor } from "../inbound/reply-address";
 
 /** What each kind of instant message says beyond the task itself. */
 export type InstantDetail =
@@ -53,6 +59,9 @@ export type InstantDetail =
       ownerAlertedOn: Date | null;
       toAdmin: boolean;
     };
+
+/** The notifications that go to the task's owner, who may answer them by email. */
+const REPLYABLE = new Set<InstantDetail["kind"]>(["assigned", "decided", "overdueOwner"]);
 
 export type InstantData = Pick<
   ScopedData,
@@ -168,10 +177,27 @@ export async function queueInstant(
     };
     if (event.internal) payload.internal = "1";
     if (choices.EMAIL) {
+      // Every task notification is marked as ours and carries its own Message-ID,
+      // recorded against the task so that a reply that quotes it finds the task. A
+      // staff owner is also invited to reply: a signed Reply-To and a hint (E10 S85).
+      const replyTo =
+        REPLYABLE.has(event.detail.kind) && event.people.get(row.recipientId)?.role !== "CLIENT"
+          ? replyAddressFor({ workspaceId, number: facts.number })
+          : null;
+      const messageId = notificationMessageId(facts.number, notificationDomain());
       payload.emailId = await data.outbox.email({
         to: contact.email,
         subject: message.email.subject,
-        body: message.email.body,
+        body: replyTo ? addReplyHint(message.email.body) : message.email.body,
+        notification: {
+          headers: {
+            [NOTIFICATION_HEADER_NAME]: event.detail.kind,
+            "Message-ID": `<${messageId}>`,
+            ...(replyTo ? { "Reply-To": replyTo } : {}),
+          },
+          messageId,
+          taskId: event.taskId,
+        },
       });
       counts.emails += 1;
     }

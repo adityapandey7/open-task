@@ -2,7 +2,7 @@
 id: S86
 epic: E10
 title: Confirm reported completion
-status: ready
+status: done
 ui: true
 size: M
 depends_on: [S26, S85]
@@ -24,3 +24,8 @@ User decision: a "Done" reported by email or WhatsApp waits for a person to conf
 ## Test plan
 - Unit: flag lifecycle and permissions.
 - E2E (Playwright): one test per acceptance criterion.
+
+## Progress
+- Built: confirm and dismiss (server-enforced: Admin or the client's Manager, never the reporter), History entries (`reportDecision`), "Report cleared" on any other completion, conflict/saving/error/stale/reporter states, "Awaiting confirmation" chip, My Work "To confirm" (Admin and Manager), two in-app notification events. Migration `20261222100000_report_decision` adds the two enum values.
+- Deviations: notifications are in-app only (no email or WhatsApp, no preference); the decision and the status change are two History entries; the banner's "View reply" is a See History link; the list chip counts the viewer's own reports, My Work excludes them; removing a status that replaces it with a Done status (data `moveStatus`) does not clear the flag.
+- Tests: `tests/unit/report-confirm.test.ts`, `tests/integration/report-confirm.test.ts`, `e2e/confirm-completion.spec.ts`.

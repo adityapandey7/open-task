@@ -5,6 +5,7 @@
 // once-only key of its source (see `told`) so that a retry or a second runner
 // stores, and so sends, nothing more. No Next.js imports.
 import { told } from "../../lib/notification";
+import { reportArrivedKey, reportDecidedKey } from "../../lib/report-confirm";
 import type { Visibility } from "../data";
 import { notify, type NotifyData, type NotifyResult } from "./index";
 
@@ -55,6 +56,55 @@ export function notifyMentioned(
     commentVisibility: event.visibility,
     now: event.now ?? new Date(),
     instant: { kind: "mentioned", comment: event.body },
+  });
+}
+
+/**
+ * The confirmers hear that an emailed "Done" waits for them (E10 S86). One
+ * notification per task, person and report time, so a repeat "Done" while the
+ * flag is up tells nobody twice and a new report after a dismiss tells again.
+ * In the app only: no email or WhatsApp copy.
+ */
+export function notifyReportArrived(
+  tx: Tx,
+  event: {
+    taskId: string;
+    reporterId: string;
+    confirmerIds: string[];
+    reportedAt: Date;
+    /** How the report came; the notice says so. Email when not given. */
+    via?: "EMAIL" | "WHATSAPP";
+    now?: Date;
+  },
+): Promise<NotifyResult> {
+  return notify(tx, {
+    event: "REPORT_ARRIVED",
+    taskId: event.taskId,
+    actorId: event.reporterId,
+    recipientIds: event.confirmerIds,
+    keyFor: () => reportArrivedKey(event.taskId, event.reportedAt, event.via),
+    now: event.now ?? new Date(),
+  });
+}
+
+/** The reporter hears how their report was decided; the one who decided is not told. */
+export function notifyReportDecided(
+  tx: Tx,
+  event: {
+    taskId: string;
+    reporterId: string;
+    deciderId: string;
+    reportedAt: Date;
+    now?: Date;
+  },
+): Promise<NotifyResult> {
+  return notify(tx, {
+    event: "REPORT_DECIDED",
+    taskId: event.taskId,
+    actorId: event.deciderId,
+    recipientIds: [event.reporterId],
+    keyFor: () => reportDecidedKey(event.taskId, event.reportedAt),
+    now: event.now ?? new Date(),
   });
 }
 

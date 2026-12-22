@@ -3,7 +3,7 @@
 // and what is returned is the person's own, never a colleague's. No Next.js
 // imports.
 import { formatPhone, parsePhone, PHONE_ERROR } from "../../lib/phone";
-import { mayWhatsApp, type WhatsAppConsent } from "../../lib/whatsapp-consent";
+import { mayReadReplies, mayWhatsApp, type WhatsAppConsent } from "../../lib/whatsapp-consent";
 import {
   findOwnConsent,
   identityDb,
@@ -22,6 +22,8 @@ export interface OwnProfile {
   /** When it was last turned on, and when it was last turned off. */
   optInAt: Date | null;
   optOutAt: Date | null;
+  /** WhatsApp is on but the text that says replies are read was not reviewed yet (E10 S88). */
+  needsReview: boolean;
 }
 
 export function toProfile(consent: WhatsAppConsent): OwnProfile {
@@ -29,6 +31,7 @@ export function toProfile(consent: WhatsAppConsent): OwnProfile {
     phone: consent.phone,
     phoneDisplay: consent.phone === null ? null : formatPhone(consent.phone),
     whatsappOn: mayWhatsApp(consent),
+    needsReview: mayWhatsApp(consent) && !mayReadReplies(consent),
     optInAt: consent.whatsappOptInAt,
     optOutAt: consent.whatsappOptOutAt,
   };
@@ -61,7 +64,12 @@ export const NEED_PHONE =
  */
 export async function saveOwnProfile(
   actor: Pick<Actor, "userId">,
-  input: { phone: unknown; whatsapp: unknown },
+  input: {
+    phone: unknown;
+    whatsapp: unknown;
+    /** Staff see the text that says replies are read; a Save counts as reading it (E10 S88). */
+    staff?: boolean;
+  },
   client?: IdentityDb,
   now: Date = new Date(),
 ): Promise<SaveOutcome | null> {
@@ -90,12 +98,16 @@ export async function saveOwnProfile(
         phone,
         whatsappOptInAt: current.whatsappOptInAt,
         whatsappOptOutAt: current.whatsappOptOutAt,
+        whatsappRepliesReviewedAt: current.whatsappRepliesReviewedAt ?? null,
       };
       if (wantOn && (!wasOn || current.phone !== phone)) {
         write.whatsappOptInAt = now;
       } else if (wasOn && !wantOn) {
         write.whatsappOptOutAt = now;
       }
+      // Saving with WhatsApp on is reading the text; a change of number or a
+      // new opt-in is a new agreement under it.
+      if (wantOn && input.staff === true) write.whatsappRepliesReviewedAt = now;
       return { write, outcome: { status: "ok", profile: toProfile(write) } };
     },
     identityDb(client),

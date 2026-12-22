@@ -477,7 +477,7 @@ test("history shows who, when, what and source, newest first", async ({
     "Neha Iyer changed title from Title 0 to Title 1",
   );
   await expect(lines.last()).toContainText(
-    "8 Dec 2026, 10:01 UTC · via WhatsApp",
+    "8 Dec 2026, 10:01 UTC · WhatsApp",
   );
   await expect(button(page, "Show older changes")).toHaveCount(0);
 

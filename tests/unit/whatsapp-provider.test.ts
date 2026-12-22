@@ -38,8 +38,18 @@ describe("fake WhatsApp provider", () => {
     expect(provider.sent).toEqual([]);
 
     provider.recover();
-    await expect(provider.send(message)).resolves.toBeUndefined();
+    // The receipt carries the provider's id of the message (E10 S87).
+    await expect(provider.send(message)).resolves.toEqual({
+      messageId: expect.stringMatching(/^wamid\./),
+    });
     expect(provider.sent).toHaveLength(1);
+  });
+
+  it("gives every message its own id", async () => {
+    const provider = new FakeWhatsAppProvider();
+    const first = await provider.send(message);
+    const second = await provider.send(message);
+    expect(first?.messageId).not.toBe(second?.messageId);
   });
 });
 
@@ -54,6 +64,9 @@ describe("templates", () => {
       "daily_digest",
       "overdue_owner",
       "overdue_manager",
+      "task_due_reminder",
+      "task_id_request",
+      "photo_not_added",
     ]);
   });
 

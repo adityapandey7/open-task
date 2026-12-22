@@ -48,8 +48,8 @@ const CUT_LINE = [
   /^(cheers|thanks|thank you|thx|sincerely)[,.!]?$/i,
 ];
 
-/** The new text of a reply: first lines up to quoted history or a signature. */
-export function newText(raw: string): string {
+/** The new text of a reply as lines (blank ones kept in the middle), for a comment. */
+export function newLines(raw: string): string[] {
   const kept: string[] = [];
   for (const line of raw.replace(/\r\n?/g, "\n").split("\n")) {
     const trimmed = line.trim();
@@ -62,7 +62,12 @@ export function newText(raw: string): string {
     }
     kept.push(trimmed);
   }
-  return kept.join(" ").replace(/\s+/g, " ").trim();
+  return kept;
+}
+
+/** The new text of a reply: first lines up to quoted history or a signature. */
+export function newText(raw: string): string {
+  return newLines(raw).join(" ").replace(/\s+/g, " ").trim();
 }
 
 function normalise(text: string): string {

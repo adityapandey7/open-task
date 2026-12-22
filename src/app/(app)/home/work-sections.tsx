@@ -20,6 +20,8 @@ const HINTS: Record<WorkSectionId, string> = {
   waiting: "Your tasks paused until someone else acts. Oldest due date first.",
   review:
     "Under review in clients you manage, owned by others. Approve and Request changes open the task.",
+  confirm:
+    "Done reported by email or WhatsApp, in clients you can confirm for. Oldest report first. Not your own reports.",
   assigned: "Tasks you gave to someone else that you can still see.",
 };
 
@@ -32,6 +34,10 @@ const EMPTY: Record<WorkSectionId, { title: string; text: string }> = {
     title: "Nothing to review",
     text: "Tasks in Under review for your clients appear here.",
   },
+  confirm: {
+    title: "Nothing to confirm",
+    text: 'Reported "Done" replies for your clients appear here.',
+  },
   assigned: {
     title: "No tasks assigned by you",
     text: "Tasks you assign to a teammate appear here while you can still see them.",
@@ -41,6 +47,7 @@ const EMPTY: Record<WorkSectionId, { title: string; text: string }> = {
 const WHAT: Record<WorkSectionId, string> = {
   waiting: "tasks waiting on others",
   review: "tasks to review",
+  confirm: "tasks to confirm",
   assigned: "tasks you assigned",
 };
 
@@ -170,7 +177,8 @@ function Item({
     row.key,
     section.showClient ? row.client : null,
     section.showClient ? row.project : null,
-    id === "waiting" ? null : `Owner: ${row.owner}`,
+    id === "waiting" || id === "confirm" ? null : `Owner: ${row.owner}`,
+    row.reported ? `Reported by ${row.reported.by}, ${row.reported.at}` : null,
   ]
     .filter(Boolean)
     .join(" / ");
@@ -205,6 +213,19 @@ function Item({
               aria-label={`Request changes on ${row.key}, opens the task`}
             >
               Request changes
+            </Link>
+          </div>
+        </>
+      ) : id === "confirm" ? (
+        <>
+          <StatusPill status={row.status} />
+          <div className="mw-links">
+            <Link
+              className="btn btn-secondary btn-small"
+              href={href}
+              aria-label={`Review ${row.key}, opens the task`}
+            >
+              Review
             </Link>
           </div>
         </>

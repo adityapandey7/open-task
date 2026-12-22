@@ -6,6 +6,7 @@
 // key, client or person. No Next.js imports.
 import { weekdayDay } from "../../lib/dates";
 import { ESCALATION_DAYS } from "../../lib/escalation";
+import { reportKeyIsWhatsApp } from "../../lib/report-confirm";
 import { taskKey } from "../../lib/task";
 import { daysBetween, localToday } from "../../lib/work-day";
 import {
@@ -61,6 +62,8 @@ export interface NoticeDetail {
   skipped: { heading: string; text: string } | null;
   /** A template notice's words (E09 S71); null for any other row. */
   template: { heading: string; text: string } | null;
+  /** A report that came by WhatsApp says so (E10 S88); absent for email. */
+  via?: "WhatsApp";
 }
 
 export interface NotificationItem {
@@ -129,7 +132,7 @@ function toItem(
     inPanel: whenInPanel(line.createdAt, now),
   };
   if (!mayStillSee) return { ...base, detail: null };
-  const kind = noticeKind(line.event, line.decision);
+  const kind = noticeKind(line.event, line.decision, line.report?.decision ?? null);
   if (line.event === "TEMPLATE_MODE") {
     // About the workspace: it names the template and where to look, no task.
     const id = templateOfKey(line.dedupeKey);
@@ -201,10 +204,19 @@ function toItem(
       key: taskKey(line.task.number),
       title: line.task.title,
       client: actor.role === "GUEST" ? null : line.task.clientName,
-      quote: kind === "mentioned" && line.comment ? quoteOf(line.comment.body) : null,
+      quote:
+        kind === "mentioned" && line.comment
+          ? quoteOf(line.comment.body)
+          : // What the person who decided a report wrote, if anything (E10 S86).
+            line.report?.note
+            ? quoteOf(line.report.note)
+            : null,
       href: `/tasks/${taskKey(line.task.number)}`,
       skipped: null,
       template: null,
+      ...(kind === "reportArrived" && reportKeyIsWhatsApp(line.dedupeKey)
+        ? { via: "WhatsApp" as const }
+        : {}),
     },
   };
 }

@@ -4,9 +4,9 @@ import { sectionsFor } from "../../src/lib/work-sections";
 import { DEFAULT_STATUSES } from "../../src/server/work/statuses";
 
 describe("sectionsFor", () => {
-  it("gives Admin and Manager all three, in order", () => {
+  it("gives Admin and Manager all four, in order (To confirm is theirs alone, E10 S86)", () => {
     for (const role of ["ADMIN", "MANAGER"]) {
-      expect(sectionsFor(role)).toEqual(["waiting", "review", "assigned"]);
+      expect(sectionsFor(role)).toEqual(["waiting", "review", "confirm", "assigned"]);
     }
   });
 

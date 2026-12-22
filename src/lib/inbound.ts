@@ -14,12 +14,18 @@ export interface InboundMessage {
   to: string;
   /** Lowercased sender address. */
   from: string;
+  /** The sender's display name, when the mail has one (E10 S82). */
+  fromName?: string | null;
   subject: string;
   /** Plain text: HTML is stripped, nothing is fetched. */
   text: string;
   /** In-Reply-To or References: the thread, for matching (S83). */
   threadRef: string | null;
-  attachments: { name: string; size: number }[];
+  /**
+   * Files with the mail. `size` is what the provider announced; `content` is
+   * the file itself when the provider sent it (E10 S82), else it is not attached.
+   */
+  attachments: { name: string; size: number; content?: Uint8Array }[];
   /** SPF or DKIM passed, as the provider says. False means not trusted. */
   authenticated: boolean;
   /** The Message-ID header. */
@@ -126,6 +132,8 @@ export function ignoreReason(message: InboundMessage): string | null {
   if (message.autoSubmitted || message.bulk || message.emptyReturnPath) {
     return "auto_mail";
   }
+  // A WhatsApp photo with no caption is a message (E10 S89).
+  if (message.channel === "WHATSAPP" && message.attachments.length > 0) return null;
   if (message.subject.trim() === "" && message.text.trim() === "") return "empty";
   return null;
 }

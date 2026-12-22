@@ -10,7 +10,16 @@ import {
   valueShown,
 } from "../../lib/custom-values";
 import { fullDay, moment } from "../../lib/dates";
+import { commentText, NOT_APPLIED_WORDS, QUOTE_CUT } from "../../lib/email-reply";
+import { extensionOf, FILE_TYPES, MAX_FILE_BYTES, sizeLabel } from "../../lib/deliverable";
+import {
+  decodeFileNote,
+  fileNoteWords,
+  PHOTO_NOT_APPLIED_WORDS,
+  WHATSAPP_NOT_APPLIED_WORDS,
+} from "../../lib/whatsapp-reply";
 import { MAX_ATTEMPTS } from "../../lib/jobs";
+import { DECISION_FIELD, decisionWords, parseDecision } from "../../lib/report-confirm";
 import {
   parseDay,
   PRIORITY_LABELS,
@@ -104,6 +113,20 @@ export interface HistoryEntry {
   /** "10 Dec 2026, 09:12 UTC", or "just now". */
   at: string;
   source: string;
+  /** Made from an email reply (E10 S85) or a WhatsApp message (S88; `channel` says which). */
+  email?: {
+    channel: "EMAIL" | "WHATSAPP";
+    /** The message it was made from; "View reply" opens it. */
+    messageId: string;
+    /** What the link does for this viewer: open the reply, say it was removed, or nothing. */
+    reply: "view" | "removed" | "none";
+    /** The new text of an unclear reply, cut at 600 characters; `full` when it was cut. */
+    quote: { text: string; full: string | null } | null;
+    /** Said after the time, "status unchanged, waiting for confirmation". */
+    note: string | null;
+    /** A reply that changed nothing: drawn as a warning. */
+    warn: boolean;
+  };
 }
 
 export interface HistoryPage {
@@ -139,6 +162,14 @@ const FIELD_NAMES: Record<string, string> = {
 
 const NOT_SET = "Not set";
 
+const ROLE_WORDS: Record<string, string> = {
+  ADMIN: "Admin",
+  MANAGER: "Manager",
+  MEMBER: "Member",
+  GUEST: "Guest",
+  CLIENT: "Client",
+};
+
 type Name = (membershipId: string | null) => string;
 
 /** A stored value as a person reads it. */
@@ -159,11 +190,45 @@ function shown(field: string, value: string | null, name: Name): string {
 }
 
 export function describe(
-  { field, oldValue, newValue }: ActivityRecord,
+  { field, oldValue, newValue, source, actorId }: ActivityRecord,
   name: Name,
   isAdmin: (membershipId: string) => boolean = () => false,
   custom: HistoryFields = new Map(),
 ): Words {
+  // Email replies (E10 S85).
+  if (field === "reportedDone") return ["reported this done"];
+  // A decision on a reported "Done" (E10 S86).
+  if (field === DECISION_FIELD) {
+    const stored = parseDecision(oldValue, newValue);
+    if (!stored) return ["recorded a decision on a reported done"];
+    const reporter = name(stored.reporterId);
+    return stored.decision === "cleared"
+      ? ["Report from ", { strong: reporter }, ` cleared: task completed by ${name(actorId)}`]
+      : [decisionWords(stored.decision) + " ", { strong: reporter }];
+  }
+  if (field === "emailReply") {
+    // A WhatsApp photo or file that was not stored (E10 S89).
+    const file = decodeFileNote(newValue);
+    if (file) return [fileNoteWords(file.problem)];
+    if (newValue === "photo_no_rights" || newValue === "photo_closed") {
+      return [PHOTO_NOT_APPLIED_WORDS[newValue]];
+    }
+    const words = source === "WHATSAPP" ? WHATSAPP_NOT_APPLIED_WORDS : NOT_APPLIED_WORDS;
+    return [newValue === "closed" ? words.closed : words.no_rights];
+  }
+  if (
+    field === "dueDate" &&
+    (source === "EMAIL" || source === "WHATSAPP") &&
+    oldValue !== null &&
+    newValue !== null
+  ) {
+    return [
+      "moved the due date ",
+      { strong: shown(field, oldValue, name), old: true },
+      " to ",
+      { strong: shown(field, newValue, name) },
+    ];
+  }
   if (fieldOfHistory(field) !== null) {
     return customWords({ field, oldValue, newValue }, custom);
   }
@@ -180,7 +245,11 @@ export function describe(
   if (field === "description") return ["changed the description"];
   if (field === "deliverable") {
     if (oldValue === null) {
-      return ["added the deliverable ", { strong: newValue ?? "" }];
+      // A picture that came by WhatsApp is "a photo" (E10 S89).
+      const kind = newValue ? FILE_TYPES[extensionOf(newValue) ?? "pdf"]?.mime : "";
+      return source === "WHATSAPP" && kind?.startsWith("image/")
+        ? ["added a photo ", { strong: newValue ?? "" }]
+        : ["added the deliverable ", { strong: newValue ?? "" }];
     }
     return newValue === null
       ? ["removed the deliverable ", { strong: oldValue }]
@@ -294,6 +363,11 @@ export async function getHistory(
   const found = await findVisibleTask(actor, key, data);
   if (!found || !can(actor, "task.viewHistory", found.facts)) return null;
   const { id } = found.task;
+  // A reply that changed nothing is for the owner and an Admin only (E10 S85).
+  const seesNotes = actor.role === "ADMIN" || found.facts.isTaskOwner === true;
+  // And so is the text of a reply: an Admin, the client's Manager or the owner.
+  const readsReplies =
+    seesNotes || (actor.role === "MANAGER" && found.facts.inAssignedClient === true);
   const createdAt = await data.activity.firstAt("task", id, "created");
   let rows: ActivityRecord[];
   try {
@@ -301,7 +375,7 @@ export async function getHistory(
       take: HISTORY_SHOWN + 1,
       beforeId: typeof beforeId === "string" ? beforeId : undefined,
       // Always the same person and moment as the owner entry beside it.
-      without: ["assignedBy"],
+      without: seesNotes ? ["assignedBy"] : ["assignedBy", "emailReply"],
       // Creation wrote one entry per field; it reads as one line.
       // A subtask's own line ("made this a subtask of T-142") is written then too.
       fold: createdAt
@@ -326,6 +400,91 @@ export async function getHistory(
   };
   const now = Date.now();
   const company = found.task.client?.name ?? null;
+  // The replies behind the entries on this page, for the quote and the link.
+  const replies = new Map(
+    (
+      await data.inboundMessages.repliesOf(
+        id,
+        [
+          ...new Set(
+            rows.slice(0, HISTORY_SHOWN).flatMap((entry) =>
+              entry.sourceMessageId ? [entry.sourceMessageId] : [],
+            ),
+          ),
+        ],
+      )
+    ).map((reply) => [reply.id, reply]),
+  );
+  const emailOf = (entry: ActivityRecord): HistoryEntry["email"] => {
+    if (!entry.sourceMessageId) return undefined;
+    if (entry.source !== "EMAIL" && entry.source !== "WHATSAPP" && entry.field !== DECISION_FIELD) {
+      return undefined;
+    }
+    const reply = replies.get(entry.sourceMessageId);
+    // A decision points at the report it is about, and carries the note (S86).
+    if (entry.field === DECISION_FIELD) {
+      const stored = parseDecision(entry.oldValue, entry.newValue);
+      return {
+        channel: reply?.channel ?? "EMAIL",
+        messageId: entry.sourceMessageId,
+        reply: !readsReplies ? "none" : reply?.body ? "view" : "removed",
+        quote: stored?.note ? { text: stored.note, full: null } : null,
+        note: stored
+          ? stored.decision === "cleared"
+            ? "no confirmation was needed"
+            : `reported ${moment(stored.reportedAt)} · ${stored.decision} ${moment(entry.createdAt)}${
+                stored.decision === "dismissed" ? " · status unchanged" : ""
+              }`
+          : null,
+        warn: false,
+      };
+    }
+    const refused = entry.field === "emailReply";
+    // A sender who may not edit never had a text kept, so there is nothing to open.
+    const file = refused ? decodeFileNote(entry.newValue) : null;
+    const kept =
+      entry.newValue !== "no_rights" &&
+      entry.newValue !== "photo_no_rights" &&
+      file === null &&
+      // A photo sent with no words to a finished task kept nothing to open.
+      !(entry.newValue === "photo_closed" && !reply?.body);
+    const noRights = entry.newValue === "no_rights" || entry.newValue === "photo_no_rights";
+    const person = people.get(entry.actorId);
+    const words =
+      entry.field === "comment" && reply?.body
+        ? commentText(reply.body)
+        : null;
+    return {
+      channel: entry.source === "WHATSAPP" ? "WHATSAPP" : "EMAIL",
+      messageId: entry.sourceMessageId,
+      reply: !readsReplies || !kept ? "none" : reply?.body ? "view" : "removed",
+      quote:
+        words && readsReplies
+          ? {
+              text: [...words].slice(0, QUOTE_CUT).join("").trimEnd(),
+              full: [...words].length > QUOTE_CUT ? words : null,
+            }
+          : null,
+      note: file
+        ? `from ${name(entry.actorId)} · ${file.name}${
+            file.problem === "too_large" && file.size > 0
+              ? ` (${sizeLabel(file.size)}, limit ${sizeLabel(MAX_FILE_BYTES)})`
+              : ""
+          } · not stored`
+        : refused
+          ? `from ${name(entry.actorId)}${
+              noRights
+                ? ` (${ROLE_WORDS[person?.role ?? "MEMBER"]}, no edit rights)`
+                : ""
+            } · no change made, no reply sent`
+          : entry.field === "reportedDone"
+          ? "status unchanged, waiting for confirmation"
+          : entry.field === "comment"
+            ? "nothing else changed"
+            : null,
+      warn: refused,
+    };
+  };
   // A decision and the move it caused are written together, so they share
   // a moment and a person.
   const decided = new Map<string, string>();
@@ -369,8 +528,16 @@ export async function getHistory(
                 (id) => people.get(id)?.role === "ADMIN",
                 custom,
               ),
-        // An automatic entry has no person to put in front of it.
-        standalone: after || automatic ? true : undefined,
+        // An automatic entry has no person to put in front of it, nor a note
+        // about a reply that changed nothing.
+        standalone:
+          after ||
+          automatic ||
+          entry.field === "emailReply" ||
+          (entry.field === DECISION_FIELD && entry.newValue === "cleared")
+            ? true
+            : undefined,
+        email: emailOf(entry),
         automatic: automatic ? true : undefined,
         failed: isReminderFailure(entry.field, entry.newValue) ? true : undefined,
         change:

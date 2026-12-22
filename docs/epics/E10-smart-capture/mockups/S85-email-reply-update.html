@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S85 Reply to a notification email to update - mockup</title>
+<style>
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4,h5{line-height:1.3}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.toc a{color:var(--color-accent);font-weight:600}
+.state{margin:var(--space-6) 0;scroll-margin-top:var(--space-4)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.plabel{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-4) 0 var(--space-1);font-weight:600}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.bar .brand{font-weight:700;color:var(--color-accent)}
+.bar .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.bar .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.crumbs a{color:var(--color-accent)}
+.main{padding:var(--space-5);min-width:0}
+.phead{display:flex;justify-content:space-between;gap:var(--space-4);align-items:flex-start;margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead>div{min-width:0;flex:1}
+.phead h3{font-size:var(--text-xl);margin:0;overflow-wrap:anywhere}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.tid{font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);background:var(--color-border);padding:1px var(--space-2);border-radius:var(--radius-sm);color:var(--color-text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn-link{border-color:transparent;background:transparent;color:var(--color-accent);padding:0 var(--space-2)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sk{animation:none!important}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}.alert p{margin:0}.alert>div{min-width:0;flex:1}
+.alert .acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2)}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.grey{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning);border:1px solid var(--color-warning)}
+.pill{display:inline-block;padding:2px var(--space-3);border-radius:999px;background:var(--color-border);font-size:var(--text-sm);font-weight:600}
+.card,.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);margin:0 0 var(--space-4);min-width:0}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.panel h4 .badge{margin-left:var(--space-2);vertical-align:2px}
+.muted{color:var(--color-text-muted)}
+.small{font-size:var(--text-sm)}
+.empty{background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4)}
+.empty h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.empty p{margin:0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.sk{display:block;height:14px;border-radius:4px;background:linear-gradient(90deg,var(--color-border) 25%,#eef1ee 50%,var(--color-border) 75%);background-size:200% 100%;animation:sh 1.4s linear infinite;margin:var(--space-2) 0}
+/* task detail layout */
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--space-4);align-items:start}
+.detail .side{grid-column:2;grid-row:1 / span 3}
+.detail .col{grid-column:1;min-width:0}
+dl.facts{margin:0}
+dl.facts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+dl.facts>div:first-child{border-top:0}
+dl.facts dt{color:var(--color-text-muted)}
+dl.facts dd{margin:0;overflow-wrap:anywhere}
+dl.facts.wide>div{grid-template-columns:120px minmax(0,1fr)}
+.src-head{display:flex;gap:var(--space-3);align-items:center;margin-bottom:var(--space-3)}
+.src-head .chip{width:36px;height:36px;border-radius:50%;background:var(--color-accent-soft);color:var(--color-accent);display:flex;align-items:center;justify-content:center;flex:none}
+.src-head h4{margin:0}
+.src-head p{margin:0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.src-acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);align-items:center}
+.src-subject{overflow-wrap:anywhere}
+.clip{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.clip:first-of-type{border-top:0}
+.clip .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.clip .nm small{display:block;font-weight:400;color:var(--color-text-muted)}
+.clip.skipped .nm{color:var(--color-text-muted)}
+.msg-meta{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.msgtext{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);max-height:320px;overflow:auto;margin:0 0 var(--space-3);font-family:inherit}
+.msgtext.tall{max-height:none}
+.fade{position:relative}
+.fade::after{content:"";position:absolute;left:1px;right:1px;bottom:var(--space-3);height:48px;background:linear-gradient(transparent,var(--color-bg));pointer-events:none;border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+/* triage form */
+.field label{display:block;font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.field select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.field.err select{border-color:var(--color-danger);border-width:2px}
+.field .msg{display:flex;gap:var(--space-1);margin:var(--space-1) 0 0;color:var(--color-danger);font-size:var(--text-sm);font-weight:600}
+.field .hint{margin:var(--space-1) 0 0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.check{display:flex;gap:var(--space-2);align-items:flex-start;margin:var(--space-3) 0;font-size:var(--text-sm)}
+.check input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.form-acts{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.toast{display:flex;gap:var(--space-3);align-items:center;background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);width:max-content;max-width:100%;margin:var(--space-3) 0}
+/* task list */
+.filters{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.fchip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:36px;padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:999px;background:var(--color-surface);font-weight:600;font-size:var(--text-sm)}
+.fchip.on{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.tbl{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);font-size:var(--text-sm)}
+.tbl th{text-align:left;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);color:var(--color-text-muted)}
+.tbl td{padding:var(--space-3);border-top:1px solid var(--color-border);vertical-align:top}
+.tbl td a{color:var(--color-accent);font-weight:600}
+.tbl .sub{display:block;color:var(--color-text-muted)}
+.tbl .tl{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin-top:var(--space-1)}
+.tbl .ttl{overflow-wrap:anywhere}
+.tbl tr.triage td:first-child{box-shadow:inset 4px 0 0 var(--color-warning)}
+.src-mark{display:inline-flex;gap:var(--space-1);align-items:center;font-size:var(--text-sm);color:var(--color-text-muted)}
+/* dialog / denied */
+.denied{max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-5);margin:var(--space-4) 0}
+.denied h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.denied p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+@media (max-width:760px){
+  .main{padding:var(--space-4)}
+  .card,.panel{padding:var(--space-4)}
+  .toc ol{columns:1}
+  .detail{grid-template-columns:minmax(0,1fr)}
+  .detail .side{grid-column:1;grid-row:auto}
+  dl.facts>div,dl.facts.wide>div{grid-template-columns:1fr;gap:0}
+  .phead>div{flex-basis:100%}
+  .phead .btn,.src-acts .btn,.form-acts .btn,.alert .acts .btn{flex:1}
+  .tbl thead{position:absolute;left:-9999px}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-top:1px solid var(--color-border);padding:var(--space-3)}
+  .tbl tr:first-child{border-top:0}
+  .tbl td{border:0;padding:2px 0}
+  .tbl tr.triage{box-shadow:inset 4px 0 0 var(--color-warning)}
+  .tbl tr.triage td:first-child{box-shadow:none}
+  .tbl td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted);font-weight:400}
+  .tbl td.t[data-l]::before{content:none}
+}
+/* S85 additions */
+.mail{background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden;max-width:760px}
+.mail .mh{padding:var(--space-3) var(--space-4);background:var(--color-bg);border-bottom:1px solid var(--color-border);font-size:var(--text-sm)}
+.mail .mh div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:var(--space-2);padding:2px 0}
+.mail .mh dt,.mail .mh span.k{color:var(--color-text-muted)}
+.mail .mh b{overflow-wrap:anywhere}
+.mail pre{margin:0;padding:var(--space-4);font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.mail pre mark{background:var(--color-accent-soft);color:var(--color-accent-hover);font-weight:700;padding:0 2px;border-radius:3px}
+.hdrs{max-width:760px;font-family:ui-monospace,Consolas,monospace;font-size:.8125rem;background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);overflow-wrap:anywhere;margin:var(--space-3) 0}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.hist li:first-child{border-top:0}
+.hist .dot{width:32px;height:32px;border-radius:50%;background:var(--color-border);display:flex;align-items:center;justify-content:center;color:var(--color-text)}
+.hist .dot.em{background:var(--color-accent-soft);color:var(--color-accent)}
+.hist .dot.wn{background:var(--color-warning-soft);color:var(--color-warning)}
+.hist .what{font-weight:600}
+.hist .meta{color:var(--color-text-muted);margin-top:2px}
+.hist .via{display:inline-flex;gap:var(--space-1);align-items:center;font-weight:600;color:var(--color-accent-hover)}
+.hist a{color:var(--color-accent);font-weight:600}
+.hist .quote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-left:3px solid var(--color-border-input);background:var(--color-bg);overflow-wrap:anywhere}
+.chg{display:inline-flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+.chg s{color:var(--color-text-muted)}
+.marker{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-warning);background:var(--color-warning-soft);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.marker .ic{margin-top:2px;color:var(--color-warning)}.marker p{margin:0}.marker strong{color:var(--color-warning)}
+.lbl{display:inline-flex;gap:var(--space-1);align-items:center}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.cmp{font-size:var(--text-sm)}
+.cmp .kept{background:var(--color-accent-soft);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3)}
+.cmp .cut{color:var(--color-text-muted);padding:var(--space-2) var(--space-3);border-left:3px dashed var(--color-border-input);margin-top:var(--space-2)}
+.facts dd .ctx{display:block;color:var(--color-text-muted);font-size:var(--text-sm)}
+.tbl .badge{white-space:normal}
+@media (max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.mail .mh div{grid-template-columns:1fr;gap:0}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4m0 1h12l-2 4 2 4H5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9v.01"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h6"/></symbol>
+</defs></svg>
+<div class="page">
+
+<header><h1>S85 Reply to a notification email to update</h1>
+<p>What people see when a task owner answers one of our notification emails. A reply can do two things only: move the due date later ("Need 2 more days") or raise a "Reported done" flag ("Done"). It can never close, delete or reassign a task, and a person always confirms a reported "Done" in the app (S86; this sheet only shows the marker). Anything else, or a sender who may not edit, changes no field. Unmatched or unclear mail never gets a bounce reply, so nobody can probe the system by email.</p>
+<p>Look follows S80 and S82 (same tokens) and the existing task page. Dates: today is 21 Dec 2026. Running example: task T-305 "Homepage banner still shows last year's sale dates", due Wed 23 Dec 2026, owner Priya Nair (Manager for Northwind Traders), Admin Sam Okafor.</p>
+<p><strong>Assumptions to confirm</strong> (not in the stories): (a) "N more days" counts calendar days from the current due date, and a task with no due date is not changed (it counts as unclear); (b) the sender gets no confirmation email at all, success or failure; the in-app History and the usual notification are the feedback; (c) an unclear reply on a task the sender may edit becomes an Internal comment (story criterion 2); a reply from a sender who may not edit, or on a closed task, adds no comment, only a History note for the owner and Admin plus a row on the S80 list; (d) a reply asking to reassign or delete is "unclear" to the parser, so it is just an Internal comment; (e) the S80 list gains a "Task" column and two new reasons, still without subject or text; (f) Clients get no reply hint and never see email source, flags or notes; (g) a reporter cannot confirm their own "Done" (plan decision, S86), so the marker names who may confirm.</p>
+<nav class="toc" aria-label="States"><strong>States</strong><ol>
+<li><a href="#email">The notification email, with reply hint</a></li>
+<li><a href="#history">History entries made by an email reply</a></li>
+<li><a href="#due">Task detail after a due-date change</a></li>
+<li><a href="#done">Task detail after Reported done</a></li>
+<li><a href="#notapplied">Reply could not be applied: task note and S80 list</a></li>
+<li><a href="#original">Original reply: open, loading, error, removed</a></li>
+<li><a href="#long">Long reply and quoted text stripped</a></li>
+<li><a href="#norights">Sender without edit rights</a></li>
+<li><a href="#completed">Task already completed</a></li>
+<li><a href="#client">Client user</a></li></ol></nav></header>
+
+<!-- ============ EMAIL ============ -->
+<section class="state" id="email"><h2>The notification email, with reply hint</h2>
+<p class="note">Plain text only, like the capture mail in S82. The hint is the last line before the footer and names the two things a reply can do. The Reply-To address carries a signed task token, so a reply finds its task even if the subject is edited; the subject also keeps the task ID in brackets, which is the first thing the matcher reads. Our own mail carries the X-OpenTask-Notification header so a forwarded copy of it is ignored. Below the email: the same mail to a Client user, which has no hint (a client reply cannot change anything, so we do not invite one).</p>
+<p class="plabel">To the task owner (Priya Nair)</p>
+<div class="mail" role="group" aria-label="Notification email to Priya Nair"><div class="mh">
+<div><span class="k">From</span><b>Open Task (Brightside Studio) &lt;notifications@opentask.example&gt;</b></div>
+<div><span class="k">To</span><b>Priya Nair &lt;priya.nair@brightside.example&gt;</b></div>
+<div><span class="k">Date</span><b>21 Dec 2026, 08:00</b></div>
+<div><span class="k">Subject</span><b>[#T-305] Due in 2 days: Homepage banner still shows last year's sale dates</b></div></div>
+<pre>Hi Priya,
+
+T-305 is due on Wed 23 Dec 2026.
+
+  Homepage banner still shows last year's sale dates
+  Client: Northwind Traders   Project: Website build
+  Status: In progress
+
+Open the task:
+https://app.opentask.example/tasks/T-305
+
+Reply to this email to update it without opening the app:
+  - Reply <mark>Need 2 more days</mark> to move the due date.
+  - Reply <mark>Done</mark> to tell us it is finished. Someone will
+    confirm it in the app; it does not close by itself.
+Anything else you write is saved as an internal comment.
+
+--
+You get this because you own T-305. Change what you are sent:
+https://app.opentask.example/settings/notifications</pre></div>
+<p class="plabel">Headers added to every notification (shown for the build, never shown to users)</p>
+<div class="hdrs">X-OpenTask-Notification: due-soon<br>Reply-To: reply+T-305.q7Hk2xVn9aRw@inbound.opentask.example<br>Message-ID: &lt;n-305-due-soon-20261221@opentask.example&gt;<br>Auto-Submitted: auto-generated</div>
+<p class="plabel">To a Client user (Dana Whitfield): no reply hint, no reply token</p>
+<div class="mail" role="group" aria-label="Notification email to a client"><div class="mh">
+<div><span class="k">From</span><b>Open Task (Brightside Studio) &lt;notifications@opentask.example&gt;</b></div>
+<div><span class="k">To</span><b>Dana Whitfield &lt;orders@northwind.example&gt;</b></div>
+<div><span class="k">Subject</span><b>Update on Homepage banner still shows last year's sale dates</b></div></div>
+<pre>Hi Dana,
+
+The due date for "Homepage banner still shows last year's sale dates"
+is now Fri 25 Dec 2026.
+
+View it in the portal:
+https://app.opentask.example/portal/tasks/T-305
+
+Please do not reply to this email; replies are not read.</pre></div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section class="state" id="history"><h2>History entries made by an email reply</h2>
+<p class="note">History is the existing append-only list on the task page. An entry made from mail shows who, when, what changed, a small "Email" mark, and "View reply" (opens the stored reply under the History panel, see Original reply below). The person is the user the sender's address belongs to; entries are never edited. The three outcomes of a reply that was applied are shown, newest first, and below them the unclear reply that became an Internal comment.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<section class="panel" aria-labelledby="h1"><h4 id="h1">History</h4>
+<ol class="hist">
+<li><span class="dot em"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="what">Priya Nair reported this done</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:20 &middot; status unchanged, waiting for confirmation &middot; <a href="#original">View reply</a></div></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-cal"/></svg></span><div><div class="what">Priya Nair moved the due date <span class="chg"><s>Wed 23 Dec 2026</s> to <strong>Fri 25 Dec 2026</strong></span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:12 &middot; reply to "[#T-305] Due in 2 days" &middot; <a href="#original">View reply</a></div></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-chat"/></svg></span><div><div class="what">Priya Nair added an Internal comment</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 20 Dec 2026, 16:41 &middot; nothing else changed &middot; <a href="#original">View reply</a></div><p class="quote">Can you also move the banner copy to Dana's list? I will ask the studio.</p></div></li>
+<li><span class="dot"><svg class="ic"><use href="#i-mail"/></svg></span><div><div class="what">Created from email</div><div class="meta">15 Dec 2026, 08:42 &middot; from Dana Whitfield &middot; <a href="#original">View original message</a></div></div></li>
+</ol></section></div></div>
+<p class="plabel">Same two entries on a phone</p>
+<div class="frame" style="max-width:390px"><div class="main" style="padding:var(--space-3)"><section class="panel" style="padding:var(--space-3);margin:0"><h4>History</h4><ol class="hist">
+<li><span class="dot em"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="what">Priya Nair reported this done</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:20 &middot; <a href="#original">View reply</a></div></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-cal"/></svg></span><div><div class="what">Priya Nair moved the due date <span class="chg"><s>Wed 23 Dec</s> to <strong>Fri 25 Dec 2026</strong></span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:12 &middot; <a href="#original">View reply</a></div></div></li></ol></section></div></div>
+</section>
+
+<!-- ============ DUE ============ -->
+<section class="state" id="due"><h2>Task detail after a due-date change</h2>
+<p class="note">Applied the moment the reply is processed: no approval step. The Due date value shows the new date, what it was, and "Changed by email" with the time and a link to the reply; the same line shows in History. Nothing else on the page changes. A polite status message appears only if the person has the page open when it happens ("Priya Nair moved the due date to Fri 25 Dec 2026 by email").</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<p class="crumbs"><a href="#">Tasks</a></p>
+<div class="alert alert-info" role="status"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Due date moved by email.</strong> Priya Nair moved it from Wed 23 Dec 2026 to Fri 25 Dec 2026 at 18:12.</p></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span> &nbsp;<span class="src-mark"><svg class="ic"><use href="#i-mail"/></svg>From email</span></p></div><a class="btn" href="#">Edit task</a></div>
+<div class="detail"><div class="col">
+<section class="panel"><h4>Description</h4><p style="margin:0">The banner on the homepage still says "Winter sale 1 to 14 Jan 2026". It should say 2027.</p></section>
+<section class="panel"><h4>History</h4><ol class="hist"><li><span class="dot em"><svg class="ic"><use href="#i-cal"/></svg></span><div><div class="what">Priya Nair moved the due date <span class="chg"><s>Wed 23 Dec 2026</s> to <strong>Fri 25 Dec 2026</strong></span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 18:12 &middot; <a href="#original">View reply</a></div></div></li><li><span class="dot"><svg class="ic"><use href="#i-mail"/></svg></span><div><div class="what">Created from email</div><div class="meta">15 Dec 2026, 08:42 &middot; <a href="#original">View original message</a></div></div></li></ol></section></div>
+<div class="side"><section class="panel" aria-label="Task details"><dl class="facts"><div><dt>Owner</dt><dd>Priya Nair</dd></div><div><dt>Priority</dt><dd>Normal</dd></div><div><dt>Due date</dt><dd><strong>Fri 25 Dec 2026</strong><span class="ctx">Was Wed 23 Dec 2026. Changed by email, 21 Dec 2026, 18:12. <a href="#original" style="color:var(--color-accent);font-weight:600">View reply</a></span></dd></div><div><dt>Client</dt><dd>Northwind Traders</dd></div><div><dt>Project</dt><dd>Website build</dd></div><div><dt>Visibility</dt><dd>Internal</dd></div></dl></section></div>
+</div></div></div></section>
+
+<!-- ============ DONE ============ -->
+<section class="state" id="done"><h2>Task detail after Reported done</h2>
+<p class="note">"Done" by email never closes the task. Status stays as it was; a warning-coloured marker (icon plus text, not colour alone) says who reported it, when, and who can confirm. The same "Reported done" badge sits next to the status and in task list rows, so it is found without opening the task. The marker has no buttons here: Confirm and Dismiss are S86 and will sit inside this banner. Because the reporter cannot confirm their own report (plan decision), the owner sees who can; a confirmer sees the same text with S86's buttons added.</p>
+<p class="plabel">Task page, seen by the reporter (Priya Nair, owner)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<p class="crumbs"><a href="#">Tasks</a></p>
+<div class="marker" role="note"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> You replied "Done" on 21 Dec 2026, 18:20. The task is still open until Sam Okafor (Admin) confirms it in the app. <a href="#original" style="color:var(--color-accent);font-weight:600">View reply</a></p></div></div>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span> &nbsp;<span class="badge warn"><svg class="ic" style="width:14px;height:14px"><use href="#i-flag"/></svg> Reported done</span></p></div><a class="btn" href="#">Edit task</a></div>
+<section class="panel" style="max-width:420px;margin:0"><dl class="facts"><div><dt>Owner</dt><dd>Priya Nair</dd></div><div><dt>Due date</dt><dd>Fri 25 Dec 2026</dd></div><div><dt>Status</dt><dd>In progress <span class="muted">(unchanged)</span></dd></div></dl></section></div></div>
+<p class="plabel">Seen by a confirmer (Sam Okafor, Admin): same marker, name of the reporter, space reserved for S86 buttons</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="marker" role="note"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by email, waiting for confirmation.</strong> Priya Nair replied "Done" on 21 Dec 2026, 18:20. Nothing has been closed. <a href="#original" style="color:var(--color-accent);font-weight:600">View reply</a></p><p class="small muted" style="margin-top:var(--space-1)">Confirm and Dismiss buttons appear here in S86.</p></div></div></div></div>
+<p class="plabel">Task list row</p>
+<div class="frame"><div class="main"><table class="tbl"><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Status</th><th>Due</th></tr></thead><tbody>
+<tr><td class="t"><a href="#">T-305</a> <span class="ttl">Homepage banner still shows last year's sale dates</span><div class="tl"><span class="badge warn">Reported done</span><span class="src-mark"><svg class="ic"><use href="#i-mail"/></svg>by email</span></div></td><td data-l="Client">Northwind Traders<span class="sub">Website build</span></td><td data-l="Owner">Priya Nair</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Due">25 Dec 2026</td></tr></tbody></table></div></div>
+</section>
+
+<!-- ============ NOT APPLIED ============ -->
+<section class="state" id="notapplied"><h2>Reply could not be applied: task note and S80 list</h2>
+<p class="note">Three cases leave every field untouched. <strong>Unclear text</strong> (including "reassign this to Sam" or "delete it") is saved as an Internal comment, so the words are not lost, and nothing else happens (story criterion). <strong>A sender who may not edit</strong> and <strong>a task already closed</strong> add no comment; the owner and Admin get a plain History note saying what was ignored and why, and the Admin also sees a row on the S80 list. Nobody is emailed back in any of the three cases: that is the rule that stops probing and backscatter. Notes are Internal and invisible to Clients.</p>
+<p class="plabel">In the task: History notes for the owner and Admin</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main"><section class="panel" style="margin:0"><h4>History</h4><ol class="hist">
+<li><span class="dot wn"><svg class="ic"><use href="#i-warn"/></svg></span><div><div class="what">Email reply not applied: task already completed</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 22 Dec 2026, 09:03 &middot; from Priya Nair &middot; no change made, no reply sent &middot; <a href="#original">View reply</a></div></div></li>
+<li><span class="dot wn"><svg class="ic"><use href="#i-warn"/></svg></span><div><div class="what">Email reply not applied: sender cannot edit this task</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 19:02 &middot; from Jordan Lee (Member, no edit rights on Website build) &middot; no change made, no reply sent</div></div></li>
+<li><span class="dot em"><svg class="ic"><use href="#i-chat"/></svg></span><div><div class="what">Priya Nair added an Internal comment <span class="badge grey">Internal</span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 17:30 &middot; not read as an instruction, nothing else changed &middot; <a href="#original">View reply</a></div><p class="quote">Please give this to Sam and delete the old banner task.</p><p class="small muted" style="margin:var(--space-1) 0 0">Reassigning and deleting cannot be done by email. Use the task page.</p></div></li>
+</ol></section></div></div>
+<p class="plabel">On the S80 email capture screen (Admin only): "Messages not turned into work"</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-1)">Messages not turned into work</h4><p class="small muted" style="margin:0 0 var(--space-3)">The last 30 days. Only details about the message are kept: no subject and no text. Nothing here can be opened or replied to, and nobody is emailed about these.</p>
+<table class="tbl"><thead><tr><th>Received</th><th>Sender (hash)</th><th>Task</th><th>Reason</th></tr></thead><tbody>
+<tr><td data-l="Received">22 Dec 2026, 09:03</td><td class="mono" data-l="Sender">5d02b8e1</td><td data-l="Task"><a href="#">T-290</a></td><td data-l="Reason"><span class="badge warn">Reply not applied: task already completed</span></td></tr>
+<tr><td data-l="Received">21 Dec 2026, 19:02</td><td class="mono" data-l="Sender">c8a410f7</td><td data-l="Task"><a href="#">T-305</a></td><td data-l="Reason"><span class="badge warn">Reply not applied: sender cannot edit this task</span></td></tr>
+<tr><td data-l="Received">21 Dec 2026, 11:47</td><td class="mono" data-l="Sender">9e61d3a0</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge grey">No matching task or client</span></td></tr>
+<tr><td data-l="Received">20 Dec 2026, 09:14</td><td class="mono" data-l="Sender">7c41e9a2</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge warn">Sender not allowed</span></td></tr></tbody></table>
+<p class="small muted" style="margin:var(--space-3) 0 0">Replies made unclear still count as work: they are saved as an Internal comment on the task, so they are not listed here.</p></div></div></div>
+<p class="plabel">The owner's view of the same case (Priya sees only her own tasks' notes, never the S80 list)</p>
+<div class="frame"><div class="main"><div class="alert alert-warn" role="note"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Your email reply did not change this task.</strong> It was already completed on 20 Dec 2026, so the due date was left as it is. Nothing was sent back to you by email.</p></div></div></div></div>
+</section>
+
+<!-- ============ ORIGINAL ============ -->
+<section class="state" id="original"><h2>Original reply: open, loading, error, removed</h2>
+<p class="note">"View reply" opens a read-only panel under History (same pattern as S82's original message): sender, time, subject and the plain text that was stored. It is for people who can see the task and are Admin, the client's Manager or the task owner. Focus moves to the panel heading; Close returns it to the link. Replies are kept 30 days, like captured mail; after that the History line stays and the link says it was removed.</p>
+<p class="plabel">Open</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0" aria-labelledby="o1"><div class="src-head"><div><h4 id="o1" tabindex="-1">Original reply</h4><p>Exactly what was received, as plain text.</p></div><span style="flex:1"></span><button class="btn btn-small">Close</button></div>
+<p class="msg-meta"><strong>From</strong> Priya Nair &lt;priya.nair@brightside.example&gt;<br><strong>Received</strong> 21 Dec 2026, 18:12<br><strong>Subject</strong> Re: [#T-305] Due in 2 days: Homepage banner still shows last year's sale dates<br><strong>Read as</strong> <span class="badge">Due date +2 days</span></p>
+<pre class="msgtext tall">Need 2 more days
+
+On Mon, 21 Dec 2026 at 08:00, Open Task wrote:
+&gt; Hi Priya,
+&gt; T-305 is due on Wed 23 Dec 2026.</pre>
+<p class="small muted" style="margin:0">Plain text only. Quoted history and signatures are not read.</p></section></div></div>
+<p class="plabel">Loading</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0" aria-busy="true"><div class="src-head"><div><h4>Original reply</h4><p>Loading the message</p></div><span style="flex:1"></span><button class="btn btn-small" aria-disabled="true">Close</button></div><span class="sk" style="width:60%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:45%"></span><span class="sk" style="height:90px"></span></section></div></div>
+<p class="plabel">Error</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0"><div class="src-head"><div><h4>Original reply</h4></div><span style="flex:1"></span><button class="btn btn-small">Close</button></div><div class="alert alert-error" role="alert" style="margin:0"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>The reply could not be loaded.</strong> The History entry above is not affected. Check your connection and try again.</p><div class="acts"><button class="btn btn-small">Try again</button></div></div></div></section></div></div>
+<p class="plabel">Removed after 30 days</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0"><ol class="hist"><li><span class="dot em"><svg class="ic"><use href="#i-cal"/></svg></span><div><div class="what">Priya Nair moved the due date <span class="chg"><s>Mon 30 Nov 2026</s> to <strong>Wed 2 Dec 2026</strong></span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 28 Nov 2026, 17:05 &middot; <span class="muted">Original reply removed after 30 days</span></div></div></li></ol></section></div></div>
+</section>
+
+<!-- ============ LONG ============ -->
+<section class="state" id="long"><h2>Long reply and quoted text stripped</h2>
+<p class="note">Only the first lines of a reply count; quoted history, signatures and "Sent from my phone" lines are cut before reading. The stored text keeps everything, but a long unclear reply is shown in History cut at 600 characters with "Show more" so one email cannot push the page down. "Done" or "Need 2 more days" followed by a long signature still reads correctly, because the signature is ignored. A reply over 300 characters of new text is always unclear and becomes a comment.</p>
+<p class="plabel">What the reader saw versus what was ignored</p>
+<div class="frame"><div class="main"><section class="panel cmp" style="margin:0"><h4>Original reply</h4><div class="split"><div><strong>Read</strong><div class="kept">Done, thanks</div></div><div><strong>Ignored</strong><div class="cut">Priya Nair<br>Studio Manager, Brightside Studio<br>+44 20 7946 0000<br>Sent from my iPhone<br>On Mon, 21 Dec 2026 at 08:00, Open Task wrote:<br>&gt; Hi Priya, T-305 is due on Wed 23 Dec 2026 ...</div></div></div><p class="small muted" style="margin:var(--space-3) 0 0">Result: <span class="badge warn">Reported done</span> only. The signature phone number is not read as anything.</p></section></div></div>
+<p class="plabel">Long unclear reply as an Internal comment in History (cut, with Show more)</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0"><ol class="hist"><li><span class="dot em"><svg class="ic"><use href="#i-chat"/></svg></span><div><div class="what">Priya Nair added an Internal comment <span class="badge grey">Internal</span></div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 21 Dec 2026, 20:44 &middot; nothing else changed &middot; <a href="#original">View reply</a></div>
+<p class="quote">I spoke to Dana this afternoon and she is not sure the new dates are final, because the January sale might start a week earlier than last year. She wants the studio to hold the banner until the marketing calendar is confirmed on Thursday, and then to change both the homepage banner and the two email headers in one go so they do not drift apart. In the meantime could someone check that the product pages do not still show the old dates, because Harper mentioned seeing "14 Jan 2026" on the gift cards page as well, and that one is not on this task but probably should be. I can also ask the studio for a fixed price if that helps with planning ... <button class="btn btn-link btn-small" aria-expanded="false" style="min-height:28px;padding:0">Show more</button></p></div></li></ol></section></div></div>
+</section>
+
+<!-- ============ NO RIGHTS ============ -->
+<section class="state" id="norights"><h2>Sender without edit rights</h2>
+<p class="note">A Member who can see the task but not edit it, a person removed from the client, a Client, or an address that belongs to nobody: the reply changes nothing, whatever it says. This is decided by the server from the sender's account, not from what the email claims. The sender is never told (no bounce). What the sender can learn is only that nothing happened, when they open the task. Below: how it looks to the Admin and the owner, and what the sender sees on the task page (the page itself, with Due date unchanged and no History entry for the failed reply).</p>
+<p class="plabel">Admin or owner: task page for a reply "Need 2 more days" sent by Jordan Lee (Member, view only)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="alert alert-warn" role="note"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>An email reply from Jordan Lee did not change this task.</strong> Jordan can view T-305 but cannot edit it, so the request to move the due date was ignored. Due date is still Wed 23 Dec 2026. Nobody was emailed back.</p><div class="acts"><a class="btn btn-small" href="#">See History</a></div></div></div>
+<section class="panel" style="max-width:420px;margin:0"><dl class="facts"><div><dt>Due date</dt><dd>Wed 23 Dec 2026</dd></div><div><dt>Owner</dt><dd>Priya Nair</dd></div></dl></section></div></div>
+<p class="plabel">Jordan Lee (the sender) opens the task: nothing about the reply is shown to them</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div><div class="main"><div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span></p></div></div><section class="panel" style="max-width:420px;margin:0"><dl class="facts"><div><dt>Due date</dt><dd>Wed 23 Dec 2026</dd></div></dl><p class="small muted" style="margin:var(--space-3) 0 0"><svg class="ic"><use href="#i-lock"/></svg> You can view this task. Ask the owner or an Admin to change it.</p></section></div></div>
+</section>
+
+<!-- ============ COMPLETED ============ -->
+<section class="state" id="completed"><h2>Task already completed</h2>
+<p class="note">A reply to an old notification arrives after the task was closed. Neither "Need 2 more days" nor "Done" is applied: a closed task is not reopened or re-dated by email. The task keeps its Done status and date; History gets the note shown earlier and the S80 list a row. No flag is raised, so "Reported done" never appears on a completed task.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<div class="phead"><div><h3>Archive old brand files</h3><p><span class="tid">T-290</span> &nbsp;<span class="pill" style="background:var(--color-accent-soft);color:var(--color-accent-hover)">Done</span></p></div></div>
+<div class="detail"><div class="col"><section class="panel"><h4>History</h4><ol class="hist">
+<li><span class="dot wn"><svg class="ic"><use href="#i-warn"/></svg></span><div><div class="what">Email reply not applied: task already completed</div><div class="meta"><span class="via"><svg class="ic"><use href="#i-mail"/></svg>Email</span> &middot; 22 Dec 2026, 09:03 &middot; from Priya Nair &middot; reply "Need 2 more days" ignored &middot; no change made</div></div></li>
+<li><span class="dot"><svg class="ic"><use href="#i-ok"/></svg></span><div><div class="what">Sam Okafor completed this task</div><div class="meta">20 Dec 2026, 14:10</div></div></li></ol></section></div>
+<div class="side"><section class="panel"><dl class="facts"><div><dt>Status</dt><dd>Done</dd></div><div><dt>Due date</dt><dd>Sat 19 Dec 2026 <span class="muted">(unchanged)</span></dd></div><div><dt>Owner</dt><dd>Priya Nair</dd></div></dl></section></div></div></div></div>
+</section>
+
+<!-- ============ CLIENT ============ -->
+<section class="state" id="client"><h2>Client user</h2>
+<p class="note">A Client sees the due date change as an ordinary change in the portal, with no email source, no "View reply" link and no mention of who asked by email. Reported done, unclear comments and "not applied" notes are Internal, so none of them appear. A Client who replies to a notification changes nothing and is told nothing.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Northwind Traders portal</span><span class="role">Client</span></div><div class="main">
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-305</span> &nbsp;<span class="pill">In progress</span></p></div></div>
+<div class="detail"><div class="col"><section class="panel"><h4>Updates</h4><ol class="hist"><li><span class="dot"><svg class="ic"><use href="#i-cal"/></svg></span><div><div class="what">Due date changed <span class="chg"><s>Wed 23 Dec 2026</s> to <strong>Fri 25 Dec 2026</strong></span></div><div class="meta">21 Dec 2026, 18:12</div></div></li></ol></section></div>
+<div class="side"><section class="panel"><dl class="facts"><div><dt>Due date</dt><dd>Fri 25 Dec 2026</dd></div><div><dt>Status</dt><dd>In progress</dd></div></dl></section></div></div></div></div>
+</section>
+
+</div></body></html>

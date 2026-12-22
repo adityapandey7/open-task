@@ -476,7 +476,7 @@ test("My profile lists exactly what staff WhatsApp carries, with the box off and
   await expect(consent).toContainText(
     "If you turn this on, Brightlane Studio will send WhatsApp messages to this number, and only these:",
   );
-  await expect(consent.locator("li")).toHaveCount(3);
+  await expect(consent.locator("li")).toHaveCount(4);
   await expect(consent.locator("li").nth(0)).toContainText(
     "Right away, when someone assigns you a task, mentions you in a comment, or a client approves or asks for changes on a task you own.",
   );
@@ -485,9 +485,12 @@ test("My profile lists exactly what staff WhatsApp carries, with the box off and
   await expect(consent.locator("li").nth(2)).toContainText(
     "Overdue alerts: once when a task you own is overdue, and once when a task for a client you manage has been overdue for 2 days.",
   );
-  await expect(consent).toContainText("Nothing else is sent on WhatsApp: no marketing and no chat.");
+  // E10 S87: the fourth bullet, the due-date reminders.
+  await expect(consent.locator("li").nth(3)).toContainText("Due-date reminders:");
+  await expect(consent).toContainText("Nothing else is sent on WhatsApp: no marketing.");
   await expect(consent).toContainText("never include comments or files, and the link needs you to sign in");
-  await expect(consent).toContainText("Replies are not read.");
+  // E10 S88: replies are read now (under the new text).
+  await expect(consent).toContainText("Replies from this number are read.");
   await expect(consent).toContainText("turn this off and select Save");
   await expect(form).not.toContainText("Nothing is sent to staff on WhatsApp yet");
   await shot(page, "S60", "consent-off");
@@ -497,7 +500,7 @@ test("My profile lists exactly what staff WhatsApp carries, with the box off and
   await form.getByRole("checkbox").check();
   await button(page, "Save").first().click();
   await expect(form.locator(".pfstatus.on")).toContainText("WhatsApp is on since");
-  await expect(consent.locator("li")).toHaveCount(3);
+  await expect(consent.locator("li")).toHaveCount(4);
   await expect(consent).toContainText("Right away");
   await shot(page, "S60", "consent-on");
 });

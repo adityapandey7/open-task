@@ -26,13 +26,51 @@ export type NoticeKind =
   /** An Admin's notice that a recurring task was skipped for its owner (E08 S66). */
   | "skipped"
   /** An Admin's notice that a template turned Advanced mode on (E09 S71). */
-  | "template";
+  | "template"
+  /** A confirmer is told an emailed "Done" waits for them (E10 S86). */
+  | "reportArrived"
+  /** The reporter is told their report was confirmed (E10 S86). */
+  | "reportConfirmed"
+  /** The reporter is told their report was dismissed (E10 S86). */
+  | "reportDismissed";
+
+/** The three notices about a reported "Done"; they word themselves (see `reportWords`). */
+export const isReportNotice = (
+  kind: NoticeKind,
+): kind is "reportArrived" | "reportConfirmed" | "reportDismissed" =>
+  kind === "reportArrived" || kind === "reportConfirmed" || kind === "reportDismissed";
+
+/** The words around the key of a report notice: "Priya Nair" + before + "T-305" + after. */
+export function reportWords(
+  kind: "reportArrived" | "reportConfirmed" | "reportDismissed",
+  via: "WhatsApp" | null = null,
+): {
+  before: string;
+  after: string;
+} {
+  switch (kind) {
+    case "reportArrived":
+      return {
+        before: "reported",
+        after: `done by ${via ?? "email"}. Needs your confirmation.`,
+      };
+    case "reportConfirmed":
+      return { before: "confirmed your report on", after: ". It is now Completed." };
+    case "reportDismissed":
+      return { before: "dismissed your report on", after: ". It is still open." };
+  }
+}
 
 export function noticeKind(
   event: NotificationEventKind,
   decision: "APPROVED" | "CHANGES_REQUESTED" | null,
+  report: "confirmed" | "dismissed" | null = null,
 ): NoticeKind {
   switch (event) {
+    case "REPORT_ARRIVED":
+      return "reportArrived";
+    case "REPORT_DECIDED":
+      return report === "confirmed" ? "reportConfirmed" : "reportDismissed";
     case "RECURRENCE_SKIPPED":
       return "skipped";
     case "TEMPLATE_MODE":
@@ -53,7 +91,13 @@ export function noticeKind(
 /** The kinds that name a person doing something to the task. */
 export type ActorKind = Exclude<
   NoticeKind,
-  "overdue" | "escalated" | "skipped" | "template"
+  | "overdue"
+  | "escalated"
+  | "skipped"
+  | "template"
+  | "reportArrived"
+  | "reportConfirmed"
+  | "reportDismissed"
 >;
 export const isAlert = (kind: NoticeKind): kind is "overdue" | "escalated" =>
   kind === "overdue" || kind === "escalated";
@@ -76,6 +120,9 @@ export const KIND_LABELS: Record<NoticeKind, string> = {
   escalated: "Still overdue.",
   skipped: "Recurring task skipped.",
   template: "Workspace mode.",
+  reportArrived: "Reported done.",
+  reportConfirmed: "Report confirmed.",
+  reportDismissed: "Report dismissed.",
 };
 
 /** The day a skipped-recurrence notice is about: its once-only key ends with it. */

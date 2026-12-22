@@ -564,7 +564,16 @@ describe("messages not turned into work", () => {
     // Metadata only: nothing of a subject or body is in what the screen gets.
     const keys = new Set(unmatched.rows.flatMap((row) => Object.keys(row)));
     expect([...keys].sort()).toEqual(
-      ["id", "outcome", "reason", "receivedAt", "senderHash", "sentTo"].sort(),
+      [
+        "channel",
+        "id",
+        "outcome",
+        "reason",
+        "receivedAt",
+        "senderHash",
+        "sentTo",
+        "taskKey",
+      ].sort(),
     );
     expect(JSON.stringify(unmatched)).not.toContain("Secret subject");
   });

@@ -87,6 +87,28 @@ async function addFile(page: Page, name: string, buffer: Buffer) {
   await submit(page).click();
 }
 
+/**
+ * Chooses a file of the given size that is made inside the page. A big file
+ * sent from the test would be passed to the browser as base64 (4 s of CPU for
+ * 26 MB), which under a loaded machine ran the test out of its time.
+ */
+async function addGeneratedFile(page: Page, name: string, size: number) {
+  const other = adding(page).getByRole("button", {
+    name: "Choose a different file",
+  });
+  if (await other.isVisible()) await other.click();
+  await file(page).evaluate(
+    (input: HTMLInputElement, made: { name: string; size: number }) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array(made.size)], made.name));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    { name, size },
+  );
+  await submit(page).click();
+}
+
 async function addLink(page: Page, address: string) {
   await adding(page).getByLabel("A link").check();
   await linkBox(page).fill(address);
@@ -547,7 +569,7 @@ test("bad links and files are rejected, on screen and by the server", async ({
   );
   await shot(page, "S34", "type");
   const big = Buffer.alloc(26 * 1024 * 1024, "a");
-  await addFile(page, "big.txt", big);
+  await addGeneratedFile(page, "big.txt", big.length);
   await expect(adding(page).getByRole("alert")).toHaveText(
     "That file is 26 MB. The limit is 25 MB. Add a link instead.",
   );

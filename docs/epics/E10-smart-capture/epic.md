@@ -2,7 +2,7 @@
 id: E10
 slug: smart-capture
 title: Smart Capture
-status: in-progress   # ready | in-progress | done
+status: done   # ready | in-progress | done
 ---
 
 ## Outcome

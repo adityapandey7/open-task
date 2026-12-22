@@ -16,6 +16,7 @@ import { can, scopeFor, type Facts } from "../policy/permissions";
 import { changesBetween, recordChanges, type Change } from "./activity";
 import type { Db, WorkActor } from "./actor";
 import { insertComment } from "./comments";
+import { settleReport } from "./report-flag";
 import { statusWithRole, workspaceStatuses } from "./statuses";
 import {
   findVisibleTask,
@@ -79,6 +80,12 @@ export interface OpenSubtask {
  */
 export interface StatusOptions {
   confirmOpenSubtasks?: boolean;
+  /**
+   * Only for confirming a reported "Done" (E10 S86): the move is the confirmation,
+   * with this note. Completing a task under review this way also approves the
+   * review. Every other completion just clears the flag.
+   */
+  confirmReport?: { note: string | null };
 }
 
 /** Why a change could not be made, or that it was. */
@@ -115,13 +122,15 @@ interface Moving {
   leftOpen?: number;
   /** Runs inside the transaction, once the move has been saved. */
   after?: (tx: ScopedData) => Promise<void>;
+  /** The move confirms a reported "Done" (E10 S86). */
+  confirm?: { note: string | null };
 }
 
 /** Saves the new status and its log entries. False if the task moved on. */
 async function move(
   actor: WorkActor,
   tx: ScopedData,
-  { task, to, from, reason, leftOpen, after }: Moving,
+  { task, to, from, reason, leftOpen, after, confirm }: Moving,
 ): Promise<boolean> {
   const changes: Change[] = statusChange(from, to);
   if (reason) changes.push({ field: "review", oldValue: null, newValue: reason });
@@ -141,6 +150,17 @@ async function move(
     { entityType: "task", entityId: task.id },
     changes,
   );
+  // A completed task keeps no "Reported done" flag (E10 S86): a confirmation says
+  // so with the confirmer's name; any other completion clears it.
+  if (to.category === "DONE") {
+    await settleReport(
+      tx,
+      actor.membershipId,
+      task.id,
+      confirm ? "confirmed" : "cleared",
+      confirm?.note ?? null,
+    );
+  }
   await after?.(tx);
   return true;
 }
@@ -229,8 +249,13 @@ export async function applyStatus(
     task,
     to,
     from,
-    reason: sending ? "sent" : undefined,
+    reason: sending
+      ? "sent"
+      : options.confirmReport && from?.role === "REVIEW"
+        ? "approved"
+        : undefined,
     leftOpen: open.length,
+    confirm: options.confirmReport,
   });
   if (!saved) return { status: "changed" };
   return {

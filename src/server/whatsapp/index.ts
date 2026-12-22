@@ -100,6 +100,7 @@ async function deliver(
   let failure: string | null = null;
   let skipped = false;
   let phone = "";
+  let messageId: string | null = null;
   try {
     const user = await db.user.findUnique({
       where: { id: claimed.userId },
@@ -109,11 +110,15 @@ async function deliver(
       skipped = true;
     } else {
       phone = user.phone!;
-      await provider.send({
+      const receipt = await provider.send({
         to: phone,
         template: claimed.template,
         params: claimed.params as Record<string, string>,
       });
+      messageId =
+        receipt && typeof receipt.messageId === "string" && receipt.messageId !== ""
+          ? receipt.messageId
+          : null;
     }
   } catch (error) {
     failure = describeFailure(error, phone);
@@ -125,6 +130,7 @@ async function deliver(
     data: {
       status: skipped ? "SKIPPED" : failure === null ? "SENT" : "FAILED",
       lastError: skipped ? "No consent at delivery" : failure,
+      ...(messageId !== null ? { providerMessageId: messageId } : {}),
     },
   });
 }
@@ -142,12 +148,14 @@ export async function sendWhatsApp(
     template: WhatsAppTemplate;
     params?: Record<string, string>;
     workspaceId?: string;
+    /** The task a reminder is about (E10 S87). */
+    taskId?: string;
   },
   dependencies: WhatsAppDependencies = {},
 ): Promise<OutboundWhatsApp | typeof SKIPPED_NO_CONSENT> {
   // Resolved first, so a misconfigured provider fails before anything is stored.
   const resolved = resolve(dependencies);
-  const { recipient, template, params = {}, workspaceId } = message;
+  const { recipient, template, params = {}, workspaceId, taskId } = message;
   if (!isWhatsAppTemplate(template)) {
     throw new Error("Unknown WhatsApp template.");
   }
@@ -161,13 +169,66 @@ export async function sendWhatsApp(
   if (!userId || !mayWhatsApp(user)) return SKIPPED_NO_CONSENT;
 
   const row = await resolved.db.outboundWhatsApp.create({
-    data: { userId, template, params, workspaceId },
+    data: { userId, template, params, workspaceId, taskId },
   });
   // Null only if a concurrent retry claimed the new row first.
   return (
     (await deliver(row.id, resolved)) ??
     resolved.db.outboundWhatsApp.findUniqueOrThrow({ where: { id: row.id } })
   );
+}
+
+/**
+ * The reminder a quoted WhatsApp message id belongs to (E10 S88): the workspace,
+ * the task and the person it was sent to. Only a reminder that was delivered has
+ * one. Null for any other id. The caller must still check that the person who
+ * replied is that person.
+ */
+export async function reminderByMessageId(
+  providerMessageId: string,
+  { db }: Pick<WhatsAppDependencies, "db"> = {},
+): Promise<{ workspaceId: string; taskId: string; userId: string } | null> {
+  if (
+    typeof providerMessageId !== "string" ||
+    providerMessageId === "" ||
+    providerMessageId.includes("\0")
+  ) {
+    return null;
+  }
+  const row = await (db ?? defaultDbClient()).outboundWhatsApp.findFirst({
+    where: {
+      providerMessageId,
+      template: "task_due_reminder",
+      status: "SENT",
+      taskId: { not: null },
+      workspaceId: { not: null },
+    },
+    select: { workspaceId: true, taskId: true, userId: true },
+  });
+  return row?.workspaceId && row.taskId
+    ? { workspaceId: row.workspaceId, taskId: row.taskId, userId: row.userId }
+    : null;
+}
+
+/**
+ * True when any of these people was sent the "send the task ID" reply since
+ * `since` (E10 S88): the one reply to a number is limited to one an hour.
+ */
+export async function askedSince(
+  userIds: string[],
+  since: Date,
+  { db }: Pick<WhatsAppDependencies, "db"> = {},
+): Promise<boolean> {
+  if (userIds.length === 0) return false;
+  const count = await (db ?? defaultDbClient()).outboundWhatsApp.count({
+    where: {
+      userId: { in: userIds },
+      // The photo reply (E10 S89) counts too: one reply an hour, whichever it is.
+      template: { in: ["task_id_request", "photo_not_added"] },
+      createdAt: { gte: since },
+    },
+  });
+  return count > 0;
 }
 
 /**

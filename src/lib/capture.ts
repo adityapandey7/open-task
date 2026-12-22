@@ -1,6 +1,7 @@
 // Forwarding addresses and allowed senders (E10 S80). Pure: no I/O, so the
 // browser form and the server check the same rules.
 import { emailError, normalizeEmail } from "./email-address";
+import { whatsappReasonLabel } from "./whatsapp-reply";
 
 /** The mail domain forwarding addresses use unless INBOUND_EMAIL_DOMAIN says otherwise. */
 export const DEFAULT_CAPTURE_DOMAIN = "in.opentask.app";
@@ -97,6 +98,9 @@ export function reasonLabel(
   outcome: string,
   reason: string | null,
 ): { text: string; tone: "warn" | "grey" } {
+  // The reasons that are WhatsApp's own (E10 S88).
+  const whatsapp = whatsappReasonLabel(reason);
+  if (whatsapp) return whatsapp;
   if (outcome === "REJECTED_ADDRESS") return { text: "Address is off", tone: "warn" };
   if (outcome === "REJECTED_SENDER") {
     if (reason === "unverified") {
@@ -113,6 +117,21 @@ export function reasonLabel(
   if (reason === "auto_mail") return { text: "Automatic message, ignored", tone: "grey" };
   if (reason === "own_mail") return { text: "Sent by OpenTask, ignored", tone: "grey" };
   if (reason === "empty") return { text: "Empty message, ignored", tone: "grey" };
+  if (reason === "no_owner") {
+    return { text: "No active Admin or Manager to own the task", tone: "warn" };
+  }
+  if (reason === "create_failed") {
+    return { text: "The task could not be created", tone: "warn" };
+  }
+  if (reason === "reply_no_rights") {
+    return { text: "Reply not applied: sender cannot edit this task", tone: "warn" };
+  }
+  if (reason === "reply_closed") {
+    return { text: "Reply not applied: task already completed", tone: "warn" };
+  }
+  if (reason === "match_failed") {
+    return { text: "Matched a task but could not be filed on it", tone: "warn" };
+  }
   return { text: "No matching task or client", tone: "grey" };
 }
 

@@ -69,6 +69,13 @@ describe("assertTenantScoped", () => {
     ["AllowedSender", "deleteMany", { where: { workspaceId: "w", id: "s" } }],
     ["InboundMessage", "findMany", { where: { workspaceId: "w", outcome: { in: ["UNMATCHED"] }, receivedAt: { gte: new Date() } }, take: 5 }],
     ["InboundMessage", "count", { where: { workspaceId: "w", outcome: { in: ["UNMATCHED"] } } }],
+    // A message that created a task (E10 S82): scalars and a list of scalars only.
+    ["InboundMessage", "updateMany", { where: { workspaceId: "w", id: "m", outcome: "UNMATCHED", taskId: null }, data: { outcome: "CREATED", taskId: "t", skippedFiles: ["type|a.exe"], attachmentCount: 2 } }],
+    ["InboundMessage", "findFirst", { where: { workspaceId: "w", taskId: "t", outcome: "CREATED" } }],
+    // A message matched to a task and the thread lookup (E10 S83).
+    ["InboundMessage", "updateMany", { where: { workspaceId: "w", id: "m", outcome: "UNMATCHED", taskId: null }, data: { outcome: "UPDATED", reason: "matched", taskId: "t", subject: "s", body: "b", skippedFiles: [], attachmentCount: 0 } }],
+    ["InboundMessage", "findMany", { where: { workspaceId: "w", externalId: { in: ["<a@x>"] }, taskId: { not: null } }, take: 1 }],
+    ["Task", "findMany", { where: { workspaceId: "w", AND: [{ inboundMessages: { some: { outcome: "CREATED" } } }, { clientId: null }] } }],
     // Custom field definitions and their options (E08 S68): tenant models.
     ["CustomField", "findMany", { where: { workspaceId: "w", id: "f" } }],
     ["CustomField", "create", { data: { workspaceId: "w", name: "x", type: "TEXT", position: 1, createKey: "k" } }],
@@ -146,6 +153,9 @@ describe("assertTenantScoped", () => {
     ["messages read with no workspace", "InboundMessage", "findMany", { where: { outcome: "UNMATCHED" } }],
     ["a message stored with no workspace", "InboundMessage", "create", { data: { dedupeKey: "k" } }],
     ["a message found by dedupe key alone", "InboundMessage", "findUnique", { where: { dedupeKey: "k" } }],
+    ["a message marked created with no workspace", "InboundMessage", "updateMany", { where: { id: "m" }, data: { outcome: "CREATED" } }],
+    ["a message moved to another workspace", "InboundMessage", "updateMany", { where: { workspaceId: "w", id: "m" }, data: { workspaceId: "other" } }],
+    ["a message's task linked by relation", "InboundMessage", "updateMany", { where: { workspaceId: "w", id: "m" }, data: { task: { connect: { id: "t" } } } }],
     ["batches read with no workspace", "ImportBatch", "count", { where: { fileSha256: "h" } }],
     ["a batch stored with no workspace", "ImportBatch", "create", { data: { createdById: "m", fileName: "a.csv" } }],
     ["a batch relation write", "ImportBatch", "create", { data: { workspaceId: "w", createdBy: { connect: { id: "m" } } } }],

@@ -117,7 +117,9 @@ export function SendersCard({
       <p className="ec-sub">
         Add an email address or a whole domain. Optionally map a sender to a
         client or a person: the client is then set on tasks created from their
-        mail. Mapping never lets mail change an existing task.
+        mail. Mapping never lets mail change an existing task. Phone numbers are
+        added by their owner in My profile, Phone and WhatsApp, and cannot be
+        added or removed here.
       </p>
       <form
         className="ec-form"
@@ -345,14 +347,20 @@ function SenderRow({
       </td>
       <td data-l="Added">{fullDay(sender.createdAt)}</td>
       <td className="r">
-        <button
-          className="btn ec-link danger btn-small"
-          type="button"
-          aria-label={`Remove ${sender.value}`}
-          onClick={() => set("confirm")}
-        >
-          Remove
-        </button>
+        {sender.readOnly ? (
+          <span className="muted small">
+            {sender.notReviewed ? "Replies not read yet" : "Set in their profile"}
+          </span>
+        ) : (
+          <button
+            className="btn ec-link danger btn-small"
+            type="button"
+            aria-label={`Remove ${sender.value}`}
+            onClick={() => set("confirm")}
+          >
+            Remove
+          </button>
+        )}
       </td>
     </tr>
   );
@@ -362,5 +370,13 @@ const kindBadge = (sender: SenderView) =>
   sender.kind === "DOMAIN" ? (
     <span className="ec-badge">Domain</span>
   ) : (
-    <span className="ec-badge grey">{sender.kind === "EMAIL" ? "Email" : "Phone"}</span>
+    <>
+      <span className="ec-badge grey">{sender.kind === "EMAIL" ? "Email" : "Phone"}</span>
+      {sender.notReviewed && (
+        <>
+          {" "}
+          <span className="ec-badge warn">Not reviewed</span>
+        </>
+      )}
+    </>
   );

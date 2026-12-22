@@ -16,7 +16,7 @@ import {
 } from "../data";
 import { notifyMentioned } from "../notify/events";
 import { can, type Facts, type Role } from "../policy/permissions";
-import { recordChanges } from "./activity";
+import { recordChanges, type Origin } from "./activity";
 import type { Db, WorkActor } from "./actor";
 import { findVisibleTask, holdVisibleTask } from "./tasks";
 
@@ -130,6 +130,8 @@ export async function insertComment(
     /** Written from a no-login approval link (S44). */
     viaLink?: boolean;
   },
+  /** Where it came from: the app, or an email reply (E10 S85). */
+  origin: Pick<Origin, "source" | "sourceMessageId"> = { source: "APP" },
 ): Promise<string> {
   const { id } = await tx.comments.create({
     taskId,
@@ -138,7 +140,7 @@ export async function insertComment(
   });
   await recordChanges(
     tx,
-    { actorId: actor.membershipId, source: "APP" },
+    { actorId: actor.membershipId, ...origin },
     { entityType: "task", entityId: taskId },
     [{ field: "comment", oldValue: null, newValue: comment.visibility }],
   );

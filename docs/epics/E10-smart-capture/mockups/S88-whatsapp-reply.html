@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S88 WhatsApp reply to update a task - mockup</title>
+<style>
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4,h5{line-height:1.3}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.toc a{color:var(--color-accent);font-weight:600}
+.state{margin:var(--space-6) 0;scroll-margin-top:var(--space-4)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.plabel{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-4) 0 var(--space-1);font-weight:600}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.bar .brand{font-weight:700;color:var(--color-accent)}
+.bar .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.bar .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.crumbs a{color:var(--color-accent)}
+.main{padding:var(--space-5);min-width:0}
+.phead{display:flex;justify-content:space-between;gap:var(--space-4);align-items:flex-start;margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead>div{min-width:0;flex:1}
+.phead h3{font-size:var(--text-xl);margin:0;overflow-wrap:anywhere}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.tid{font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);background:var(--color-border);padding:1px var(--space-2);border-radius:var(--radius-sm);color:var(--color-text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn-link{border-color:transparent;background:transparent;color:var(--color-accent);padding:0 var(--space-2)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sk{animation:none!important}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}.alert p{margin:0}.alert>div{min-width:0;flex:1}
+.alert .acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2)}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.grey{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning);border:1px solid var(--color-warning)}
+.pill{display:inline-block;padding:2px var(--space-3);border-radius:999px;background:var(--color-border);font-size:var(--text-sm);font-weight:600}
+.card,.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);margin:0 0 var(--space-4);min-width:0}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.panel h4 .badge{margin-left:var(--space-2);vertical-align:2px}
+.muted{color:var(--color-text-muted)}
+.small{font-size:var(--text-sm)}
+.empty{background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4)}
+.empty h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.empty p{margin:0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.sk{display:block;height:14px;border-radius:4px;background:linear-gradient(90deg,var(--color-border) 25%,#eef1ee 50%,var(--color-border) 75%);background-size:200% 100%;animation:sh 1.4s linear infinite;margin:var(--space-2) 0}
+/* task detail layout */
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--space-4);align-items:start}
+.detail .side{grid-column:2;grid-row:1 / span 3}
+.detail .col{grid-column:1;min-width:0}
+dl.facts{margin:0}
+dl.facts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+dl.facts>div:first-child{border-top:0}
+dl.facts dt{color:var(--color-text-muted)}
+dl.facts dd{margin:0;overflow-wrap:anywhere}
+dl.facts.wide>div{grid-template-columns:120px minmax(0,1fr)}
+.src-head{display:flex;gap:var(--space-3);align-items:center;margin-bottom:var(--space-3)}
+.src-head .chip{width:36px;height:36px;border-radius:50%;background:var(--color-accent-soft);color:var(--color-accent);display:flex;align-items:center;justify-content:center;flex:none}
+.src-head h4{margin:0}
+.src-head p{margin:0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.src-acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);align-items:center}
+.src-subject{overflow-wrap:anywhere}
+.clip{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.clip:first-of-type{border-top:0}
+.clip .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.clip .nm small{display:block;font-weight:400;color:var(--color-text-muted)}
+.clip.skipped .nm{color:var(--color-text-muted)}
+.msg-meta{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.msgtext{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);max-height:320px;overflow:auto;margin:0 0 var(--space-3);font-family:inherit}
+.msgtext.tall{max-height:none}
+.fade{position:relative}
+.fade::after{content:"";position:absolute;left:1px;right:1px;bottom:var(--space-3);height:48px;background:linear-gradient(transparent,var(--color-bg));pointer-events:none;border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+/* triage form */
+.field label{display:block;font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.field select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.field.err select{border-color:var(--color-danger);border-width:2px}
+.field .msg{display:flex;gap:var(--space-1);margin:var(--space-1) 0 0;color:var(--color-danger);font-size:var(--text-sm);font-weight:600}
+.field .hint{margin:var(--space-1) 0 0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.check{display:flex;gap:var(--space-2);align-items:flex-start;margin:var(--space-3) 0;font-size:var(--text-sm)}
+.check input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.form-acts{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.toast{display:flex;gap:var(--space-3);align-items:center;background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);width:max-content;max-width:100%;margin:var(--space-3) 0}
+/* task list */
+.filters{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.fchip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:36px;padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:999px;background:var(--color-surface);font-weight:600;font-size:var(--text-sm)}
+.fchip.on{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.tbl{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);font-size:var(--text-sm)}
+.tbl th{text-align:left;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);color:var(--color-text-muted)}
+.tbl td{padding:var(--space-3);border-top:1px solid var(--color-border);vertical-align:top}
+.tbl td a{color:var(--color-accent);font-weight:600}
+.tbl .sub{display:block;color:var(--color-text-muted)}
+.tbl .tl{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin-top:var(--space-1)}
+.tbl .ttl{overflow-wrap:anywhere}
+.tbl tr.triage td:first-child{box-shadow:inset 4px 0 0 var(--color-warning)}
+.src-mark{display:inline-flex;gap:var(--space-1);align-items:center;font-size:var(--text-sm);color:var(--color-text-muted)}
+/* dialog / denied */
+.denied{max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-5);margin:var(--space-4) 0}
+.denied h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.denied p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+@media (max-width:760px){
+  .main{padding:var(--space-4)}
+  .card,.panel{padding:var(--space-4)}
+  .toc ol{columns:1}
+  .detail{grid-template-columns:minmax(0,1fr)}
+  .detail .side{grid-column:1;grid-row:auto}
+  dl.facts>div,dl.facts.wide>div{grid-template-columns:1fr;gap:0}
+  .phead>div{flex-basis:100%}
+  .phead .btn,.src-acts .btn,.form-acts .btn,.alert .acts .btn{flex:1}
+  .tbl thead{position:absolute;left:-9999px}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-top:1px solid var(--color-border);padding:var(--space-3)}
+  .tbl tr:first-child{border-top:0}
+  .tbl td{border:0;padding:2px 0}
+  .tbl tr.triage{box-shadow:inset 4px 0 0 var(--color-warning)}
+  .tbl tr.triage td:first-child{box-shadow:none}
+  .tbl td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted);font-weight:400}
+  .tbl td.t[data-l]::before{content:none}
+}
+/* S85 additions */
+.mail{background:var(--color-surface);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden;max-width:760px}
+.mail .mh{padding:var(--space-3) var(--space-4);background:var(--color-bg);border-bottom:1px solid var(--color-border);font-size:var(--text-sm)}
+.mail .mh div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:var(--space-2);padding:2px 0}
+.mail .mh dt,.mail .mh span.k{color:var(--color-text-muted)}
+.mail .mh b{overflow-wrap:anywhere}
+.mail pre{margin:0;padding:var(--space-4);font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.mail pre mark{background:var(--color-accent-soft);color:var(--color-accent-hover);font-weight:700;padding:0 2px;border-radius:3px}
+.hdrs{max-width:760px;font-family:ui-monospace,Consolas,monospace;font-size:.8125rem;background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);overflow-wrap:anywhere;margin:var(--space-3) 0}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.hist li:first-child{border-top:0}
+.hist .dot{width:32px;height:32px;border-radius:50%;background:var(--color-border);display:flex;align-items:center;justify-content:center;color:var(--color-text)}
+.hist .dot.em{background:var(--color-accent-soft);color:var(--color-accent)}
+.hist .dot.wn{background:var(--color-warning-soft);color:var(--color-warning)}
+.hist .what{font-weight:600}
+.hist .meta{color:var(--color-text-muted);margin-top:2px}
+.hist .via{display:inline-flex;gap:var(--space-1);align-items:center;font-weight:600;color:var(--color-accent-hover)}
+.hist a{color:var(--color-accent);font-weight:600}
+.hist .quote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-left:3px solid var(--color-border-input);background:var(--color-bg);overflow-wrap:anywhere}
+.chg{display:inline-flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+.chg s{color:var(--color-text-muted)}
+.marker{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-warning);background:var(--color-warning-soft);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.marker .ic{margin-top:2px;color:var(--color-warning)}.marker p{margin:0}.marker strong{color:var(--color-warning)}
+.lbl{display:inline-flex;gap:var(--space-1);align-items:center}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.cmp{font-size:var(--text-sm)}
+.cmp .kept{background:var(--color-accent-soft);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3)}
+.cmp .cut{color:var(--color-text-muted);padding:var(--space-2) var(--space-3);border-left:3px dashed var(--color-border-input);margin-top:var(--space-2)}
+.facts dd .ctx{display:block;color:var(--color-text-muted);font-size:var(--text-sm)}
+.tbl .badge{white-space:normal}
+@media (max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.mail .mh div{grid-template-columns:1fr;gap:0}}
+
+
+/* WhatsApp mockups additions (E10 S87 to S89) */
+.chat{background:#e8e1d5;border:1px solid #b9c0ba;border-radius:var(--radius-md);overflow:hidden;max-width:440px;width:100%}
+.cbar{background:var(--color-accent);color:#fff;padding:var(--space-3) var(--space-4);display:flex;gap:var(--space-3);align-items:center}
+.cbar .av{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--color-accent);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.cbar b{display:block;line-height:1.2}.cbar small{opacity:.92;font-size:.8125rem}
+.cbody{padding:var(--space-3);display:flex;flex-direction:column;gap:6px}
+.msg{max-width:88%;padding:6px 10px 4px;border-radius:8px;font-size:.9375rem;box-shadow:0 1px 1px rgba(0,0,0,.14);overflow-wrap:anywhere;min-width:0}
+.msg.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}
+.msg.out{background:#d4efdf;align-self:flex-end;border-top-right-radius:2px}
+.msg p{margin:0 0 6px}
+.msg .t{display:block;text-align:right;font-size:.75rem;color:#4a5753;margin:0}
+.msg .tick{color:#1a5fd0;font-weight:700;letter-spacing:-2px;margin-left:4px}
+.msg .tick.grey{color:#4a5753}
+.msg .lnk{color:#1a5fd0;word-break:break-all}
+.msg .tmpl{display:block;font-size:.75rem;color:#4a5753;margin-bottom:4px}
+.msg .q{border-left:3px solid var(--color-accent);background:rgba(0,0,0,.06);border-radius:4px;padding:4px 8px;font-size:.8125rem;margin-bottom:6px;color:#33413d}
+.msg .q b{display:block;color:var(--color-accent-hover)}
+.msg .pic{display:block;width:100%;height:auto;border-radius:6px;margin:2px 0 6px;background:#cfd8d4}
+.msg .file{display:flex;gap:var(--space-2);align-items:center;background:rgba(0,0,0,.06);border-radius:6px;padding:var(--space-2);margin-bottom:6px;font-size:.875rem}
+.msg .file .ic{color:var(--color-accent)}
+.day{align-self:center;background:rgba(255,255,255,.75);border-radius:6px;font-size:.75rem;padding:2px 10px;color:#33413d}
+.annot{align-self:center;max-width:94%;background:#fff;border:1px dashed var(--color-border-input);border-radius:var(--radius-sm);padding:6px 10px;font-size:.8125rem;color:var(--color-text);text-align:center}
+.annot.warn{border-color:var(--color-warning);background:var(--color-warning-soft)}
+.pair{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:var(--space-4);align-items:start;margin:var(--space-3) 0}
+.pair>div{min-width:0}
+.pair .cap{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-4);align-items:start}
+.slots{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-2) 0 0}
+.slots code{background:var(--color-border);padding:0 4px;border-radius:4px}
+.rtbl{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);font-size:var(--text-sm)}
+.rtbl th{text-align:left;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);color:var(--color-text-muted)}
+.rtbl td{padding:var(--space-2) var(--space-3);border-top:1px solid var(--color-border);vertical-align:top}
+.rtbl td.k{font-weight:600}
+.yes{color:var(--color-accent-hover);font-weight:700}.no{color:var(--color-danger);font-weight:700}
+/* notification matrix (from S59) */
+.pfpanel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);max-width:760px}
+.pfhead{display:flex;justify-content:space-between;gap:var(--space-3);align-items:center;flex-wrap:wrap;margin-bottom:var(--space-2)}
+.pfhead h4{margin:0;font-size:var(--text-lg)}
+.pfintro{margin:0 0 var(--space-3);color:var(--color-text-muted);font-size:var(--text-sm)}
+.pfstatus{font-size:var(--text-sm);margin:0 0 var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--color-bg);border:1px solid var(--color-border)}
+.pfstatus.on{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.nmatrix{width:100%;border-collapse:collapse;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.nmatrix th,.nmatrix td{padding:var(--space-2) var(--space-1);border-top:1px solid var(--color-border);vertical-align:middle;text-align:left}
+.nmatrix thead th{border-top:0;font-weight:600;color:var(--color-text-muted);text-align:center;width:92px}
+.nmatrix thead th:first-child{text-align:left;width:auto}
+.nmatrix thead th small{display:block;font-weight:400;font-size:12px}
+.nmatrix tr.grp th{background:var(--color-bg);padding:var(--space-2) var(--space-3);color:var(--color-text);text-align:left;width:auto}
+.nmatrix tr.grp th span{font-weight:400;color:var(--color-text-muted)}
+.nmatrix th[scope="row"]{font-weight:600;font-size:var(--text-base);padding-right:var(--space-3)}
+.nmatrix th[scope="row"] small{display:block;font-weight:400;font-size:var(--text-sm);color:var(--color-text-muted)}
+.nmatrix td{text-align:center;width:92px}
+.nmatrix tr.new th[scope="row"] .badge{margin-left:var(--space-2);vertical-align:1px}
+.chan{display:inline-flex;gap:var(--space-2);align-items:center;min-height:var(--control-height);cursor:pointer}
+.chan input{width:22px;height:22px}
+.chan .chname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.chan.off{color:var(--color-text-muted);cursor:not-allowed}
+.na{color:var(--color-text-muted);font-size:12px;display:block;line-height:1.2}
+.opts{margin:var(--space-2) 0 var(--space-1);padding:var(--space-3) var(--space-4);background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:var(--text-sm);text-align:left}
+.opts legend{font-weight:600;padding:0 var(--space-1)}
+.opts label{display:flex;gap:var(--space-2);align-items:flex-start;min-height:32px;padding:2px 0}
+.opts input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.opts .fixed{margin:var(--space-2) 0 0;color:var(--color-text-muted)}
+.pffoot{display:flex;gap:var(--space-2);justify-content:flex-end;flex-wrap:wrap}
+.pfconsent{background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);margin:var(--space-3) 0}
+.pfconsent h5{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.pfconsent ul{margin:var(--space-2) 0;padding-left:var(--space-5)}
+.pfconsent li{margin:0 0 var(--space-2)}
+.pfconsent .new{background:var(--color-accent-soft);border-radius:4px;padding:2px 4px}
+.pffield label{display:block;font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.pffield .fake{min-height:var(--control-height);display:flex;align-items:center;padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.pfchoice{display:flex;gap:var(--space-3);align-items:flex-start;margin:var(--space-3) 0;padding:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+.pfchoice.on{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.pfchoice input{width:22px;height:22px;margin:0;flex:none}
+.pfchoice small{display:block;color:var(--color-text-muted)}
+.ec-sw{display:inline-flex;gap:var(--space-2);align-items:center;font-size:var(--text-sm);color:var(--color-text-muted)}
+.mob{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.thumb{width:84px;height:56px;border-radius:6px;border:1px solid var(--color-border);flex:none;display:block}
+.ver{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin:0 0 var(--space-3)}
+.ver.cur{border-color:var(--color-accent);box-shadow:inset 4px 0 0 var(--color-accent)}
+.ver h5{margin:0 0 var(--space-1);font-size:var(--text-base);display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.ver .row{display:flex;gap:var(--space-3);align-items:flex-start}
+.ver .row>div{min-width:0;flex:1}
+.ver p{margin:var(--space-1) 0 0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.ver .vfile{overflow-wrap:anywhere}
+.srcline{display:inline-flex;gap:var(--space-1);align-items:center;font-weight:600;color:var(--color-accent-hover)}
+.mk-hash{font-family:ui-monospace,Consolas,monospace}
+.chtag{display:inline-flex;gap:var(--space-1);align-items:center;font-weight:600;font-size:var(--text-sm);white-space:nowrap}
+@media (max-width:760px){
+  .pair,.grid2{grid-template-columns:minmax(0,1fr)}
+  .pfpanel{padding:var(--space-4)}
+  .nmatrix,.nmatrix tbody,.nmatrix tr,.nmatrix th,.nmatrix td{display:block}
+  .nmatrix thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .nmatrix tr.grp{margin:var(--space-4) 0 var(--space-2)}
+  .nmatrix tr.grp th{border-radius:var(--radius-sm);border:0}
+  .nmatrix tr.ev{border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);margin-bottom:var(--space-3)}
+  .nmatrix tr.ev th,.nmatrix tr.ev td{border:0;padding:0;width:auto;text-align:left}
+  .nmatrix tr.ev th[scope="row"]{margin-bottom:var(--space-2)}
+  .nmatrix td .chan{min-height:40px}
+  .nmatrix td .chan .chname{position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+  .nmatrix td .na{display:inline}
+  .mob{display:inline}
+  .rtbl thead{position:absolute;left:-9999px}
+  .rtbl,.rtbl tbody,.rtbl tr,.rtbl td{display:block;width:100%}
+  .rtbl tr{border-top:1px solid var(--color-border);padding:var(--space-2) var(--space-3)}
+  .rtbl td{border:0;padding:2px 0}
+  .rtbl td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted);font-weight:400}
+  .ver .row{flex-direction:column}
+}
+
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4m0 1h12l-2 4 2 4H5"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9v.01"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h6"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 00-7.7 13.6L3 21l4.5-1.2A9 9 0 1012 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.400-2.400-2.400l.8-1-1-2z"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20a2 2 0 004 0"/></symbol>
+<symbol id="i-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></symbol>
+</defs></svg>
+<div class="page">
+<header><h1>S88 WhatsApp reply to update a task</h1>
+<p>What a staff member and an Admin see when a reminder is answered on WhatsApp. A reply can do two things only: move the due date later ("Need 2 more days") or raise a "Reported done" flag ("Done"); anything else on a known task becomes an Internal comment. It can never close, delete or reassign a task, and a person always confirms a reported "Done" in the app (S86; this sheet only changes the source word). The WhatsApp side is drawn as chat bubbles, the app side with the S85 History, banner and S80 list patterns.</p>
+<p>Rules from the plan: same channel-agnostic message and parser as email (S84); a number is allowed only if a staff member registered it (S40); an unknown number gets nothing and nothing is read; a registered number whose task cannot be told gets one "send the task ID" reply; a registered number with no rights, or on a closed task, gets no reply; phone numbers are never logged or shown (hash only). Running example: Priya Nair (Manager) owns T-318 and T-322; Sam Okafor is Admin; today is Tue 22 Dec 2026.</p>
+<p><strong>Assumptions to confirm</strong> (not in the stories): (a) The registered number is the staff member's own profile number with WhatsApp on (S40); the S80 Allowed senders table lists it read-only as a Phone row, no Admin add or remove. (b) A person who opted in before this feature must review the changed consent text once; until then their replies are not read. (c) "T-322 Done" is read as task T-322 plus intent Done (the ID is removed before parsing). (d) The "send the task ID" reply is limited to one per number per hour; a missing or invisible task gives the same text. (e) Unclear text on a known task becomes an Internal comment, as for email. (f) "N more days" counts calendar days; no due date or over 90 days is unclear. (g) No confirmation reply on success (see the optional sheet). (h) A WhatsApp reply to a reminder identifies its task by the quoted message; a forwarded or edited quote falls back to the ID rule. (i) Messages are kept 30 days; "Business number" is the only "Sent to" for WhatsApp.</p>
+<nav class="toc" aria-label="States"><strong>States</strong><ol><li><a href="#done">Reply "Done" to a reminder</a></li><li><a href="#extend">Reply "Need 2 more days"</a></li><li><a href="#ask">Task cannot be determined: send the task ID</a></li><li><a href="#comment">Unclear text on a task: Internal comment</a></li><li><a href="#silent">No reply and no change</a></li><li><a href="#banner">Reported done banner: via WhatsApp</a></li><li><a href="#history">History entries and the stored message</a></li><li><a href="#s80">Email capture screen: WhatsApp rows</a></li><li><a href="#numbers">Allowed numbers on the S80 screen</a></li><li><a href="#consent">Phone and WhatsApp: replies are read</a></li><li><a href="#alt">Optional confirmation reply (for decision)</a></li><li><a href="#client">Client user</a></li></ol></nav></header>
+<section class="state" id="done"><h2>Reply "Done" to a reminder</h2><p class="note">Priya answers the reminder for T-322 by replying to that message with "Done". Because it is a reply to a single-task reminder, WhatsApp tells us which message she quoted, so the task is known without an ID. The task stays open: a "Reported done" flag is raised and the Admins and the client's Manager are told in the app (S86). <strong>Nothing is sent back on WhatsApp</strong> (see "Optional confirmation reply" for the alternative): the blue ticks are the only acknowledgement. Reading is rules-based (S84); "Done" has to be the whole of the new text.</p><div class="pair"><div><p class="cap">WhatsApp, Priya Nair's phone</p><div class="chat" role="group" aria-label="Reply Done"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg in"><span class="tmpl">Template: task_due_reminder</span><p><strong>Brightside Studio</strong></p><p>Hello Priya, T-322 "Approve homepage banner copy" (Harper &amp; Co) is due today, Tue 22 Dec.</p><p>Reply to this message with <strong>Done</strong> when it is finished, or <strong>Need 2 more days</strong> to move the date. A photo sent as a reply is added to the task.</p><p>Open it (you must sign in):</p><p class="lnk">https://app.opentask.example/tasks/T-322</p><p>Change these in My profile.</p><span class="t">8:00 am</span></div><div class="msg out"><div class="q"><b>Open Task</b>Hello Priya, T-322 "Approve homepage banner copy" (Harper &amp; Co) is due today, Tue 22 Dec.</div><p>Done</p><span class="t">9:18 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Nothing is sent back to Priya.</div></div></div></div><div><p class="cap">Task page for Priya (the reporter), seen at 9:19 am</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><div class="marker" role="note"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by WhatsApp, waiting for confirmation.</strong> You replied "Done" on 22 Dec 2026, 9:18 am. The task is still open until Sam Okafor (Admin) confirms it in the app. <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></p></div></div><div class="phead"><div><h3>Approve homepage banner copy</h3><p><span class="tid">T-322</span> &nbsp;<span class="pill">In progress</span> &nbsp;<span class="badge warn"><svg class="ic" aria-hidden="true" style="width:14px;height:14px"><use href="#i-flag"/></svg> Reported done</span></p></div></div></div></div></div></div></section>
+<section class="state" id="extend"><h2>Reply "Need 2 more days"</h2><p class="note">From the task's owner (or a person with edit rights) the due date moves at once: no approval step. "N more days" counts calendar days from the current due date, as in S85. The change is logged with source WhatsApp, shown as a WhatsApp mark with a link to the message, and the next reminder follows the new date. A task with no due date, or a request over 90 days, is read as unclear (see "Unclear text on a task").</p><div class="pair"><div><p class="cap">WhatsApp, Priya Nair's phone</p><div class="chat" role="group" aria-label="Reply Need 2 more days"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg in"><span class="tmpl">Template: task_due_reminder</span><p><strong>Brightside Studio</strong></p><p>Hello Priya, T-318 "Send revised quote to Northwind Traders" (Northwind Traders) is due today, Tue 22 Dec.</p><p>Reply to this message with <strong>Done</strong> when it is finished, or <strong>Need 2 more days</strong> to move the date. A photo sent as a reply is added to the task.</p><p>Open it (you must sign in):</p><p class="lnk">https://app.opentask.example/tasks/T-318</p><p>Change these in My profile.</p><span class="t">8:00 am</span></div><div class="msg out"><div class="q"><b>Open Task</b>Hello Priya, T-318 "Send revised quote to Northwind Traders" (Northwind Traders) is due today, Tue 22 Dec.</div><p>Need 2 more days</p><span class="t">8:41 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Nothing is sent back to Priya.</div></div></div></div><div><p class="cap">Task page T-318, shown only if it is open when the change happens</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><div class="alert alert-info" role="status"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Due date moved by WhatsApp.</strong> Priya Nair moved it from Tue 22 Dec 2026 to Thu 24 Dec 2026 at 8:41 am.</p></div></div><section class="panel" style="margin:0"><dl class="facts"><div><dt>Owner</dt><dd>Priya Nair</dd></div><div><dt>Due date</dt><dd><strong>Thu 24 Dec 2026</strong><span class="ctx">Was Tue 22 Dec 2026. Changed by WhatsApp, 22 Dec 2026, 8:41 am. <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></span></dd></div><div><dt>Visibility</dt><dd>Internal</dd></div></dl></section></div></div></div></div></section>
+<section class="state" id="ask"><h2>Task cannot be determined: one "send the task ID" reply</h2><p class="note">The only reply this feature ever sends, and only to a number that is registered (an allowed number, see "Allowed numbers"). It is sent when the message is not a reply to a reminder and carries no task ID that matches ("T-322 Done" is read as task T-322, intent Done). The text is the same whether the ID does not exist or the person cannot see that task, so it never confirms that a task exists. <strong>At most one such reply to a number an hour</strong> (assumption), so a chatty or looping sender cannot make us talk back; a second unclear message inside the hour is recorded and ignored. Nothing in the message is stored when no task is identified; only metadata is kept (the S80 list). The reply is free text inside the 24-hour window the person's own message opened, so it needs no template.</p><div class="pair"><div><p class="cap">WhatsApp, Priya Nair's phone</p><div class="chat" role="group" aria-label="Task unknown, then ID sent"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg out"><p>Done</p><span class="t">10:05 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="msg in"><p>I could not tell which task you mean, so nothing was changed. Send the task ID with your message, for example <strong>T-322 Done</strong>. You will find the ID in your reminders and at the top of each task.</p><span class="t">10:05 am</span></div><div class="msg out"><p>T-322 Done</p><span class="t">10:06 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Read as: T-322, Done. Reported done is raised. No further reply.</div></div></div></div><div><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-2)">When the ask is sent</h4><table class="rtbl"><thead><tr><th>Message</th><th>Reply</th></tr></thead><tbody>
+<tr><td class="k" data-l="Message">"Done", not a reply to a reminder, no ID</td><td data-l="Reply"><span class="yes">Ask for the ID</span></td></tr>
+<tr><td class="k" data-l="Message">"T-999 Done", no such task</td><td data-l="Reply"><span class="yes">Same ask</span></td></tr>
+<tr><td class="k" data-l="Message">"T-410 Done", a task the person cannot see</td><td data-l="Reply"><span class="yes">Same ask</span> (never says it exists)</td></tr>
+<tr><td class="k" data-l="Message">"T-322 Done" or a reply to a reminder</td><td data-l="Reply"><span class="no">None</span>, it is applied</td></tr>
+<tr><td class="k" data-l="Message">A second unclear message within the hour</td><td data-l="Reply"><span class="no">None</span>, recorded only</td></tr>
+<tr><td class="k" data-l="Message">An unknown number</td><td data-l="Reply"><span class="no">None, ever</span></td></tr></tbody></table></div></div></div>
+<p class="plabel">Wrong ID: same answer, and a second unclear message in the hour gets no reply</p><div class="pair"><div><div class="chat" role="group" aria-label="Wrong ID"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg out"><p>T-999 Done</p><span class="t">11:20 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="msg in"><p>I could not tell which task you mean, so nothing was changed. Send the task ID with your message, for example <strong>T-322 Done</strong>. You will find the ID in your reminders and at the top of each task.</p><span class="t">11:20 am</span></div><div class="msg out"><p>done please</p><span class="t">11:34 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Nothing is sent back: one ask an hour. Recorded on the S80 list.</div></div></div></div><div><div class="card" style="margin:0"><p class="small muted" style="margin:0">Neither message changed a task or was stored as text. The Admin sees two rows on the S80 list, "No task identified: ID requested" and "No task identified, no reply sent" (see "Email capture screen").</p></div></div></div></section>
+<section class="state" id="comment"><h2>Unclear text on a task: Internal comment</h2><p class="note">When the task is known (a reply to a reminder, or an ID) but the words are not Done or Need N more days, the text becomes an Internal comment and nothing else changes, as in S85. It is the same rule, so a note typed to the reminder is not lost. No reply goes back. This makes WhatsApp text visible to colleagues who can see the task, so the person is told so in the consent text (see "Phone and WhatsApp").</p><div class="pair"><div><p class="cap">WhatsApp, Priya Nair's phone</p><div class="chat" role="group" aria-label="Unclear text"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg in"><span class="tmpl">Template: task_due_reminder</span><p><strong>Brightside Studio</strong></p><p>Hello Priya, T-322 "Approve homepage banner copy" (Harper &amp; Co) is due today, Tue 22 Dec.</p><p>Reply to this message with <strong>Done</strong> when it is finished, or <strong>Need 2 more days</strong> to move the date. A photo sent as a reply is added to the task.</p><p>Open it (you must sign in):</p><p class="lnk">https://app.opentask.example/tasks/T-322</p><p>Change these in My profile.</p><span class="t">8:00 am</span></div><div class="msg out"><div class="q"><b>Open Task</b>Hello Priya, T-322 "Approve homepage banner copy" (Harper &amp; Co) is due today, Tue 22 Dec.</div><p>Waiting for Dana to confirm the copy, will do after lunch</p><span class="t">9:40 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Nothing is sent back. Saved as an Internal comment.</div></div></div></div><div><p class="cap">T-322 History</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><section class="panel" style="margin:0"><h4>History</h4><ol class="hist"><li><span class="dot em"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><div><div class="what">Priya Nair added an Internal comment <span class="badge grey">Internal</span></div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 22 Dec 2026, 9:40 am &middot; nothing else changed &middot; <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></div><p class="quote">Waiting for Dana to confirm the copy, will do after lunch</p></div></li></ol></section></div></div></div></div></section>
+<section class="state" id="silent"><h2>No reply and no change</h2><p class="note">Three cases where the message changes nothing and nothing is sent back, so nobody can probe the system through WhatsApp. <strong>An unknown number:</strong> not read at all (no text, no photo, no name kept); only a hash, a time and the reason are stored, and the Admin sees a row on the S80 list. <strong>A registered number that may not edit the task, or a task that is already completed:</strong> no field changes, no comment; the owner and the Admin get a History note and a row on the S80 list, as for email. A person who sends a reply to a long-finished task simply sees nothing change.</p><div class="cards"><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-2);font-size:var(--text-base)">Unknown number</h4><div class="chat" role="group" aria-label="Unknown number"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg out"><p>Done</p><span class="t">2:12 pm<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Not read, not stored, no reply.</div></div></div><p class="small" style="margin:var(--space-3) 0 0"><strong>Admin sees:</strong> one row on the S80 list: "Number not registered".</p></div><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-2);font-size:var(--text-base)">Task already completed</h4><div class="chat" role="group" aria-label="Task already completed"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg in"><span class="tmpl">Template: task_due_reminder</span><p><strong>Brightside Studio</strong></p><p>Hello Priya, T-290 "Archive old brand files" (Northwind Traders) is due today, Tue 22 Dec.</p><p>Reply to this message with <strong>Done</strong> when it is finished, or <strong>Need 2 more days</strong> to move the date. A photo sent as a reply is added to the task.</p><p>Open it (you must sign in):</p><p class="lnk">https://app.opentask.example/tasks/T-290</p><p>Change these in My profile.</p><span class="t">8:00 am</span></div><div class="msg out"><div class="q"><b>Open Task</b>Hello Priya, T-290 "Archive old brand files" (Northwind Traders) is due today, Tue 22 Dec.</div><p>Need 2 more days</p><span class="t">9:03 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Nothing is sent back. T-290 was completed on 20 Dec.</div></div></div><p class="small" style="margin:var(--space-3) 0 0"><strong>Owner and Admin see:</strong> a History note "WhatsApp message not applied: task already completed" and an S80 row.</p></div><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-2);font-size:var(--text-base)">No edit rights</h4><div class="chat" role="group" aria-label="No edit rights"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg out"><div class="q"><b>Open Task</b>Hello Jordan, T-305 "Homepage banner still shows last year's sale dates" (Northwind Traders) is due today, Tue 22 Dec.</div><p>Need 2 more days</p><span class="t">7:15 pm<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="annot" role="note">Nothing is sent back. Jordan Lee can view T-305 but not edit it.</div></div></div><p class="small" style="margin:var(--space-3) 0 0"><strong>Owner and Admin see:</strong> a History note "WhatsApp message not applied: sender cannot edit this task" and an S80 row.</p></div></div>
+<p class="plabel">The owner's and Admin's view of the two History notes (T-305 and T-290)</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main"><section class="panel" style="margin:0"><h4>History</h4><ol class="hist"><li><span class="dot wn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg></span><div><div class="what">WhatsApp message not applied: task already completed</div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 22 Dec 2026, 9:03 am &middot; from Priya Nair &middot; "Need 2 more days" ignored &middot; no change made, no reply sent</div></div></li><li><span class="dot wn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg></span><div><div class="what">WhatsApp message not applied: sender cannot edit this task</div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 22 Dec 2026, 7:15 pm &middot; from Jordan Lee (Member, no edit rights on Website build) &middot; no change made, no reply sent</div></div></li></ol></section></div></div></section>
+<section class="state" id="banner"><h2>Reported done banner: "via WhatsApp"</h2><p class="note">The S86 banner, badge and list chip are unchanged except for the source word: "by WhatsApp" replaces "by email" and the mark is the WhatsApp icon. A confirmer (Admin, or the client's Manager) sees the same text with S86's own Confirm and Dismiss buttons; the reporter cannot confirm their own report (plan decision) and sees who can. "View message" opens the stored message under History (see "History"). No other S86 behaviour changes.</p><p class="plabel">Task page, seen by the reporter (Priya Nair)</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><div class="marker" role="note"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by WhatsApp, waiting for confirmation.</strong> You replied "Done" on 22 Dec 2026, 9:18 am. The task is still open until Sam Okafor (Admin) confirms it in the app. <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></p></div></div><div class="phead"><div><h3>Approve homepage banner copy</h3><p><span class="tid">T-322</span> &nbsp;<span class="pill">In progress</span> &nbsp;<span class="badge warn"><svg class="ic" aria-hidden="true" style="width:14px;height:14px"><use href="#i-flag"/></svg> Reported done</span></p></div></div></div></div>
+<p class="plabel">Seen by a confirmer (Sam Okafor, Admin): S86's buttons, unchanged</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main"><div class="marker" role="note"><svg class="ic"><use href="#i-flag"/></svg><div><p><strong>Reported done by WhatsApp, waiting for confirmation.</strong> Priya Nair replied "Done" on 22 Dec 2026, 9:18 am. Nothing has been closed. <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></p><div class="acts" style="display:flex;gap:var(--space-2);margin-top:var(--space-2);flex-wrap:wrap"><button class="btn btn-primary btn-small">Confirm completion</button><button class="btn btn-small">Dismiss</button></div></div></div></div></div>
+<p class="plabel">Task list row</p><div class="frame"><div class="main"><table class="tbl"><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Status</th><th>Due</th></tr></thead><tbody><tr><td class="t"><a href="#">T-322</a> <span class="ttl">Approve homepage banner copy</span><div class="tl"><span class="badge warn">Reported done</span><span class="src-mark"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>by WhatsApp</span></div></td><td data-l="Client">Harper &amp; Co<span class="sub">Spring campaign</span></td><td data-l="Owner">Priya Nair</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Due">22 Dec 2026</td></tr></tbody></table></div></div></section>
+<section class="state" id="history"><h2>History entries and the stored message</h2><p class="note">The same entries as S85 with a WhatsApp mark instead of the Email mark (icon plus the word, not colour alone). The person is the user the number belongs to. "View message" opens a read-only panel under History for the Admin, the client's Manager and the task owner, as in S85: sender name, time, the reminder it replied to, how it was read, and the text. The phone number is not shown there. Messages are kept 30 days; the History line stays and says the message was removed. The panel's loading and error states are the S85 ones and are not redrawn.</p><p class="plabel">Entries made by WhatsApp, newest first</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><section class="panel" style="margin:0"><h4>History</h4><ol class="hist"><li><span class="dot em"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></span><div><div class="what">Priya Nair reported this done</div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 22 Dec 2026, 9:18 am &middot; status unchanged, waiting for confirmation &middot; <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></div></div></li><li><span class="dot em"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span><div><div class="what">Priya Nair moved the due date <span class="chg"><s>Tue 22 Dec 2026</s> to <strong>Thu 24 Dec 2026</strong></span></div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 22 Dec 2026, 8:41 am &middot; reply to the reminder &middot; <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></div></div></li><li><span class="dot em"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><div><div class="what">Priya Nair added an Internal comment <span class="badge grey">Internal</span></div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 21 Dec 2026, 4:41 pm &middot; nothing else changed &middot; <a href="#original" style="color:var(--color-accent);font-weight:600">View message</a></div><p class="quote">Waiting for Dana to confirm the copy, will do after lunch</p></div></li><li><span class="dot em"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span><div><div class="what">Priya Nair moved the due date <span class="chg"><s>Mon 30 Nov 2026</s> to <strong>Wed 2 Dec 2026</strong></span></div><div class="meta"><span class="via"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span> &middot; 28 Nov 2026, 5:05 pm &middot; <span class="muted">Original message removed after 30 days</span></div></div></li></ol></section></div></div>
+<p class="plabel">View message, open (id="original")</p><div class="frame"><div class="main"><section class="panel" style="margin:0;max-width:640px" aria-labelledby="o1"><div class="src-head"><div><h4 id="o1" tabindex="-1">Original message</h4><p>Exactly what was received, as text.</p></div><span style="flex:1"></span><button class="btn btn-small">Close</button></div><p class="msg-meta"><strong>From</strong> Priya Nair (WhatsApp, number not shown)<br><strong>Received</strong> 22 Dec 2026, 8:41 am<br><strong>In reply to</strong> reminder for T-318<br><strong>Read as</strong> <span class="badge">Due date +2 days</span></p><pre class="msgtext tall">Need 2 more days</pre><p class="small muted" style="margin:0">Text only. Kept for 30 days.</p></section></div></div></section>
+<section class="state" id="s80"><h2>Email capture screen: WhatsApp rows in "Messages not turned into work"</h2><p class="note">S80's list gains a <strong>Channel</strong> column (Email or WhatsApp); everything else about it stays: last 30 days, details only, no subject and no text, nothing can be opened or replied to. For WhatsApp the sender is the same short hash (a hash of the number, never the number), "Sent to" reads "Business number" and the Task column links the task when one was identified. Rows are Admin only. New reasons are listed below the table; the ones email already has are reused.</p><p class="plabel">Admin, S80 screen</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main"><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-1)">Messages not turned into work</h4><p class="small muted" style="margin:0 0 var(--space-3)">The last 30 days. Only details about the message are kept: no subject and no text. Nothing here can be opened or replied to, and nobody is messaged about these.</p>
+<table class="tbl"><thead><tr><th>Received</th><th>Channel</th><th>Sender (hash)</th><th>Sent to</th><th>Task</th><th>Reason</th></tr></thead><tbody>
+<tr><td data-l="Received">22 Dec 2026, 2:12 pm</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span></td><td class="mono" data-l="Sender">3b7e91c4</td><td data-l="Sent to">Business number</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge warn">Number not registered</span></td></tr>
+<tr><td data-l="Received">22 Dec 2026, 11:34 am</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span></td><td class="mono" data-l="Sender">5d02b8e1</td><td data-l="Sent to">Business number</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge grey">No task identified, no reply sent</span></td></tr>
+<tr><td data-l="Received">22 Dec 2026, 11:20 am</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span></td><td class="mono" data-l="Sender">5d02b8e1</td><td data-l="Sent to">Business number</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge warn">No task identified: ID requested</span></td></tr>
+<tr><td data-l="Received">22 Dec 2026, 9:03 am</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span></td><td class="mono" data-l="Sender">5d02b8e1</td><td data-l="Sent to">Business number</td><td data-l="Task"><a href="#">T-290</a></td><td data-l="Reason"><span class="badge warn">Reply not applied: task already completed</span></td></tr>
+<tr><td data-l="Received">21 Dec 2026, 7:15 pm</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span></td><td class="mono" data-l="Sender">c8a410f7</td><td data-l="Sent to">Business number</td><td data-l="Task"><a href="#">T-305</a></td><td data-l="Reason"><span class="badge warn">Reply not applied: sender cannot edit this task</span></td></tr>
+<tr><td data-l="Received">21 Dec 2026, 11:47 am</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Email</span></td><td class="mono" data-l="Sender">9e61d3a0</td><td data-l="Sent to">Workspace address</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge grey">No matching task or client</span></td></tr>
+<tr><td data-l="Received">20 Dec 2026, 9:14 am</td><td data-l="Channel"><span class="chtag"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</span></td><td class="mono" data-l="Sender">7c41e9a2</td><td data-l="Sent to">Business number</td><td data-l="Task"><span class="muted">None</span></td><td data-l="Reason"><span class="badge warn">Too many messages (limit 20 an hour)</span></td></tr></tbody></table>
+<p class="small muted" style="margin:var(--space-3) 0 0">Showing 7 of 7. Replies that became an Internal comment still count as work and are not listed here.</p></div></div></div>
+<p class="plabel">Reasons that WhatsApp adds</p><table class="rtbl"><thead><tr><th>Reason text</th><th>When</th></tr></thead><tbody>
+<tr><td class="k" data-l="Reason">Number not registered</td><td data-l="When">The number is not a staff number with WhatsApp on (replaces "Sender not allowed" for this channel). Nothing is read or sent.</td></tr>
+<tr><td class="k" data-l="Reason">No task identified: ID requested</td><td data-l="When">The one "send the task ID" reply was sent.</td></tr>
+<tr><td class="k" data-l="Reason">No task identified, no reply sent</td><td data-l="When">Same, but a reply was already sent to this number in the last hour.</td></tr>
+<tr><td class="k" data-l="Reason">Reply not applied: ...</td><td data-l="When">Task already completed, or sender cannot edit (same as email).</td></tr></tbody></table></section>
+<section class="state" id="numbers"><h2>Allowed numbers on the S80 screen</h2><p class="note">There is no new way to register a number. A number is registered when its owner turns WhatsApp on in their own profile (S40, the number and the opt-in); turning it off or changing the number takes it away. The S80 Allowed senders table already has a "Phone" type, so each registered staff number shows there as a read-only row: masked, mapped to the person, with no Remove button, because only the person can change it (S40: "Admins and Managers cannot change them for you"). The add form is unchanged and still offers Email address and Domain only; there is no way for an Admin to add or remove a staff phone. A client user's number is never listed or allowed.</p><p class="plabel">Allowed senders, with WhatsApp numbers</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main"><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-1)">Allowed senders</h4><p class="small muted" style="margin:0 0 var(--space-3)">Add an email address or a whole domain. Optionally map a sender to a client or a person. Phone numbers are added by their owner in My profile, Phone and WhatsApp, and cannot be added or removed here.</p>
+<table class="tbl"><thead><tr><th>Sender</th><th>Type</th><th>Mapped to</th><th>Added</th><th><span style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>
+<tr><td class="k" data-l="Sender">orders@northwind.example</td><td data-l="Type"><span class="badge grey">Email</span></td><td data-l="Mapped to">Client: Northwind Traders</td><td data-l="Added">12 Dec 2026</td><td class="r"><button class="btn btn-link btn-small" style="color:var(--color-danger)">Remove</button></td></tr>
+<tr><td class="k mono" data-l="Sender">+91 &bull;&bull;&bull;&bull;&bull; &bull;3210</td><td data-l="Type"><span class="badge grey">Phone</span></td><td data-l="Mapped to">Person: Priya Nair</td><td data-l="Added">14 Dec 2026</td><td class="r small muted">Set in her profile</td></tr>
+<tr><td class="k mono" data-l="Sender">+91 &bull;&bull;&bull;&bull;&bull; &bull;4477</td><td data-l="Type"><span class="badge grey">Phone</span></td><td data-l="Mapped to">Person: Sam Okafor</td><td data-l="Added">15 Dec 2026</td><td class="r small muted">Set in his profile</td></tr>
+<tr><td class="k mono" data-l="Sender">+91 &bull;&bull;&bull;&bull;&bull; &bull;0615</td><td data-l="Type"><span class="badge grey">Phone</span> <span class="badge warn">Not reviewed</span></td><td data-l="Mapped to">Person: Jordan Lee</td><td data-l="Added">16 Dec 2026</td><td class="r small muted">Replies not read yet</td></tr></tbody></table>
+<p class="small muted" style="margin:var(--space-3) 0 0">"Not reviewed": the person turned WhatsApp on before replies were read and has not yet reviewed the new consent text (see "Phone and WhatsApp"). Their reminders are unaffected; their replies are ignored like an unknown number.</p></div></div></div>
+<p class="plabel">No numbers yet: the table looks as it does today</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main"><div class="card" style="margin:0"><h4 style="margin:0 0 var(--space-1)">Allowed senders</h4><div class="empty"><h5>No allowed senders yet</h5><p>Add an email address or domain. WhatsApp numbers appear here when people turn WhatsApp on in their profile.</p></div></div></div></div></section>
+<section class="state" id="consent"><h2>Phone and WhatsApp: replies are read</h2><p class="note">The existing consent text says "Replies are not read" and "no chat". Both stop being true, so the text changes (highlighted block). Replies are read under the same WhatsApp opt-in, but a person who opted in under the old text is asked to review the new text once: until they select Save, their replies are treated like an unknown number's (nothing read, nothing sent) and their reminders and alerts carry on as before. <strong>Open question:</strong> the alternative is a separate tick-box "Let me update tasks by replying"; recommended against, to keep one opt-in.</p><p class="plabel">A person who opted in earlier opens the panel: review needed</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><form class="pfpanel" aria-labelledby="pw-t" onsubmit="return false"><div class="pfhead"><h4 id="pw-t">Phone and WhatsApp</h4><span class="pill" style="background:var(--color-accent-soft)">WhatsApp on</span></div><div class="alert alert-warn" role="status"><svg class="ic"><use href="#i-warn"/></svg><div><p><strong>Replies are now read.</strong> What you agree to has changed: your replies to reminders can update tasks. Until you review the text below and select Save, your replies are ignored. Reminders and alerts are not affected.</p></div></div><div class="pffield"><label>Mobile phone number</label><div class="fake">+91 98765 43210</div></div><div class="pfchoice on"><input type="checkbox" checked aria-label="Send me WhatsApp messages on this number"><span><strong>Send me WhatsApp messages on this number</strong><small>Optional. Off unless you turn it on.</small></span></div><div class="pfconsent"><h5>What you agree to</h5><p>If you turn this on, Brightside Studio will send WhatsApp messages to this number, and only these:</p><ul><li><strong>Right away, once a day, overdue alerts and due-date reminders</strong>, as listed under Notifications. <span style="color:var(--color-text-muted)">(The list of messages we send is unchanged here; S87 adds the due-date reminder line.)</span></li></ul>
+<p class="new"><strong>Replies from this number are read.</strong> If you reply to a reminder, or send a task ID such as T-322, we read it only to do one of three things on a task you own or may edit: report it done (a person confirms it in the app, it does not close), move the due date later when you write "Need 2 more days", or add your words as an Internal comment. We reply only if we cannot tell which task you mean.</p>
+<p>Messages from other numbers are ignored and not stored. Your number is not shown to other people, and Admins cannot change it. Colleagues who can see a task can read an Internal comment made from WhatsApp.</p><p><strong>To stop:</strong> turn this off and select Save. Messages stop and replies are no longer read.</p></div><div class="pffoot"><button class="btn btn-primary" type="submit">Save</button></div></form></div></div>
+<p class="plabel">After Save</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main"><div class="alert alert-info" role="status" style="margin:0"><svg class="ic"><use href="#i-info"/></svg><div><p><strong>Saved.</strong> WhatsApp messages are on for +91 98765 43210, and your replies can update your tasks.</p></div></div></div></div></section>
+<section class="state" id="alt"><h2>Optional confirmation reply (not in the plan): for decision</h2><p class="note">The plan allows one WhatsApp reply only, the task-ID ask. The sheet is drawn that way. People who reply from a phone may expect "got it"; the alternative is one short reply after a change is applied, sent inside the 24-hour window like the ask. It would also be a second kind of message to the registered number. Recommended: <strong>keep the plan</strong> (no confirmation, the blue ticks and the in-app entry are the feedback), as S85 decided for email. This is drawn only so the choice can be made.</p><div class="pair"><div><p class="cap">Alternative, not recommended</p><div class="chat" role="group" aria-label="Alternative with confirmations"><div class="cbar"><span class="av" aria-hidden="true">OT</span><span><b>Open Task</b><small>Brightside Studio &middot; business account</small></span></div><div class="cbody"><div class="day">Tue 22 Dec</div><div class="msg out"><div class="q"><b>Open Task</b>Hello Priya, T-318 "Send revised quote to Northwind Traders" (Northwind Traders) is due today, Tue 22 Dec.</div><p>Need 2 more days</p><span class="t">8:41 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="msg in"><p>T-318 is now due Thu 24 Dec.</p><span class="t">8:41 am</span></div><div class="msg out"><div class="q"><b>Open Task</b>Hello Priya, T-322 "Approve homepage banner copy" (Harper &amp; Co) is due today, Tue 22 Dec.</div><p>Done</p><span class="t">9:18 am<span class="tick" aria-label="Read">&#10003;&#10003;</span></span></div><div class="msg in"><p>Noted: T-322 is reported done. A person will confirm it in Open Task; it stays open until then.</p><span class="t">9:18 am</span></div></div></div></div><div><div class="card" style="margin:0"><p class="small" style="margin:0"><strong>Not drawn as a state to build.</strong> If chosen, the S80 list and consent text would also change ("We reply to say a change was made"), and a failure to apply would need its own reply.</p></div></div></div></section>
+<section class="state" id="client"><h2>Client user</h2><p class="note">Clients are not registered numbers, never receive reminders, and cannot update tasks over WhatsApp: a message from a client's number is an unknown number (nothing read, no reply). They see a due date change as an ordinary change in the portal with no source, no flag and no message link; Reported done and notes are Internal.</p><div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Harper &amp; Co portal</span><span class="role">Client</span></div><div class="main"><div class="phead"><div><h3>Approve homepage banner copy</h3><p><span class="tid">T-322</span> &nbsp;<span class="pill">In progress</span> </p></div></div><section class="panel" style="max-width:520px;margin:0"><h4>Updates</h4><ol class="hist"><li><span class="dot "><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></span><div><div class="what">Due date changed <span class="chg"><s>Tue 22 Dec 2026</s> to <strong>Thu 24 Dec 2026</strong></span></div><div class="meta">22 Dec 2026, 8:41 am</div></div></li></ol></section></div></div></section>
+</div></body></html>

@@ -29,6 +29,14 @@ export type ApprovalChoice = (typeof APPROVAL_CHOICES)[number];
 export const RECURRING_CHOICES = ["yes", "no"] as const;
 export type RecurringChoice = (typeof RECURRING_CHOICES)[number];
 
+/**
+ * The values of `?email=` (E10 S82): "any" for the tasks an email created, "triage"
+ * for those that also have no client yet, and "confirm" (S86) for those with a
+ * reported "Done" waiting. The list's quick filters set it.
+ */
+export const EMAIL_CHOICES = ["any", "triage", "confirm"] as const;
+export type EmailChoice = (typeof EMAIL_CHOICES)[number];
+
 export const DUE_PRESETS = ["today", "this-week", "overdue"] as const;
 export type DuePreset = (typeof DUE_PRESETS)[number];
 
@@ -63,6 +71,8 @@ export interface TaskQuery {
    * for the rest; null for both. One choice, not a list.
    */
   recurring: RecurringChoice | null;
+  /** Made from an email, or those that need triage too (E10 S82); null for all. */
+  email: EmailChoice | null;
   /**
    * Custom field filters (E08 S69), `cf.<fieldId>=<value>` in the address: the
    * value as written. How it reads depends on the field's type, which only the
@@ -106,6 +116,7 @@ export const EMPTY_QUERY: TaskQuery = Object.freeze({
   approvals: [],
   tags: [],
   recurring: null,
+  email: null,
   cf: {},
   due: null,
   dueFrom: null,
@@ -281,6 +292,7 @@ export function parseTaskQuery(raw: RawQuery | null | undefined): TaskQuery {
       approvals: choices(raw, "approval", APPROVAL_CHOICES),
       tags: ids(raw, "tag"),
       recurring: oneOf(raw, "recurring", RECURRING_CHOICES),
+      email: oneOf(raw, "email", EMAIL_CHOICES),
       cf: customParams(raw).found,
       due,
       dueFrom: due ? null : dueFrom,
@@ -328,6 +340,7 @@ export function ignoredFilters(raw: RawQuery | null | undefined): string[] {
     if (bad("tag", isId)) found.push("tag filter");
     // Neither "yes" nor "no", or asked twice: no Repeats filter is applied.
     if (asked("recurring") && parsed.recurring === null) found.push("repeats filter");
+    if (asked("email") && parsed.email === null) found.push("email filter");
     // A custom field filter that is no filter at all (E08 S69); whether its
     // field and value fit needs the field, which the server checks.
     if (customParams(raw).bad) found.push(CUSTOM_IGNORED);
@@ -369,6 +382,7 @@ export function taskQueryParams(query: TaskQuery): URLSearchParams {
   add("approval", query.approvals);
   add("tag", query.tags);
   if (query.recurring) params.set("recurring", query.recurring);
+  if (query.email) params.set("email", query.email);
   for (const id of Object.keys(query.cf).sort()) {
     params.set(`${CUSTOM_PREFIX}${id}`, query.cf[id]);
   }
@@ -411,6 +425,7 @@ export function hasFilters(query: TaskQuery): boolean {
       query.tags.length >
       0 ||
     query.recurring !== null ||
+    query.email !== null ||
     Object.keys(query.cf).length > 0 ||
     query.due !== null ||
     query.dueFrom !== null ||
@@ -443,6 +458,12 @@ export interface QueryConditions {
   inTags?: string[];
   /** true: made by a recurrence rule; false: not (E08 S66). */
   recurring?: boolean;
+  /** true: only tasks an email created (E10 S82). */
+  fromEmail?: boolean;
+  /** true: only those an email created that have no client yet (E10 S82). */
+  needsTriage?: boolean;
+  /** true: only tasks with a reported "Done" waiting for confirmation (E10 S86). */
+  reportedDone?: boolean;
   /** Custom field filters, added by the server once it knows the fields (E08 S69). */
   customFields?: CustomConditionPlain[];
   due?: { from?: Date; to?: Date };
@@ -489,6 +510,9 @@ export function resolveTaskQuery(query: TaskQuery, now: Date): QueryConditions {
   }
   if (query.tags.length) found.inTags = [...query.tags];
   if (query.recurring) found.recurring = query.recurring === "yes";
+  if (query.email === "any") found.fromEmail = true;
+  if (query.email === "triage") found.needsTriage = true;
+  if (query.email === "confirm") found.reportedDone = true;
 
   const today = localToday(now);
   const notCategories = new Set<Category>();

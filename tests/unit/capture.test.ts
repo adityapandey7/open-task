@@ -152,6 +152,20 @@ describe("the unmatched list's wording", () => {
     expect(reasonLabel("UNMATCHED", "auto_mail").text).toBe("Automatic message, ignored");
     expect(reasonLabel("UNMATCHED", "own_mail").text).toBe("Sent by OpenTask, ignored");
     expect(reasonLabel("UNMATCHED", "empty").text).toBe("Empty message, ignored");
+    expect(reasonLabel("UNMATCHED", "no_owner").text).toContain("No active Admin");
+    expect(reasonLabel("UNMATCHED", "create_failed").text).toBe("The task could not be created");
+    expect(reasonLabel("UNMATCHED", "reply_no_rights")).toEqual({
+      text: "Reply not applied: sender cannot edit this task",
+      tone: "warn",
+    });
+    expect(reasonLabel("UNMATCHED", "reply_closed")).toEqual({
+      text: "Reply not applied: task already completed",
+      tone: "warn",
+    });
+    expect(reasonLabel("UNMATCHED", "match_failed")).toEqual({
+      text: "Matched a task but could not be filed on it",
+      tone: "warn",
+    });
     expect(reasonLabel("UNMATCHED", "no_match")).toEqual({
       text: "No matching task or client",
       tone: "grey",

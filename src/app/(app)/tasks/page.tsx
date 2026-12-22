@@ -18,7 +18,7 @@ import { calendarMonth } from "@/server/work/calendar";
 import { kanbanBoard } from "@/server/work/kanban";
 import { getSplit } from "@/server/work/split";
 import { mayExport } from "@/server/work/export";
-import { filteredTasks } from "@/server/work/task-query";
+import { emailCounts, filteredTasks } from "@/server/work/task-query";
 import { mayCreateTask } from "@/server/work/tasks";
 import { AreaPage } from "../_components/area-page";
 import { BoardFailure } from "../_components/board-failure";
@@ -39,6 +39,7 @@ import { CalendarView } from "./calendar-view";
 import { CreatedBanner } from "./created-banner";
 import { KanbanBoard } from "./kanban-board";
 import { TasksLoading } from "./loading-tasks";
+import { QuickFilters } from "./quick-filters";
 import { TaskList } from "./task-list";
 
 export const metadata: Metadata = {
@@ -103,10 +104,15 @@ async function Tasks({
   if (shownView(parseTaskQuery(raw)) === "calendar") {
     return <TasksCalendar actor={actor} raw={raw} view={view} />;
   }
-  const [found, canCreate, split] = await Promise.all([
+  const [found, canCreate, split, counts] = await Promise.all([
     filteredTasks(actor, raw, new Date()),
     mayCreateTask(actor),
     getSplit(actor, raw.split),
+    // A failure here only leaves the quick filters out.
+    emailCounts(actor).catch((error: unknown) => {
+      logFailure("email-counts-failed", error);
+      return null;
+    }),
   ]);
   // A client user never gets here: the shell sends them to their portal.
   if (!found || actor.role === "CLIENT") return <Denied />;
@@ -125,6 +131,7 @@ async function Tasks({
   const canExport = mayExport(actor);
   const bar = (
     <>
+      {counts && <QuickFilters path="/tasks" query={query} counts={counts} />}
       <ViewSwitch path="/tasks" query={query} />
       <SavedViews
         surface="TASKS"
@@ -212,6 +219,16 @@ async function Tasks({
                     Export is unavailable: no tasks match these filters.
                   </p>
                 )}
+                {query.email === "confirm" && !forcedEmpty ? (
+                  <div className="empty wide">
+                    <h3>Nothing is waiting for confirmation</h3>
+                    <p>
+                      When someone replies &quot;Done&quot; to a notification email, the task
+                      shows here until an Admin or the client&apos;s Manager confirms or
+                      dismisses it.
+                    </p>
+                  </div>
+                ) : (
                 <FilterEmpty
                   forced={forcedEmpty}
                   custom={customEmpty("/tasks", query, options)}
@@ -221,6 +238,7 @@ async function Tasks({
                     order: query.order,
                   })}
                 />
+                )}
               </>
             ) : (
               <div className="empty wide">

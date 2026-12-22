@@ -1,6 +1,7 @@
 // The inbound mail adapter (E10 S81), like src/server/email/provider.ts for
 // outgoing mail. A real provider (E11 S97) turns its own webhook body into the
 // same `InboundMessage`; everything after that is shared.
+import { senderName } from "../../lib/email-task";
 import {
   addressOf,
   htmlToText,
@@ -22,7 +23,8 @@ const text = (value: unknown): string | null =>
 /**
  * The fake provider's JSON: `{ to, from, subject?, text?, html?, messageId?,
  * authenticated?, inReplyTo?, headers?, attachments? }`. `authenticated` is
- * true unless the test says otherwise.
+ * true unless the test says otherwise. An attachment is `{ name, size?,
+ * contentBase64? }`: without content it is not attached (E10 S82).
  */
 export class FakeInboundProvider implements InboundEmailProvider {
   normalise(body: unknown, now: Date): InboundMessage | null {
@@ -51,9 +53,18 @@ export class FakeInboundProvider implements InboundEmailProvider {
       if (!Array.isArray(body.attachments)) return null;
       for (const item of body.attachments) {
         if (!isObject(item) || typeof item.name !== "string") return null;
+        if (item.contentBase64 !== undefined && typeof item.contentBase64 !== "string") {
+          return null;
+        }
+        const content =
+          typeof item.contentBase64 === "string"
+            ? new Uint8Array(Buffer.from(item.contentBase64, "base64"))
+            : undefined;
         attachments.push({
           name: item.name,
-          size: typeof item.size === "number" ? item.size : 0,
+          // What the file really is when it came with the mail, else what was announced.
+          size: content ? content.byteLength : typeof item.size === "number" ? item.size : 0,
+          ...(content ? { content } : {}),
         });
       }
     }
@@ -67,6 +78,7 @@ export class FakeInboundProvider implements InboundEmailProvider {
       externalId: text(body.messageId) || null,
       to,
       from,
+      fromName: senderName(fromRaw),
       subject: text(body.subject) ?? "",
       text: plain,
       threadRef: text(body.inReplyTo) || headers["references"] || null,

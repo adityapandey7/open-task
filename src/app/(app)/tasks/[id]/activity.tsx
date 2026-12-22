@@ -6,11 +6,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { HistoryPage } from "@/server/work/history";
+import { EmailMark, WhatsAppMark } from "../email-mark";
 import { loadHistory } from "./actions";
+import { ReplyPanel } from "./email-reply-panel";
 
 /** The event a panel sends when it has written history (E08 S69). */
 export const HISTORY_CHANGED = "task:history-changed";
@@ -107,10 +110,36 @@ export function Activity({
   );
 }
 
+/** An unclear reply's text under its entry, cut with "Show more" (E10 S85). */
+function Quote({ quote }: { quote: { text: string; full: string | null } }) {
+  const [more, setMore] = useState(false);
+  return (
+    <p className="hquote">
+      {more && quote.full ? quote.full : quote.text}
+      {quote.full !== null && (
+        <>
+          {!more && "\u2026 "}
+          <button
+            className="btn btn-link btn-small"
+            type="button"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            {more ? "Show less" : "Show more"}
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
+
 function History({ screen, taskKey }: { screen: string; taskKey: string }) {
   const [page, setPage] = useState<HistoryPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // The reply that is open under the list, and the button that opened it.
+  const [reply, setReply] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
 
   // State is set only once the answer is here.
   const load = useCallback(
@@ -181,7 +210,11 @@ function History({ screen, taskKey }: { screen: string; taskKey: string }) {
                   ? entry.failed
                     ? "sys fail"
                     : "sys"
-                  : undefined
+                  : entry.email?.warn
+                    ? "viamail warn"
+                    : entry.email
+                      ? "viamail"
+                      : undefined
               }
             >
               <span className="what">
@@ -209,8 +242,47 @@ function History({ screen, taskKey }: { screen: string; taskKey: string }) {
                 )}
               </span>
               <span className="when">
-                {entry.at} &middot; via {entry.source}
+                {entry.at} &middot;{" "}
+                {entry.source === "WhatsApp" || entry.email?.channel === "WHATSAPP" ? (
+                  <WhatsAppMark />
+                ) : entry.source === "Email" || entry.email ? (
+                  <EmailMark />
+                ) : (
+                  <>via {entry.source}</>
+                )}
+                {entry.email?.note && <> &middot; {entry.email.note}</>}
+                {entry.email?.reply === "view" && (
+                  <>
+                    {" "}
+                    &middot;{" "}
+                    <button
+                      className="btn btn-link btn-small"
+                      type="button"
+                      aria-expanded={reply === entry.email.messageId}
+                      onClick={(event) => {
+                        opener.current = event.currentTarget;
+                        setReply(
+                          reply === entry.email!.messageId ? null : entry.email!.messageId,
+                        );
+                      }}
+                    >
+                      {entry.email.channel === "WHATSAPP" ? "View message" : "View reply"}
+                    </button>
+                  </>
+                )}
+                {entry.email?.reply === "removed" && (
+                  <>
+                    {" "}
+                    &middot;{" "}
+                    <span className="muted">
+                      {entry.email.channel === "WHATSAPP"
+                        ? "Original message removed after 30 days"
+                        : "Original reply removed after 30 days"}
+                    </span>
+                  </>
+                )}
               </span>
+              {entry.email?.quote && <Quote quote={entry.email.quote} />}
               {entry.change && (
                 <details>
                   <summary>Show change</summary>
@@ -225,6 +297,19 @@ function History({ screen, taskKey }: { screen: string; taskKey: string }) {
             </li>
           ))}
         </ol>
+      )}
+      {reply !== null && (
+        <ReplyPanel
+          key={reply}
+          screen={screen}
+          taskKey={taskKey}
+          messageId={reply}
+          onClose={() => {
+            setReply(null);
+            // Back to the link that opened it.
+            requestAnimationFrame(() => opener.current?.focus());
+          }}
+        />
       )}
       {failed && (
         <>

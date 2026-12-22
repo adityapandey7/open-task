@@ -51,6 +51,8 @@ const task: TaskRecord = {
   parent: null,
   subtaskCount: 0,
   repeat: null,
+  fromEmail: false,
+  reportedDone: null,
 };
 
 const comment: CommentRecord = {
@@ -77,6 +79,7 @@ const file: DeliverableRecord = {
   sharedAt: new Date("2026-12-09T10:30:00Z"),
   createdAt: new Date("2026-12-09T09:00:00Z"),
   addedBy: person,
+  sourceMessage: null,
 };
 
 const link: DeliverableRecord = {

@@ -3,6 +3,7 @@
 // Settings > Email capture (E10 S80): forwarding addresses, allowed senders and
 // the messages that were not turned into work. Admin only; the server checks
 // the role on every change, so what is hidden here is for convenience.
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { reasonLabel, shortHash } from "@/lib/capture";
 import { moment } from "@/lib/dates";
@@ -219,8 +220,10 @@ export function CaptureView({
               <thead>
                 <tr>
                   <th scope="col">Received</th>
+                  <th scope="col">Channel</th>
                   <th scope="col">Sender (hash)</th>
                   <th scope="col">Sent to</th>
+                  <th scope="col">Task</th>
                   <th scope="col">Reason</th>
                 </tr>
               </thead>
@@ -230,10 +233,20 @@ export function CaptureView({
                   return (
                     <tr key={message.id}>
                       <td data-l="Received">{moment(message.receivedAt)}</td>
+                      <td data-l="Channel">
+                        {message.channel === "WHATSAPP" ? "WhatsApp" : "Email"}
+                      </td>
                       <td className="mono" data-l="Sender">
                         {shortHash(message.senderHash)}
                       </td>
                       <td data-l="Sent to">{message.sentTo}</td>
+                      <td data-l="Task">
+                        {message.taskKey ? (
+                          <Link href={`/tasks/${message.taskKey}`}>{message.taskKey}</Link>
+                        ) : (
+                          <span className="muted">None</span>
+                        )}
+                      </td>
                       <td data-l="Reason">
                         <span className={`ec-badge ${reason.tone}`}>
                           {reason.text}

@@ -14,6 +14,9 @@ import { getClientApproval } from "@/server/work/client-approval";
 import { getComments } from "@/server/work/comments";
 import { getCustomPanel } from "@/server/work/custom-values";
 import { getDeliverable } from "@/server/work/deliverables";
+import { getReplyNote } from "@/server/work/email-reply";
+import { getEmailSource } from "@/server/work/email-source";
+import { getReportOutcome, getReportView } from "@/server/work/report";
 import { readAdvancedMode } from "@/server/work/workspace-mode";
 import { getTaskPanels, type TaskPanels } from "@/server/work/task-panels";
 import { getStatusPanel } from "@/server/work/task-status";
@@ -28,7 +31,11 @@ import { CustomFieldsLoading, CustomFieldsPanel } from "./custom-fields-panel";
 import { SubtasksLoading, SubtasksPanel } from "./subtasks-panel";
 import { Comments, CommentsLoading } from "./comments";
 import { Deliverable, DeliverableFailed } from "./deliverable";
+import { SourceLoading, SourcePanel } from "./email-source";
 import { TaskGate } from "./gate";
+import { SetClientLink, TriageBanner } from "./triage";
+import { ReportBanner, ReportOutcomeNotice } from "./report-banner";
+import { EmailMark } from "../email-mark";
 import { TaskLoading } from "./loading-task";
 import { OnceBanner } from "./once-banner";
 import { ReviewDecision } from "./review-decision";
@@ -80,6 +87,9 @@ async function Task({
     approval,
     repeatPanel,
     advanced,
+    replyNote,
+    reportView,
+    reportOutcome,
     { created, saved, tab },
   ] = await Promise.all([
     getTask(actor, id),
@@ -105,6 +115,21 @@ async function Task({
     readAdvancedMode(actor).catch((error) => {
       logFailure("advanced-mode-read-failed", error);
       return false;
+    }),
+    // A reply that changed nothing (E10 S85); a failure only leaves the note out.
+    getReplyNote(actor, id).catch((error) => {
+      logFailure("reply-note-failed", error);
+      return null;
+    }),
+    // Who may confirm a reported Done (E10 S86); a failure leaves the buttons out.
+    getReportView(actor, id).catch((error) => {
+      logFailure("report-view-failed", error);
+      return null;
+    }),
+    // What the reporter is told about the decision, until they close it.
+    getReportOutcome(actor, id).catch((error) => {
+      logFailure("report-outcome-failed", error);
+      return null;
     }),
     searchParams,
   ]);
@@ -137,12 +162,82 @@ async function Task({
           </>
         )}
       </p>
+      {task.triage && (
+        <TriageBanner
+          screen={shared.screen}
+          taskKey={task.key}
+          canSetClient={task.canSetClient}
+        />
+      )}
+      {task.reportedDone && (
+        <ReportBanner
+          screen={shared.screen}
+          taskKey={task.key}
+          reported={task.reportedDone}
+          view={reportView}
+          seeHistory={`/tasks/${task.key}?tab=history`}
+        />
+      )}
+      {reportOutcome && (
+        <ReportOutcomeNotice screen={shared.screen} outcome={reportOutcome} />
+      )}
+      {replyNote && (
+        <div className="alert alert-warning er-note" role="note">
+          <WarnIcon />
+          <div>
+            <p>
+              <strong>
+                {replyNote.channel === "WHATSAPP"
+                  ? replyNote.you
+                    ? "Your WhatsApp message did not change this task."
+                    : `A WhatsApp message from ${replyNote.by} did not change this task.`
+                  : replyNote.you
+                    ? "Your email reply did not change this task."
+                    : `An email reply from ${replyNote.by} did not change this task.`}
+              </strong>{" "}
+              {replyNote.reason === "closed"
+                ? `${replyNote.key} was already completed, so it was left as it is.`
+                : replyNote.you
+                  ? `You can view ${replyNote.key} but cannot edit it, so nothing was changed.`
+                  : `${replyNote.by} can view ${replyNote.key} but cannot edit it, so nothing was changed.`}{" "}
+              {replyNote.channel === "WHATSAPP"
+                ? "Nobody was answered on WhatsApp."
+                : "Nobody was emailed back."}
+            </p>
+            <div className="actions">
+              <Link className="btn btn-secondary btn-small" href={`/tasks/${task.key}?tab=history`}>
+                See History
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="phead">
         <div>
           <h1>{task.title}</h1>
           <p>
             <span className="tid">{task.key}</span> &nbsp;{" "}
             <StatusPill status={task.status} />
+            {task.reportedDone && (
+              <>
+                {" "}
+                <span className="badge warn">
+                  <FlagIcon small /> Reported done
+                </span>
+              </>
+            )}
+            {task.triage && (
+              <>
+                {" "}
+                <span className="badge warn">Needs triage</span>
+              </>
+            )}
+            {task.fromEmail && (
+              <>
+                {" "}
+                <EmailMark label="From email" />
+              </>
+            )}
             {(actor.role === "MEMBER" || actor.role === "GUEST") &&
               panels.watchers.some((watcher) => watcher.you) && (
                 <>
@@ -191,6 +286,11 @@ async function Task({
             approval={approval}
           />
         </div>
+        {task.fromEmail && (
+          <Suspense fallback={<SourceLoading />}>
+            <SourceSection actor={actor} {...shared} />
+          </Suspense>
+        )}
         <section className="panel">
           <h2>Description</h2>
           {task.description ? (
@@ -223,12 +323,16 @@ async function Task({
         )}
         <Activity
           {...shared}
+          // A "See History" link (E10 S85) opens the tab even from this same page.
+          key={tab === "history" ? "history" : "comments"}
           history={panels.history}
           startAt={tab === "history" ? "History" : "Comments"}
           revision={[
             ...panels.watchers,
             ...panels.tags,
             ...(deliverable === "failed" ? [] : deliverable.versions),
+            // Setting the client of a task an email made writes history too.
+            { id: `client-${task.client?.id ?? "none"}-${task.owner}` },
             // Adding or completing a subtask writes history too.
             ...(task.subtasks
               ? [{ id: `sub-${task.subtasks.done}-${task.subtasks.total}` }]
@@ -248,6 +352,67 @@ async function Task({
       </div>
       </PageNoticeProvider>
     </TaskGate>
+  );
+}
+
+function FlagIcon({ small = false }: { small?: boolean }) {
+  const size = small ? 14 : 18;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 21V4m0 1h12l-2 4 2 4H5" />
+    </svg>
+  );
+}
+
+function WarnIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3l10 18H2zM12 10v5m0 3v.01" />
+    </svg>
+  );
+}
+
+/** Apart from the page, like the checklist: a failure leaves the rest working. */
+async function SourceSection({
+  actor,
+  screen,
+  taskKey,
+}: {
+  actor: WorkActor;
+  screen: string;
+  taskKey: string;
+}) {
+  const read = await getEmailSource(actor, taskKey).catch((error) => {
+    logFailure("email-source-load-failed", error);
+    return null;
+  });
+  if (read && read.status !== "ok") return null;
+  return (
+    <SourcePanel
+      screen={screen}
+      taskKey={taskKey}
+      initial={read ? read.source : null}
+    />
   );
 }
 
@@ -356,8 +521,41 @@ function Details({ task }: { task: TaskView }) {
     ["Assigned by", task.assignedBy],
     ["Priority", PRIORITY_LABELS[task.priority]],
     ["Start date", date(task.startDate)],
-    ["Due date", date(task.dueDate)],
-    ["Client", task.client ? linked("clients", task.client) : "No client"],
+    [
+      "Due date",
+      task.dueByEmail ? (
+        <>
+          <strong>{date(task.dueDate)}</strong>
+          <span className="ctx">
+            Was {task.dueByEmail.was}. Changed by{" "}
+            {task.dueByEmail.via === "WHATSAPP" ? "WhatsApp" : "email"}, {task.dueByEmail.at}.{" "}
+            <Link href={`/tasks/${task.key}?tab=history`}>See History</Link>
+          </span>
+        </>
+      ) : (
+        date(task.dueDate)
+      ),
+    ],
+    [
+      "Client",
+      task.client ? (
+        linked("clients", task.client)
+      ) : task.triage ? (
+        <>
+          <span className="badge warn">Needs triage</span>
+          <br />
+          <span className="muted">No client yet</span>
+          {task.canSetClient && (
+            <>
+              <br />
+              <SetClientLink />
+            </>
+          )}
+        </>
+      ) : (
+        "No client"
+      ),
+    ],
     ["Project", task.project ? linked("projects", task.project) : "No project"],
     ["Visibility", VISIBILITY_LABELS[task.visibility]],
     ...(task.subtasks

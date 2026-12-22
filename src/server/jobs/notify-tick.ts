@@ -24,6 +24,7 @@ import {
   TICK_KEEP_MS,
 } from "../../lib/notification";
 import { INBOUND_PRUNE_JOB } from "../../lib/inbound";
+import { NOTIFY_REMINDER_JOB, reminderJobKey } from "../../lib/reminder-message";
 import { RECURRENCE_JOB, recurrenceJobKey } from "../../lib/recurrence";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { forWorkspace } from "../data";
@@ -78,6 +79,14 @@ export const notifyTickHandler: JobHandler = async (job, { now, db }) => {
       kind: INBOUND_PRUNE_JOB,
       dedupeKey: `inbound-prune:${workspaceId}:${day}`,
       runAt: daily.runAt,
+      workspaceId,
+    });
+    // The WhatsApp due-date reminders (E10 S87), once per workspace and local day.
+    due.push({
+      kind: NOTIFY_REMINDER_JOB,
+      dedupeKey: reminderJobKey(workspaceId, daily.day),
+      runAt: daily.runAt,
+      payload: { day },
       workspaceId,
     });
     due.push({

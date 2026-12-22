@@ -2,7 +2,7 @@
 id: S89
 epic: E10
 title: WhatsApp photo reply
-status: ready
+status: done
 ui: true
 size: S
 depends_on: [S21, S88]

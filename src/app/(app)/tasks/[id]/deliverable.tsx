@@ -27,7 +27,9 @@ import type {
 } from "@/server/work/deliverables";
 import { Modal } from "../../people/modal";
 import { loadAfresh, useAction } from "../../people/use-action";
+import { WhatsAppMark } from "../email-mark";
 import { removeDeliverable, saveDeliverableLink } from "./actions";
+import { ReplyPanel } from "./email-reply-panel";
 import { useEnded } from "./gate";
 
 type Source = "file" | "link";
@@ -51,6 +53,9 @@ export function Deliverable({
   const [adding, setAdding] = useState<Source | null>(null);
   const [removing, setRemoving] = useState<VersionView | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  // The WhatsApp message a version came with, shown under the list (E10 S89).
+  const [message, setMessage] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   // Moves focus to the heading of a version that was just added.
   const focusAfter = useRef<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -142,13 +147,33 @@ export function Deliverable({
             client={client}
             edit={edit}
             headingRef={index === 0 ? heading : undefined}
+            opened={!!version.via && message === version.via.messageId}
             onRemove={() => {
               setNotice(null);
               setRemoving(version);
             }}
+            onMessage={(button) => {
+              opener.current = button;
+              setMessage(
+                message === version.via?.messageId ? null : (version.via?.messageId ?? null),
+              );
+            }}
           />
         ))}
       </ol>
+      {message !== null && (
+        <ReplyPanel
+          key={message}
+          screen={screen}
+          taskKey={taskKey}
+          messageId={message}
+          onClose={() => {
+            setMessage(null);
+            // Back to the button that opened it.
+            requestAnimationFrame(() => opener.current?.focus());
+          }}
+        />
+      )}
       {adding && (
         <AddVersion
           screen={screen}
@@ -202,14 +227,19 @@ function Version({
   client,
   edit,
   headingRef,
+  opened,
   onRemove,
+  onMessage,
 }: {
   version: VersionView;
   taskKey: string;
   client: string | null;
   edit: boolean;
   headingRef?: Ref<HTMLHeadingElement>;
+  /** The message this version came with is open below. */
+  opened: boolean;
   onRemove: () => void;
+  onMessage: (opener: HTMLButtonElement) => void;
 }) {
   const title = versionTitle(version.version, version.current);
   const shared = version.sharedAt !== null;
@@ -226,6 +256,7 @@ function Version({
         <span className={shared ? "badge shared" : "badge plain"}>
           {shared ? "Shared with client" : "Internal only"}
         </span>
+        {version.via && <WhatsAppMark />}
       </div>
       {version.kind === "file" ? (
         <strong className="vfile">{version.name}</strong>
@@ -244,6 +275,19 @@ function Version({
         {shared
           ? `Shared with ${who}, ${version.sharedAt}.`
           : "Not shared with the client yet."}
+        {version.via?.view && (
+          <>
+            {" "}
+            <button
+              type="button"
+              className="btn btn-link btn-small"
+              aria-expanded={opened}
+              onClick={(event) => onMessage(event.currentTarget)}
+            >
+              View message
+            </button>
+          </>
+        )}
       </p>
       {version.decision && <Decision decision={version.decision} client={client} />}
       <div className="vacts">

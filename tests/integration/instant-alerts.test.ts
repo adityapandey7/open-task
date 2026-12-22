@@ -200,6 +200,52 @@ describe("assigned", () => {
     expect((await emailsTo(a.neha))[0].status).toBe("SENT");
   });
 
+  it("an assigned email carries the notification header, a signed Reply-To, a Message-ID and the reply hint (E10 S85)", async () => {
+    const saved = [process.env.REPLY_TOKEN_SECRET, process.env.INBOUND_EMAIL_DOMAIN];
+    process.env.REPLY_TOKEN_SECRET = `s85-${hex()}${hex()}`;
+    process.env.INBOUND_EMAIL_DOMAIN = "in.example.test";
+    try {
+      const { a } = await world();
+      const p = providers();
+      const t = await make(a, { owner: a.neha });
+      await deliver(a, p.handlers);
+      const row = (await emailsTo(a.neha))[0];
+      const headers = row.headers as Record<string, string>;
+      expect(headers["X-OpenTask-Notification"]).toBe("assigned");
+      expect(headers["Reply-To"]).toMatch(
+        new RegExp(`^reply\\+${t.key.slice(2)}\\.${a.admin.workspaceId.replace(/-/g, "")}\\.[0-9a-f]{16}@in\\.example\\.test$`),
+      );
+      expect(headers["Message-ID"]).toBe(`<${row.messageId}>`);
+      expect(row).toMatchObject({ taskId: t.id, status: "SENT" });
+      expect(row.body).toContain("Need 2 more days");
+      expect(row.body).not.toContain("Replies to this email are not read");
+      // What the provider was handed has the same headers.
+      expect(p.email.sent[0].headers?.["Reply-To"]).toBe(headers["Reply-To"]);
+    } finally {
+      if (saved[0] === undefined) delete process.env.REPLY_TOKEN_SECRET;
+      else process.env.REPLY_TOKEN_SECRET = saved[0];
+      if (saved[1] === undefined) delete process.env.INBOUND_EMAIL_DOMAIN;
+      else process.env.INBOUND_EMAIL_DOMAIN = saved[1];
+    }
+  });
+
+  it("an email with no reply secret set has no Reply-To and no hint", async () => {
+    const saved = [process.env.REPLY_TOKEN_SECRET, process.env.AUTH_SECRET, process.env.INBOUND_SECRET];
+    delete process.env.REPLY_TOKEN_SECRET;
+    delete process.env.AUTH_SECRET;
+    delete process.env.INBOUND_SECRET;
+    try {
+      const { a } = await world();
+      await make(a, { owner: a.neha });
+      const headers = ((await emailsTo(a.neha))[0].headers ?? {}) as Record<string, string>;
+      expect(headers["Reply-To"]).toBeUndefined();
+    } finally {
+      for (const [i, name] of ["REPLY_TOKEN_SECRET", "AUTH_SECRET", "INBOUND_SECRET"].entries()) {
+        if (saved[i] !== undefined) process.env[name] = saved[i];
+      }
+    }
+  });
+
   it("sends WhatsApp as well for someone who ticked it and opted in", async () => {
     const { a } = await world();
     const p = providers();

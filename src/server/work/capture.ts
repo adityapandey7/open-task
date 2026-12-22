@@ -12,6 +12,8 @@ import {
   shortHash,
   UNMATCHED_DAYS,
 } from "../../lib/capture";
+import { taskKey } from "../../lib/task";
+import { maskPhone } from "../../lib/whatsapp-reply";
 import {
   forWorkspace,
   NameTakenError,
@@ -41,10 +43,15 @@ export interface ProjectAddressView {
 export interface SenderView {
   id: string;
   kind: "EMAIL" | "DOMAIN" | "PHONE";
+  /** A phone number is masked: only its last four digits (E10 S88). */
   value: string;
   /** "Client: Name" or "Person: Name"; null when not mapped. */
   mappedTo: string | null;
   createdAt: Date;
+  /** A staff WhatsApp number: only its owner changes it, so there is no Remove (E10 S88). */
+  readOnly?: boolean;
+  /** WhatsApp is on but the person has not reviewed the replies text: replies are not read yet. */
+  notReviewed?: boolean;
 }
 
 export interface UnmatchedView {
@@ -54,8 +61,12 @@ export interface UnmatchedView {
   senderHash: string;
   outcome: UnmatchedMessageRecord["outcome"];
   reason: string | null;
-  /** "Workspace", a project's name, or "Unknown address". */
+  /** "Email" or "WhatsApp" (E10 S88). */
+  channel: "EMAIL" | "WHATSAPP";
+  /** "Workspace", a project's name, "Reply address", "Unknown address" or "Business number". */
   sentTo: string;
+  /** The short ID of the task a reply was matched to, "T-305" (E10 S85); null for none. */
+  taskKey: string | null;
 }
 
 export interface CaptureSettings {
@@ -104,11 +115,12 @@ export async function getCaptureSettings(
   const workspaceAddress = await data.captureAddresses.ensureWorkspace(
     newCaptureToken(),
   );
-  const [addresses, projects, senders, clients, people, unmatched] =
+  const [addresses, projects, senders, numbers, clients, people, unmatched] =
     await Promise.all([
       data.captureAddresses.list(),
       data.projects.list(),
       data.allowedSenders.list(),
+      data.members.whatsappNumbers(),
       data.clients.list(),
       data.members.people(),
       data.inboundMessages.listUnmatched(
@@ -139,13 +151,25 @@ export async function getCaptureSettings(
           address: record ? toAddress(record, domain) : null,
         };
       }),
-      senders: senders.map((sender) => ({
-        id: sender.id,
-        kind: sender.kind,
-        value: sender.value,
-        mappedTo: mappedTo(sender),
-        createdAt: sender.createdAt,
-      })),
+      senders: [
+        ...senders.map((sender) => ({
+          id: sender.id,
+          kind: sender.kind,
+          value: sender.value,
+          mappedTo: mappedTo(sender),
+          createdAt: sender.createdAt,
+        })),
+        // Registered WhatsApp numbers: derived from the staff profiles, read only.
+        ...numbers.map((number) => ({
+          id: `phone:${number.id}`,
+          kind: "PHONE" as const,
+          value: maskPhone(number.phone),
+          mappedTo: `Person: ${number.name ?? number.email}`,
+          createdAt: number.optInAt,
+          readOnly: true,
+          notReviewed: !number.reviewed,
+        })),
+      ],
       clients: clients.map((c) => ({ id: c.id, name: c.name })),
       people: people
         .filter((p) => p.role !== "CLIENT" && p.deactivatedAt === null)
@@ -159,9 +183,16 @@ export async function getCaptureSettings(
           senderHash: shortHash(row.senderHash),
           outcome: row.outcome,
           reason: row.reason,
-          sentTo: row.addressId
-            ? (addressLabel.get(row.addressId) ?? "Unknown address")
-            : "Unknown address",
+          channel: row.channel,
+          sentTo:
+            row.channel === "WHATSAPP"
+              ? "Business number"
+              : row.addressId
+                ? (addressLabel.get(row.addressId) ?? "Unknown address")
+                : row.taskNumber !== null
+                  ? "Reply address"
+                  : "Unknown address",
+          taskKey: row.taskNumber === null ? null : taskKey(row.taskNumber),
         })),
       },
     },

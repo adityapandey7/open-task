@@ -5,6 +5,22 @@ export interface WhatsAppConsent {
   phone: string | null;
   whatsappOptInAt: Date | null;
   whatsappOptOutAt: Date | null;
+  /**
+   * When the person last saved with WhatsApp on under the text that says replies
+   * are read (E10 S88). Null for anyone who opted in under the old text.
+   */
+  whatsappRepliesReviewedAt?: Date | null;
+}
+
+/**
+ * True when this person's WhatsApp replies may be read (E10 S88): WhatsApp is on
+ * AND they have reviewed the consent text that says replies are read. Anyone
+ * else is treated like an unknown number. Reminders and alerts do not depend on it.
+ */
+export function mayReadReplies(user: Partial<WhatsAppConsent> | null | undefined): boolean {
+  if (!mayWhatsApp(user)) return false;
+  const reviewed = user!.whatsappRepliesReviewedAt;
+  return reviewed instanceof Date && !Number.isNaN(reviewed.getTime());
 }
 
 /**

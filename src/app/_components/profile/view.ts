@@ -12,6 +12,8 @@ export interface ProfileView {
   onAt: string | null;
   /** When it was last turned off. */
   offAt: string | null;
+  /** WhatsApp is on, but the text that says replies are read was not reviewed yet (E10 S88). */
+  needsReview: boolean;
 }
 
 export function toView(profile: OwnProfile): ProfileView {
@@ -20,5 +22,6 @@ export function toView(profile: OwnProfile): ProfileView {
     on: profile.whatsappOn,
     onAt: profile.optInAt && consentMoment(profile.optInAt),
     offAt: profile.optOutAt && consentMoment(profile.optOutAt),
+    needsReview: profile.needsReview,
   };
 }

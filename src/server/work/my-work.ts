@@ -366,6 +366,8 @@ export interface SectionRow {
   /** "4 Dec", or null without a due date. */
   due: string | null;
   overdue: boolean;
+  /** Only in To confirm (E10 S86): who reported it done, and when. */
+  reported?: { by: string; at: string };
 }
 
 export interface WorkSection {
@@ -402,18 +404,29 @@ export async function getWorkSection(
       ? { ...base, ownerId: me, categories: ["WAITING"] }
       : id === "review"
         ? { ...base, statusRole: "REVIEW", notOwnerId: me }
-        : {
-            ...base,
-            assignedById: me,
-            notOwnerId: me,
-            notCategories: ["DONE"],
-          };
+        : id === "confirm"
+          ? // Reports in the clients the viewer may confirm for, never their own.
+            { ...base, reportedDone: true, notReportedBy: me }
+          : {
+              ...base,
+              assignedById: me,
+              notOwnerId: me,
+              notCategories: ["DONE"],
+            };
   const filter = narrowed(user, fixed);
-  const lines = await data.tasks.page(filter, {
+  const found = await data.tasks.page(filter, {
     latestFirst: false,
     skip: 0,
     take: SECTION_LIMIT,
   });
+  // Oldest report first.
+  const lines =
+    id === "confirm"
+      ? [...found].sort(
+          (a, b) =>
+            (a.reportedDone?.at.getTime() ?? 0) - (b.reportedDone?.at.getTime() ?? 0),
+        )
+      : found;
   const today = localToday(now);
   const showClient = actor.role !== "GUEST";
   return {
@@ -427,6 +440,18 @@ export async function getWorkSection(
       owner: line.owner.name ?? line.owner.email,
       due: line.dueDate && day(line.dueDate),
       overdue: !!line.dueDate && daysBetween(line.dueDate, today) > 0,
+      ...(id === "confirm" && line.reportedDone
+        ? {
+            reported: {
+              by: line.reportedDone.by,
+              at: `${day(line.reportedDone.at)}, ${clock(line.reportedDone.at)}`,
+            },
+          }
+        : {}),
     })),
   };
 }
+
+/** "18:20" (UTC, as the rest of the task page's times). */
+const clock = (at: Date) =>
+  `${String(at.getUTCHours()).padStart(2, "0")}:${String(at.getUTCMinutes()).padStart(2, "0")}`;

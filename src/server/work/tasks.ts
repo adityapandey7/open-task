@@ -1,6 +1,7 @@
 // Tasks. Every function checks the actor itself, and takes only ids of this
 // workspace's records. No Next.js imports.
-import { day as shortDay, weekdayDay } from "../../lib/dates";
+import { day as shortDay, fullDay, moment, weekdayDay } from "../../lib/dates";
+import { needsTriage } from "../../lib/email-task";
 import { markerWords, ruleNumber } from "../../lib/recurrence-view";
 import {
   checkTask,
@@ -8,6 +9,7 @@ import {
   DATES_OUT_OF_ORDER,
   datesOutOfOrder,
   mayOwn,
+  parseDay,
   sentFields,
   taskKey,
   taskNumber,
@@ -46,10 +48,11 @@ import { notifyAssigned } from "../notify/events";
 import { can, scopeFor, type Facts } from "../policy/permissions";
 import { clientScope } from "../portal/scope";
 import { editableFields } from "../policy/task-fields";
-import { changesBetween, recordChanges } from "./activity";
+import { changesBetween, recordChanges, type Origin } from "./activity";
 import { assignment, type Db, type WorkActor } from "./actor";
 import { listClients } from "./clients";
 import { listProjects } from "./projects";
+import { settleReport } from "./report-flag";
 import { maySee, ruleNumbers } from "./rule-access";
 import { defaultStatus, workspaceStatuses } from "./statuses";
 
@@ -573,8 +576,28 @@ export interface TaskView {
   edit: "details" | "progress" | null;
   /** Set for a subtask (E08 S64); `title` is null if the actor cannot see the parent. */
   parent: { key: string; title: string | null } | null;
+  /** An email created it (E10 S82). */
+  fromEmail: boolean;
+  /** An email created it and it has no client yet: Needs triage. */
+  triage: boolean;
+  /** Needs triage, and this viewer (an Admin or the owner) may set the client. */
+  canSetClient: boolean;
   /** Done and all subtasks of a parent; null with none. */
   subtasks: { done: number; total: number } | null;
+  /** Someone replied "Done" by email and nobody has confirmed it yet (E10 S85). */
+  reportedDone: {
+    by: string;
+    /** The viewer is the one who reported it. */
+    you: boolean;
+    /** "21 Dec 2026, 18:20 UTC" */
+    at: string;
+    /** How it came (E10 S88). */
+    via: "email" | "WhatsApp";
+    /** Who may confirm it, "Sam Okafor (Admin)"; null when nobody is left to. */
+    confirmer: string | null;
+  } | null;
+  /** The due date was last changed by an email reply (E10 S85). */
+  dueByEmail: { was: string; at: string; via?: "EMAIL" | "WHATSAPP" } | null;
   /** Set for a task a recurrence rule made (E08 S66). */
   repeat: {
     ruleId: string;
@@ -628,14 +651,27 @@ export async function getTask(
         linked: task.client ? await maySee(actor, task.client.id, data) : false,
       }
     : null;
+  const reportedDone = task.reportedDone
+    ? await reportedDoneView(actor, task, task.reportedDone, data)
+    : null;
+  const dueByEmail = can(actor, "task.viewHistory", facts)
+    ? await dueChangedByEmail(task.id, data)
+    : null;
   return {
     repeat,
+    reportedDone,
+    dueByEmail,
     key: taskKey(task.number),
     title: task.title,
     description: task.description,
     owner: named(task.owner),
     ownerDeactivated: task.owner.deactivatedAt !== null,
-    assignedBy: named(task.assignedBy),
+    // Nobody assigned a task an email made, until someone gives it to another person.
+    assignedBy:
+      task.fromEmail &&
+      task.assignedBy.membershipId === task.owner.membershipId
+        ? "Email capture"
+        : named(task.assignedBy),
     status: { name: task.status.name, category: task.status.category },
     priority: task.priority,
     visibility: task.visibility,
@@ -644,11 +680,60 @@ export async function getTask(
     client: task.client && { id: task.client.id, name: task.client.name },
     project: task.project,
     canOpenClient: can(actor, "client.view", facts),
+    fromEmail: task.fromEmail,
+    triage: needsTriage({
+      fromEmail: task.fromEmail,
+      clientId: task.client?.id ?? null,
+    }),
+    canSetClient:
+      needsTriage({ fromEmail: task.fromEmail, clientId: task.client?.id ?? null }) &&
+      (actor.role === "ADMIN" || facts.isTaskOwner === true),
     edit: editMode(editableFields(actor, facts)),
     parent: parentKey
       ? { key: parentKey, title: parentSeen?.task.title ?? null }
       : null,
     subtasks,
+  };
+}
+
+/** Who reported the task done and who may confirm it (E10 S85): a Manager of the client, else an Admin. */
+async function reportedDoneView(
+  actor: WorkActor,
+  task: TaskRecord,
+  reported: NonNullable<TaskRecord["reportedDone"]>,
+  data: Pick<ScopedData, "members">,
+): Promise<NonNullable<TaskView["reportedDone"]>> {
+  const people = (await data.members.people()).filter(
+    (person) => person.deactivatedAt === null && person.id !== reported.by.membershipId,
+  );
+  const managers = new Set(task.client?.managerIds ?? []);
+  const manager = people.find((person) => person.role === "MANAGER" && managers.has(person.id));
+  const admin = people.find((person) => person.role === "ADMIN");
+  return {
+    by: named(reported.by),
+    you: reported.by.membershipId === actor.membershipId,
+    at: moment(reported.at),
+    via: reported.via === "WHATSAPP" ? "WhatsApp" : "email",
+    confirmer: manager
+      ? `${named(manager)} (Manager)`
+      : admin
+        ? `${named(admin)} (Admin)`
+        : null,
+  };
+}
+
+/** "Was 23 Dec 2026, changed by email" when the newest due date change came from an email. */
+async function dueChangedByEmail(
+  taskId: string,
+  data: Pick<ScopedData, "activity">,
+): Promise<TaskView["dueByEmail"]> {
+  const last = await data.activity.latestOf("task", taskId, "dueDate");
+  if (!last || (last.source !== "EMAIL" && last.source !== "WHATSAPP")) return null;
+  const was = last.oldValue ? parseDay(last.oldValue) : null;
+  return {
+    was: was ? fullDay(was) : "Not set",
+    at: moment(last.createdAt),
+    via: last.source,
   };
 }
 
@@ -836,6 +921,8 @@ export async function applyFields(
   task: TaskRow,
   changes: Partial<TaskUpdate>,
   tx: ScopedData,
+  /** Where the change came from: the app, or an email reply (E10 S85). */
+  origin: Pick<Origin, "source" | "sourceMessageId"> = { source: "APP" },
 ): Promise<UpdateTaskOutcome> {
   const next: TaskRow = { ...task, ...changes };
   const errors: TaskErrors = {};
@@ -918,10 +1005,14 @@ export async function applyFields(
   }
   await recordChanges(
     tx,
-    { actorId: actor.membershipId, source: "APP" },
+    { actorId: actor.membershipId, ...origin },
     { entityType: "task", entityId: task.id },
     changed,
   );
+  // A completed task keeps no "Reported done" flag (E10 S86).
+  if (status.category === "DONE" && next.statusId !== task.statusId) {
+    await settleReport(tx, actor.membershipId, task.id, "cleared");
+  }
   // Only a new owner is told; title, status and the other fields tell nobody.
   if (next.ownerId !== task.ownerId) {
     await notifyAssigned(tx, {
@@ -967,6 +1058,10 @@ export interface TaskListRow {
     /** The viewer may open the rule's page. */
     linked: boolean;
   };
+  /** Set when an email created it (E10 S82); `triage` while it has no client. */
+  email?: { triage: boolean };
+  /** "Reported done" is raised and not yet decided (E10 S85); who and when (S86). */
+  reportedDone?: { by: string; at: string; via: "email" | "WhatsApp" };
 }
 
 /** One heading of a grouped page and the rows of it that are on this page. */
@@ -1075,6 +1170,16 @@ export const listRow = (line: TaskLine, involving?: string): TaskListRow => ({
   ...(line.parentNumber ? { parentKey: taskKey(line.parentNumber) } : {}),
   ...(line.subtasks ? { subtasks: line.subtasks } : {}),
   ...(line.repeat ? { repeat: repeatOf(line, involving) } : {}),
+  ...(line.email ? { email: line.email } : {}),
+  ...(line.reportedDone
+    ? {
+        reportedDone: {
+          by: line.reportedDone.by,
+          at: moment(line.reportedDone.at),
+          via: line.reportedDone.via === "WHATSAPP" ? ("WhatsApp" as const) : ("email" as const),
+        },
+      }
+    : {}),
 });
 
 /**

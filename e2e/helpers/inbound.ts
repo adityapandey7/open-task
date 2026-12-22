@@ -15,7 +15,28 @@ export interface FakeMail {
   authenticated?: boolean;
   inReplyTo?: string;
   headers?: Record<string, string>;
-  attachments?: { name: string; size?: number }[];
+  /** `contentBase64` is the file itself; without it the file is not attached (E10 S82). */
+  attachments?: { name: string; size?: number; contentBase64?: string }[];
+}
+
+/** A fake-provider WhatsApp message to POST /api/inbound/whatsapp (E10 S88). */
+export interface FakeChat {
+  from: string;
+  text?: string;
+  messageId?: string;
+  /** The provider's id of the reminder this message replies to. */
+  quotedMessageId?: string;
+}
+
+export function postInboundWhatsApp(
+  request: APIRequestContext,
+  chat: FakeChat | Record<string, unknown>,
+  secret: string | null = E2E_INBOUND_SECRET,
+): Promise<APIResponse> {
+  return request.post("/api/inbound/whatsapp", {
+    data: chat,
+    headers: secret === null ? {} : { Authorization: `Bearer ${secret}` },
+  });
 }
 
 export function postInbound(

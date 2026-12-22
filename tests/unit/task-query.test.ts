@@ -277,3 +277,24 @@ describe("attention thresholds", () => {
     expect(attentionConditions("overdue", now).due).toEqual({ to: day("2026-12-08") });
   });
 });
+
+describe("the email filter (E10 S82)", () => {
+  it("reads any and triage, and nothing else", () => {
+    expect(parse("email=triage").email).toBe("triage");
+    expect(parse("email=any").email).toBe("any");
+    expect(parse("email=other").email).toBeNull();
+    expect(parse("email=any&email=triage").email).toBeNull();
+    expect(parse("").email).toBeNull();
+  });
+  it("serialises, counts as a filter and resolves to the data layer's conditions", () => {
+    const query = { ...EMPTY_QUERY, email: "triage" as const };
+    expect(serialiseTaskQuery(query)).toBe("email=triage");
+    expect(hasFilters(query)).toBe(true);
+    expect(resolveTaskQuery(query, new Date("2026-12-09T05:00:00Z"))).toEqual({
+      needsTriage: true,
+    });
+    expect(
+      resolveTaskQuery({ ...EMPTY_QUERY, email: "any" }, new Date("2026-12-09T05:00:00Z")),
+    ).toEqual({ fromEmail: true });
+  });
+});

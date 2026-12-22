@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S82 Create task from forwarded email - mockup</title>
+<style>
+:root{
+  --color-bg:#f6f7f5;--color-surface:#ffffff;--color-text:#1c2826;--color-text-muted:#52605c;
+  --color-border:#dde2de;--color-border-input:#76837e;--color-accent:#1f6b58;--color-accent-hover:#175344;
+  --color-accent-soft:#e6f1ed;--color-on-accent:#ffffff;--color-danger:#a52a1e;--color-danger-soft:#fcedeb;
+  --color-warning:#7a4f01;--color-warning-soft:#fdf3dc;--color-focus:#1a5fd0;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --text-sm:0.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.5rem;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
+  --radius-sm:6px;--radius-md:12px;
+  --shadow-card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05);
+  --control-height:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5}
+h1{font-size:var(--text-xl);line-height:1.25;margin:0 0 var(--space-2)}
+h2,h3,h4,h5{line-height:1.3}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+.page{max-width:1280px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-7)}
+.page>header p{max-width:900px;color:var(--color-text-muted);margin:0 0 var(--space-3)}
+.toc{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);max-width:900px}
+.toc ol{columns:2;margin:var(--space-2) 0 0;padding-left:var(--space-5);font-size:var(--text-sm)}
+.toc a{color:var(--color-accent);font-weight:600}
+.state{margin:var(--space-6) 0;scroll-margin-top:var(--space-4)}
+.state>h2{font-size:var(--text-lg);margin:0 0 var(--space-1);padding-bottom:var(--space-2);border-bottom:2px solid var(--color-accent)}
+.note{margin:var(--space-2) 0 var(--space-3);color:var(--color-text-muted);max-width:940px;font-size:var(--text-sm)}
+.plabel{font-size:var(--text-sm);color:var(--color-text-muted);margin:var(--space-4) 0 var(--space-1);font-weight:600}
+.frame{position:relative;background:var(--color-bg);border:1px solid var(--color-border-input);border-radius:var(--radius-md);overflow:hidden}
+.bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);background:var(--color-surface);border-bottom:1px solid var(--color-border);font-size:var(--text-sm);flex-wrap:wrap}
+.bar .brand{font-weight:700;color:var(--color-accent)}
+.bar .ws{color:var(--color-text-muted);flex:1;min-width:0}
+.bar .role{background:var(--color-accent-soft);color:var(--color-accent-hover);padding:2px var(--space-2);border-radius:var(--radius-sm);font-weight:600}
+.crumbs{font-size:var(--text-sm);color:var(--color-text-muted);margin:0 0 var(--space-2)}
+.crumbs a{color:var(--color-accent)}
+.main{padding:var(--space-5);min-width:0}
+.phead{display:flex;justify-content:space-between;gap:var(--space-4);align-items:flex-start;margin-bottom:var(--space-4);flex-wrap:wrap}
+.phead>div{min-width:0;flex:1}
+.phead h3{font-size:var(--text-xl);margin:0;overflow-wrap:anywhere}
+.phead p{margin:var(--space-1) 0 0;color:var(--color-text-muted)}
+.tid{font-family:ui-monospace,Consolas,monospace;font-size:var(--text-sm);background:var(--color-border);padding:1px var(--space-2);border-radius:var(--radius-sm);color:var(--color-text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--control-height);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border-input);background:var(--color-surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.btn-small{min-height:36px;font-size:var(--text-sm);padding:0 var(--space-3)}
+.btn-link{border-color:transparent;background:transparent;color:var(--color-accent);padding:0 var(--space-2)}
+.btn[aria-disabled="true"]{border-color:var(--color-border);background:var(--color-bg);color:var(--color-text-muted);cursor:not-allowed}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.sk{animation:none!important}}
+.alert{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface);font-size:var(--text-sm);margin:0 0 var(--space-4)}
+.alert .ic{margin-top:2px}.alert p{margin:0}.alert>div{min-width:0;flex:1}
+.alert .acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2)}
+.alert-error{background:var(--color-danger-soft);border-color:var(--color-danger)}
+.alert-error strong{color:var(--color-danger)}
+.alert-warn{background:var(--color-warning-soft);border-color:var(--color-warning)}
+.alert-warn strong{color:var(--color-warning)}
+.alert-info{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.badge{display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--color-accent-soft);color:var(--color-accent-hover);font-size:var(--text-sm);font-weight:600;white-space:nowrap}
+.badge.grey{background:var(--color-border);color:var(--color-text)}
+.badge.warn{background:var(--color-warning-soft);color:var(--color-warning);border:1px solid var(--color-warning)}
+.pill{display:inline-block;padding:2px var(--space-3);border-radius:999px;background:var(--color-border);font-size:var(--text-sm);font-weight:600}
+.card,.panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--space-5);margin:0 0 var(--space-4);min-width:0}
+.panel h4{margin:0 0 var(--space-2);font-size:var(--text-lg)}
+.panel h4 .badge{margin-left:var(--space-2);vertical-align:2px}
+.muted{color:var(--color-text-muted)}
+.small{font-size:var(--text-sm)}
+.empty{background:var(--color-bg);border:1px dashed var(--color-border-input);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4)}
+.empty h5{margin:0 0 var(--space-1);font-size:var(--text-base)}
+.empty p{margin:0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.sk{display:block;height:14px;border-radius:4px;background:linear-gradient(90deg,var(--color-border) 25%,#eef1ee 50%,var(--color-border) 75%);background-size:200% 100%;animation:sh 1.4s linear infinite;margin:var(--space-2) 0}
+/* task detail layout */
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--space-4);align-items:start}
+.detail .side{grid-column:2;grid-row:1 / span 3}
+.detail .col{grid-column:1;min-width:0}
+dl.facts{margin:0}
+dl.facts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+dl.facts>div:first-child{border-top:0}
+dl.facts dt{color:var(--color-text-muted)}
+dl.facts dd{margin:0;overflow-wrap:anywhere}
+dl.facts.wide>div{grid-template-columns:120px minmax(0,1fr)}
+.src-head{display:flex;gap:var(--space-3);align-items:center;margin-bottom:var(--space-3)}
+.src-head .chip{width:36px;height:36px;border-radius:50%;background:var(--color-accent-soft);color:var(--color-accent);display:flex;align-items:center;justify-content:center;flex:none}
+.src-head h4{margin:0}
+.src-head p{margin:0;font-size:var(--text-sm);color:var(--color-text-muted)}
+.src-acts{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);align-items:center}
+.src-subject{overflow-wrap:anywhere}
+.clip{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--color-border);font-size:var(--text-sm)}
+.clip:first-of-type{border-top:0}
+.clip .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.clip .nm small{display:block;font-weight:400;color:var(--color-text-muted)}
+.clip.skipped .nm{color:var(--color-text-muted)}
+.msg-meta{font-size:var(--text-sm);margin:0 0 var(--space-3)}
+.msgtext{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);font-size:var(--text-sm);max-height:320px;overflow:auto;margin:0 0 var(--space-3);font-family:inherit}
+.msgtext.tall{max-height:none}
+.fade{position:relative}
+.fade::after{content:"";position:absolute;left:1px;right:1px;bottom:var(--space-3);height:48px;background:linear-gradient(transparent,var(--color-bg));pointer-events:none;border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+/* triage form */
+.field label{display:block;font-weight:600;font-size:var(--text-sm);margin-bottom:var(--space-1)}
+.field select{width:100%;min-height:var(--control-height);padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:var(--radius-sm);background:var(--color-surface)}
+.field.err select{border-color:var(--color-danger);border-width:2px}
+.field .msg{display:flex;gap:var(--space-1);margin:var(--space-1) 0 0;color:var(--color-danger);font-size:var(--text-sm);font-weight:600}
+.field .hint{margin:var(--space-1) 0 0;color:var(--color-text-muted);font-size:var(--text-sm)}
+.check{display:flex;gap:var(--space-2);align-items:flex-start;margin:var(--space-3) 0;font-size:var(--text-sm)}
+.check input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.form-acts{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.toast{display:flex;gap:var(--space-3);align-items:center;background:var(--color-text);color:#fff;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);font-size:var(--text-sm);box-shadow:var(--shadow-card);width:max-content;max-width:100%;margin:var(--space-3) 0}
+/* task list */
+.filters{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--space-3);font-size:var(--text-sm)}
+.fchip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:36px;padding:0 var(--space-3);border:1px solid var(--color-border-input);border-radius:999px;background:var(--color-surface);font-weight:600;font-size:var(--text-sm)}
+.fchip.on{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-hover)}
+.tbl{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);font-size:var(--text-sm)}
+.tbl th{text-align:left;padding:var(--space-2) var(--space-3);background:var(--color-bg);border-bottom:1px solid var(--color-border);color:var(--color-text-muted)}
+.tbl td{padding:var(--space-3);border-top:1px solid var(--color-border);vertical-align:top}
+.tbl td a{color:var(--color-accent);font-weight:600}
+.tbl .sub{display:block;color:var(--color-text-muted)}
+.tbl .tl{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin-top:var(--space-1)}
+.tbl .ttl{overflow-wrap:anywhere}
+.tbl tr.triage td:first-child{box-shadow:inset 4px 0 0 var(--color-warning)}
+.src-mark{display:inline-flex;gap:var(--space-1);align-items:center;font-size:var(--text-sm);color:var(--color-text-muted)}
+/* dialog / denied */
+.denied{max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-5);margin:var(--space-4) 0}
+.denied h4{margin:var(--space-2) 0 var(--space-1);font-size:var(--text-lg)}
+.denied p{margin:0 0 var(--space-3);color:var(--color-text-muted)}
+@media (max-width:760px){
+  .main{padding:var(--space-4)}
+  .card,.panel{padding:var(--space-4)}
+  .toc ol{columns:1}
+  .detail{grid-template-columns:minmax(0,1fr)}
+  .detail .side{grid-column:1;grid-row:auto}
+  dl.facts>div,dl.facts.wide>div{grid-template-columns:1fr;gap:0}
+  .phead>div{flex-basis:100%}
+  .phead .btn,.src-acts .btn,.form-acts .btn,.alert .acts .btn{flex:1}
+  .tbl thead{position:absolute;left:-9999px}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-top:1px solid var(--color-border);padding:var(--space-3)}
+  .tbl tr:first-child{border-top:0}
+  .tbl td{border:0;padding:2px 0}
+  .tbl tr.triage{box-shadow:inset 4px 0 0 var(--color-warning)}
+  .tbl tr.triage td:first-child{box-shadow:none}
+  .tbl td[data-l]::before{content:attr(data-l) ": ";color:var(--color-text-muted);font-weight:400}
+  .tbl td.t[data-l]::before{content:none}
+}
+</style></head><body><div class="page">
+
+<header><h1>S82 Create task from forwarded email</h1>
+<p>What people see after a forwarded email has become a task. The task page gets a "Source" panel (created from email, sender, received time, a button to view the original message and its attachments). A task whose client could not be worked out carries a "Needs triage" marker on the task page and in every task list row, and an Admin sets the client to clear it. The email is stored as plain text only: HTML and images in the body are removed and links stay as plain text that is never fetched. Tasks from mail are always Internal, so a Client user never sees them. The owner is the project's client Manager, else the Admin. Tokens and components follow S80 and the existing task page (E02).</p>
+<p><strong>Assumptions to confirm</strong> (not in the story): (a) who may view the original message text: Admin, the client's Manager and the task owner; other staff who can see the task see the source line but not the text; (b) who may set the client on a needs-triage task: Admin, or the owner; (c) setting a client offers (checked by default) to hand the task to that client's Manager, and never does it silently; (d) attachments that fail the existing upload rules are listed as "not attached" with the reason.</p>
+<nav class="toc" aria-label="States"><strong>States</strong><ol>
+<li><a href="#project">Task from a project address (default)</a></li>
+<li><a href="#triage">Needs triage (workspace address)</a></li>
+<li><a href="#set-client">Set the client: form, error, saving, saved, failed</a></li>
+<li><a href="#list">Task list rows</a></li>
+<li><a href="#original">Original message: open, loading, error</a></li>
+<li><a href="#removed">Original removed, and no permission</a></li>
+<li><a href="#attachments">Attachments: listed, skipped, none</a></li>
+<li><a href="#long">Long subject and body</a></li>
+<li><a href="#loading">Source panel loading</a></li>
+<li><a href="#client">Client user</a></li></ol></nav></header>
+
+<!-- ============ PROJECT ============ -->
+<section class="state" id="project"><h2>Task from a project address (default)</h2>
+<p class="note">Mail to the Website build address created T-318 in that project. The client (Northwind Traders) comes from the project, so there is no triage marker. The Source panel sits above the description: who sent it, when it arrived, which address it came to, and a button that opens the original message below it. The description holds the plain-text body. Owner is Priya Nair, the Manager for Northwind Traders. Visibility is Internal and the Details panel says so. History shows "Created from email" with the same link.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Manager</span></div><div class="main">
+<p class="crumbs"><a href="#">Tasks</a></p>
+<div class="phead"><div><h3>Homepage banner still shows last year's sale dates</h3><p><span class="tid">T-318</span> &nbsp;<span class="pill">To do</span> &nbsp;<span class="src-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>From email</span></p></div><a class="btn" href="#">Edit task</a></div>
+<div class="detail"><div class="col">
+<section class="panel" aria-labelledby="src1"><div class="src-head"><span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><h4 id="src1">Created from email</h4><p>Added automatically. Changes to this task do not change the email.</p></div></div>
+<dl class="facts wide"><div><dt>From</dt><dd>Dana Whitfield &lt;orders@northwind.example&gt;</dd></div><div><dt>Received</dt><dd>21 Dec 2026, 08:42</dd></div><div><dt>Sent to</dt><dd>Website build address (project)</dd></div><div><dt>Subject</dt><dd class="src-subject">Homepage banner still shows last year's sale dates</dd></div><div><dt>Attachments</dt><dd>2 files, listed below</dd></div></dl>
+<div class="src-acts"><button class="btn btn-small" aria-expanded="false" aria-controls="orig-x"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h6"/></svg> View original message</button><span class="small muted">Plain text only. Formatting and images in the email are not kept; links stay as plain text.</span></div></section>
+<section class="panel"><h4>Description</h4><p style="margin:0;white-space:pre-line">Hi team,
+
+The banner on the homepage still says "Winter sale 1 to 14 Jan 2026". It should say 2027. Can someone fix it before we send the newsletter on Thursday? A screenshot is attached.
+
+Thanks,
+Dana</p></section>
+<section class="panel" aria-labelledby="att1"><h4 id="att1">Attachments <span class="badge grey">2</span></h4>
+<div class="clip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><div class="nm">homepage-banner-screenshot.png<small>PNG, 412 KB. From the email.</small></div><a class="btn btn-small" href="#">Download</a></div>
+<div class="clip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg><div class="nm">newsletter-schedule.pdf<small>PDF, 96 KB. From the email.</small></div><a class="btn btn-small" href="#">Download</a></div></section>
+</div>
+<div class="side"><section class="panel" aria-label="Task details"><dl class="facts"><div><dt>Owner</dt><dd>Priya Nair <span class="muted">(Manager for Northwind Traders)</span></dd></div><div><dt>Assigned by</dt><dd>Email capture</dd></div><div><dt>Priority</dt><dd>Normal</dd></div><div><dt>Start date</dt><dd>Not set</dd></div><div><dt>Due date</dt><dd>Not set</dd></div><div><dt>Client</dt><dd><a href="#" style="color:var(--color-accent)">Northwind Traders</a></dd></div><div><dt>Project</dt><dd><a href="#" style="color:var(--color-accent)">Website build</a></dd></div><div><dt>Visibility</dt><dd>Internal <span class="muted">(never shown to the client)</span></dd></div></dl></section></div>
+</div></div></div></section>
+
+<!-- ============ TRIAGE ============ -->
+<section class="state" id="triage"><h2>Needs triage (workspace address)</h2>
+<p class="note">Mail to the workspace address from a sender who is allowed but not mapped to exactly one client (not mapped, or mapped to a person, or the domain maps to several clients). The task is created in the Inbox with no client and no project, owned by the Admin because there is no client Manager. A warning banner at the top says why and offers "Set client". The same marker sits next to the Client value in Details (never colour alone: a text badge with an icon). The marker disappears the moment a client is set, and nothing else about the task changes.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<p class="crumbs"><a href="#">Tasks</a></p>
+<div class="alert alert-warn" role="note"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>Needs triage.</strong> This email came to the workspace address and Maya Ortiz is not mapped to a single client, so no client is set. Choose the client to file it correctly.</p><div class="acts"><a class="btn btn-primary btn-small" href="#set-client">Set client</a></div></div></div>
+<div class="phead"><div><h3>Can we move Friday's review to Monday?</h3><p><span class="tid">T-319</span> &nbsp;<span class="pill">To do</span> &nbsp;<span class="badge warn">Needs triage</span> &nbsp;<span class="src-mark">From email</span></p></div><a class="btn" href="#">Edit task</a></div>
+<div class="detail"><div class="col">
+<section class="panel" aria-labelledby="src2"><div class="src-head"><span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><h4 id="src2">Created from email</h4><p>Added automatically. Changes to this task do not change the email.</p></div></div>
+<dl class="facts wide"><div><dt>From</dt><dd>Maya Ortiz &lt;maya@freshlyfolded.example&gt;</dd></div><div><dt>Received</dt><dd>21 Dec 2026, 09:05</dd></div><div><dt>Sent to</dt><dd>Workspace address (Inbox)</dd></div><div><dt>Subject</dt><dd>Can we move Friday's review to Monday?</dd></div><div><dt>Attachments</dt><dd>None</dd></div></dl>
+<div class="src-acts"><button class="btn btn-small"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h6"/></svg> View original message</button></div></section>
+<section class="panel"><h4>Description</h4><p style="margin:0;white-space:pre-line">Hello,
+
+Is it possible to move Friday's design review to Monday morning? Half of us are out on Friday.
+
+Maya</p></section></div>
+<div class="side"><section class="panel" aria-label="Task details"><dl class="facts"><div><dt>Owner</dt><dd>Sam Okafor <span class="muted">(Admin, no client Manager yet)</span></dd></div><div><dt>Assigned by</dt><dd>Email capture</dd></div><div><dt>Priority</dt><dd>Normal</dd></div><div><dt>Due date</dt><dd>Not set</dd></div><div><dt>Client</dt><dd><span class="badge warn">Needs triage</span><br><span class="muted">No client yet</span><br><a href="#set-client" style="color:var(--color-accent);font-weight:600">Set client</a></dd></div><div><dt>Project</dt><dd>No project (Inbox)</dd></div><div><dt>Visibility</dt><dd>Internal</dd></div></dl></section></div>
+</div></div></div></section>
+
+<!-- ============ SET CLIENT ============ -->
+<section class="state" id="set-client"><h2>Set the client: form, error, saving, saved, failed</h2>
+<p class="note">"Set client" opens a small panel in place (no dialog). One required select lists the workspace's active clients. The checkbox "Also hand this task to Priya Nair, Northwind's Manager" appears once a client with a Manager is chosen and is checked by default; handing over is a normal owner change recorded in History. The Save button is disabled while saving. On success the banner and badge go, Details show the client link, and a polite status message says "Client set to Northwind Traders. Needs triage cleared." If saving fails nothing changes and the form stays open with Try again. Another person may have set the client first: then the save is refused with "Someone already set the client" and the page refreshes (the version check used elsewhere on the task).</p>
+<p class="plabel">Panel open, client chosen</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0;max-width:560px" aria-labelledby="sc1"><h4 id="sc1">Set client</h4><p class="small muted" style="margin:0 0 var(--space-3)">T-319 will be filed under this client. It stays Internal and keeps its owner unless you hand it over below.</p>
+<div class="field"><label for="c1">Client</label><select id="c1"><option>Northwind Traders</option></select></div>
+<label class="check"><input type="checkbox" checked><span>Also hand this task to Priya Nair, the Manager for Northwind Traders. The owner is now Sam Okafor.</span></label>
+<div class="form-acts"><button class="btn btn-primary">Save client</button><button class="btn">Cancel</button></div></section></div></div>
+<p class="plabel">Error: no client chosen</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0;max-width:560px"><h4>Set client</h4>
+<div class="field err"><label for="c2">Client</label><select id="c2" aria-invalid="true" aria-describedby="c2m"><option>Choose a client</option></select><p class="msg" id="c2m"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.01"/></svg>Choose a client to clear Needs triage.</p></div>
+<div class="form-acts" style="margin-top:var(--space-3)"><button class="btn btn-primary">Save client</button><button class="btn">Cancel</button></div></section></div></div>
+<p class="plabel">Saving</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0;max-width:560px" aria-busy="true"><h4>Set client</h4>
+<div class="field"><label for="c3">Client</label><select id="c3" disabled><option>Northwind Traders</option></select></div>
+<div class="form-acts" style="margin-top:var(--space-3)"><button class="btn btn-primary" aria-disabled="true"><span class="spin"></span> Saving</button><button class="btn" aria-disabled="true">Cancel</button></div></section></div></div>
+<p class="plabel">Saved (banner gone, badge gone, client linked)</p>
+<div class="frame"><div class="main">
+<div class="alert alert-info" role="status"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><div><p><strong>Client set to Northwind Traders.</strong> Needs triage cleared. The task is now owned by Priya Nair.</p></div></div>
+<div class="phead"><div><h3>Can we move Friday's review to Monday?</h3><p><span class="tid">T-319</span> &nbsp;<span class="pill">To do</span> &nbsp;<span class="src-mark">From email</span></p></div></div>
+<section class="panel" style="max-width:420px;margin:0"><dl class="facts"><div><dt>Owner</dt><dd>Priya Nair</dd></div><div><dt>Client</dt><dd><a href="#" style="color:var(--color-accent)">Northwind Traders</a></dd></div><div><dt>Project</dt><dd>No project (Inbox)</dd></div></dl></section></div></div>
+<p class="plabel">Save failed, and already set by someone else</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0;max-width:560px"><h4>Set client</h4>
+<div class="alert alert-error" role="alert"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>The client was not saved.</strong> Nothing was changed. Check your connection and try again.</p></div></div>
+<div class="field"><label for="c4">Client</label><select id="c4"><option>Northwind Traders</option></select></div>
+<div class="form-acts" style="margin-top:var(--space-3)"><button class="btn btn-primary">Try again</button><button class="btn">Cancel</button></div></section>
+<div class="alert alert-warn" role="alert" style="max-width:560px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>Someone already set the client.</strong> Harbor Dental was chosen by Priya Nair a minute ago. Your change was not saved; the page shows the current task.</p></div></div></div></div></section>
+
+<!-- ============ LIST ============ -->
+<section class="state" id="list"><h2>Task list rows</h2>
+<p class="note">The list keeps its columns. A task that came from email shows a small "Email" mark under its title. A needs-triage task shows the amber "Needs triage" badge in the Client column in place of "No client", plus an amber bar at the row's left edge, so it is not found by colour alone. On a phone the row becomes a card with the same badge. A new filter chip "Needs triage" (with a count) lets the Admin see them all at once; Managers and Members only see needs-triage tasks they own, because a task with no client is outside their client scope unless it is theirs.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Admin</span></div><div class="main">
+<div class="phead"><div><h3>Tasks</h3><p>All tasks in the workspace.</p></div><a class="btn btn-primary" href="#">New task</a></div>
+<div class="filters" role="group" aria-label="Quick filters"><span class="fchip">All tasks</span><span class="fchip on" aria-pressed="true">Needs triage <span class="badge warn">2</span></span><span class="fchip">From email</span></div>
+<table class="tbl"><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Status</th><th>Priority</th><th>Due</th></tr></thead><tbody>
+<tr class="triage"><td class="t"><a href="#">T-320</a> <span class="ttl">Invoice 0412 does not match the quote</span><div class="tl"><span class="src-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</span></div></td><td data-l="Client"><span class="badge warn">Needs triage</span></td><td data-l="Owner">Sam Okafor</td><td data-l="Status"><span class="pill">To do</span></td><td data-l="Priority">Normal</td><td data-l="Due">No date</td></tr>
+<tr class="triage"><td class="t"><a href="#">T-319</a> <span class="ttl">Can we move Friday's review to Monday?</span><div class="tl"><span class="src-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</span></div></td><td data-l="Client"><span class="badge warn">Needs triage</span></td><td data-l="Owner">Sam Okafor</td><td data-l="Status"><span class="pill">To do</span></td><td data-l="Priority">Normal</td><td data-l="Due">No date</td></tr>
+</tbody></table>
+<p class="plabel">Same list, no filter: needs-triage rows next to ordinary rows</p>
+<table class="tbl"><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Status</th><th>Priority</th><th>Due</th></tr></thead><tbody>
+<tr><td class="t"><a href="#">T-318</a> <span class="ttl">Homepage banner still shows last year's sale dates</span><div class="tl"><span class="src-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</span></div></td><td data-l="Client">Northwind Traders<span class="sub">Website build</span></td><td data-l="Owner">Priya Nair</td><td data-l="Status"><span class="pill">To do</span></td><td data-l="Priority">Normal</td><td data-l="Due">No date</td></tr>
+<tr class="triage"><td class="t"><a href="#">T-319</a> <span class="ttl">Can we move Friday's review to Monday?</span><div class="tl"><span class="src-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</span></div></td><td data-l="Client"><span class="badge warn">Needs triage</span></td><td data-l="Owner">Sam Okafor</td><td data-l="Status"><span class="pill">To do</span></td><td data-l="Priority">Normal</td><td data-l="Due">No date</td></tr>
+<tr><td class="t"><a href="#">T-301</a> <span class="ttl">Send April invoice</span></td><td data-l="Client">Harbor Dental<span class="sub">Spring campaign</span></td><td data-l="Owner">Priya Nair</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Priority">High</td><td data-l="Due">23 Dec 2026</td></tr>
+<tr><td class="t"><a href="#">T-287</a> <span class="ttl">Archive old brand files</span></td><td data-l="Client">No client</td><td data-l="Owner">Sam Okafor</td><td data-l="Status"><span class="pill">To do</span></td><td data-l="Priority">Low</td><td data-l="Due">No date</td></tr></tbody></table>
+<p class="small muted" style="margin:var(--space-2) 0 0">T-287 has no client but is not from email, so it has no marker: Needs triage means "created from email and not yet filed".</p>
+</div></div></section>
+
+<!-- ============ ORIGINAL ============ -->
+<section class="state" id="original"><h2>Original message: open, loading, error</h2>
+<p class="note">"View original message" opens a panel under the Source panel (not a new page, so the task stays in view). It shows the plain text exactly as stored, in a scrollable box, the sender, time and subject again, and the attachment list. It is read only: no reply, no forward. Focus moves to the panel heading; Close returns focus to the button. While it loads the box shows a skeleton and the button is busy. If the request fails, the Source panel stays as it is and only this panel shows the error with Try again.</p>
+<p class="plabel">Open</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0" aria-labelledby="o1" id="orig-x"><div class="src-head"><div><h4 id="o1" tabindex="-1">Original message</h4><p>Exactly what was received, as plain text.</p></div><span style="flex:1"></span><button class="btn btn-small">Close</button></div>
+<p class="msg-meta"><strong>From</strong> Dana Whitfield &lt;orders@northwind.example&gt;<br><strong>Received</strong> 21 Dec 2026, 08:42<br><strong>Subject</strong> Homepage banner still shows last year's sale dates</p>
+<pre class="msgtext" tabindex="0" aria-label="Message text">Hi team,
+
+The banner on the homepage still says "Winter sale 1 to 14 Jan 2026". It should say 2027. Can someone fix it before we send the newsletter on Thursday? A screenshot is attached.
+
+Thanks,
+Dana
+
+--
+Dana Whitfield | Operations, Northwind Traders</pre>
+<p class="small muted" style="margin:0 0 var(--space-2)">Formatting and images in the body were removed when the email was received. Links stay as plain text and are never opened for you.</p>
+<h5 style="margin:var(--space-3) 0 var(--space-1)">Attachments (2)</h5>
+<div class="clip"><div class="nm">homepage-banner-screenshot.png<small>PNG, 412 KB</small></div><a class="btn btn-small" href="#">Download</a></div>
+<div class="clip"><div class="nm">newsletter-schedule.pdf<small>PDF, 96 KB</small></div><a class="btn btn-small" href="#">Download</a></div>
+<p class="small muted" style="margin:var(--space-2) 0 0">When a file was not added (too large or a blocked type), it is named here with the reason.</p></section></div></div>
+<p class="plabel">Loading</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0" aria-busy="true"><div class="src-head"><div><h4>Original message</h4><p><span class="spin"></span> Loading the original message...</p></div></div><span class="sk" style="width:60%"></span><span class="sk" style="height:120px;margin-top:var(--space-3)"></span><span class="sk" style="width:40%"></span></section></div></div>
+<p class="plabel">Load error</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0"><div class="src-head"><div><h4>Original message</h4></div></div>
+<div class="alert alert-error" role="alert" style="margin:0"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>The original message did not load.</strong></p><p>The task itself is fine. Check your connection and try again.</p><div class="acts"><button class="btn btn-primary btn-small">Try again</button><button class="btn btn-small">Close</button></div></div></div></section></div></div></section>
+
+<!-- ============ REMOVED / DENIED ============ -->
+<section class="state" id="removed"><h2>Original removed, and no permission</h2>
+<p class="note">Message text is kept only while the task it created exists. If the text is gone (the stored text was purged by retention, or an Admin removed it) the Source panel still shows sender, time and subject as recorded on the task, the button is replaced by a plain explanation and no link, and attachments that were saved on the task stay on the task. A deleted task has no page at all, so its message text is already removed and nobody can reach it. Staff who can see the task but may not read the email text (assumption (a)) see a disabled button with the reason next to it, reachable by keyboard and read out, not just a tooltip. Nothing about the original is shown to Client users, who cannot see the task.</p>
+<p class="plabel">Original removed</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0" aria-labelledby="src3"><div class="src-head"><span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><h4 id="src3">Created from email</h4></div></div>
+<dl class="facts wide"><div><dt>From</dt><dd>Dana Whitfield &lt;orders@northwind.example&gt;</dd></div><div><dt>Received</dt><dd>3 Nov 2026, 14:10</dd></div><div><dt>Sent to</dt><dd>Website build address (project)</dd></div><div><dt>Subject</dt><dd>Contact form sends no confirmation</dd></div></dl>
+<div class="alert" style="margin:var(--space-3) 0 0" role="note"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.01"/></svg><div><p><strong>The original message is no longer available.</strong> Its text was removed and cannot be restored. What was copied into this task, its description and attachments, is unchanged.</p></div></div></section></div></div>
+<p class="plabel">No permission to read the original (Member who can see the task)</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Brightside Studio</span><span class="role">Member</span></div><div class="main"><section class="panel" style="margin:0" aria-labelledby="src4"><div class="src-head"><span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><h4 id="src4">Created from email</h4></div></div>
+<dl class="facts wide"><div><dt>Received</dt><dd>21 Dec 2026, 08:42</dd></div><div><dt>Sent to</dt><dd>Website build address (project)</dd></div></dl>
+<div class="src-acts"><button class="btn btn-small" aria-disabled="true" aria-describedby="why1"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> View original message</button><span class="small muted" id="why1">Only an Admin, the client's Manager or the task owner can read the original email. The sender is hidden too.</span></div></section></div></div>
+<p class="plabel">Opened by a direct request and refused (server says no)</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0"><div class="src-head"><div><h4>Original message</h4></div></div><div class="alert alert-warn" role="alert" style="margin:0"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><div><p><strong>You do not have access to this message.</strong> Ask an Admin or the task owner if you need it. This can happen if your access changed while the page was open.</p></div></div></section></div></div></section>
+
+<!-- ============ ATTACHMENTS ============ -->
+<section class="state" id="attachments"><h2>Attachments: listed, skipped, none</h2>
+<p class="note">Attachments follow the existing upload rules and are stored on the task like any other file, so they show in the Attachments panel and can be downloaded. One that breaks a rule (too big, or a blocked type such as .exe) is not stored; the panel lists it by name with the reason so nobody wonders where it went, and the same notice shows under the attachment list of the original message. With no attachments the panel is not drawn on the task at all and the Source panel says "None".</p>
+<p class="plabel">Listed, with one skipped</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0" aria-labelledby="att2"><h4 id="att2">Attachments <span class="badge grey">2</span></h4>
+<div class="clip"><div class="nm">brand-guidelines-v3.pdf<small>PDF, 2.4 MB. From the email.</small></div><a class="btn btn-small" href="#">Download</a></div>
+<div class="clip"><div class="nm">logo-pack.zip<small>ZIP, 1.1 MB. From the email.</small></div><a class="btn btn-small" href="#">Download</a></div>
+<div class="alert alert-warn" style="margin:var(--space-3) 0 0" role="note"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>1 attachment was not added.</strong> raw-footage.mov (48 MB) is over the 25 MB limit. Ask the sender to share it another way.</p></div></div></section></div></div>
+<p class="plabel">None</p>
+<div class="frame"><div class="main"><dl class="facts wide panel" style="margin:0"><div><dt>Attachments</dt><dd>None. The email had no files.</dd></div></dl></div></div></section>
+
+<!-- ============ LONG ============ -->
+<section class="state" id="long"><h2>Long subject and body</h2>
+<p class="note">The title takes the subject, cut at 200 characters with an ellipsis (the full subject stays in the Source panel and the original). Long words and addresses wrap rather than widen the page. A long body is kept whole in the description; the original message box scrolls inside a set height with a fade at the bottom, and the whole text can be reached with the keyboard (the box is focusable). Nothing is truncated in storage.</p>
+<div class="frame"><div class="main">
+<div class="phead"><div><h3>Re: Fwd: Fwd: Urgent follow up regarding the quarterly brand audit, revised deliverables list, updated timeline for the Harbor Dental spring campaign and the signage approvals that were still outstanding from the meeting held last Thursday at the regional office (see inline notes b...</h3><p><span class="tid">T-322</span> &nbsp;<span class="pill">To do</span> &nbsp;<span class="src-mark">From email</span></p></div></div>
+<section class="panel"><dl class="facts wide"><div><dt>From</dt><dd>Alexandria Montgomery-Featherstonehaugh &lt;alexandria.montgomery-featherstonehaugh@harborbydental.example&gt;</dd></div><div><dt>Subject</dt><dd class="src-subject">Re: Fwd: Fwd: Urgent follow up regarding the quarterly brand audit, revised deliverables list, updated timeline for the Harbor Dental spring campaign and the signage approvals that were still outstanding from the meeting held last Thursday at the regional office (see inline notes below and the attached tracker for the full list of open items per location)</dd></div></dl>
+<div class="fade" style="margin-top:var(--space-3)"><pre class="msgtext" tabindex="0" aria-label="Message text" style="max-height:200px">Hello all,
+
+Following up on last Thursday. The open items per location are in the attached tracker, but in short: the Eastgate and Riverside signage proofs still need approval, the spring campaign timeline moves the launch from 3 March to 10 March, and the brand audit needs the revised deliverables list by Friday 8 January.
+
+https://files.harborbydental.example/shared/spring-campaign/2027/brand-audit/revised-deliverables-list-final-final-v7-APPROVED-by-regional-office.xlsx?token=aGVsbG8gd29ybGQgdGhpcyBpcyBhIHZlcnkgbG9uZyBsaW5r
+
+Eastgate: proof rev 4, awaiting sign-off from the practice owner.
+Riverside: proof rev 2, colour correction requested on the entrance panel.
+Northfield: approved, waiting for install date.
+Lakeside: no change.
+
+Please confirm receipt.</pre></div>
+<p class="small muted" style="margin:0">Showing the first part. Scroll the box to read all of it. 2,340 characters.</p></section></div></div></section>
+
+<!-- ============ LOADING ============ -->
+<section class="state" id="loading"><h2>Source panel loading</h2>
+<p class="note">The Source panel loads apart from the task, like the checklist and comments panels, so the title, status and details appear first. The panel shows a skeleton with a visually hidden "Loading source". If it cannot load, only the panel shows an error with Try again and the rest of the task keeps working; the Needs triage marker comes from the task itself, so it still shows.</p>
+<p class="plabel">Loading</p>
+<div class="frame"><div class="main"><section class="panel" aria-busy="true" style="margin:0"><div class="src-head"><span class="chip"></span><div><h4>Created from email</h4><span style="position:absolute;left:-9999px">Loading source</span></div></div><span class="sk" style="width:70%"></span><span class="sk" style="width:45%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:80%"></span></section></div></div>
+<p class="plabel">Load error</p>
+<div class="frame"><div class="main"><section class="panel" style="margin:0"><div class="src-head"><span class="chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><h4>Created from email</h4></div></div><div class="alert alert-error" role="alert" style="margin:0"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5m0 3v.01"/></svg><div><p><strong>The source of this task did not load.</strong></p><p>The rest of the task is shown. Try again.</p><div class="acts"><button class="btn btn-primary btn-small">Try again</button></div></div></div></section></div></div></section>
+
+<!-- ============ CLIENT ============ -->
+<section class="state" id="client"><h2>Client user</h2>
+<p class="note">Email-created tasks are Internal, so a Client user never sees them: not in the portal list, not by direct link. A direct link to a task from email gets the same not-found page as any task that does not exist or is not theirs, with no hint that it exists. Marking a task Client-visible later is out of this story; if that is ever offered, the Source panel and original stay staff-only.</p>
+<div class="frame"><div class="bar"><span class="brand">Open Task</span><span class="ws">Client portal</span><span class="role">Client</span></div><div class="main"><div class="denied"><h4>Page not found</h4><p>We could not find the page you asked for. It may have moved or the address may be wrong.</p><a class="btn" href="#">Go to your portal</a></div></div></div></section>
+
+</div></body></html>

@@ -675,6 +675,8 @@ describe("tenant isolation and the database's own rules", () => {
     expect(Object.keys(data.activity).sort()).toEqual([
       "append",
       "firstAt",
+      // A read (E10 S85): the newest entry of a field.
+      "latestOf",
       "listFor",
       // A read (S39); still no way to change or delete an entry.
       "portalFeed",

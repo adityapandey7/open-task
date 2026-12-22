@@ -8,6 +8,7 @@ import { APPROVAL_STATE_LABELS } from "@/lib/task-filters";
 import type { GroupBy } from "@/lib/task-query";
 import type { TaskListRow } from "@/server/work/tasks";
 import { RowCheck, RowMark } from "../dashboard/bulk-select";
+import { EmailMark, WhatsAppMark } from "./email-mark";
 import { StatusPill } from "./pill";
 import { RepeatMarker } from "./repeat-marker";
 import { SubtaskMarker, SubtaskProgress } from "./subtask-marker";
@@ -24,8 +25,9 @@ export function TaskRow({
 }) {
   const columns = columnsFor(group);
   const chip = task.checklist ? chipFor(task.checklist) : null;
+  const triage = task.email?.triage === true;
   return (
-    <tr>
+    <tr className={triage ? "triage" : undefined}>
       {bulk && (
         <td className="c-sel">
           <RowCheck taskKey={task.key} />
@@ -58,6 +60,24 @@ export function TaskRow({
         {task.parentKey && <SubtaskMarker parentKey={task.parentKey} />}
         {task.subtasks && <SubtaskProgress subtasks={task.subtasks} />}
         {task.repeat && <RepeatMarker repeat={task.repeat} />}
+        {task.email && (
+          <div className="emailline">
+            <EmailMark />
+          </div>
+        )}
+        {task.reportedDone && (
+          <div className="emailline">
+            <span className="badge warn">Reported done</span>{" "}
+            {task.reportedDone.via === "WhatsApp" ? (
+              <WhatsAppMark label="by WhatsApp" />
+            ) : (
+              <EmailMark label="by email" />
+            )}{" "}
+            <span className="muted small">
+              Reported by {task.reportedDone.by}, {task.reportedDone.at}
+            </span>
+          </div>
+        )}
         {task.watching && (
           <>
             {" "}
@@ -83,7 +103,12 @@ export function TaskRow({
         columns.place && (
           <td data-l="Client">
             <div>
-              {task.client ?? "No client"}
+              {task.client ??
+                (triage ? (
+                  <span className="badge warn">Needs triage</span>
+                ) : (
+                  "No client"
+                ))}
               {task.project && <span className="sub">{task.project}</span>}
             </div>
           </td>

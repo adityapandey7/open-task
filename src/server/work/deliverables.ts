@@ -68,6 +68,12 @@ export type VersionView = {
   /** "removable", or why not. Only said to people who may remove it. */
   removal: "removable" | RemovalBlock;
   decision: DecisionView | null;
+  /**
+   * The WhatsApp message it came with (E10 S89), for the mark. `view` says the
+   * viewer may open the message (an Admin, the client's Manager or the task
+   * owner) and its text is still kept.
+   */
+  via: { channel: "WHATSAPP"; messageId: string; view: boolean } | null;
 } & VersionSource;
 
 export interface DeliverableView {
@@ -137,6 +143,11 @@ export async function getDeliverable(
   ]);
   const client = task.client?.name ?? null;
   const latest = rows[0]?.version ?? 0;
+  // Who may read the original message: as for a reply (`getReply`).
+  const readsMessages =
+    actor.role === "ADMIN" ||
+    facts.isTaskOwner === true ||
+    (actor.role === "MANAGER" && facts.inAssignedClient === true);
   const versions = rows.map((row: DeliverableRecord): VersionView => {
     const shared = row.sharedAt !== null;
     return {
@@ -153,6 +164,14 @@ export async function getDeliverable(
         latestRequest(approvals.filter((a) => a.deliverableId === row.id)),
         client,
       ),
+      via:
+        row.sourceMessageId && row.sourceMessage?.channel === "WHATSAPP"
+          ? {
+              channel: "WHATSAPP",
+              messageId: row.sourceMessageId,
+              view: readsMessages && row.sourceMessage.kept,
+            }
+          : null,
       ...sourceOf(row),
     };
   });
@@ -439,6 +458,44 @@ export async function uploadFile(
   if (outcome.status !== "ok") await discard(store, storageKey);
   return outcome;
 }
+
+/**
+ * Stores a file that came with an email (E10 S82) under the same rules as an
+ * upload: size, name and type from `fileProblem`'s sources, and the content
+ * looked at as it is written. It is not attached to anything here; the caller
+ * does that in its transaction, and discards the key if that fails.
+ */
+export async function storeEmailFile(
+  upload: Upload,
+  storage: () => FileStorage = defaultStorage,
+): Promise<
+  | { status: "stored"; fileName: string; size: number; storageKey: string }
+  | { status: "skipped"; reason: "too_large" | "type" | "empty" }
+> {
+  if (upload.size > MAX_FILE_BYTES) return { status: "skipped", reason: "too_large" };
+  const fileName = cleanFileName(upload.name);
+  const extension = fileName && extensionOf(fileName);
+  if (upload.size <= 0) return { status: "skipped", reason: "empty" };
+  if (!fileName || !extension) return { status: "skipped", reason: "type" };
+  const store = storage();
+  const storageKey = newStorageKey();
+  try {
+    await store.write(storageKey, checked(upload, extension));
+  } catch (error) {
+    if (error instanceof Rejected) {
+      return {
+        status: "skipped",
+        reason: error.reason === TYPE_NOT_ALLOWED ? "type" : "too_large",
+      };
+    }
+    throw error;
+  }
+  return { status: "stored", fileName, size: upload.size, storageKey };
+}
+
+/** Removes a file stored by `storeEmailFile` that nothing refers to. */
+export const discardFile = (storageKey: string, storage: () => FileStorage = defaultStorage) =>
+  discard(storage(), storageKey);
 
 /**
  * The file, if the actor may see the task it is attached to right now. Null

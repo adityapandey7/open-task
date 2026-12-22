@@ -15,5 +15,6 @@ Run in order; stop at first failure and fix (max 3 loops, then report to user).
    Before any Playwright or `npm run verify` run, check that no other runner is live (node processes of `playwright` or `next`, anything on ports 3100 and 5434 besides Docker): two runners share the database and `test-results` and produce scattered false failures. Wait for the other one; never kill a process you did not start.
    `npm run test:perf` is judged the same way: output to a file, exit code read, never through a pipe.
    If Docker will not start, a temporary native Postgres may be used while developing, but the final `npm run verify` before an epic is marked done runs on the Docker database.
+   On a memory-tight machine (check free memory first), if plain `npm run verify` fails in Vitest with timeouts that differ each run and pass when re-run alone, run the same steps separately — `npx tsc --noEmit`, `npm run lint`, `npx vitest run --maxWorkers=3`, `npx playwright test`, `npm run test:perf` — each with output to a file and its exit code read, and record in the story that the single command was not used (E10).
    A story about a flaky test needs a root cause or a written decision to accept the flake; clean repeat runs alone do not close it.
 6. Report: commands run, pass/fail, screenshot paths, deviations. Do not claim success for anything not actually run.

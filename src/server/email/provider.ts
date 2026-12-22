@@ -2,6 +2,8 @@ export interface EmailMessage {
   to: string;
   subject: string;
   body: string;
+  /** Extra headers (E10 S85): X-OpenTask-Notification, Reply-To, Message-ID. */
+  headers?: Record<string, string>;
 }
 
 /** Delivers one message, or rejects. */
@@ -29,12 +31,13 @@ export class FakeEmailProvider implements EmailProvider {
     this.failure = null;
   }
 
-  async send({ to, subject, body }: EmailMessage): Promise<void> {
+  async send({ to, subject, body, headers }: EmailMessage): Promise<void> {
     if (this.failure !== null) throw new Error(this.failure);
     if (to.toLowerCase().endsWith(FAKE_FAILING_DOMAIN)) {
       throw new Error("Mailbox not accepting mail");
     }
-    this.sent.push({ to, subject, body });
+    // A message without headers is stored exactly as before.
+    this.sent.push(headers ? { to, subject, body, headers } : { to, subject, body });
   }
 }
 

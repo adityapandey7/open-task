@@ -25,8 +25,9 @@ function Consent({
   const stop = (
     <p>
       <strong>To stop:</strong> turn this off and select Save. Messages stop
-      straight away. We keep the date and time you agreed and the date and time
-      you stopped.
+      straight away
+      {company ? "" : " and replies are no longer read"}. We keep the date and
+      time you agreed and the date and time you stopped.
     </p>
   );
   if (company) {
@@ -79,13 +80,41 @@ function Consent({
           and once when a task for a client you manage has been overdue for 2
           days.
         </li>
+        <li>
+          <strong>Due-date reminders:</strong> one message for each open task you
+          own, on the morning it is due (and the morning before, if you choose
+          that), if you tick WhatsApp for Due-date reminders. At most 5 a
+          morning. Each message names the task and its ID and carries no
+          comments or files.
+        </li>
       </ul>
       <p>
-        Nothing else is sent on WhatsApp: no marketing and no chat. Messages
-        name the task and the client but never include comments or files, and
-        the link needs you to sign in. Replies are not read. Your number is not
-        shown to other people. You still get everything by email and in the app,
-        as you choose under Notifications.
+        Nothing else is sent on WhatsApp: no marketing. Messages name the task
+        and the client but never include comments or files, and the link needs
+        you to sign in. You still get everything by email and in the app, as you
+        choose under Notifications.
+      </p>
+      <p>
+        <strong>Replies from this number are read.</strong> If you reply to a
+        reminder, or send a task ID such as T-322, we read it only to do one of
+        three things on a task you own or may edit: report it done (a person
+        confirms it in the app, it does not close), move the due date later when
+        you write &quot;Need 2 more days&quot;, or add your words as an Internal
+        comment. We reply only if we cannot tell which task you mean.
+      </p>
+      <p>
+        <strong>
+          Photos and files you send as a reply are added to that task
+        </strong>{" "}
+        as an Internal version, up to 25 MB and the allowed file types.
+        Colleagues who can see the task can open them. They are not shared with
+        the client unless someone chooses to. A photo we cannot match to a task
+        is not kept.
+      </p>
+      <p>
+        Messages from other numbers are ignored and not stored. Your number is
+        not shown to other people, and Admins cannot change it. Colleagues who
+        can see a task can read an Internal comment made from WhatsApp.
       </p>
       <p>
         Only you can set your number and this choice. Admins and Managers cannot
@@ -203,7 +232,16 @@ export function ProfileForm({
       )}
       {banner === "saved-on" && (
         <div className="alert alert-info" role="status">
-          <strong>Saved.</strong> WhatsApp messages are on for {bannerNumber}.
+          <strong>Saved.</strong> WhatsApp messages are on for {bannerNumber}
+          {company ? "." : ", and your replies can update your tasks."}
+        </div>
+      )}
+      {!company && saved.on && saved.needsReview && banner === null && (
+        <div className="alert alert-warning" role="status" id={`${id}-review`}>
+          <strong>Replies are now read.</strong> What you agree to has changed:
+          your replies to reminders can update tasks. Until you review the text
+          below and select Save, your replies are ignored. Reminders and alerts
+          are not affected.
         </div>
       )}
       {banner === "saved-off" && (

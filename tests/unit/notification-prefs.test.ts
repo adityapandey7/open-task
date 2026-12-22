@@ -6,6 +6,7 @@ import {
   overridesOf,
   parseChoices,
   PREFERENCE_EVENTS,
+  reminderChoice,
   resolveChoices,
   sameChoices,
   startingChoices,
@@ -15,20 +16,58 @@ import {
 const APP_AND_EMAIL = { IN_APP: true, EMAIL: true, WHATSAPP: false };
 
 describe("the starting settings", () => {
-  it("has the digest and exactly the three NT-3 events, in the app and by email", () => {
+  it("has the digest and exactly the three NT-3 events, in the app and by email, and the WhatsApp-only reminder off", () => {
     expect(PREFERENCE_EVENTS).toEqual([
       "ASSIGNED",
       "MENTIONED",
       "APPROVAL_DECIDED",
       "DAILY_DIGEST",
+      "DUE_REMINDER",
+      "DUE_REMINDER_EVE",
     ]);
     expect(NOTIFICATION_CHANNELS).toEqual(["IN_APP", "EMAIL", "WHATSAPP"]);
+    const off = { IN_APP: false, EMAIL: false, WHATSAPP: false };
     expect(startingChoices()).toEqual({
       ASSIGNED: APP_AND_EMAIL,
       MENTIONED: APP_AND_EMAIL,
       APPROVAL_DECIDED: APP_AND_EMAIL,
       DAILY_DIGEST: APP_AND_EMAIL,
+      DUE_REMINDER: off,
+      DUE_REMINDER_EVE: off,
     });
+  });
+
+  it("never offers the reminder in the app or by email, whatever is stored or sent", () => {
+    const rows: PreferenceRow[] = [
+      { event: "DUE_REMINDER", channel: "EMAIL", enabled: true },
+      { event: "DUE_REMINDER", channel: "WHATSAPP", enabled: true },
+    ];
+    expect(resolveChoices(rows).DUE_REMINDER).toEqual({
+      IN_APP: false,
+      EMAIL: false,
+      WHATSAPP: true,
+    });
+    const sent = parseChoices({
+      ...startingChoices(),
+      DUE_REMINDER: { IN_APP: true, EMAIL: true, WHATSAPP: true },
+      DUE_REMINDER_EVE: { IN_APP: false, EMAIL: false, WHATSAPP: true },
+    });
+    expect(sent?.DUE_REMINDER).toEqual({ IN_APP: false, EMAIL: false, WHATSAPP: true });
+    expect(reminderChoice(sent!)).toEqual({ on: true, eve: true });
+    // Only the WhatsApp ticks are stored.
+    expect(overridesOf(sent!)).toEqual([
+      { event: "DUE_REMINDER", channel: "WHATSAPP", enabled: true },
+      { event: "DUE_REMINDER_EVE", channel: "WHATSAPP", enabled: true },
+    ]);
+  });
+
+  it("drops 'the morning before as well' when the reminder itself is off", () => {
+    const sent = parseChoices({
+      ...startingChoices(),
+      DUE_REMINDER: { IN_APP: false, EMAIL: false, WHATSAPP: false },
+      DUE_REMINDER_EVE: { IN_APP: false, EMAIL: false, WHATSAPP: true },
+    });
+    expect(reminderChoice(sent!)).toEqual({ on: false, eve: false });
   });
 
   it("stores nothing for someone who keeps them", () => {

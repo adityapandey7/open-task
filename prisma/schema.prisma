@@ -85,6 +85,10 @@ model User {
   /// that state without a phone.
   whatsappOptInAt  DateTime? @map("whatsapp_opt_in_at") @db.Timestamptz(3)
   whatsappOptOutAt DateTime? @map("whatsapp_opt_out_at") @db.Timestamptz(3)
+  /// When the person last saved with WhatsApp on under the consent text that says
+  /// replies are read (E10 S88). Until then their replies are treated as from an
+  /// unknown number; reminders and alerts are not affected.
+  whatsappRepliesReviewedAt DateTime? @map("whatsapp_replies_reviewed_at") @db.Timestamptz(3)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   membership    Membership?
@@ -179,6 +183,7 @@ model Membership {
   ownedRules      RecurrenceRule[] @relation("RuleOwner")
   createdRules       RecurrenceRule[] @relation("RuleCreator")
   stoppedRules       RecurrenceRule[] @relation("RuleStopper")
+  reportedDoneTasks  Task[]          @relation("TaskReportedDone")
 
   @@unique([workspaceId, id])
   @@index([workspaceId, clientId])
@@ -366,6 +371,13 @@ model Task {
   visibility   Visibility     @default(INTERNAL)
   startDate    DateTime?      @map("start_date") @db.Date
   dueDate      DateTime?      @map("due_date") @db.Date
+  /// Raised by an emailed "Done" (E10 S85) and cleared by a person (S86): the task
+  /// stays open. Both are set together or both are null.
+  reportedDoneAt DateTime?    @map("reported_done_at") @db.Timestamptz(3)
+  reportedDoneById String?    @map("reported_done_by_id")
+  /// How the report came (E10 S88): EMAIL or WHATSAPP; null counts as EMAIL.
+  reportedDoneVia ChangeSource? @map("reported_done_via")
+  reportedDoneBy Membership?  @relation("TaskReportedDone", fields: [workspaceId, reportedDoneById], references: [workspaceId, id], onDelete: Restrict)
   /// Raised by every edit, so that a stale form cannot overwrite a newer one.
   version      Int            @default(0)
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -530,9 +542,13 @@ model Deliverable {
   /// client may therefore see gaps in the numbering.
   sharedAt    DateTime?       @map("shared_at") @db.Timestamptz(3)
   createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The WhatsApp message a photo or file came with (E10 S89): the version shows
+  /// a WhatsApp mark and "View message". Null for every other version.
+  sourceMessageId String?     @map("source_message_id")
   workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   task        Task            @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
   addedBy     Membership      @relation(fields: [workspaceId, addedById], references: [workspaceId, id], onDelete: Restrict)
+  sourceMessage InboundMessage? @relation(fields: [workspaceId, sourceMessageId], references: [workspaceId, id], onDelete: Restrict)
   approvals   Approval[]
 
   @@unique([workspaceId, id])
@@ -688,8 +704,11 @@ model ActivityEntry {
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   /// Orders entries written at the same moment.
   sequence    Int          @default(autoincrement())
+  /// The inbound message a change was made from (E10 S85): "View reply".
+  sourceMessageId String?  @map("source_message_id")
   workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   actor       Membership   @relation(fields: [workspaceId, actorId], references: [workspaceId, id], onDelete: Restrict)
+  sourceMessage InboundMessage? @relation(fields: [workspaceId, sourceMessageId], references: [workspaceId, id], onDelete: Restrict)
 
   @@unique([workspaceId, id])
   @@index([workspaceId, entityType, entityId, createdAt])
@@ -716,9 +735,17 @@ model OutboundEmail {
   status      EmailStatus @default(PENDING)
   attempts    Int         @default(0)
   lastError   String?     @map("last_error")
+  /// Extra headers (E10 S85): X-OpenTask-Notification, Reply-To and Message-ID of a
+  /// notification. Null for any other mail.
+  headers     Json?
+  /// The Message-ID of a task notification and the task it was about, so that a
+  /// reply that quotes it finds the task. Not relations (system table).
+  messageId   String?     @map("message_id")
+  taskId      String?     @map("task_id")
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  @@index([workspaceId, messageId])
   @@map("outbound_emails")
 }
 
@@ -746,9 +773,14 @@ model OutboundWhatsApp {
   status      WhatsAppStatus @default(PENDING)
   attempts    Int            @default(0)
   lastError   String?        @map("last_error")
+  /// The task a reminder is about, and the provider's id of the message once it
+  /// was sent: a reply that quotes it names the task (E10 S87, S88). Not relations.
+  taskId      String?        @map("task_id")
+  providerMessageId String?  @map("provider_message_id")
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  @@index([providerMessageId])
   @@map("outbound_whatsapp")
 }
 
@@ -824,6 +856,10 @@ enum NotificationEvent {
   RECURRENCE_SKIPPED
   /// A template turned Advanced mode on (E09 S71); told to the Admins, about the workspace, not a task.
   TEMPLATE_MODE
+  /// An emailed "Done" is waiting for confirmation (E10 S86); told to the confirmers.
+  REPORT_ARRIVED
+  /// A reported "Done" was confirmed or dismissed (E10 S86); told to the reporter.
+  REPORT_DECIDED
 }
 
 /// One thing that happened that one person should hear about (E07 S124): the
@@ -868,6 +904,10 @@ enum NotificationPreferenceEvent {
   MENTIONED
   APPROVAL_DECIDED
   DAILY_DIGEST
+  /// WhatsApp reminder on the morning a task is due (E10 S87).
+  DUE_REMINDER
+  /// "Also the morning before" for the reminder: a setting, not an event.
+  DUE_REMINDER_EVE
 }
 
 enum NotificationChannel {
@@ -1297,10 +1337,21 @@ model InboundMessage {
   /// Only for a message matched to a task.
   subject     String?
   body        String?
+  /// The sender as written ("Name <a@b.example>"), only for a message that created
+  /// a task (E10 S82); null for every other row, whose sender is only a hash.
+  sender      String?
+  /// How many files the message carried, and those not attached, one entry each
+  /// as "<reason>|<file name>" (reason: too_large, type, empty, no_content).
+  attachmentCount Int        @default(0) @map("attachment_count")
+  skippedFiles String[]      @default([]) @map("skipped_files")
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   address     CaptureAddress? @relation(fields: [workspaceId, addressId], references: [workspaceId, id], onDelete: Restrict)
   task        Task?          @relation(fields: [workspaceId, taskId], references: [workspaceId, id], onDelete: Restrict)
+  /// The changes made from this message (E10 S85).
+  activity    ActivityEntry[]
+  /// The photos and files stored from this message (E10 S89).
+  deliverables Deliverable[]
 
   @@unique([workspaceId, id])
   @@index([workspaceId, outcome, receivedAt])

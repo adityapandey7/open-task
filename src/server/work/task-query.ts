@@ -50,6 +50,28 @@ export async function permittedFilter(
   return { ...conditions, ...base };
 }
 
+/**
+ * How many of the viewer's tasks an email created, and how many of those still
+ * need triage (E10 S82): the counts of the list's quick filters. Within the
+ * viewer's own scope, whatever the other filters; null for a role with no list.
+ */
+export async function emailCounts(
+  actor: WorkActor,
+  db?: Db,
+): Promise<{ email: number; triage: number; confirm: number } | null> {
+  const data = forWorkspace(actor, db);
+  const base = await listFilter(actor, data);
+  if (!base) return null;
+  // Only Admins and Managers decide a reported Done (E10 S86): nobody else gets the chip.
+  const mayConfirm = actor.role === "ADMIN" || actor.role === "MANAGER";
+  const [email, triage, confirm] = await Promise.all([
+    data.tasks.count({ fromEmail: true, ...base }),
+    data.tasks.count({ needsTriage: true, ...base }),
+    mayConfirm ? data.tasks.count({ reportedDone: true, ...base }) : 0,
+  ]);
+  return { email, triage, confirm };
+}
+
 /** The same, for a parsed query as of `now`. */
 export function taskQueryFilter(
   actor: WorkActor,

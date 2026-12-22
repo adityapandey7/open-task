@@ -66,3 +66,10 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E09 | 5 | Give visual QA a way to render a PDF page, or record in the story that it could not be rendered. | agent (visual-qa), tests | open |
 | E09 | 6 | Only one session writes a story's Progress section; a second edits it instead of appending its own. | skill (my-ship) | adopted |
 | E09 | 7 | Check the real Google Sheets export once by hand and record the result. | tests (S77 follow-up) | open |
+| E10 | 1 | When a story adds a data-layer method, job handler or a field to a returned object, search `tests/` for lists and exact-shape assertions of them and update them in the same story; run the full Vitest suite before reporting. | agent (implementer) | adopted |
+| E10 | 2 | On a memory-tight machine, when plain `npm run verify` fails in Vitest with timeouts that differ each run and pass alone, run the same steps separately (`--maxWorkers=3`), each output to a file with its exit code read, and record that the single command was not used. | template (verify-checklist) | adopted |
+| E10 | 3 | Never run `python -`, `node -` or another interpreter that reads a heredoc from stdin; it hangs. Stop any such process you started by its id. | agent (implementer) | adopted |
+| E10 | 4 | Unpack Playwright traces outside the project folder, never under `test-results/`: `tsc` reads TypeScript inside it and fails. | agent (implementer, tester) | adopted |
+| E10 | 5 | A mockup's icons, chips and badges are part of the state: the brief lists them, the implementer reuses the shared icon component or pattern and the state table says "icon: built / not built". | agent (implementer), skill (my-ship-epic) | adopted |
+| E10 | 6 | Make the xlsx export timing stable or record a separate bound with a reason; find the cause of the UI-upload stall under 6 workers (S129). | tests, code (backlog S129) | open |
+| E10 | 7 | Mockup approval notes list which captures nobody opened; before a delegated approval the lead opens at least the states with the most new behaviour. | skill (my-ship-epic) | open |

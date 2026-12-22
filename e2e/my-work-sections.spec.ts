@@ -30,6 +30,7 @@ const sectionNames = (page: Page) =>
 
 const WAITING = "Waiting on others";
 const REVIEW = "To review";
+const CONFIRM = "To confirm"; // E10 S86: Admins and Managers
 const ASSIGNED = "Assigned by me";
 
 async function agency() {
@@ -131,7 +132,7 @@ test("Waiting on others shows my own tasks in a Waiting status", async ({
   await expect(page.getByText("Still working")).toHaveCount(0);
   await expect(page.getByText("Neha is waiting")).toHaveCount(0);
   // The sections come in order, after Today and Upcoming.
-  expect(await sectionNames(page)).toEqual([WAITING, REVIEW, ASSIGNED]);
+  expect(await sectionNames(page)).toEqual([WAITING, REVIEW, CONFIRM, ASSIGNED]);
   await shot(page, "S26");
 
   await first.getByRole("link", { name: "Send content calendar" }).click();

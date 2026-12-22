@@ -7,8 +7,20 @@ export const PREFERENCE_EVENTS = [
   "MENTIONED",
   "APPROVAL_DECIDED",
   "DAILY_DIGEST",
+  /** WhatsApp only (E10 S87): a reminder on the morning a task you own is due. */
+  "DUE_REMINDER",
+  /** WhatsApp only: also the morning before. A setting of the reminder, not a row. */
+  "DUE_REMINDER_EVE",
 ] as const;
 export type PreferenceEvent = (typeof PREFERENCE_EVENTS)[number];
+
+/** Events that only go to WhatsApp: the other two channels are "Not offered". */
+export const WHATSAPP_ONLY_EVENTS: readonly PreferenceEvent[] = [
+  "DUE_REMINDER",
+  "DUE_REMINDER_EVE",
+];
+export const isWhatsAppOnly = (event: PreferenceEvent) =>
+  WHATSAPP_ONLY_EVENTS.includes(event);
 
 export const NOTIFICATION_CHANNELS = ["IN_APP", "EMAIL", "WHATSAPP"] as const;
 export type NotificationChannelKind = (typeof NOTIFICATION_CHANNELS)[number];
@@ -27,8 +39,10 @@ export interface PreferenceRow {
  * The starting settings: the daily digest and the three instant events, in the
  * app and by email. WhatsApp is off until the person chooses it.
  */
-export const defaultEnabled = (channel: NotificationChannelKind) =>
-  channel !== "WHATSAPP";
+export const defaultEnabled = (
+  channel: NotificationChannelKind,
+  event?: PreferenceEvent,
+) => channel !== "WHATSAPP" && !(event !== undefined && isWhatsAppOnly(event));
 
 function choicesFrom(
   enabled: (event: PreferenceEvent, channel: NotificationChannelKind) => boolean,
@@ -47,8 +61,11 @@ function choicesFrom(
 export function resolveChoices(rows: readonly PreferenceRow[]): Choices {
   return choicesFrom(
     (event, channel) =>
-      rows.find((row) => row.event === event && row.channel === channel)
-        ?.enabled ?? defaultEnabled(channel),
+      // A WhatsApp-only event is never in-app or by email, whatever is stored.
+      !(isWhatsAppOnly(event) && channel !== "WHATSAPP") &&
+      (rows.find((row) => row.event === event && row.channel === channel)
+        ?.enabled ??
+        defaultEnabled(channel, event)),
   );
 }
 
@@ -58,7 +75,7 @@ export const startingChoices = (): Choices => resolveChoices([]);
 export function overridesOf(choices: Choices): PreferenceRow[] {
   return PREFERENCE_EVENTS.flatMap((event) =>
     NOTIFICATION_CHANNELS.filter(
-      (channel) => choices[event][channel] !== defaultEnabled(channel),
+      (channel) => choices[event][channel] !== defaultEnabled(channel, event),
     ).map((channel) => ({ event, channel, enabled: choices[event][channel] })),
   );
 }
@@ -81,19 +98,40 @@ export function parseChoices(input: unknown): Choices | null {
       if (typeof channels[channel] !== "boolean") return null;
     }
   }
+  // "Also the morning before" only means something with the reminder itself on.
+  const reminderOn = (events.DUE_REMINDER as ChannelChoices).WHATSAPP;
   return choicesFrom(
-    (event, channel) => (events[event] as ChannelChoices)[channel],
+    (event, channel) =>
+      !(isWhatsAppOnly(event) && channel !== "WHATSAPP") &&
+      (event !== "DUE_REMINDER_EVE" || reminderOn) &&
+      (events[event] as ChannelChoices)[channel],
   );
+}
+
+/** What the reminder does for a person, from their choices alone (E10 S87). */
+export function reminderChoice(choices: Choices): {
+  /** The WhatsApp box for Due-date reminder is ticked. */
+  on: boolean;
+  /** Also the morning before. */
+  eve: boolean;
+} {
+  return {
+    on: choices.DUE_REMINDER.WHATSAPP,
+    eve: choices.DUE_REMINDER_EVE.WHATSAPP,
+  };
 }
 
 /** The choice an event falls under; null for one nobody can turn off (overdue). */
 export function preferenceEventOf(
-  event: NotificationEventKind | "DAILY_DIGEST",
+  event: NotificationEventKind | PreferenceEvent,
 ): PreferenceEvent | null {
   return event === "OVERDUE_OWNER" ||
     event === "OVERDUE_MANAGER" ||
     event === "RECURRENCE_SKIPPED" ||
-    event === "TEMPLATE_MODE"
+    event === "TEMPLATE_MODE" ||
+    // In the app only for now (E10 S86): no email or WhatsApp copy is queued for these.
+    event === "REPORT_ARRIVED" ||
+    event === "REPORT_DECIDED"
     ? null
     : event;
 }
@@ -105,7 +143,7 @@ export function preferenceEventOf(
  */
 export function channelsFor(
   rows: readonly PreferenceRow[],
-  event: NotificationEventKind | "DAILY_DIGEST",
+  event: NotificationEventKind | PreferenceEvent,
 ): ChannelChoices {
   const chosen = preferenceEventOf(event);
   if (chosen === null) return { IN_APP: true, EMAIL: true, WHATSAPP: true };

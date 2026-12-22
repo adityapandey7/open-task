@@ -85,14 +85,14 @@
 | E09 | S79 | Export view to PDF | true | S | done |
 | E10 | S80 | Forwarding addresses and allowed senders | true | M | done |
 | E10 | S81 | Inbound email pipeline with fake provider | false | M | done |
-| E10 | S82 | Create task from forwarded email | true | M | ready |
-| E10 | S83 | Match inbound email to a task | false | S | ready |
+| E10 | S82 | Create task from forwarded email | true | M | done |
+| E10 | S83 | Match inbound email to a task | false | S | done |
 | E10 | S84 | Rules-based reply parser | false | S | done |
-| E10 | S85 | Reply to a notification email to update | true | M | ready |
-| E10 | S86 | Confirm reported completion | true | M | ready |
-| E10 | S87 | WhatsApp task reminders | true | S | ready |
-| E10 | S88 | WhatsApp reply-to-update | true | M | ready |
-| E10 | S89 | WhatsApp photo reply | true | S | ready |
+| E10 | S85 | Reply to a notification email to update | true | M | done |
+| E10 | S86 | Confirm reported completion | true | M | done |
+| E10 | S87 | WhatsApp task reminders | true | S | done |
+| E10 | S88 | WhatsApp reply-to-update | true | M | done |
+| E10 | S89 | WhatsApp photo reply | true | S | done |
 | E11 | S90 | Access control and isolation sweep | false | M | ready |
 | E11 | S91 | Export all workspace data | true | M | ready |
 | E11 | S92 | Privacy notice and consent records | true | S | ready |
@@ -129,3 +129,9 @@
 | E07 | S125 | Close small mockup gaps in notifications | true | S | draft |
 | E07 | S126 | Explain the integration-suite timeout burst and the 4 skipped e2e tests (retro E07 #7, #8) | false | S | done |
 | E08 | S127 | Close small mockup gaps in richer planning (collected from E08 visual QA) | true | S | draft |
+| E10 | S128 | Close small mockup gaps in email-created tasks (S82 visual QA: removed-notice layout, banner/Set client spacing, missing icons, badge border, conflict copy naming who and when, no captures for Source loading/error, original loading, long text, Saving, client not-found) | true | S | draft |
+| E10 | S130 | Close mockup gaps in email reply updates (S85 visual QA: History entries lack icon circles, reason text, Internal chip and the not-applied/reported-done entries are uncaptured; From email mark on task header; due-date live banner copy; no-rights copy; error panel icon/outlined Try again; confirmer banner and list row uncaptured) | true | S | draft |
+| E10 | S131 | Close mockup gaps in confirm reported completion (S86 visual QA: phone dialogs are a top card not a bottom sheet with side-by-side buttons; My Work "To confirm" card, boxed count badge and row layout; success message pill with icon and spacing; icons on History entries, reporter notices, alerts; Cancel greyed while saving; "moved it from no status" copy; list row text cramped; missing captures: already dismissed, permission lost, completed elsewhere, To confirm loading/error, dismissed notification; clear the Reported done flag when a removed status moves tasks to Done) | true | S | draft |
+| E10 | S132 | Close small mockup gaps in WhatsApp reminders and replies (S87/S88 visual QA: History icon circles, Internal chip, weekdays and reason text, local-time format instead of UTC, icons on consent banners, green bordered 'WhatsApp is on' box, prefs row alignment, 'In reply to reminder for T-xxx' line, 'View message' in the banner; uncaptured: ask/silent/alt states, Admin and Client views, number stored but WhatsApp off, registered-number rows on S80) | true | S | draft |
+| E10 | S133 | Close small mockup gaps in WhatsApp photo replies and warn before 'Send to client' picks an Internal WhatsApp photo as the newest version (S89 visual QA: History icon column/badges/wording, rejected-row icons and weight, silent-case captures for unknown number and no rights, S80 channel icon, Deliverable panel thumbnail/size/'Added by', 'View message' as link not grey pill, portal 'Shared with you' badge; S35 offers the newest version by default) | true | S | draft |
+| E00 | S129 | Make the xlsx export timing and the heavy deliverable/UI-upload e2e tests stable under load (xlsx 520-585 ms vs 500 ms bound on clean HEAD too; 16 UI-upload test failures at 10x repeat with 6 workers, cause not found) | false | S | draft |

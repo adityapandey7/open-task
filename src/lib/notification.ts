@@ -16,6 +16,10 @@ export const NOTIFICATION_EVENTS = [
   "RECURRENCE_SKIPPED",
   /** A template turned Advanced mode on (E09 S71); about the workspace, told to the Admins. */
   "TEMPLATE_MODE",
+  /** An emailed "Done" waits for confirmation (E10 S86); told to the confirmers. */
+  "REPORT_ARRIVED",
+  /** A reported "Done" was confirmed or dismissed (E10 S86); told to the reporter. */
+  "REPORT_DECIDED",
 ] as const;
 export type NotificationEventKind = (typeof NOTIFICATION_EVENTS)[number];
 

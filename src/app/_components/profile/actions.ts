@@ -26,7 +26,12 @@ export async function saveProfile(
   if (screen !== actor.membershipId) return { status: "stale" };
   let outcome: SaveOutcome | null;
   try {
-    outcome = await saveOwnProfile(actor, { phone, whatsapp });
+    outcome = await saveOwnProfile(actor, {
+      phone,
+      whatsapp,
+      // A client user is not shown the staff text, so their Save reviews nothing.
+      staff: actor.role !== "CLIENT",
+    });
   } catch (error) {
     logFailure("profile-save-failed", error);
     return { status: "failed" };

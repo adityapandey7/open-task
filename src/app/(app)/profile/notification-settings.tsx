@@ -28,6 +28,10 @@ interface EventRow {
   event: PreferenceEvent;
   name: string;
   hint: string;
+  /** Only WhatsApp is offered (E10 S87): the other two cells say "Not offered". */
+  whatsappOnly?: boolean;
+  /** Drawn with the "New" badge. */
+  isNew?: boolean;
 }
 
 const GROUPS: { title: string; sub?: string; rows: EventRow[] }[] = [
@@ -62,6 +66,19 @@ const GROUPS: { title: string; sub?: string; rows: EventRow[] }[] = [
       },
     ],
   },
+  {
+    title: "Reminders",
+    sub: "one WhatsApp message for each task, so a reply is about one task",
+    rows: [
+      {
+        event: "DUE_REMINDER",
+        name: "Due-date reminder",
+        hint: "A WhatsApp message on the morning a task you own is due, with a way to reply to it. In-app and email already have the daily digest and the overdue alert.",
+        whatsappOnly: true,
+        isNew: true,
+      },
+    ],
+  },
 ];
 
 export function NotificationSettings({
@@ -91,6 +108,14 @@ export function NotificationSettings({
     of[event].IN_APP || of[event].EMAIL || (whatsapp.on && of[event].WHATSAPP);
   const dirty = !sameChoices(saved, choices);
   const digestOn = reaches(saved, "DAILY_DIGEST");
+
+  /** "Also the morning before" for the reminder (a setting stored like a choice). */
+  function setEve(eve: boolean) {
+    change({
+      ...choices,
+      DUE_REMINDER_EVE: { ...choices.DUE_REMINDER_EVE, WHATSAPP: eve },
+    });
+  }
 
   function change(next: Choices) {
     // The banner stays until the next edit.
@@ -204,12 +229,14 @@ export function NotificationSettings({
                   {group.sub && <span> &middot; {group.sub}</span>}
                 </th>
               </tr>
-              {group.rows.map(({ event, name, hint }) => {
-                const silent = !reaches(choices, event);
+              {group.rows.map(({ event, name, hint, whatsappOnly, isNew }) => {
+                // A reminder is optional: an unticked box is not a warning.
+                const silent = !whatsappOnly && !reaches(choices, event);
                 return (
                   <tr key={event} className={silent ? "ev warnrow" : "ev"}>
                     <th scope="row">
                       {name}
+                      {isNew && <span className="badge new-badge">New</span>}
                       <small>{hint}</small>
                       {silent && (
                         <span className="rowwarn" role="status">
@@ -217,8 +244,49 @@ export function NotificationSettings({
                           when it happens.
                         </span>
                       )}
+                      {whatsappOnly && whatsapp.on && choices[event].WHATSAPP && (
+                        <fieldset className="opts">
+                          <legend>When</legend>
+                          <label>
+                            <input
+                              type="radio"
+                              name="reminder-when"
+                              checked={!choices.DUE_REMINDER_EVE.WHATSAPP}
+                              disabled={busy}
+                              onChange={() => setEve(false)}
+                            />
+                            <span>On the morning it is due, at 8:00 am India time</span>
+                          </label>
+                          <label>
+                            <input
+                              type="radio"
+                              name="reminder-when"
+                              checked={choices.DUE_REMINDER_EVE.WHATSAPP}
+                              disabled={busy}
+                              onChange={() => setEve(true)}
+                            />
+                            <span>The morning before as well</span>
+                          </label>
+                          <p className="fixed">
+                            <strong>Which tasks:</strong> open tasks you own that
+                            have a due date. Tasks you only follow, and tasks with
+                            no due date, are not included. At most 5 messages a
+                            morning.
+                          </p>
+                        </fieldset>
+                      )}
                     </th>
                     {NOTIFICATION_CHANNELS.map((channel) => {
+                      if (whatsappOnly && channel !== "WHATSAPP") {
+                        return (
+                          <td key={channel}>
+                            <span className="na">
+                              <span className="mob">{CHANNEL_NAMES[channel]}: </span>
+                              Not offered
+                            </span>
+                          </td>
+                        );
+                      }
                       const unavailable = channel === "WHATSAPP" && !whatsapp.on;
                       return (
                         <td key={channel}>

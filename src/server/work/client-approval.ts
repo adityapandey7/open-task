@@ -37,6 +37,7 @@ import {
 } from "./approval-messages";
 import { insertComment } from "./comments";
 import { statusWithRole, workspaceStatuses } from "./statuses";
+import { settleReport } from "./report-flag";
 import { couldDecideReview } from "./task-status";
 import {
   findVisibleTask,
@@ -659,6 +660,10 @@ export async function settleApproval(
     });
     // The workspace is locked, so this cannot lose; undo all if it does.
     if (!saved) throw new Error("The task changed while it was decided.");
+    // A completed task keeps no "Reported done" flag (E10 S86).
+    if (moves.category === "DONE") {
+      await settleReport(tx, actor.membershipId, task.id, "cleared");
+    }
   }
   const changes: Change[] = moves
     ? changesBetween({ status: from?.name ?? "" }, { status: moves.name })

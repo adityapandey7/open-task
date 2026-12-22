@@ -51,6 +51,9 @@ import * as comments from "../../src/server/work/comments";
 import * as recurrence from "../../src/server/work/recurrence";
 import * as subtasksWork from "../../src/server/work/subtasks";
 import * as deliverables from "../../src/server/work/deliverables";
+import * as emailReply from "../../src/server/work/email-reply";
+import * as report from "../../src/server/work/report";
+import * as emailSource from "../../src/server/work/email-source";
 import * as history from "../../src/server/work/history";
 import * as imports from "../../src/server/work/imports";
 import * as importMapping from "../../src/server/work/import-mapping";
@@ -1678,6 +1681,23 @@ const staffProbes: Record<string, Probe> = {
   // export.ts (E09 S78): a client user exports nothing, however the view is asked for
   openExport: (u) =>
     exportWork.openExport(u, new URLSearchParams("format=csv"), new Date(), db),
+  // email-source.ts (E10 S82): a client user reads no source, no original and sets no client, whatever the task
+  getEmailSource: (u, x) => emailSource.getEmailSource(u, x.key, db),
+  getOriginal: (u, x) => emailSource.getOriginal(u, x.key, db),
+  getTriageForm: (u, x) => emailSource.getTriageForm(u, x.key, db),
+  setTriageClient: (u, x) =>
+    emailSource.setTriageClient(u, x.key, { clientId: x.id, version: 0, handOver: true }, db),
+  // task-query.ts (E10 S82): a client user is counted nothing
+  emailCounts: (u) => taskQuery.emailCounts(u, db),
+  // email-reply.ts (E10 S85): a client user reads no reply and no note about one
+  getReply: (u, x) => emailReply.getReply(u, x.key, randomUUID(), db),
+  getReplyNote: (u, x) => emailReply.getReplyNote(u, x.key, new Date(), db),
+  // report.ts (E10 S86): a client user sees no reported Done and decides none
+  getReportView: (u, x) => report.getReportView(u, x.key, db),
+  getReportState: (u, x) => report.getReportState(u, x.key, db),
+  getReportOutcome: (u, x) => report.getReportOutcome(u, x.key, db),
+  confirmReport: (u, x) => report.confirmReport(u, x.key, 0, null, {}, db),
+  dismissReport: (u, x) => report.dismissReport(u, x.key, null, db),
 };
 
 /** Exported by src/server/work but not a function that serves an actor. */
@@ -1727,6 +1747,13 @@ const NOT_FOR_ACTORS = [
   "askWords", // pure: joins names
   "RULE_TABS", // a constant
   "UNMATCHED_READ", // a constant
+  "storeEmailFile", // takes an upload of its caller (the inbound pipeline): no actor, no task
+  "discardFile", // takes a storage key of its caller
+  "NOTE_DAYS", // a constant
+  "announceReport", // takes the caller's transaction (the inbound reply); tells staff only
+  "settleReport", // takes the caller's transaction and an actor id of its caller (the status change, the decision)
+  "CHOOSE_A_CLIENT", // a constant
+  "GONE_CLIENT", // a constant
 ];
 
 const workDir = join(__dirname, "..", "..", "src", "server", "work");
@@ -1927,6 +1954,9 @@ describe("notifications and a client user", () => {
     notifyAssigned: "takes the caller's transaction; goes through notify, which leaves out Clients",
     notifyMentioned: "takes the caller's transaction; goes through notify, which leaves out Clients",
     notifyDecided: "takes the caller's transaction; goes through notify, which leaves out Clients",
+    // E10 S86: a reported Done; told to the confirmers and the reporter, through notify.
+    notifyReportArrived: "takes the caller's transaction; goes through notify, which leaves out Clients",
+    notifyReportDecided: "takes the caller's transaction; goes through notify, which leaves out Clients",
     // S59: takes scoped data and membership ids; reads choices only.
     resolveChannels: "takes scoped data; reads stored choices, serves no actor",
     // S60: the instant email and WhatsApp messages. All run inside notify's
@@ -1942,6 +1972,10 @@ describe("notifications and a client user", () => {
     // and notify leaves a Client out of every recipient list.
     notifyEscalationHandler: "a job handler; goes through notify, which leaves out Clients",
     resolveStageTwoTargets: "takes scoped data; returns staff only (Managers or Admins)",
+    // E10 S87: the WhatsApp due-date reminder. Jobs; a Client owns no task and is
+    // never reminded (staff only, checked in the job and again at delivery).
+    notifyReminderHandler: "a job handler; reminds staff owners only, never a Client",
+    notifyReminderSendHandler: "a job handler; skips a Client and an opted-out person at delivery",
   };
 
   it("exports nothing that serves an actor without being listed here", () => {

@@ -14,7 +14,11 @@ import * as clientApproval from "@/server/work/client-approval";
 import * as comments from "@/server/work/comments";
 import * as customValues from "@/server/work/custom-values";
 import * as deliverables from "@/server/work/deliverables";
+import * as emailReply from "@/server/work/email-reply";
+import * as emailSource from "@/server/work/email-source";
 import * as history from "@/server/work/history";
+import * as notifications from "@/server/work/notifications";
+import * as report from "@/server/work/report";
 import * as subtasks from "@/server/work/subtasks";
 import * as taskStatus from "@/server/work/task-status";
 import * as watchersTags from "@/server/work/watchers-tags";
@@ -178,6 +182,43 @@ export async function addSubtask(
   return changing(screen, (actor) => subtasks.addSubtask(actor, key, input));
 }
 
+// A task an email made (E10 S82). The Source panel holds its own state: a read
+// returns what is stored. Filing the task under a client also brings the page up
+// to date (the banner and the badge go).
+export async function loadEmailSource(screen: unknown, key: unknown) {
+  return asViewer(screen, (actor) => emailSource.getEmailSource(actor, key));
+}
+
+export async function loadOriginalMessage(screen: unknown, key: unknown) {
+  return asViewer(screen, (actor) => emailSource.getOriginal(actor, key));
+}
+
+export async function loadTriageForm(screen: unknown, key: unknown) {
+  return asViewer(screen, (actor) => emailSource.getTriageForm(actor, key));
+}
+
+export async function saveTriageClient(
+  screen: unknown,
+  key: unknown,
+  input: unknown,
+) {
+  return asViewer(screen, async (actor) => {
+    const choice = (typeof input === "object" && input !== null ? input : {}) as {
+      clientId?: unknown;
+      version?: unknown;
+      handOver?: unknown;
+    };
+    const result = await emailSource.setTriageClient(actor, key, {
+      clientId: choice.clientId,
+      version: choice.version,
+      handOver: choice.handOver,
+    });
+    // After a conflict too: the page then shows what is really stored.
+    if (result.status === "ok" || result.status === "conflict") refresh();
+    return result;
+  });
+}
+
 export async function saveDeliverableLink(
   screen: unknown,
   key: unknown,
@@ -320,6 +361,47 @@ export async function decideTaskReview(
   );
 }
 
+// A reported "Done" (E10 S86). Every outcome but a saved decision leaves the page
+// as it is, for the dialog that explains it; closing the dialog refreshes.
+const REPORT_KEEP = ["decided", "changed", "blocked", "open-subtasks", "invalid"];
+
+export async function confirmTaskReport(
+  screen: unknown,
+  key: unknown,
+  version: unknown,
+  note: unknown,
+  confirmOpenSubtasks?: unknown,
+) {
+  return moving(
+    screen,
+    (actor) =>
+      report.confirmReport(actor, key, version, note, {
+        confirmOpenSubtasks: confirmOpenSubtasks === true,
+      }),
+    REPORT_KEEP,
+  );
+}
+
+export async function dismissTaskReport(
+  screen: unknown,
+  key: unknown,
+  note: unknown,
+) {
+  return moving(screen, (actor) => report.dismissReport(actor, key, note), REPORT_KEEP);
+}
+
+/** Whether the report still waits, for a page left open. Read only. */
+export async function loadReportState(screen: unknown, key: unknown) {
+  return asViewer(screen, (actor) => report.getReportState(actor, key));
+}
+
+/** Closes the reporter's outcome notice: the notification it came from is marked read. */
+export async function closeReportNotice(screen: unknown, id: unknown) {
+  return asViewer(screen, async (actor) => ({
+    status: (await notifications.readNotification(actor, id, new Date())) ? "ok" : "gone",
+  }));
+}
+
 export async function postComment(
   screen: unknown,
   key: unknown,
@@ -339,6 +421,11 @@ export async function loadComments(
       ? ({ status: "ok", page } as const)
       : ({ status: "denied" } as const);
   });
+}
+
+/** The original reply behind a History entry (E10 S85). */
+export async function loadReply(screen: unknown, key: unknown, messageId: unknown) {
+  return asViewer(screen, (actor) => emailReply.getReply(actor, key, messageId));
 }
 
 export async function loadHistory(

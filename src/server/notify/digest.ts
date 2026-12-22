@@ -19,6 +19,7 @@ import {
   digestKey,
   NOTIFY_DIGEST_SEND_JOB,
 } from "../../lib/notification";
+import { NOTIFICATION_HEADER_NAME } from "../../lib/reply-token";
 import { sectionsFor } from "../../lib/work-sections";
 import { localToday } from "../../lib/work-day";
 import { appOrigin } from "../auth/config";
@@ -143,6 +144,12 @@ export function notifyDigestHandler(): JobHandler {
             to: contact.email,
             subject: message.email.subject,
             body: message.email.body,
+            // Marked as ours, so that a copy forwarded back is ignored (E10 S85).
+            notification: {
+              headers: { [NOTIFICATION_HEADER_NAME]: "digest" },
+              messageId: null,
+              taskId: null,
+            },
           });
         }
         if (sendChat) {

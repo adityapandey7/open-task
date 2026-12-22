@@ -34,6 +34,38 @@ function describeFailure(error: unknown): string {
   return text.replaceAll("\0", "").slice(0, MAX_ERROR_LENGTH).toWellFormed();
 }
 
+/** The stored headers, if there are any and they are all text. */
+function stringHeaders(value: unknown): Record<string, string> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, string] => typeof entry[1] === "string",
+  );
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/**
+ * The task a quoted notification Message-ID belongs to (E10 S85), for matching a
+ * reply by its thread. Only mail of this workspace is looked at, and only what
+ * was sent: a message that never left cannot have been replied to. Ids come with
+ * or without angle brackets. Null if none matches.
+ */
+export async function notificationThreadTask(
+  workspaceId: string,
+  ids: string[],
+  { db }: Pick<EmailDependencies, "db"> = {},
+): Promise<string | null> {
+  const bare = [...new Set(ids.map((id) => id.replace(/^<|>$/g, "")))].filter(
+    (id) => id !== "" && !id.includes("\0"),
+  );
+  if (bare.length === 0 || !workspaceId) return null;
+  const row = await (db ?? defaultDbClient()).outboundEmail.findFirst({
+    where: { workspaceId, messageId: { in: bare }, taskId: { not: null }, status: "SENT" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { taskId: true },
+  });
+  return row?.taskId ?? null;
+}
+
 let configured: EmailProvider | undefined;
 
 function resolve({ db, provider }: EmailDependencies) {
@@ -60,8 +92,9 @@ async function deliver(
 
   let failure: string | null = null;
   try {
-    const { to, subject, body } = claimed;
-    await provider.send({ to, subject, body });
+    const { to, subject, body, headers } = claimed;
+    const extra = stringHeaders(headers);
+    await provider.send(extra ? { to, subject, body, headers: extra } : { to, subject, body });
   } catch (error) {
     failure = describeFailure(error);
   }

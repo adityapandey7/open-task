@@ -23,6 +23,8 @@ export interface Origin {
   /** The membership that made the change. */
   actorId: string;
   source: ChangeSource;
+  /** The inbound message the change was made from (E10 S85). */
+  sourceMessageId?: string;
 }
 
 export interface Entity {
@@ -33,7 +35,7 @@ export interface Entity {
 /** Writes one entry per change; nothing if nothing changed. */
 export async function recordChanges(
   data: Pick<ScopedData, "activity">,
-  { actorId, source }: Origin,
+  { actorId, source, sourceMessageId }: Origin,
   { entityType, entityId }: Entity,
   changes: Change[],
 ): Promise<void> {
@@ -47,6 +49,7 @@ export async function recordChanges(
       field,
       oldValue,
       newValue,
+      ...(sourceMessageId ? { sourceMessageId } : {}),
     })),
   );
 }

@@ -20,7 +20,8 @@ import {
 } from "../../generated/prisma/client";
 import type { GroupCount } from "../../lib/task-groups";
 import type { GroupBy } from "../../lib/task-query";
-import { mayWhatsApp } from "../../lib/whatsapp-consent";
+import { mayReadReplies, mayWhatsApp } from "../../lib/whatsapp-consent";
+import { DECISION_FIELD, parseDecision, reportedAtOfKey } from "../../lib/report-confirm";
 import { defaultDbClient } from "../db";
 import {
   InvitationExistsError,
@@ -83,6 +84,20 @@ export interface AllowedSenderRecord {
   createdAt: Date;
 }
 
+/** The message that created a task (E10 S82), with where it was sent. */
+export interface CreatedMessageRecord {
+  id: string;
+  receivedAt: Date;
+  subject: string | null;
+  /** Null once the text was removed. */
+  body: string | null;
+  sender: string | null;
+  attachmentCount: number;
+  skippedFiles: string[];
+  /** Null when the address is gone; `projectName` is null for the workspace address. */
+  address: { projectName: string | null } | null;
+}
+
 /** A message that was not turned into work, as metadata only (E10 S80). */
 export interface UnmatchedMessageRecord {
   id: string;
@@ -91,6 +106,24 @@ export interface UnmatchedMessageRecord {
   outcome: "UNMATCHED" | "REJECTED_SENDER" | "REJECTED_ADDRESS";
   reason: string | null;
   addressId: string | null;
+  /** Email or WhatsApp (E10 S88). */
+  channel: "EMAIL" | "WHATSAPP";
+  /** The short number of the task the message was matched to (E10 S85); null for none. */
+  taskNumber: number | null;
+}
+
+/** A reply that was matched to a task (E10 S85): what "View reply" shows. */
+export interface ReplyMessageRecord {
+  id: string;
+  taskId: string;
+  channel: "EMAIL" | "WHATSAPP";
+  receivedAt: Date;
+  /** Null once the text was removed (30 days) or for a reply that was never kept. */
+  subject: string | null;
+  body: string | null;
+  /** The sender as written, "Name <a@b.example>". */
+  sender: string | null;
+  reason: string | null;
 }
 
 /** A parsed file to keep for mapping and running (E09 S74). */
@@ -193,6 +226,9 @@ export interface EscalationTask {
   category: StatusCategory;
 }
 
+/** A task a WhatsApp reminder may be about (E10 S87); it always has a due date. */
+export type ReminderTask = Omit<EscalationTask, "dueDate"> & { dueDate: Date };
+
 /** What decides who may see a task, without any relation to read. */
 export interface TaskAccess {
   ownerId: string;
@@ -243,6 +279,11 @@ export interface NotificationLine {
   comment: { body: string; visibility: Visibility } | null;
   /** APPROVAL_DECIDED: how the request was decided, if it can be found. */
   decision: "APPROVED" | "CHANGES_REQUESTED" | null;
+  /**
+   * REPORT_DECIDED (E10 S86): what was decided about the reported "Done" and the
+   * note given, read from the History entry; null for any other row.
+   */
+  report: { decision: "confirmed" | "dismissed"; note: string | null } | null;
 }
 
 /** A saved view as the data layer returns it (S52). */
@@ -402,6 +443,10 @@ export interface TaskRecord {
   subtaskCount: number;
   /** Set for a task a recurrence rule made (E08 S66). */
   repeat: TaskRepeat | null;
+  /** An email created it (E10 S82). */
+  fromEmail: boolean;
+  /** Raised by an emailed "Done" and not yet confirmed or dismissed (E10 S85). */
+  reportedDone: { at: Date; by: TaskPerson; via: "EMAIL" | "WHATSAPP" } | null;
 }
 
 /** What a task says of the rule that made it. */
@@ -609,6 +654,14 @@ export interface TaskFilter {
   inGroup?: { by: GroupBy; key: string | null };
   /** Only these task numbers (the Calendar's chips, S56). ANDed like the rest. */
   inNumbers?: number[];
+  /** Only tasks an email created (E10 S82). ANDed like the rest. */
+  fromEmail?: boolean;
+  /** Only tasks an email created that have no client yet (E10 S82). ANDed like the rest. */
+  needsTriage?: boolean;
+  /** Only tasks with "Reported done" raised (E10 S86). ANDed like the rest. */
+  reportedDone?: boolean;
+  /** Not the ones this membership reported (E10 S86); with `reportedDone`. */
+  notReportedBy?: string;
 }
 
 /** Where an export page ends: the due date (null if undated) and number of its last task. */
@@ -667,6 +720,10 @@ export interface TaskLine {
   subtasks?: { done: number; total: number };
   /** The rule that made it (E08 S66); absent for a one-time task. */
   repeat?: Omit<TaskRepeat, "occurrenceDate">;
+  /** Set when an email created it (E10 S82); `triage` while it has no client. */
+  email?: { triage: boolean };
+  /** "Reported done" is raised and not yet decided (E10 S85); who and when (S86). */
+  reportedDone?: { at: Date; by: string; via: "EMAIL" | "WHATSAPP" };
 }
 
 /** A custom field definition with its dropdown options (E08 S68). */
@@ -828,6 +885,8 @@ export interface NewDeliverable {
   size: number | null;
   storageKey: string | null;
   addedById: string;
+  /** The WhatsApp message a photo or file came with (E10 S89); omitted for every other version. */
+  sourceMessageId?: string | null;
 }
 
 export interface DeliverableRow extends NewDeliverable {
@@ -841,6 +900,8 @@ export interface DeliverableRow extends NewDeliverable {
 
 export interface DeliverableRecord extends DeliverableRow {
   addedBy: TaskPerson;
+  /** Where it came from, when it came with a message (E10 S89); `kept` is false once the text is removed. */
+  sourceMessage: { channel: "EMAIL" | "WHATSAPP"; kept: boolean } | null;
 }
 
 export type ApprovalState =
@@ -1052,6 +1113,8 @@ export interface NewActivity {
   newValue: string | null;
   /** When it happened; defaults to now (a job passes its own clock). */
   createdAt?: Date;
+  /** The inbound message the change was made from (E10 S85). */
+  sourceMessageId?: string | null;
 }
 
 export interface ActivityRecord extends NewActivity {
@@ -1109,6 +1172,22 @@ export interface ScopedData {
      * left out.
      */
     contacts(ids: string[]): Promise<RequestRecipient[]>;
+    /**
+     * The staff (not Clients, not deactivated) who have WhatsApp on, with their
+     * number, for the S80 list of registered numbers (E10 S88). The number never
+     * leaves the server unmasked.
+     */
+    whatsappNumbers(): Promise<
+      {
+        id: string;
+        name: string | null;
+        email: string;
+        phone: string;
+        optInAt: Date;
+        /** They have reviewed the text that says replies are read. */
+        reviewed: boolean;
+      }[]
+    >;
   };
   invitations: {
     /** Newest first, accepted ones included. */
@@ -1295,6 +1374,36 @@ export interface ScopedData {
      * has moved on.
      */
     update(id: string, version: number, next: TaskUpdate): Promise<boolean>;
+    /**
+     * Files a task that has no client under one (E10 S82), and raises its
+     * version, only if it is still at `version` and still has no client; with
+     * `owner` it is given to that person in the same write. False otherwise.
+     */
+    setClient(
+      id: string,
+      version: number,
+      clientId: string,
+      owner?: { ownerId: string; assignedById: string },
+    ): Promise<boolean>;
+    /**
+     * Raises "Reported done" (E10 S85) for this person, only if it is not raised
+     * already. The task's status and version are not touched. False if it was
+     * already raised or the task is not here.
+     */
+    reportDone(
+      id: string,
+      membershipId: string,
+      at: Date,
+      via?: "EMAIL" | "WHATSAPP",
+    ): Promise<boolean>;
+    /** The raised "Reported done" of a task (E10 S86): when and by whom. Null if none. */
+    report(id: string): Promise<{ at: Date; byId: string } | null>;
+    /**
+     * Takes "Reported done" down (E10 S86), only if it is still the one raised at
+     * `at`. The status and version are not touched. False if it was already gone
+     * or raised again since.
+     */
+    clearReport(id: string, at: Date): Promise<boolean>;
     /** Whether the membership owns a task, narrowed to a client or project. */
     isOwner(
       membershipId: string,
@@ -1396,6 +1505,60 @@ export interface ScopedData {
       reason: string | null;
       addressId: string | null;
     }): Promise<{ id: string } | null>;
+    /**
+     * Makes a recorded message the source of the task it created (E10 S82): the
+     * outcome becomes CREATED and the text, sender and attachment facts are
+     * kept. Call it in the transaction that creates the task. False if the row
+     * is not an unhandled UNMATCHED one of this workspace.
+     */
+    markCreated(
+      id: string,
+      input: {
+        taskId: string;
+        subject: string;
+        body: string;
+        sender: string;
+        attachmentCount: number;
+        skippedFiles: string[];
+      },
+    ): Promise<boolean>;
+    /**
+     * Records what became of a matched reply (E10 S85): the outcome (UPDATED,
+     * REPORTED, or UNMATCHED for a reply that changed nothing), why, the task, and
+     * the text as the task's own record (`body` null when it is not kept). Call it
+     * in the transaction that applies the reply. False if the row is not an
+     * unhandled UNMATCHED one of this workspace, so a second delivery applies
+     * nothing.
+     */
+    markReply(
+      id: string,
+      input: {
+        taskId: string;
+        outcome: "UPDATED" | "REPORTED" | "UNMATCHED";
+        reason: string;
+        subject: string | null;
+        body: string | null;
+        sender: string | null;
+        attachmentCount: number;
+        skippedFiles: string[];
+      },
+    ): Promise<boolean>;
+    /** Matched replies by id, only those of this task (E10 S85). */
+    repliesOf(taskId: string, ids: string[]): Promise<ReplyMessageRecord[]>;
+    /**
+     * Removes the text (subject and body) of matched messages received before
+     * `before`, except the one that created a task (E10 S82). Returns how many.
+     */
+    pruneText(before: Date): Promise<number>;
+    /**
+     * The task a thread belongs to (E10 S83): the newest earlier message of this
+     * workspace that has a task and whose message id is one of `ids`. Null if none.
+     */
+    threadTask(ids: string[]): Promise<string | null>;
+    /** Sets why a read message was not turned into work (UNMATCHED rows only). */
+    setReason(id: string, reason: string): Promise<void>;
+    /** The message that created this task (E10 S82); null if none. */
+    createdTask(taskId: string): Promise<CreatedMessageRecord | null>;
     /** Messages that were read (not rejected) since `since`, optionally one sender's. */
     countProcessed(since: Date, senderHash?: string): Promise<number>;
     /** Deletes unmatched and rejected rows received before `before`. Returns how many. */
@@ -1647,6 +1810,11 @@ export interface ScopedData {
     ): Promise<EscalationTask[]>;
     /** One task as the escalation reads it, now. Null for an id of no task here. */
     escalationTask(taskId: string): Promise<EscalationTask | null>;
+    /**
+     * The open tasks (not Done, not Parked, not Reported done) of one owner that
+     * are due on one of these days, by task number (E10 S87). At most 50.
+     */
+    reminderTasks(ownerId: string, days: Date[]): Promise<ReminderTask[]>;
     /** The stored notifications under these once-only keys, whoever they are for. */
     keyed(
       dedupeKeys: string[],
@@ -1662,6 +1830,12 @@ export interface ScopedData {
     ): Promise<NotificationLine[]>;
     /** One of the person's own; null for anyone else's or an unknown id. */
     find(recipientId: string, id: string): Promise<NotificationLine | null>;
+    /** The person's own unread ones of one event about one task, newest first (E10 S86). */
+    unreadOn(
+      recipientId: string,
+      taskId: string,
+      event: NotificationEvent,
+    ): Promise<NotificationLine[]>;
     /** `unread` stops counting at `ceiling` (more than that is all anyone shows). */
     counts(
       recipientId: string,
@@ -1850,11 +2024,21 @@ export interface ScopedData {
       to: string;
       subject: string;
       body: string;
+      /** A task notification (E10 S85): its headers, Message-ID and task. */
+      notification?: {
+        headers: Record<string, string>;
+        /** The Message-ID without angle brackets. */
+        messageId: string | null;
+        /** Null for a mail about no one task (the daily digest). */
+        taskId: string | null;
+      };
     }): Promise<string>;
     whatsapp(message: {
       userId: string;
       template: string;
       params: Record<string, string>;
+      /** The task a reminder is about (E10 S87). */
+      taskId?: string;
     }): Promise<string>;
     /**
      * Does nothing if a job with this dedupeKey exists. True if this call
@@ -1876,6 +2060,13 @@ export interface ScopedData {
       entityId: string,
       page?: ActivityPage,
     ): Promise<ActivityRecord[]>;
+    /** The newest entry of this field, from `since` on if given (E10 S85). Null if none. */
+    latestOf(
+      entityType: string,
+      entityId: string,
+      field: string,
+      since?: Date,
+    ): Promise<ActivityRecord | null>;
     /** When the first entry for this field was written, if there is one. */
     firstAt(
       entityType: string,
@@ -2110,7 +2301,11 @@ async function notificationLines(
       .filter(isUsableId);
   const commentIds = idIn("MENTIONED", 1);
   const approvalIds = idIn("APPROVAL_DECIDED", 1);
-  const [comments, approvals] = await Promise.all([
+  // report-decided:<task>:<report time>: the decision is in the task's History.
+  const reportTaskIds = rows.flatMap((row) =>
+    row.event === "REPORT_DECIDED" && row.task ? [row.task.id] : [],
+  );
+  const [comments, approvals, decisions] = await Promise.all([
     commentIds.length
       ? db.comment.findMany({
           where: { workspaceId, id: { in: commentIds } },
@@ -2123,7 +2318,33 @@ async function notificationLines(
           select: { id: true, status: true },
         })
       : [],
+    reportTaskIds.length
+      ? db.activityEntry.findMany({
+          where: {
+            workspaceId,
+            entityType: "task",
+            entityId: { in: reportTaskIds },
+            field: DECISION_FIELD,
+          },
+          select: { entityId: true, oldValue: true, newValue: true },
+        })
+      : [],
   ]);
+  const reportOf = (row: { task: { id: string } | null; dedupeKey: string }) => {
+    const at = reportedAtOfKey(row.dedupeKey);
+    for (const entry of decisions) {
+      if (entry.entityId !== row.task?.id) continue;
+      const stored = parseDecision(entry.oldValue, entry.newValue);
+      if (
+        stored &&
+        stored.decision !== "cleared" &&
+        stored.reportedAt.getTime() === at?.getTime()
+      ) {
+        return { decision: stored.decision, note: stored.note };
+      }
+    }
+    return null;
+  };
   return rows.flatMap((row) => {
     const { task, recurrenceRule: rule } = row;
     // A row about neither a task nor a rule has nothing to say, except a
@@ -2174,6 +2395,7 @@ async function notificationLines(
         : null,
       decision:
         status === "APPROVED" || status === "CHANGES_REQUESTED" ? status : null,
+      report: row.event === "REPORT_DECIDED" ? reportOf(row) : null,
     }];
   });
 }
@@ -2255,6 +2477,14 @@ const TASK = {
   parent: {
     select: { id: true, number: true, title: true, visibility: true },
   },
+  inboundMessages: {
+    where: { outcome: "CREATED" },
+    select: { id: true },
+    take: 1,
+  },
+  reportedDoneAt: true,
+  reportedDoneVia: true,
+  reportedDoneBy: { select: PERSON },
   _count: { select: { subtasks: true } },
   recurrenceRuleId: true,
   occurrenceDate: true,
@@ -2275,7 +2505,28 @@ const DELIVERABLE_ROW = {
   version: true,
   sharedAt: true,
   createdAt: true,
+  sourceMessageId: true,
 } satisfies Prisma.DeliverableSelect;
+
+const DELIVERABLE_SOURCE = {
+  sourceMessage: { select: { channel: true, body: true } },
+} satisfies Prisma.DeliverableSelect;
+
+function deliverableRecord<
+  T extends {
+    addedBy: Parameters<typeof asTaskPerson>[0];
+    sourceMessage: { channel: "EMAIL" | "WHATSAPP"; body: string | null } | null;
+  },
+>({ addedBy, sourceMessage, ...row }: T) {
+  return {
+    ...row,
+    addedBy: asTaskPerson(addedBy),
+    sourceMessage: sourceMessage && {
+      channel: sourceMessage.channel,
+      kept: sourceMessage.body !== null,
+    },
+  };
+}
 
 const APPROVAL = {
   id: true,
@@ -2570,6 +2821,14 @@ const TASK_LINE = {
   recurrenceRule: {
     select: { freq: true, interval: true, stoppedAt: true },
   },
+  inboundMessages: {
+    where: { outcome: "CREATED" },
+    select: { id: true },
+    take: 1,
+  },
+  reportedDoneAt: true,
+  reportedDoneVia: true,
+  reportedDoneBy: { select: { user: { select: { name: true, email: true } } } },
 } satisfies Prisma.TaskSelect;
 
 const SUBTASK = {
@@ -2595,6 +2854,7 @@ const ACTIVITY = {
   oldValue: true,
   newValue: true,
   createdAt: true,
+  sourceMessageId: true,
 } satisfies Prisma.ActivityEntrySelect;
 
 const asTaskPerson = ({
@@ -2617,9 +2877,22 @@ const asTask = ({
   recurrenceRuleId,
   occurrenceDate,
   recurrenceRule,
+  inboundMessages,
+  reportedDoneAt,
+  reportedDoneVia,
+  reportedDoneBy,
   ...task
 }: Prisma.TaskGetPayload<{ select: typeof TASK }>): TaskRecord => ({
   ...task,
+  fromEmail: inboundMessages.length > 0,
+  reportedDone:
+    reportedDoneAt && reportedDoneBy
+      ? {
+          at: reportedDoneAt,
+          by: asTaskPerson(reportedDoneBy),
+          via: reportedDoneVia === "WHATSAPP" ? "WHATSAPP" : "EMAIL",
+        }
+      : null,
   subtaskCount: _count.subtasks,
   repeat:
     recurrenceRuleId && recurrenceRule
@@ -2715,6 +2988,10 @@ type UserConditions = Pick<
   | "updatedBefore"
   | "inGroup"
   | "inNumbers"
+  | "fromEmail"
+  | "needsTriage"
+  | "reportedDone"
+  | "notReportedBy"
 >;
 
 const GROUP_COLUMN = {
@@ -2768,6 +3045,29 @@ function userConditions(user: UserConditions): Prisma.TaskWhereInput[] {
   if (user.customFields !== undefined) {
     if (!Array.isArray(user.customFields)) throw new TypeError("Not conditions.");
     for (const condition of user.customFields) and.push(customCondition(condition));
+  }
+  if (user.fromEmail !== undefined || user.needsTriage !== undefined) {
+    if (
+      (user.fromEmail !== undefined && typeof user.fromEmail !== "boolean") ||
+      (user.needsTriage !== undefined && typeof user.needsTriage !== "boolean")
+    ) {
+      throw new TypeError("Not a choice.");
+    }
+    const made: Prisma.TaskWhereInput = {
+      inboundMessages: { some: { outcome: "CREATED" } },
+    };
+    if (user.needsTriage) and.push(made, { clientId: null });
+    else if (user.fromEmail) and.push(made);
+  }
+  if (user.reportedDone !== undefined) {
+    if (typeof user.reportedDone !== "boolean") throw new TypeError("Not a choice.");
+    if (user.reportedDone) and.push({ reportedDoneAt: { not: null } });
+  }
+  if (user.notReportedBy !== undefined) {
+    // A task nobody reported has no reporter to leave out.
+    and.push({
+      OR: [{ reportedDoneById: null }, { reportedDoneById: { not: requireId(user.notReportedBy) } }],
+    });
   }
   if (user.inGroup !== undefined) {
     const { by, key } = user.inGroup;
@@ -3293,6 +3593,44 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           email: user.email,
           whatsapp: mayWhatsApp(user),
         }));
+      },
+      async whatsappNumbers() {
+        const rows = await db.membership.findMany({
+          where: {
+            workspaceId,
+            deactivatedAt: null,
+            role: { not: "CLIENT" },
+            user: { phone: { not: null }, whatsappOptInAt: { not: null } },
+          },
+          select: {
+            id: true,
+            user: {
+              select: {
+                name: true,
+                email: true,
+                phone: true,
+                whatsappOptInAt: true,
+                whatsappOptOutAt: true,
+                whatsappRepliesReviewedAt: true,
+              },
+            },
+          },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        });
+        return rows.flatMap(({ id, user }) =>
+          mayWhatsApp(user)
+            ? [
+                {
+                  id,
+                  name: user.name,
+                  email: user.email,
+                  phone: user.phone!,
+                  optInAt: user.whatsappOptInAt!,
+                  reviewed: mayReadReplies(user),
+                },
+              ]
+            : [],
+        );
       },
       async contacts(ids) {
         if (ids.length === 0) return [];
@@ -4011,9 +4349,25 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
             parent,
             recurrenceRuleId,
             recurrenceRule,
+            inboundMessages,
+            reportedDoneAt,
+            reportedDoneVia,
+            reportedDoneBy,
             ...row
           }) => ({
             ...row,
+            ...(inboundMessages.length > 0
+              ? { email: { triage: row.client === null } }
+              : {}),
+            ...(reportedDoneAt && reportedDoneBy
+              ? {
+                  reportedDone: {
+                    at: reportedDoneAt,
+                    by: reportedDoneBy.user.name ?? reportedDoneBy.user.email,
+                    via: reportedDoneVia === "WHATSAPP" ? ("WHATSAPP" as const) : ("EMAIL" as const),
+                  },
+                }
+              : {}),
             ...(recurrenceRuleId && recurrenceRule
               ? {
                   repeat: {
@@ -4106,6 +4460,57 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
               dueDate: next.dueDate,
               version: version + 1,
             },
+          }),
+        );
+        return count > 0;
+      },
+      async setClient(id, version, clientId, owner) {
+        if (!Number.isInteger(version)) return false;
+        const { count } = await orRefused(
+          db.task.updateMany({
+            where: { id: requireId(id), workspaceId, version, clientId: null },
+            data: {
+              clientId: requireId(clientId),
+              version: version + 1,
+              ...(owner && {
+                ownerId: requireId(owner.ownerId),
+                assignedById: requireId(owner.assignedById),
+              }),
+            },
+          }),
+        );
+        return count > 0;
+      },
+      async reportDone(id, membershipId, at, via = "EMAIL") {
+        const { count } = await orRefused(
+          db.task.updateMany({
+            where: { id: requireId(id), workspaceId, reportedDoneAt: null },
+            data: {
+              reportedDoneAt: at,
+              reportedDoneById: requireId(membershipId),
+              reportedDoneVia: via === "WHATSAPP" ? "WHATSAPP" : "EMAIL",
+            },
+          }),
+        );
+        return count > 0;
+      },
+      async report(id) {
+        const row = await db.task.findFirst({
+          where: { id: requireId(id), workspaceId, reportedDoneAt: { not: null } },
+          select: { reportedDoneAt: true, reportedDoneById: true },
+        });
+        return row?.reportedDoneAt && row.reportedDoneById
+          ? { at: row.reportedDoneAt, byId: row.reportedDoneById }
+          : null;
+      },
+      async clearReport(id, at) {
+        if (!(at instanceof Date) || Number.isNaN(at.getTime())) {
+          throw new TypeError("Not a time.");
+        }
+        const { count } = await orRefused(
+          db.task.updateMany({
+            where: { id: requireId(id), workspaceId, reportedDoneAt: at },
+            data: { reportedDoneAt: null, reportedDoneById: null, reportedDoneVia: null },
           }),
         );
         return count > 0;
@@ -4578,6 +4983,130 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           throw error;
         }
       },
+      async markCreated(id, input) {
+        const { count } = await orRefused(
+          db.inboundMessage.updateMany({
+            where: {
+              workspaceId,
+              id: requireId(id),
+              outcome: "UNMATCHED",
+              taskId: null,
+            },
+            data: {
+              outcome: "CREATED",
+              reason: null,
+              taskId: requireId(input.taskId),
+              subject: input.subject,
+              body: input.body,
+              sender: input.sender,
+              attachmentCount: input.attachmentCount,
+              skippedFiles: input.skippedFiles,
+            },
+          }),
+        );
+        return count > 0;
+      },
+      async markReply(id, input) {
+        const { count } = await orRefused(
+          db.inboundMessage.updateMany({
+            where: {
+              workspaceId,
+              id: requireId(id),
+              outcome: "UNMATCHED",
+              taskId: null,
+            },
+            data: {
+              outcome: input.outcome,
+              reason: requireName(input.reason),
+              taskId: requireId(input.taskId),
+              subject: input.subject,
+              body: input.body,
+              sender: input.sender,
+              attachmentCount: input.attachmentCount,
+              skippedFiles: input.skippedFiles,
+            },
+          }),
+        );
+        return count > 0;
+      },
+      async repliesOf(taskId, ids) {
+        if (ids.length === 0) return [];
+        const rows = await db.inboundMessage.findMany({
+          where: {
+            workspaceId,
+            taskId: requireId(taskId),
+            id: { in: ids.map(requireId) },
+            outcome: { in: ["UPDATED", "REPORTED", "UNMATCHED"] },
+          },
+          select: {
+            id: true,
+            taskId: true,
+            channel: true,
+            receivedAt: true,
+            subject: true,
+            body: true,
+            sender: true,
+            reason: true,
+          },
+        });
+        return rows.flatMap(({ taskId: task, ...row }) =>
+          task === null ? [] : [{ ...row, taskId: task }],
+        );
+      },
+      async pruneText(before) {
+        const { count } = await db.inboundMessage.updateMany({
+          where: {
+            workspaceId,
+            taskId: { not: null },
+            outcome: { in: ["UPDATED", "REPORTED", "UNMATCHED"] },
+            receivedAt: { lt: before },
+            OR: [{ body: { not: null } }, { subject: { not: null } }],
+          },
+          data: { subject: null, body: null },
+        });
+        return count;
+      },
+      async threadTask(ids) {
+        if (ids.length === 0) return null;
+        const rows = await db.inboundMessage.findMany({
+          where: {
+            workspaceId,
+            externalId: { in: ids },
+            taskId: { not: null },
+          },
+          orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+          take: 1,
+          select: { taskId: true },
+        });
+        return rows[0]?.taskId ?? null;
+      },
+      async setReason(id, reason) {
+        await db.inboundMessage.updateMany({
+          where: { workspaceId, id: requireId(id), outcome: "UNMATCHED", taskId: null },
+          data: { reason: requireName(reason) },
+        });
+      },
+      async createdTask(taskId) {
+        const row = await db.inboundMessage.findFirst({
+          where: { workspaceId, taskId: requireId(taskId), outcome: "CREATED" },
+          select: {
+            id: true,
+            receivedAt: true,
+            subject: true,
+            body: true,
+            sender: true,
+            attachmentCount: true,
+            skippedFiles: true,
+            address: { select: { project: { select: { name: true } } } },
+          },
+        });
+        if (!row) return null;
+        const { address, ...rest } = row;
+        return {
+          ...rest,
+          address: address && { projectName: address.project?.name ?? null },
+        };
+      },
       countProcessed: (since, senderHash) =>
         db.inboundMessage.count({
           where: {
@@ -4616,13 +5145,16 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
               outcome: true,
               reason: true,
               addressId: true,
+              channel: true,
+              task: { select: { number: true } },
             },
           }),
           db.inboundMessage.count({ where }),
         ]);
         return {
-          rows: rows.map((row) => ({
+          rows: rows.map(({ task, ...row }) => ({
             ...row,
+            taskNumber: task?.number ?? null,
             outcome: row.outcome as UnmatchedMessageRecord["outcome"],
           })),
           total,
@@ -5290,6 +5822,24 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
         });
         return row ? escalationTaskOf(row) : null;
       },
+      async reminderTasks(ownerId, days) {
+        const rows = await db.task.findMany({
+          where: {
+            workspaceId,
+            ownerId: requireId(ownerId),
+            dueDate: { in: days },
+            reportedDoneAt: null,
+            status: { category: { notIn: ["DONE", "PARKED"] } },
+          },
+          select: ESCALATION_TASK,
+          orderBy: { number: "asc" },
+          take: 50,
+        });
+        return rows.map((row) => ({
+          ...escalationTaskOf(row),
+          dueDate: row.dueDate!,
+        }));
+      },
       async keyed(dedupeKeys) {
         if (dedupeKeys.length === 0) return [];
         return db.notification.findMany({
@@ -5323,6 +5873,22 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           select: NOTIFICATION_LINE,
         });
         return row ? (await notificationLines(db, workspaceId, [row]))[0] : null;
+      },
+      async unreadOn(recipientId, taskId, event) {
+        const rows = await db.notification.findMany({
+          where: {
+            workspaceId,
+            recipientId: requireId(recipientId),
+            taskId: requireId(taskId),
+            event,
+            inApp: true,
+            readAt: null,
+          },
+          select: NOTIFICATION_LINE,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: 5,
+        });
+        return notificationLines(db, workspaceId, rows);
       },
       async counts(recipientId, ceiling) {
         const where = {
@@ -5522,10 +6088,10 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       async onTask(taskId) {
         const row = await db.deliverable.findFirst({
           where: { workspaceId, taskId: requireId(taskId) },
-          select: { ...DELIVERABLE_ROW, addedBy: { select: PERSON } },
+          select: { ...DELIVERABLE_ROW, ...DELIVERABLE_SOURCE, addedBy: { select: PERSON } },
           orderBy: { version: "desc" },
         });
-        return row && { ...row, addedBy: asTaskPerson(row.addedBy) };
+        return row && deliverableRecord(row);
       },
       async versions(taskId, only) {
         const rows = await db.deliverable.findMany({
@@ -5534,13 +6100,10 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
             taskId: requireId(taskId),
             ...(only?.shared ? { sharedAt: { not: null } } : {}),
           },
-          select: { ...DELIVERABLE_ROW, addedBy: { select: PERSON } },
+          select: { ...DELIVERABLE_ROW, ...DELIVERABLE_SOURCE, addedBy: { select: PERSON } },
           orderBy: { version: "desc" },
         });
-        return rows.map((row) => ({
-          ...row,
-          addedBy: asTaskPerson(row.addedBy),
-        }));
+        return rows.map(deliverableRecord);
       },
       find: async (taskId) =>
         db.deliverable.findFirst({
@@ -5578,6 +6141,8 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
               size: next.size,
               storageKey: next.storageKey,
               addedById: requireId(next.addedById),
+              sourceMessageId:
+                next.sourceMessageId == null ? null : requireId(next.sourceMessageId),
               workspaceId,
             },
             select: { id: true, version: true },
@@ -5977,25 +6542,31 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
       },
     },
     outbox: {
-      async email({ to, subject, body }) {
+      async email({ to, subject, body, notification }) {
         const { id } = await db.outboundEmail.create({
           data: {
             to: requireName(to),
             subject: String(subject),
             body: String(body),
             workspaceId,
+            ...(notification && {
+              headers: notification.headers,
+              messageId: notification.messageId,
+              taskId: notification.taskId === null ? null : requireId(notification.taskId),
+            }),
           },
           select: { id: true },
         });
         return id;
       },
-      async whatsapp({ userId, template, params }) {
+      async whatsapp({ userId, template, params, taskId }) {
         const { id } = await db.outboundWhatsApp.create({
           data: {
             userId: requireId(userId),
             template: requireName(template),
             params,
             workspaceId,
+            ...(taskId === undefined ? {} : { taskId: requireId(taskId) }),
           },
           select: { id: true },
         });
@@ -6034,6 +6605,7 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
               oldValue: entry.oldValue,
               newValue: entry.newValue,
               createdAt: entry.createdAt,
+              sourceMessageId: entry.sourceMessageId ?? null,
               workspaceId,
             })),
           }),
@@ -6045,6 +6617,19 @@ function scopedData(db: Delegates, workspaceId: string): ScopedData {
           select: ACTIVITY,
           orderBy: [{ createdAt: "desc" }, { sequence: "desc" }],
           take: page.take,
+        });
+      },
+      async latestOf(entityType, entityId, field, since) {
+        return db.activityEntry.findFirst({
+          where: {
+            workspaceId,
+            entityType: requireName(entityType),
+            entityId: requireId(entityId),
+            field: requireName(field),
+            ...(since && { createdAt: { gte: since } }),
+          },
+          select: ACTIVITY,
+          orderBy: [{ createdAt: "desc" }, { sequence: "desc" }],
         });
       },
       async firstAt(entityType, entityId, field) {

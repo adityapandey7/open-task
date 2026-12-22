@@ -99,15 +99,17 @@ test("a new user has the digest on and only the three events instant", async ({ 
   await openSettings(page, a.neha);
   await expect(panel(page).getByRole("heading", { level: 2, name: "Notifications" })).toBeVisible();
   await expect(pill(page)).toHaveText("Daily digest on");
-  // Two groups; the rows are exactly the three instant events and the digest.
+  // Three groups; the rows are the three instant events, the digest and (S87)
+  // the WhatsApp-only due-date reminder, which is off until ticked.
   await expect(panel(page).locator("tr.grp th")).toHaveText([
     "Right away · sent as soon as it happens",
     "Once a day",
+    "Reminders · one WhatsApp message for each task, so a reply is about one task",
   ]);
   const rowNames = await panel(page)
     .locator("tr.ev th[scope=row]")
     .evaluateAll((cells) => cells.map((cell) => cell.firstChild!.textContent));
-  expect(rowNames).toEqual(EVENTS);
+  expect(rowNames).toEqual([...EVENTS, "Due-date reminder"]);
   for (const event of EVENTS) {
     await expect(box(page, event, "In-app")).toBeChecked();
     await expect(box(page, event, "Email")).toBeChecked();

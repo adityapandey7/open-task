@@ -125,13 +125,14 @@ describe("S81 ingest", () => {
     expect((await rowsOf(w.id))[0]).toMatchObject({ body: null, subject: null });
   });
 
-  it("an allowed sender with nothing to match is UNMATCHED with metadata only", async () => {
+  it("an allowed sender with no one to own the task is UNMATCHED with metadata only (S82)", async () => {
+    // A workspace with no active Admin or Manager: nothing can own a new task.
     const w = await workspace({ allow: ["client.example"] });
     const m = mail(w.token);
     const result = await ingest(m, { db, now: NOW });
-    expect(result).toMatchObject({ outcome: "UNMATCHED", reason: "no_match" });
+    expect(result).toMatchObject({ outcome: "UNMATCHED", reason: "no_owner" });
     const [row] = await rowsOf(w.id);
-    expect(row).toMatchObject({ outcome: "UNMATCHED", reason: "no_match", subject: null, body: null, taskId: null });
+    expect(row).toMatchObject({ outcome: "UNMATCHED", reason: "no_owner", subject: null, body: null, taskId: null });
     expect(JSON.stringify(row)).not.toContain(m.text);
   });
 

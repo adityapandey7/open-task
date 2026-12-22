@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import {
   isAlert,
+  isReportNotice,
   KIND_LABELS,
   LOCKED_TEXT,
+  reportWords,
   VERBS,
   type NoticeKind,
 } from "@/lib/notification-view";
@@ -31,6 +33,10 @@ const ICONS: Record<NoticeKind | "lock", string> = {
   skipped: "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3",
   // The info circle, as the Workspace mode notice draws it (E09 S71).
   template: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
+  // The flag, as the Reported done banner draws it (E10 S86).
+  reportArrived: "M5 21V4m0 1h12l-2 4 2 4H5",
+  reportConfirmed: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6",
+  reportDismissed: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9l6 6m0-6l-6 6",
   lock: "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3",
 };
 
@@ -137,6 +143,16 @@ export function NoticeRow({
                   <span className="nkey">{detail.key}</span> {detail.title}{" "}
                   {detail.tail}
                 </>
+              ) : isReportNotice(detail.kind) ? (
+                <>
+                  <strong>{detail.who}</strong>{" "}
+                  {reportWords(detail.kind, detail.via ?? null).before}{" "}
+                  <span className="nkey">{detail.key}</span>
+                  {reportWords(detail.kind, detail.via ?? null).after.startsWith(".")
+                    ? ""
+                    : " "}
+                  {reportWords(detail.kind, detail.via ?? null).after}
+                </>
               ) : (
                 <>
                   <strong>{detail.who}</strong> {VERBS[detail.kind]}{" "}
@@ -155,6 +171,7 @@ export function NoticeRow({
             )}
             <span className="nmeta">
               {[
+                isReportNotice(detail.kind) ? detail.title : null,
                 detail.client,
                 detail.wasDue ? `was due ${detail.wasDue}` : null,
                 when,

@@ -32,7 +32,7 @@ describe("recording", () => {
     const append = vi.fn(async () => {});
     const listFor = vi.fn(async () => []);
 
-    await recordChanges({ activity: { append, listFor, firstAt: vi.fn(async () => null), portalFeed: vi.fn() } }, origin, entity, [
+    await recordChanges({ activity: { append, listFor, latestOf: vi.fn(async () => null), firstAt: vi.fn(async () => null), portalFeed: vi.fn() } }, origin, entity, [
       { field: "status", oldValue: "Not started", newValue: "Completed" },
     ]);
 
@@ -52,7 +52,7 @@ describe("recording", () => {
   it("writes nothing when nothing changed", async () => {
     const append = vi.fn(async () => {});
     const listFor = vi.fn(async () => []);
-    await recordChanges({ activity: { append, listFor, firstAt: vi.fn(async () => null), portalFeed: vi.fn() } }, origin, entity, []);
+    await recordChanges({ activity: { append, listFor, latestOf: vi.fn(async () => null), firstAt: vi.fn(async () => null), portalFeed: vi.fn() } }, origin, entity, []);
     expect(append).not.toHaveBeenCalled();
   });
 });

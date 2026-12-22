@@ -18,6 +18,8 @@ import { recurrenceGenerateHandler } from "../work/recurrence";
 import { notifyDeliverHandler } from "../notify/deliver";
 import { notifyDigestHandler, notifyDigestSendHandler } from "../notify/digest";
 import { notifyEscalationHandler } from "../notify/escalation";
+import { NOTIFY_REMINDER_JOB, NOTIFY_REMINDER_SEND_JOB } from "../../lib/reminder-message";
+import { notifyReminderHandler, notifyReminderSendHandler } from "../notify/reminder";
 import { notifyTickHandler } from "./notify-tick";
 import {
   approvalReminderHandler,
@@ -59,6 +61,8 @@ export function jobHandlers(
     [NOTIFY_DIGEST_JOB]: notifyDigestHandler(),
     [NOTIFY_DIGEST_SEND_JOB]: notifyDigestSendHandler(delivery),
     [NOTIFY_ESCALATION_JOB]: notifyEscalationHandler(),
+    [NOTIFY_REMINDER_JOB]: notifyReminderHandler(),
+    [NOTIFY_REMINDER_SEND_JOB]: notifyReminderSendHandler(delivery),
     [RECURRENCE_JOB]: recurrenceGenerateHandler,
     [IMPORT_RUN_JOB]: importRunHandler,
     [INBOUND_PRUNE_JOB]: inboundPruneHandler,

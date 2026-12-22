@@ -12,6 +12,7 @@ const CONSENT = {
   phone: true,
   whatsappOptInAt: true,
   whatsappOptOutAt: true,
+  whatsappRepliesReviewedAt: true,
 } as const;
 
 export async function findOwnConsent(
