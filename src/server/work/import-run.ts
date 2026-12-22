@@ -134,6 +134,11 @@ async function findBatch(actor: WorkActor, id: unknown, db?: Db): Promise<Found>
   if (typeof id !== "string") return { status: "not-found" };
   const batch = await forWorkspace(actor, db).imports.batch(id);
   if (!batch) return { status: "not-found" };
+  // A file is its uploader's: another person with import rights (a Manager) must
+  // not read its rows, run it or download its report. An Admin may take any over.
+  if (batch.createdById !== actor.membershipId && actor.role !== "ADMIN") {
+    return { status: "not-found" };
+  }
   if (batch.status === "UPLOADED") return { status: "not-mapped", fileName: batch.fileName };
   return { status: "ok", batch };
 }

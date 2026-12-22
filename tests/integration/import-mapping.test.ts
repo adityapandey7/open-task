@@ -297,9 +297,22 @@ describe("who may map", () => {
     }
     expect(await counts(w.workspaceId)).toEqual(before);
     expect((await db.importBatch.findFirstOrThrow({ where: { id: batch } })).status).toBe("UPLOADED");
-    for (const actor of [w.admin, w.manager]) {
-      expect((await openImportMapping(actor, batch, db)).status, actor.role).toBe("ok");
-    }
+    expect((await openImportMapping(w.admin, batch, db)).status).toBe("ok");
+    // A Manager maps their own file; an Admin may take it over (E11 S90).
+    const theirs = await upload(w.manager, [HEAD, `m ${w.id},,,,,,,`]);
+    expect((await openImportMapping(w.manager, theirs, db)).status).toBe("ok");
+    expect((await openImportMapping(w.admin, theirs, db)).status).toBe("ok");
+  });
+
+  it("keeps a file to its uploader: a Manager cannot open, preview, save or read the Admin's (E11 S90)", async () => {
+    const w = await world();
+    const batch = await upload(w.admin, [HEAD, `secret ${w.id},,,,,,,`]);
+    const before = await counts(w.workspaceId);
+    expect(await openImportMapping(w.manager, batch, db)).toEqual({ status: "not-found" });
+    expect(await previewImport(w.manager, batch, input(), {}, db)).toEqual({ status: "not-found" });
+    expect(await saveImportMapping(w.manager, batch, input(), db)).toEqual({ status: "not-found" });
+    expect(await counts(w.workspaceId)).toEqual(before);
+    expect((await db.importBatch.findFirstOrThrow({ where: { id: batch } })).status).toBe("UPLOADED");
   });
 });
 

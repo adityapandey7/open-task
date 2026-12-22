@@ -93,7 +93,7 @@
 | E10 | S87 | WhatsApp task reminders | true | S | done |
 | E10 | S88 | WhatsApp reply-to-update | true | M | done |
 | E10 | S89 | WhatsApp photo reply | true | S | done |
-| E11 | S90 | Access control and isolation sweep | false | M | ready |
+| E11 | S90 | Access control and isolation sweep | false | M | done |
 | E11 | S91 | Export all workspace data | true | M | ready |
 | E11 | S92 | Privacy notice and consent records | true | S | ready |
 | E11 | S93 | Personal data requests and erasure | true | M | ready |

@@ -2,7 +2,7 @@
 id: E11
 slug: launch-readiness
 title: Launch readiness
-status: ready   # ready | in-progress | done
+status: in-progress   # ready | in-progress | done
 ---
 
 ## Outcome
