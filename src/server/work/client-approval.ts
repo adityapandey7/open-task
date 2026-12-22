@@ -74,6 +74,8 @@ export interface ClientApprovalView {
     version: number;
     label: string;
     size: string | null;
+    /** S134: the sender's name if it arrived by WhatsApp and was never shared. */
+    whatsappFrom: string | null;
   } | null;
   /**
    * Active client users and whether they also get WhatsApp (they opted in;
@@ -295,6 +297,12 @@ export async function getClientApproval(
       version: latest.version,
       label: labelOf(latest),
       size: latest.size === null ? null : sizeLabel(latest.size),
+      // S134: who sent it, when it came by WhatsApp and the client never saw it.
+      whatsappFrom:
+        // Only a WhatsApp photo or file records its message on a version (S89).
+        mayAct && latest.sourceMessageId && !latest.sharedAt
+          ? nameOf(latest.addedById)
+          : null,
     },
     recipients: users,
     latestRequestId: newest?.id ?? null,

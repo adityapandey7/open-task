@@ -486,3 +486,46 @@ test("a client user sees only the shared version: no photo, no WhatsApp, no mess
   await expect(main.getByText(/photo/i)).toHaveCount(0);
   await shot(page, "S89", "client");
 });
+
+// ---- S134: the warning before Send to client ----
+
+test("Send to client warns when the newest version came by WhatsApp, names the sender and links the file", async ({
+  page,
+}) => {
+  const a = await agency();
+  const neha = await registered(a, a.neha);
+  const t = await newTask(a, neha);
+  await send(page, neha.phone, { text: t.key });
+  const [row] = await query<{ id: string }>("SELECT id FROM deliverables WHERE task_id = $1", [t.taskId]);
+
+  await openAs(page, a.admin, `/tasks/${t.key}`);
+  await page.getByRole("button", { name: "Send to client" }).click();
+  const dialog = page.getByRole("dialog");
+  const warning = dialog.locator(".alert-warning");
+  await expect(warning).toContainText("Version 1 arrived by WhatsApp.");
+  await expect(warning).toContainText("Neha Iyer sent it");
+  await expect(warning.getByRole("link", { name: "Open version 1" })).toHaveAttribute(
+    "href",
+    `/api/tasks/${t.key}/files/${row.id}`,
+  );
+  await expect(dialog.getByRole("button", { name: "Send to client" })).toBeEnabled();
+  await shot(page, "S134", "warning");
+});
+
+test("Send to client does not warn for a version added in the app", async ({ page }) => {
+  const a = await agency();
+  const t = await newTask(a, a.neha);
+  await addVersion(a.admin, t.key, {
+    version: 1,
+    of: "homepage-banner-copy-v1.pdf",
+    by: a.admin,
+    added: "2026-12-18T15:20:00Z",
+  });
+
+  await openAs(page, a.admin, `/tasks/${t.key}`);
+  await page.getByRole("button", { name: "Send to client" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("version 1");
+  await expect(dialog).not.toContainText("WhatsApp.");
+  await expect(dialog.locator(".alert-warning")).toHaveCount(0);
+});

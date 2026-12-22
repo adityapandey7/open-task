@@ -170,6 +170,16 @@ export function SendToClient({
                       The task moves to <strong>{offer.waitingName}</strong>.
                     </p>
                   )}
+                  {!busy && latest.whatsappFrom && (
+                    <div className="alert alert-warning">
+                      <strong>Version {latest.version} arrived by WhatsApp.</strong>{" "}
+                      {latest.whatsappFrom} sent it, and it has not been shared
+                      before. Check it is the one {client.name} should see.{" "}
+                      <a href={`/api/tasks/${taskKey}/files/${latest.id}`} target="_blank" rel="noreferrer">
+                        Open version {latest.version}
+                      </a>
+                    </div>
+                  )}
                   <div className="req-summary">
                     <p>
                       <strong>
