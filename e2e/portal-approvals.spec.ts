@@ -778,5 +778,10 @@ test("the team and signed-out visitors do not get the inbox", async ({ page }) =
   await openAs(page, a.admin, "/home");
   await page.goto("/portal/approvals");
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("main")).not.toContainText("Homepage design");
+  // Their own My Work, once it has loaded. It may name the same tasks, which the
+  // Admin assigned, but it is not the client's inbox.
+  await expect(heading(page, "My Work")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Homepage design");
+  await expect(heading(page, "Approvals")).toHaveCount(0);
+  await expect(items(page)).toHaveCount(0);
 });
