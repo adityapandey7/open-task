@@ -487,10 +487,14 @@ test("only an Admin or the client's Manager sees what was sent or can retry; a f
 
   // A forged retry from another person, and from another workspace's Admin.
   await openAs(page, a.arjun, `/tasks/${key}`);
-  const forge = await captureCall(page, retryBox(rowOf(page, "Karan Malhotra"), "email", "Karan Malhotra"));
   const [message] = await query<{ id: string }>(
     `SELECT id FROM approval_messages WHERE workspace_id = $1 AND channel = 'EMAIL' AND membership_id = $2`,
     [a.admin.workspaceId, a.karan.membershipId],
+  );
+  const forge = await captureCall(
+    page,
+    retryBox(rowOf(page, "Karan Malhotra"), "email", "Karan Malhotra"),
+    message.id,
   );
   const other = await studio();
   for (const person of [a.neha, other.admin]) {

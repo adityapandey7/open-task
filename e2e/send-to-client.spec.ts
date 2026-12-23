@@ -357,7 +357,7 @@ test("a Member or Guest cannot send: no control, and a forged request is denied"
   // A forged call, as a stale page or another tool would send it.
   await openAs(page, a.arjun, `/tasks/${mine.key}`);
   await openSend(page);
-  const forge = await captureCall(page, inDialog(page, "Send to client"));
+  const forge = await captureCall(page, inDialog(page, "Send to client"), mine.ids[0]);
   for (const person of [a.neha, a.farah, a.rahul]) {
     await signIn(page, person);
     for (const [key, ids] of [[mine.key, mine.ids], [guests.key, guests.ids]] as const) {
@@ -582,7 +582,7 @@ test("a Member, Guest or client user cannot withdraw", async ({ page }) => {
   await expect(approvalPanel(page)).toBeVisible();
   const [request] = await requests(a.admin, key);
   await approvalPanel(page).getByRole("button", { name: "Withdraw request" }).click();
-  const forge = await captureCall(page, inDialog(page, "Withdraw request"));
+  const forge = await captureCall(page, inDialog(page, "Withdraw request"), request.id);
   for (const person of [a.neha, a.farah, a.rahul, a.anita]) {
     await signIn(page, person);
     const reply = await forge(page.request, [person.membershipId, key, request.id]);

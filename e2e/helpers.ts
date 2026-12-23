@@ -88,10 +88,14 @@ export async function openBefore(page: Page, path: string, markup: string) {
 /**
  * Presses a button and captures the server function call it makes, without
  * letting it through. The result sends that call again with other arguments.
+ * On a page that also reads from the server by itself, `carrying` says which call
+ * is meant: one of its arguments, such as an id that no other call sends.
  */
-export async function captureCall(page: Page, press: string | Locator) {
+export async function captureCall(page: Page, press: string | Locator, carrying = "") {
   const isCall = (request: Request) =>
-    request.method() === "POST" && "next-action" in request.headers();
+    request.method() === "POST" &&
+    "next-action" in request.headers() &&
+    (request.postData() ?? "").includes(carrying);
   await page.route("**/*", (route) =>
     isCall(route.request()) ? route.abort() : route.continue(),
   );

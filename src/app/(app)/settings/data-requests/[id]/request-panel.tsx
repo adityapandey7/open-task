@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { localFullDay, moment } from "@/lib/dates";
 import {
   ACCESS_FAILURE_TEXT,
+  BACKUPS_TEXT,
   DATA_POLL_MS,
   FAILED_AT_TEXT,
   STEP_TEXT,
@@ -373,9 +374,7 @@ export function RequestPanel({
                 </ul>
               </div>
             </div>
-            <p className="xp-muted xp-small xp-below">
-              Backups are not rewritten and age out under the backup retention period.
-            </p>
+            <p className="xp-muted xp-small xp-below">{BACKUPS_TEXT}</p>
           </>
         )}
 

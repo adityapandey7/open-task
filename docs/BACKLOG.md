@@ -137,8 +137,9 @@
 | E10 | S133 | Close small mockup gaps in WhatsApp photo replies (the 'Send to client' warning was split out to S134) (S89 visual QA: History icon column/badges/wording, rejected-row icons and weight, silent-case captures for unknown number and no rights, S80 channel icon, Deliverable panel thumbnail/size/'Added by', 'View message' as link not grey pill, portal 'Shared with you' badge; S35 offers the newest version by default) | true | S | done |
 | E10 | S134 | Warn before "Send to client" shares a version that came by WhatsApp | true | S | done |
 | E00 | S129 | Make the xlsx export timing and the heavy deliverable/UI-upload e2e tests stable under load (xlsx 520-585 ms vs 500 ms bound on clean HEAD too; 16 UI-upload test failures at 10x repeat with 6 workers, cause not found) | false | S | done |
-| E11 | S135 | Legal review and final text of the privacy notice, with a change summary for the re-prompt (retro E11 #8) | false | S | draft |
+| E11 | S135 | Legal review and final text of the privacy notice and the terms, with a change summary for the re-prompt (waits for a lawyer) (retro E11 #8) | false | S | draft |
 | E11 | S136 | Show times in the workspace time zone, not UTC, on the export and personal data request pages (retro E11 #8) | true | S | done |
 | E11 | S137 | Replace the hand-written store-only zip with a maintained streaming zip library (retro E11 #8) | false | S | done |
 | E11 | S138 | Close small mockup gaps in E11 screens (S91-S93 visual QA nits) and capture a seeded multi-row S93 history list | true | S | done |
-| E11 | S139 | Fill the backup retention number into the erasure wording (needs S95) (retro E11 #8; the E10 message eraser was built with the E11 merge) | false | S | draft |
+| E11 | S139 | Fill the backup retention number into the erasure wording (needs S95) (retro E11 #8; the E10 message eraser was built with the E11 merge) | false | S | done |
+| E11 | S141 | Take an erased person out of the messages that were sent to others (found while writing the facts for S135) | false | S | done |

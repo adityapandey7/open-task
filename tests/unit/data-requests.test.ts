@@ -1,6 +1,9 @@
 // E11 S93: the rules of personal data requests that need no database.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  BACKUPS_TEXT,
+  BACKUP_KEPT_DAYS,
   ERASED_NAME,
   REDACTED_TEXT,
   WRITTEN_FIELDS,
@@ -37,6 +40,12 @@ describe("what an erasure writes in place of a person", () => {
     expect(REDACTED_TEXT).toBe("[Removed on request]");
     expect(ERASED_NAME).toBe("Erased person");
     expect([...WRITTEN_FIELDS]).toEqual(["description", "checklist", "review"]);
+  });
+
+  it("promises the days that the backups are really kept (S139)", () => {
+    const kept = /^KEEP=(\d+)d$/m.exec(readFileSync("deploy/backup.sh", "utf8"))?.[1];
+    expect(kept).toBe(String(BACKUP_KEPT_DAYS));
+    expect(BACKUPS_TEXT).toContain(`about ${kept} days`);
   });
 
   it("names a request DR-0007", () => {

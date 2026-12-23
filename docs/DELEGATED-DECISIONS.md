@@ -731,5 +731,13 @@ Each story file has the full list under Notes. The choices most worth a look:
 - Nine message texts must be approved by Meta. Some differ from the approved mockups; the story lists how.
 - A message of which nobody knows whether it was sent is not sent again, so that nobody gets it twice.
 
+## E11 S141 erasure of sent messages (2026-12-23, by delegation, not reviewed by the user)
+- A message to somebody else is changed, not emptied: "Erased person" in place of the name, and no quote. So one that still waits is sent and makes sense.
+- Somebody with exactly the same name is also taken out of old stored messages. Nobody sees those in the app.
+- One line of the erasure dialog is new: "stored copies of sent emails and WhatsApp messages". No new mockup.
+
+## E11 S139 backup days (2026-12-23, by delegation, not reviewed by the user)
+- The wording: "Backups are not rewritten. Each one is deleted after about 30 days, and the old data with it." No new mockup, because only this sentence changed.
+
 ## E11 S92 close (2026-12-21, by delegation, not reviewed by the user)
 - Marked `done` on a second `npm run verify` exit 0 in the worktree. The first run had 12 load-related e2e failures that passed alone. Mockup deviations and unverified screenshots are listed in the story file.

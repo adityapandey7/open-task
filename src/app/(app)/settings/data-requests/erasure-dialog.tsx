@@ -5,7 +5,7 @@
 // email to enable the red button. Focus starts on Cancel (the safe action) and
 // returns to the opener on close; Escape cancels; the page behind is inert.
 import { useEffect, useId, useRef, useState } from "react";
-import { emailMatches } from "@/lib/data-requests";
+import { BACKUPS_TEXT, emailMatches } from "@/lib/data-requests";
 import { Spinner } from "./parts";
 
 export function ErasureDialog({
@@ -76,8 +76,8 @@ export function ErasureDialog({
             are skipped.
           </li>
           <li>
-            Their name and email are cleared from invitations, sent-email records and
-            imported spreadsheet cells.
+            Their name and email are cleared from invitations, stored copies of sent
+            emails and WhatsApp messages, and imported spreadsheet cells.
           </li>
         </ul>
         <h3>Stays as it is</h3>
@@ -89,9 +89,7 @@ export function ErasureDialog({
           <li>Other people&apos;s comments that mention them. They are left as written.</li>
           <li>Uploaded files, and this request&apos;s audit record (with no personal data).</li>
         </ul>
-        <p className="dr-fine">
-          Backups are not rewritten; they age out under the backup retention period.
-        </p>
+        <p className="dr-fine">{BACKUPS_TEXT}</p>
       </div>
       <div className="dr-field">
         <label htmlFor="dr-confirm">

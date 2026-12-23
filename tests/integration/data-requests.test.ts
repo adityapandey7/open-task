@@ -22,6 +22,7 @@ import {
   type Eraser,
 } from "../../src/lib/data-requests";
 import { hashSender } from "../../src/lib/inbound";
+import { assignedMessage, mentionedMessage } from "../../src/lib/instant-message";
 import {
   eraseSubject,
   previewErasureOf,
@@ -949,7 +950,10 @@ describe("the email and WhatsApp messages a person sent (E10)", () => {
     );
     expect(await db.allowedSender.findMany({ where: { workspaceId }, select: { id: true } })).toEqual([{ id: kept.id }]);
     const request = await db.dataRequest.findUniqueOrThrow({ where: { id: done.id } });
-    expect(readSummary(request.summary).extra).toMatchObject([{ key: "inbound-messages", count: 4 }]);
+    expect(readSummary(request.summary).extra).toMatchObject([
+      { key: "inbound-messages", count: 4 },
+      { key: "sent-messages", count: 0 },
+    ]);
   });
 
   it("leaves a description that someone has rewritten since", async () => {
@@ -973,6 +977,125 @@ describe("the email and WhatsApp messages a person sent (E10)", () => {
     expect((await db.task.findUniqueOrThrow({ where: { id: task.id } })).description).toBe("Rewritten by the manager");
     // The log must not keep the erased text as the "before" of that edit either.
     expect(await db.activityEntry.count({ where: { entityId: task.id, oldValue: task.description } })).toBe(0);
+  });
+});
+
+describe("the messages the app sent about a person (S141)", () => {
+  /** "table: row" for every row of the database that holds one of these texts. */
+  async function rowsWith(words: string[]) {
+    const tables = await db.$queryRaw<{ name: string }[]>`
+      SELECT table_name AS name FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`;
+    const found: string[] = [];
+    for (const { name } of tables) {
+      const rows = await db.$queryRawUnsafe<{ id: string | null }[]>(
+        `SELECT to_jsonb(t)->>'id' AS id FROM "${name}" t
+          WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) AS w WHERE strpos(lower(to_jsonb(t)::text), lower(w)) > 0)`,
+        words,
+      );
+      found.push(...rows.map((row) => `${name}: ${row.id}`));
+    }
+    return found.sort();
+  }
+
+  it("keep nothing of them, wherever it was, and the messages still make sense", async () => {
+    const w = await world();
+    const { workspaceId } = w.a.admin;
+    const { subject, manager } = w;
+    const secret = `call me at home ${hex()}`;
+    const facts = {
+      recipientName: manager.name,
+      key: "T-1",
+      title: "Homepage",
+      client: "Acme",
+      taskUrl: "https://tasks.example.test/tasks/T-1",
+      settingsUrl: "https://tasks.example.test/profile",
+      actorName: subject.name,
+      due: null,
+    };
+    const mentioned = mentionedMessage({ ...facts, comment: secret, commentedAt: new Date() });
+    const assigned = assignedMessage(facts);
+    const mail = (status: "SENT" | "PENDING" | "FAILED", message: { subject: string; body: string }, inWorkspace = workspaceId) =>
+      db.outboundEmail.create({ data: { workspaceId: inWorkspace, to: manager.email, ...message, status } });
+    const chat = (status: "SENT" | "PENDING", params: Record<string, string>, userId = manager.userId, inWorkspace = workspaceId) =>
+      db.outboundWhatsApp.create({ data: { workspaceId: inWorkspace, userId, template: "task_mentioned", params, status } });
+
+    const sent = await mail("SENT", mentioned.email);
+    const waiting = await mail("PENDING", assigned.email);
+    const retried = await mail("FAILED", mentioned.email);
+    const unrelated = await mail("SENT", { subject: "Homepage", body: `Hello ${manager.name}` });
+    const elsewhere = await mail("SENT", mentioned.email, w.b.admin.workspaceId);
+    const sentChat = await chat("SENT", mentioned.whatsapp.params);
+    const waitingChat = await chat("PENDING", assigned.whatsapp.params);
+    const ownChat = await chat("SENT", { name: subject.name.split(" ")[0], link: "https://tasks.example.test" }, subject.userId);
+    await db.outboundWhatsApp.update({ where: { id: ownChat.id }, data: { lastError: `No such number ${subject.phone}` } });
+    await db.outboundEmail.update({ where: { id: w.mine.email.id }, data: { lastError: `Unknown user ${subject.email}` } });
+    const rule = await db.recurrenceRule.create({
+      data: {
+        workspaceId,
+        title: "Weekly report",
+        clientId: w.a.client.id,
+        ownerId: subject.membershipId,
+        createdById: w.firstAdmin.membershipId,
+        freq: "WEEKLY",
+        weekdays: [1],
+        checklist: [],
+        startDate: new Date("2026-12-07T00:00:00Z"),
+      },
+    });
+    const run = await db.recurrenceRun.create({
+      data: { workspaceId, ruleId: rule.id, runDay: new Date("2026-12-07T00:00:00Z"), kind: "SKIPPED", ownerName: subject.name },
+    });
+    const personal = [subject.name, subject.email, subject.phone!, secret];
+    expect((await rowsWith(personal)).length).toBeGreaterThan(10);
+
+    const done = await erase(w.firstAdmin, subject);
+    if (done.status !== "ok") throw new Error(JSON.stringify(done));
+
+    // Only what the page says is left as written: a comment by somebody else. And
+    // the other workspace, where this person never was.
+    expect(await rowsWith(personal)).toEqual(
+      [`comments: ${w.mine.mention.id}`, `outbound_emails: ${elsewhere.id}`].sort(),
+    );
+
+    const email = (id: string) => db.outboundEmail.findUniqueOrThrow({ where: { id } });
+    const whatsapp = (id: string) => db.outboundWhatsApp.findUniqueOrThrow({ where: { id } });
+    expect((await email(sent.id)).body).toContain(`"${REDACTED_TEXT}"\n  ${ERASED_NAME}, `);
+    // One that waits is still sent, to the same person and with the rest of its text.
+    expect(await email(waiting.id)).toMatchObject({ status: "PENDING", to: manager.email });
+    expect((await email(waiting.id)).body).toContain(`${ERASED_NAME} assigned you a task.`);
+    expect((await email(waiting.id)).body).toContain(facts.taskUrl);
+    expect((await email(retried.id)).status).toBe("FAILED");
+    expect(await email(unrelated.id)).toEqual(unrelated);
+    expect((await whatsapp(sentChat.id)).params).toEqual({ ...mentioned.whatsapp.params, actor: ERASED_NAME });
+    expect(await whatsapp(waitingChat.id)).toMatchObject({
+      status: "PENDING",
+      params: { ...assigned.whatsapp.params, actor: ERASED_NAME },
+    });
+    expect(await whatsapp(ownChat.id)).toMatchObject({ params: {}, status: "SENT", lastError: null });
+    expect((await db.recurrenceRun.findUniqueOrThrow({ where: { id: run.id } })).ownerName).toBe(ERASED_NAME);
+
+    // 3 emails, 2 messages to a colleague, 1 of their own, 1 run.
+    const request = await db.dataRequest.findUniqueOrThrow({ where: { id: done.id } });
+    expect(readSummary(request.summary).extra).toContainEqual(expect.objectContaining({ key: "sent-messages", count: 7 }));
+  });
+
+  it("are cleaned however many there are", async () => {
+    const w = await world();
+    const { workspaceId } = w.a.admin;
+    await db.outboundEmail.createMany({
+      data: Array.from({ length: 1201 }, (_, n) => ({
+        workspaceId,
+        to: w.manager.email,
+        subject: `${n} from ${w.subject.name}`,
+        body: "Hello",
+        status: "SENT" as const,
+      })),
+    });
+    const done = await erase(w.firstAdmin, w.subject);
+    expect(done.status).toBe("ok");
+    expect(await db.outboundEmail.count({ where: { workspaceId, subject: { contains: w.subject.name } } })).toBe(0);
+    expect(await db.outboundEmail.count({ where: { workspaceId, subject: { endsWith: `from ${ERASED_NAME}` } } })).toBe(1201);
   });
 });
 

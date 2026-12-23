@@ -1753,6 +1753,7 @@ const NOT_FOR_ACTORS = [
   "registerEraser", // adds an eraser at start-up (E11 S93); takes no actor
   "registeredErasers", // the list of them
   "messageEraser", // an eraser, run by an erasure after its own checks; takes no actor
+  "sentEraser", // the same, for the messages the app sent out (S141)
   "failRequest", // marks a request FAILED for the erasure that ran it, after that erasure's own checks (E11 S93)
   "LIMITED", // the answer of an upload over the hour's limit (E02 S108)
   "overUploadLimit", // counts the caller's own uploads, after the upload's own checks; says yes or no

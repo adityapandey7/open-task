@@ -46,6 +46,7 @@ import { scopeFor } from "../policy/permissions";
 import { defaultStorage, newStorageKey, type FileStorage } from "../storage";
 import type { Db, WorkActor } from "./actor";
 import { messageEraser } from "./message-eraser";
+import { sentEraser } from "./sent-eraser";
 
 const mayAccess = (actor: { role: WorkActor["role"] }) =>
   scopeFor(actor?.role, "dataRequest.access") === "all";
@@ -56,8 +57,12 @@ const mayHandle = (actor: { role: WorkActor["role"] }) => mayAccess(actor) && ma
 
 // ---- Erasers (D1) ----
 
-// The messages E10 stores are here from the start, so no import can forget them.
-const registry = new Map<string, Eraser>([[messageEraser.key, messageEraser]]);
+// The messages people sent in (E10) and those the app sent out (S141) are here from
+// the start, so no import can forget them.
+const registry = new Map<string, Eraser>([
+  [messageEraser.key, messageEraser],
+  [sentEraser.key, sentEraser],
+]);
 
 /**
  * Registers a place that holds a person's data. It runs inside every erasure

@@ -251,6 +251,9 @@ test("a confirmed erasure anonymises the person, ends their access and keeps tas
   await expect(dialog(page).getByRole("button", { name: "Cancel" })).toBeFocused();
   const erase = dialog(page).getByRole("button", { name: "Erase Meera Iyer" });
   await expect(erase).toHaveAttribute("aria-disabled", "true");
+  const backups = "Backups are not rewritten. Each one is deleted after about 30 days, and the old data with it.";
+  await expect(dialog(page)).toContainText(backups);
+  await expect(dialog(page)).toContainText("stored copies of sent emails and WhatsApp messages");
   await viewportShot(page, "dialog");
 
   // A near miss keeps it waiting and says why.
@@ -272,7 +275,9 @@ test("a confirmed erasure anonymises the person, ends their access and keeps tas
   // Mockup 9: done, with what was removed and what stays.
   await expect(root(page).getByRole("status").filter({ hasText: "The erasure is complete." })).toBeVisible();
   await expect(root(page).locator(".dr-box.gone")).toContainText("1 comment");
+  await expect(root(page).locator(".dr-box.gone")).toContainText("Their name and words in sent messages");
   await expect(root(page).locator(".dr-box.stay")).toContainText("1 task and 1 history entry");
+  await expect(root(page)).toContainText(backups);
   await expect(root(page)).toContainText("Erased person, Member");
   await expect(root(page)).not.toContainText("Meera");
   await expect(root(page)).not.toContainText(meera.email);

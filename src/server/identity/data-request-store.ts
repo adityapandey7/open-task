@@ -383,11 +383,15 @@ export async function eraseMember(
   );
 }
 
-/** Takes the address out of the sent-email records; whatever was still queued is skipped. */
+/**
+ * Takes the address out of the sent-email records, also out of what the mail
+ * provider answered; whatever was still queued is skipped.
+ */
 async function clearOutboundEmail(tx: Tx, email: string, replacement: string): Promise<number> {
   return tx.$executeRaw`
     UPDATE outbound_emails
        SET "to" = ${replacement}, subject = ${REDACTED_TEXT}, body = ${REDACTED_TEXT},
+           last_error = NULL,
            status = CASE WHEN status IN ('PENDING', 'FAILED') THEN 'SKIPPED'::"EmailStatus" ELSE status END
      WHERE "to" = ${email}`;
 }

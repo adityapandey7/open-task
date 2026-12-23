@@ -53,6 +53,14 @@ export const ERASED_NAME = "Erased person";
  */
 export const REDACTED_TEXT = "[Removed on request]";
 
+/** How long a backup is kept: KEEP in deploy/backup.sh (E11 S95), which a test compares. */
+export const BACKUP_KEPT_DAYS = 30;
+/**
+ * What an erasure does not reach. "About", because the days are counted from one
+ * backup to the next, and the storage lets go of a deleted file a day or two later.
+ */
+export const BACKUPS_TEXT = `Backups are not rewritten. Each one is deleted after about ${BACKUP_KEPT_DAYS} days, and the old data with it.`;
+
 /** The address that takes the place of an erased person's. Never deliverable (.invalid), never reused. */
 export const erasedEmail = (id: string) =>
   `erased-${id.replaceAll("-", "").slice(0, 16).toLowerCase()}@erased.invalid`;
