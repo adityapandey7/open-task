@@ -97,7 +97,7 @@
 | E11 | S91 | Export all workspace data | true | M | done |
 | E11 | S92 | Privacy notice and consent records | true | S | done |
 | E11 | S93 | Personal data requests and erasure | true | M | done |
-| E11 | S94 | [ACCOUNTS] Encrypted production deployment | false | M | ready |
+| E11 | S94 | [ACCOUNTS] Encrypted production deployment | false | M | in-progress |
 | E11 | S95 | [ACCOUNTS] Daily backups with 30-day retention | false | S | ready |
 | E11 | S96 | [ACCOUNTS] Real outbound email provider | false | S | ready |
 | E11 | S97 | [ACCOUNTS] Real inbound email provider | false | M | ready |

@@ -26,7 +26,14 @@ npm run dev:link -- you@example.test
 ```
 
 An address that already has an account gets an explanatory email and no link.
-Sign-up is public and not yet rate limited (S101).
+Sign-up is public; how often it can be asked for is limited (see below).
+
+## Production
+
+[deploy/README.md](deploy/README.md) puts the app on one server with Docker: HTTPS,
+the app, its jobs and the database (E11 S94). `node scripts/check-deployment.mjs
+<domain>` then checks it from outside. The Deployment workflow builds and starts the
+same files on GitHub when they change.
 
 ## Signing in locally
 
@@ -60,9 +67,9 @@ idempotent on `job.dedupeKey`). `enqueueJob` is idempotent on `dedupeKey` and
 accepts a caller's transaction. Local times use `nextRunAt(zone, rule, from)`
 in `src/lib/dates.ts` (the workspace zone is Asia/Kolkata for now).
 
-- **Production trigger (not built here).** Have a scheduler call the route about
-  once a minute, for example Vercel Cron, a GitHub Actions schedule or system
-  cron:
+- **Production trigger.** `deploy/run-jobs.mjs` calls the route once a minute, as
+  the `jobs` service of `deploy/compose.yml`. On a host without it, have a
+  scheduler do the same:
   `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<app>/api/jobs/run`.
   It answers 401 without the exact `CRON_SECRET` (and always when it is unset),
   and 200 with a JSON summary (`claimed`, `done`, `retried`, `failed`, `errors`).

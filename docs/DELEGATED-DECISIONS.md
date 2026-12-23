@@ -704,5 +704,9 @@ Each story file has the full list under Notes. The choices most worth a look:
 - S138: small gaps on the export, privacy and personal data request pages. The privacy notice shows a shadow while there is more to read. In a request for a person who is not found, the field is emptied and Erasure stays chosen. In the history a failed request shows the person's role and not its reference: the criterion asks for the reference, the approved mockup shows the role, and the mockup was followed.
 - All 32 stories were marked `done` on 2026-12-23 after one full check of the combined code: typecheck and lint without errors, 4,067 Vitest tests, 1,928 Playwright tests (4 skipped on purpose, each for one screen size), and the performance budget. Two small fixes came after the full Playwright run (the day in the names of exported zip files, and a gap on the approval link page); the four specs of those pages were run again and passed.
 
+## E11 S94 hosting (2026-12-23)
+- The user decided that hosting must be free. My choices within that: Oracle Cloud Always Free with Mumbai as first choice, everything on one server (app, database and files), and Caddy for HTTPS. Vercel was left out because it limits uploads to less than our 25 MB, AWS because it is free only for some months.
+- Known risks of the free server: Oracle may take back an idle one, there may be none available in the region on a given day, and one server means that the site is away while it restarts.
+
 ## E11 S92 close (2026-12-21, by delegation, not reviewed by the user)
 - Marked `done` on a second `npm run verify` exit 0 in the worktree. The first run had 12 load-related e2e failures that passed alone. Mockup deviations and unverified screenshots are listed in the story file.

@@ -1,0 +1,16 @@
+# Only what the build needs is sent to it. Settings and uploaded files never are.
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!prisma.config.ts
+!tsconfig.json
+!prisma/**
+!src/**
+!deploy/run-jobs.mjs
+# The source imports these when E2E_TEST_CLOCK is set, which only the e2e server
+# does; the build has to find them all the same.
+!tests/support/fake-sheet-fetcher.ts
+!tests/support/test-template.ts
+src/generated
+**/.env*

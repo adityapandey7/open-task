@@ -46,6 +46,6 @@ The product cannot launch without S94-S98. The order was kept as drafted (S94 an
 - Admin handles personal data access and erasure requests.
 
 ## Open questions
-- Hosting provider, data region, email and WhatsApp providers.
+- Email and WhatsApp providers. (Hosting: free, on Oracle Cloud, first choice Mumbai; see S94.)
 - Retention periods, erasure rules, breach process, and who does the DPDP/GDPR legal review. These stories alone do not establish legal compliance.
 - WhatsApp template and opt-in rules must be checked against the chosen provider before S98.

@@ -1,0 +1,118 @@
+# Production on one server (E11 S94): HTTPS, the app, its jobs and the database.
+# Settings come from deploy/.env, which deploy/init-env.sh makes on the server.
+# Only Caddy can be reached from outside. See deploy/README.md.
+name: open-task-production
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  image: open-task:production
+  # On every service that uses it, so that none tries to download it. It is
+  # built once.
+  build:
+    context: ..
+  logging: *logging
+  environment: &app-environment
+    # The password is hexadecimal (init-env.sh), so it needs no escaping here.
+    DATABASE_URL: postgresql://opentask:${POSTGRES_PASSWORD:?Run deploy/init-env.sh first}@postgres:5432/opentask
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: opentask
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run deploy/init-env.sh first}
+      POSTGRES_DB: opentask
+    volumes:
+      # postgres 18 keeps its data in a version subdirectory of this path.
+      - database:/var/lib/postgresql
+    healthcheck:
+      # -h forces TCP, so the temporary init server does not count as ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "opentask", "-d", "opentask"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Brings the database up to date, then stops. The app waits for it.
+  migrate:
+    <<: *app
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *app-environment
+      AUTH_URL: https://${DOMAIN:?Run deploy/init-env.sh first}
+      AUTH_SECRET: ${AUTH_SECRET:?Run deploy/init-env.sh first}
+      APPROVAL_LINK_SECRET: ${APPROVAL_LINK_SECRET:?Run deploy/init-env.sh first}
+      CRON_SECRET: ${CRON_SECRET:?Run deploy/init-env.sh first}
+      # Caddy is the only proxy, and it replaces any X-Forwarded-For it is sent.
+      TRUSTED_PROXY_HOPS: "1"
+      FILE_STORAGE: local
+      FILE_STORAGE_DIR: /data/files
+      # Nothing is sent or received until S96 to S98 add real providers.
+      EMAIL_PROVIDER: fake
+      WHATSAPP_PROVIDER: fake
+    volumes:
+      - files:/data/files
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/sign-in').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Calls the app once a minute: reminders, summaries, repeats and clean-up.
+  jobs:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?Run deploy/init-env.sh first}
+      JOBS_URL: http://app:3000/api/jobs/run
+    command: ["node", "deploy/run-jobs.mjs"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DOMAIN: ${DOMAIN:?Run deploy/init-env.sh first}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates. Losing them is harmless, but Let's Encrypt limits how
+      # often new ones can be asked for.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  database:
+  files:
+  caddy-data:
+  caddy-config:

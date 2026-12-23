@@ -1,0 +1,11 @@
+# Caddy gets and renews the certificate for this name by itself, and redirects
+# http to https. It keeps no access log: some addresses hold a link token.
+{$DOMAIN} {
+	encode zstd gzip
+	# A file may be 25 MB. The app checks that itself and says so; this only stops
+	# something far larger from reaching it.
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy app:3000
+}
