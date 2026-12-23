@@ -65,8 +65,18 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
-      # Nothing else is sent or received until S97 and S98 add real providers.
-      WHATSAPP_PROVIDER: fake
+      # Email is received once deploy/.env has these four (deploy/README.md, part 8).
+      INBOUND_PROVIDER: ${INBOUND_PROVIDER:-fake}
+      INBOUND_EMAIL_DOMAIN: ${INBOUND_EMAIL_DOMAIN:-}
+      RESEND_INBOUND_API_KEY: ${RESEND_INBOUND_API_KEY:-}
+      RESEND_INBOUND_WEBHOOK_SECRET: ${RESEND_INBOUND_WEBHOOK_SECRET:-}
+      # WhatsApp is sent and received once deploy/.env has these five (deploy/README.md,
+      # part 9).
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-fake}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
     volumes:
       - files:/data/files
     depends_on:
@@ -94,6 +104,38 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+  # A backup a day, kept for 30 days outside this server (E11 S95). It is
+  # "unhealthy" while there is no backup from the last 27 hours.
+  backup:
+    image: open-task-backup:production
+    build:
+      context: ..
+      dockerfile: deploy/backup.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      PGHOST: postgres
+      PGUSER: opentask
+      PGDATABASE: opentask
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Run deploy/init-env.sh first}
+      # Backups start once deploy/.env has the first three (deploy/README.md,
+      # part 7). init-env.sh makes the password.
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_KEY:-}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
+    volumes:
+      - files:/data/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "backup", "healthy"]
+      interval: 1m
+      timeout: 10s
+      retries: 1
+      start_period: 10m
 
   caddy:
     image: caddy:2

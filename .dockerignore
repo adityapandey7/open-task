@@ -8,6 +8,7 @@
 !prisma/**
 !src/**
 !deploy/run-jobs.mjs
+!deploy/backup.sh
 # The source imports these when E2E_TEST_CLOCK is set, which only the e2e server
 # does; the build has to find them all the same.
 !tests/support/fake-sheet-fetcher.ts

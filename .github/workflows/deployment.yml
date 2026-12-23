@@ -9,6 +9,7 @@ on:
       - .dockerignore
       - deploy/**
       - scripts/check-deployment.mjs
+      - scripts/check-backup.sh
       - .github/workflows/deployment.yml
       - package-lock.json
       - next.config.ts
@@ -20,6 +21,14 @@ permissions:
   contents: read
 
 jobs:
+  # Makes backups, loses everything, and restores it (E11 S95).
+  backup:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/check-backup.sh
+
   start:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20

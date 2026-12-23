@@ -25,11 +25,13 @@ const domain = () => captureDomain(process.env.INBOUND_EMAIL_DOMAIN);
 const isReal = (provider: string | undefined) => (provider ?? "fake") !== "fake";
 
 /**
- * Whether email really goes out while none can come in (E11 S96, until S97): a
- * reply would be lost, so none is asked for.
+ * Whether email really goes out while none can come in (E11 S96, S97): a reply
+ * would be lost, so none is asked for. The same without a domain of our own, as a
+ * reply would then go to the default one, which is not ours to receive at.
  */
 const repliesWouldBeLost = () =>
-  isReal(process.env.EMAIL_PROVIDER) && !isReal(process.env.INBOUND_PROVIDER);
+  isReal(process.env.EMAIL_PROVIDER) &&
+  !(isReal(process.env.INBOUND_PROVIDER) && process.env.INBOUND_EMAIL_DOMAIN);
 
 /** The Reply-To address for a task, or null when replies are not set up. */
 export function replyAddressFor(target: ReplyTarget): string | null {

@@ -7,6 +7,8 @@
 import type { OutboundWhatsApp, PrismaClient } from "../../generated/prisma/client";
 import { mayWhatsApp } from "../../lib/whatsapp-consent";
 import { defaultDbClient } from "../db";
+import { codedError, logFailure } from "../log";
+import { UnclearDelivery } from "./meta";
 import {
   createWhatsAppProvider,
   isWhatsAppTemplate,
@@ -39,8 +41,7 @@ function describeFailure(error: unknown, phone: string): string {
   } catch {
     text = "Unknown provider error";
   }
-  return text
-    .replaceAll(phone, "[number]")
+  return (phone === "" ? text : text.replaceAll(phone, "[number]"))
     .replaceAll("\0", "")
     .slice(0, MAX_ERROR_LENGTH)
     .toWellFormed();
@@ -98,6 +99,7 @@ async function deliver(
   if (!claimed) return null;
 
   let failure: string | null = null;
+  let unclear = false;
   let skipped = false;
   let phone = "";
   let messageId: string | null = null;
@@ -110,11 +112,14 @@ async function deliver(
       skipped = true;
     } else {
       phone = user.phone!;
-      const receipt = await provider.send({
-        to: phone,
-        template: claimed.template,
-        params: claimed.params as Record<string, string>,
-      });
+      const receipt = await provider.send(
+        {
+          to: phone,
+          template: claimed.template,
+          params: claimed.params as Record<string, string>,
+        },
+        `${id}_${claimed.attempts}`,
+      );
       messageId =
         receipt && typeof receipt.messageId === "string" && receipt.messageId !== ""
           ? receipt.messageId
@@ -122,17 +127,68 @@ async function deliver(
     }
   } catch (error) {
     failure = describeFailure(error, phone);
+    unclear = error instanceof UnclearDelivery;
+    logFailure("whatsapp-not-sent", error);
   }
   // Outside the try: if this write fails, the row stays SENDING rather than
-  // being marked retryable after a message that may already have gone.
-  return db.outboundWhatsApp.update({
-    where: { id },
+  // being marked retryable after a message that may already have gone. A send
+  // that ended unclear stays SENDING for the same reason (E11 S98).
+  await db.outboundWhatsApp.updateMany({
+    // Unless the provider's report was quicker than this.
+    where: { id, status: "SENDING", attempts: claimed.attempts },
     data: {
-      status: skipped ? "SKIPPED" : failure === null ? "SENT" : "FAILED",
+      status: skipped ? "SKIPPED" : unclear ? "SENDING" : failure === null ? "SENT" : "FAILED",
       lastError: skipped ? "No consent at delivery" : failure,
       ...(messageId !== null ? { providerMessageId: messageId } : {}),
     },
   });
+  return db.outboundWhatsApp.findUniqueOrThrow({ where: { id } });
+}
+
+/** What a provider says later of a message it had accepted (E11 S98). */
+export interface WhatsAppReport {
+  /** The key the message was sent with; empty if it did not come back. */
+  key: string;
+  /** The id from its receipt. */
+  messageId: string;
+  /** Why it did not arrive; null when it did go out. */
+  failure: string | null;
+}
+
+/**
+ * Records such a report. A message that did not arrive is FAILED like one that
+ * was refused, so whoever may retry it still can. One that went out settles a row
+ * whose send ended unclear. False when there is nothing to record: an unknown
+ * message, an older try, or a report that came before.
+ */
+export async function recordReport(
+  { key, messageId, failure }: WhatsAppReport,
+  { db = defaultDbClient() }: Pick<WhatsAppDependencies, "db"> = {},
+): Promise<boolean> {
+  const [, id, attempts] = /^([0-9a-f-]{36})_(\d{1,9})$/.exec(key) ?? [];
+  const sameTry = id ? [{ id, attempts: Number(attempts) }] : [];
+  if (failure === null) {
+    if (sameTry.length === 0) return false;
+    const { count } = await db.outboundWhatsApp.updateMany({
+      where: { ...sameTry[0], status: "SENDING" },
+      data: { status: "SENT", lastError: null, providerMessageId: messageId },
+    });
+    return count > 0;
+  }
+  const { count } = await db.outboundWhatsApp.updateMany({
+    where: {
+      OR: [...sameTry, { providerMessageId: messageId }],
+      status: { in: ["SENDING", "SENT"] },
+    },
+    data: {
+      status: "FAILED",
+      lastError: describeFailure(failure, ""),
+      // Of this try only: a later one gets its own.
+      providerMessageId: null,
+    },
+  });
+  if (count > 0) logFailure("whatsapp-not-delivered", codedError("failed", "Not delivered."));
+  return count > 0;
 }
 
 /**

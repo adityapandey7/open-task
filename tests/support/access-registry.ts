@@ -1366,7 +1366,16 @@ export const ROUTES: Record<string, RouteEntry> = {
   },
   "api/email-events/route.ts": { POST: emailEventsRoute("api/email-events/route.ts") },
   "api/inbound/email/route.ts": { POST: inboundRoute("api/inbound/email/route.ts", "email") },
-  "api/inbound/whatsapp/route.ts": { POST: inboundRoute("api/inbound/whatsapp/route.ts", "whatsapp") },
+  "api/inbound/whatsapp/route.ts": {
+    GET: metaHandshake("api/inbound/whatsapp/route.ts"),
+    POST: {
+      class: "public",
+      checks: [
+        ...inboundRoute("api/inbound/whatsapp/route.ts", "whatsapp").checks,
+        ...metaWebhookChecks("api/inbound/whatsapp/route.ts"),
+      ],
+    },
+  },
   "api/jobs/run/route.ts": {
     POST: {
       class: "public",
@@ -1752,6 +1761,117 @@ function inboundRoute(file: string, kind: "email" | "whatsapp"): PublicRoute {
       },
     ],
   };
+}
+
+/** The check Meta makes when the webhook's address is entered (E11 S98). */
+function metaHandshake(file: string): PublicRoute {
+  const token = randomBytes(24).toString("hex");
+  const ask = (over: Record<string, string> = {}) =>
+    get(
+      `/api/inbound/whatsapp?${new URLSearchParams({
+        "hub.mode": "subscribe",
+        "hub.challenge": "1158201444",
+        "hub.verify_token": token,
+        ...over,
+      }).toString()}`,
+    );
+  const meta = { WHATSAPP_PROVIDER: "meta", WHATSAPP_VERIFY_TOKEN: token };
+  return {
+    class: "public",
+    checks: [
+      {
+        name: "gives the challenge back only for the token we chose, and only when Meta is the provider",
+        run: async (env) => {
+          await env.withEnv(meta, async () => {
+            const response = await env.route(file, "GET", ask());
+            if (response.status !== 200) throw new Error(`answered ${response.status}`);
+            if ((await response.text()) !== "1158201444") throw new Error("not the challenge");
+          });
+          const refused = async (request: Request) => {
+            const response = await env.route(file, "GET", request);
+            if (response.status !== 403) throw new Error(`answered ${response.status}`);
+            const text = await response.text();
+            if (text !== JSON.stringify({ error: "Forbidden" })) throw new Error(`body ${text}`);
+          };
+          await env.withEnv(meta, async () => {
+            await refused(get("/api/inbound/whatsapp"));
+            await refused(ask({ "hub.verify_token": "wrong" }));
+            await refused(ask({ "hub.mode": "unsubscribe" }));
+          });
+          for (const unset of [undefined, ""]) {
+            await env.withEnv({ ...meta, WHATSAPP_VERIFY_TOKEN: unset }, async () => {
+              await refused(ask());
+              await refused(ask({ "hub.verify_token": "" }));
+            });
+          }
+          await env.withEnv({ ...meta, WHATSAPP_PROVIDER: "fake" }, () => refused(ask()));
+        },
+      },
+    ],
+  };
+}
+
+/** The WhatsApp webhook when Meta is the provider (E11 S98). */
+function metaWebhookChecks(file: string): PublicRoute["checks"] {
+  const secret = randomBytes(16).toString("hex");
+  const meta = {
+    WHATSAPP_PROVIDER: "meta",
+    WHATSAPP_APP_SECRET: secret,
+    WHATSAPP_PHONE_NUMBER_ID: "106540352242922",
+  };
+  const signed = (body: string, key = secret) =>
+    post(
+      "/api/inbound/whatsapp",
+      { "x-hub-signature-256": `sha256=${createHmac("sha256", key).update(body).digest("hex")}` },
+      body,
+    );
+  const valid = JSON.stringify({ object: "whatsapp_business_account", entry: [] });
+  return [
+    {
+      name: "with Meta, needs its signature: none, a wrong one, another secret, the bearer secret and an unset one all answer 401",
+      run: async (env) => {
+        const before = await env.snapshot();
+        const refused = async (request: Request) => {
+          const response = await env.route(file, "POST", request);
+          if (response.status !== 401) throw new Error(`answered ${response.status}`);
+          const text = await response.text();
+          if (text !== JSON.stringify({ error: "Unauthorized" })) throw new Error(`body ${text}`);
+        };
+        const bearer = { authorization: `Bearer ${env.secrets.inbound}` };
+        await env.withEnv(meta, async () => {
+          await refused(post("/api/inbound/whatsapp", {}, valid));
+          await refused(post("/api/inbound/whatsapp", bearer, valid));
+          await refused(post("/api/inbound/whatsapp", { "x-hub-signature-256": "sha256=" }, valid));
+          await refused(signed(valid, "another"));
+        });
+        for (const unset of [undefined, ""]) {
+          await env.withEnv({ ...meta, WHATSAPP_APP_SECRET: unset }, async () => {
+            await refused(signed(valid));
+            await refused(signed(valid, ""));
+          });
+        }
+        expectSame(await env.snapshot(), before);
+      },
+    },
+    {
+      name: "with Meta, signed, a malformed or oversized body is a 400 and one with nothing for us a 200 without a word",
+      run: async (env) => {
+        await env.withEnv(meta, async () => {
+          for (const [body, status] of [
+            ["", 400],
+            ["{", 400],
+            ["x".repeat(6 * 1024 * 1024), 400],
+            ["null", 200],
+            [valid, 200],
+          ] as const) {
+            const response = await env.route(file, "POST", signed(body));
+            if (response.status !== status) throw new Error(`${body.slice(0, 40)} answered ${response.status}`);
+            if (status === 200 && (await response.text()) !== "") throw new Error("The webhook said something.");
+          }
+        });
+      },
+    },
+  ];
 }
 
 // ---------------------------------------------------------------------------

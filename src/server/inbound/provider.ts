@@ -2,16 +2,16 @@
 // outgoing mail. A real provider (E11 S97) turns its own webhook body into the
 // same `InboundMessage`; everything after that is shared.
 import { senderName } from "../../lib/email-task";
-import {
-  addressOf,
-  htmlToText,
-  NOTIFICATION_HEADER,
-  type InboundMessage,
-} from "../../lib/inbound";
+import { addressOf, htmlToText, sentHow, type InboundMessage } from "../../lib/inbound";
+import { ResendInboundProvider } from "./resend";
 
 export interface InboundEmailProvider {
-  /** The request body as JSON; null when it is not the shape this provider sends. */
-  normalise(body: unknown, now: Date): InboundMessage | null;
+  /**
+   * The mail a request (its body as JSON) brings, once for each address of ours
+   * it was sent to; null when it is not the shape this provider sends. Rejects
+   * when the mail could not be fetched, and may then be asked again.
+   */
+  receive(body: unknown, now: Date): Promise<InboundMessage[] | null>;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -27,6 +27,11 @@ const text = (value: unknown): string | null =>
  * contentBase64? }`: without content it is not attached (E10 S82).
  */
 export class FakeInboundProvider implements InboundEmailProvider {
+  async receive(body: unknown, now: Date): Promise<InboundMessage[] | null> {
+    const message = this.normalise(body, now);
+    return message && [message];
+  }
+
   normalise(body: unknown, now: Date): InboundMessage | null {
     if (!isObject(body)) return null;
     const to = text(body.to);
@@ -68,9 +73,6 @@ export class FakeInboundProvider implements InboundEmailProvider {
         });
       }
     }
-    const auto = headers["auto-submitted"]?.trim().toLowerCase();
-    const precedence = headers["precedence"]?.trim().toLowerCase();
-    const returnPath = headers["return-path"]?.replace(/\s/g, "");
     const plain =
       text(body.text) ?? (text(body.html) !== null ? htmlToText(text(body.html)!) : "");
     return {
@@ -85,10 +87,7 @@ export class FakeInboundProvider implements InboundEmailProvider {
       attachments,
       authenticated: body.authenticated !== false,
       messageIdHeader: headers["message-id"] ?? null,
-      autoSubmitted: auto !== undefined && auto !== "" && auto !== "no",
-      bulk: precedence === "bulk" || precedence === "list" || precedence === "junk",
-      emptyReturnPath: returnPath !== undefined && (returnPath === "" || returnPath === "<>"),
-      ownNotification: headers[NOTIFICATION_HEADER] !== undefined,
+      ...sentHow(headers),
       receivedAt: now,
     };
   }
@@ -99,5 +98,6 @@ export function createInboundProvider(
   name: string = process.env.INBOUND_PROVIDER ?? "fake",
 ): InboundEmailProvider {
   if (name === "fake") return new FakeInboundProvider();
+  if (name === "resend") return new ResendInboundProvider(process.env.RESEND_INBOUND_API_KEY);
   throw new Error(`Unknown INBOUND_PROVIDER "${name}".`);
 }

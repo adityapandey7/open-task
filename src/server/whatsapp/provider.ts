@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { MetaWhatsAppProvider } from "./meta";
 
 /**
  * The only templates that exist (S41, the three instant staff events of S60,
  * the daily digest of S61 and the two overdue alerts of S62); a real provider
- * needs each approved (E11).
+ * needs each approved (E11). Their texts at Meta are in templates.ts.
  */
 export const WHATSAPP_TEMPLATES = [
   "approval_request",
@@ -50,9 +51,10 @@ export interface WhatsAppReceipt {
   messageId?: string;
 }
 
-/** Delivers one message, or rejects. */
+/** Delivers one message, or rejects (with `UnclearDelivery` when it cannot tell). */
 export interface WhatsAppProvider {
-  send(message: WhatsAppMessage): Promise<WhatsAppReceipt | void>;
+  /** `key`: names this one try, for a provider that later reports how it ended. */
+  send(message: WhatsAppMessage, key?: string): Promise<WhatsAppReceipt | void>;
 }
 
 /**
@@ -89,5 +91,15 @@ export function createWhatsAppProvider(
   name: string = process.env.WHATSAPP_PROVIDER ?? "fake",
 ): WhatsAppProvider {
   if (name === "fake") return new FakeWhatsAppProvider();
+  if (name === "meta") {
+    const { WHATSAPP_ACCESS_TOKEN: accessToken, WHATSAPP_PHONE_NUMBER_ID: phoneNumberId } =
+      process.env;
+    if (!accessToken || !phoneNumberId) {
+      throw new Error(
+        'WHATSAPP_PROVIDER "meta" needs WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.',
+      );
+    }
+    return new MetaWhatsAppProvider({ accessToken, phoneNumberId });
+  }
   throw new Error(`Unknown WHATSAPP_PROVIDER "${name}".`);
 }

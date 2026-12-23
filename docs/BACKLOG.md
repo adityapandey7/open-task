@@ -98,10 +98,10 @@
 | E11 | S92 | Privacy notice and consent records | true | S | done |
 | E11 | S93 | Personal data requests and erasure | true | M | done |
 | E11 | S94 | [ACCOUNTS] Encrypted production deployment | false | M | in-progress |
-| E11 | S95 | [ACCOUNTS] Daily backups with 30-day retention | false | S | ready |
+| E11 | S95 | [ACCOUNTS] Daily backups with 30-day retention | false | S | in-progress |
 | E11 | S96 | [ACCOUNTS] Real outbound email provider | false | S | in-progress |
-| E11 | S97 | [ACCOUNTS] Real inbound email provider | false | M | ready |
-| E11 | S98 | [ACCOUNTS] Real WhatsApp provider | false | M | ready |
+| E11 | S97 | [ACCOUNTS] Real inbound email provider | false | M | in-progress |
+| E11 | S98 | [ACCOUNTS] Real WhatsApp provider | false | M | in-progress |
 | E00 | S99 | Sweep stale test and e2e databases | false | S | done |
 | E00 | S100 | Triage npm audit findings under the Prisma CLI | false | S | done |
 | E01 | S101 | Rate limit sign-in and sign-up email requests and add security headers (required before S96) | false | S | done |

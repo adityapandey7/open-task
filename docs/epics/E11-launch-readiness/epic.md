@@ -46,6 +46,6 @@ The product cannot launch without S94-S98. The order was kept as drafted (S94 an
 - Admin handles personal data access and erasure requests.
 
 ## Open questions
-- WhatsApp provider, and inbound email. (Hosting: free, on Oracle Cloud, first choice Mumbai; see S94. Outbound email: Resend, free plan; see S96.)
+- Whether to pay for WhatsApp. (WhatsApp: Meta's Cloud API, paid for each message; see S98. Hosting: free, on Oracle Cloud, first choice Mumbai; see S94. Outbound email: Resend, free plan; see S96. Inbound email: the same; see S97. Backups: Backblaze B2, first 10 GB free; see S95.)
 - Retention periods, erasure rules, breach process, and who does the DPDP/GDPR legal review. These stories alone do not establish legal compliance.
 - WhatsApp template and opt-in rules must be checked against the chosen provider before S98.

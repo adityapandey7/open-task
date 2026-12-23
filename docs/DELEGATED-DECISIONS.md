@@ -715,5 +715,21 @@ Each story file has the full list under Notes. The choices most worth a look:
 - Sign-in and sign-up emails are deleted from the outbox after 7 days, like the links in them (S103). Emails of a workspace stay, with the links in them, because Retry sends the same text again.
 - While real email goes out and none can come in (until S97), notifications do not ask for a reply.
 
+## E11 S95 backups (2026-12-23, by delegation, not reviewed by the user)
+- Backblaze B2 for the backups: the first 10 GB are free. Not Oracle's own storage, because people report closed free accounts in which everything was lost. It has no region in India; the guide suggests EU Central. The backups are encrypted before they leave the server, but the privacy notice (S135) must name Backblaze.
+- `BACKUP_PASSWORD` is only in `deploy/.env` and in the user's password manager. Without it no backup can be read, by anyone.
+- One backup a day at 02:30 Indian time: at most a day of work can be lost.
+- There is no message when backups stop. The guide asks for a look once a week and a drill once a month.
+
+## E11 S97 receiving email (2026-12-23, by delegation, not reviewed by the user)
+- Resend again, with the same account as S96. Received emails count in the same 100 a day, so much junk mail could stop sign-in emails for the rest of the day.
+- Only email that passes DMARC is read. A client whose own domain has no DMARC record is listed as "Not verified" until they add one. This is strict on purpose: otherwise somebody could write in a client's name.
+- It needs a second key with full access, kept apart from the one that sends.
+
+## E11 S98 WhatsApp (2026-12-23, by delegation, not reviewed by the user)
+- Meta's own Cloud API, without a paid company in between. It still costs money for each message, so it is not covered by "hosting must be free": the user decides whether to turn it on. The app works without it.
+- Nine message texts must be approved by Meta. Some differ from the approved mockups; the story lists how.
+- A message of which nobody knows whether it was sent is not sent again, so that nobody gets it twice.
+
 ## E11 S92 close (2026-12-21, by delegation, not reviewed by the user)
 - Marked `done` on a second `npm run verify` exit 0 in the worktree. The first run had 12 load-related e2e failures that passed alone. Mockup deviations and unverified screenshots are listed in the story file.

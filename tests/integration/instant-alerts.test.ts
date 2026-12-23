@@ -260,6 +260,30 @@ describe("assigned", () => {
     }
   });
 
+  it("asks for a reply again once email comes in for real, at a domain of our own (E11 S97)", async () => {
+    vi.stubEnv("REPLY_TOKEN_SECRET", `s97-${hex()}${hex()}`);
+    vi.stubEnv("EMAIL_PROVIDER", "resend");
+    vi.stubEnv("INBOUND_PROVIDER", "resend");
+    try {
+      const { a } = await world();
+      const task = async (domain: string) => {
+        vi.stubEnv("INBOUND_EMAIL_DOMAIN", domain);
+        const t = await make(a, { owner: a.neha });
+        return (await emailsTo(a.neha)).find((row) => row.taskId === t.id)!;
+      };
+      const row = await task("in.example.test");
+      expect((row.headers as Record<string, string>)["Reply-To"]).toMatch(/^reply\+.+@in\.example\.test$/);
+      expect(row.body).toContain("Need 2 more days");
+      expect(row.body).not.toContain("Replies to this email are not read");
+
+      const without = await task("");
+      expect(without.headers).not.toHaveProperty("Reply-To");
+      expect(without.body).toContain("Replies to this email are not read");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("sends WhatsApp as well for someone who ticked it and opted in", async () => {
     const { a } = await world();
     const p = providers();

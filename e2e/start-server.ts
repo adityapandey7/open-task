@@ -20,6 +20,7 @@ const env = {
   ...process.env,
   DATABASE_URL: url,
   EMAIL_PROVIDER: "fake",
+  WHATSAPP_PROVIDER: "fake",
   FILE_STORAGE: "local",
   FILE_STORAGE_DIR: process.env.E2E_FILE_STORAGE_DIR,
   AUTH_URL: `http://127.0.0.1:${port}`,

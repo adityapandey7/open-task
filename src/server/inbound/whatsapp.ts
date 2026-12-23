@@ -100,11 +100,17 @@ export async function ingestWhatsApp(
     now = new Date(),
     storage,
     whatsapp,
+    fetchFiles,
   }: {
     db?: PrismaClient;
     now?: Date;
     storage?: () => FileStorage;
     whatsapp?: WhatsAppDependencies;
+    /**
+     * For a provider that keeps the files until they are asked for (E11 S98). Called
+     * only for a message that is read, so never for an unknown number or no task.
+     */
+    fetchFiles?: () => Promise<InboundMessage["attachments"]>;
   } = {},
 ): Promise<IngestResult> {
   if (message.channel !== "WHATSAPP") return { status: "ignored" };
@@ -228,10 +234,12 @@ export async function ingestWhatsApp(
   if (read && resolved) {
     const result = await applyReply({
       data,
-      // WhatsApp has no subject; what the message answers is kept in its place.
-      message: resolved.reminder
-        ? { ...message, subject: reminderSubject(taskKey(resolved.number)) }
-        : message,
+      message: {
+        ...message,
+        // WhatsApp has no subject; what the message answers is kept in its place.
+        ...(resolved.reminder ? { subject: reminderSubject(taskKey(resolved.number)) } : {}),
+        ...(fetchFiles ? { attachments: await fetchFiles() } : {}),
+      },
       messageId: row.id,
       taskNumber: resolved.number,
       sender: resolved.actor,

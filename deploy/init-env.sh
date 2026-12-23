@@ -28,5 +28,7 @@ secret() { openssl rand -hex 32; }
   echo "AUTH_SECRET=$(secret)"
   echo "APPROVAL_LINK_SECRET=$(secret)"
   echo "CRON_SECRET=$(secret)"
+  echo "# Without this password the backups cannot be read by anyone, you included."
+  echo "BACKUP_PASSWORD=$(secret)"
 } > "$file"
 echo "Made $file for https://$domain."

@@ -26,7 +26,13 @@ export interface InboundMessage {
    * the file itself when the provider sent it (E10 S82), else it is not attached.
    */
   attachments: { name: string; size: number; content?: Uint8Array }[];
-  /** SPF or DKIM passed, as the provider says. False means not trusted. */
+  /**
+   * Fetches the files, from a provider that sends only their names (E11 S97).
+   * Called once the message may be read and before it is recorded: when this
+   * fails nothing is stored, and the same message can come again.
+   */
+  fetchFiles?: () => Promise<InboundMessage["attachments"]>;
+  /** The sender is who it says, as the provider found. False means not trusted. */
   authenticated: boolean;
   /** The Message-ID header. */
   messageIdHeader: string | null;
@@ -97,19 +103,72 @@ export function tokenFromAddress(to: string): string | null {
   return match && isCaptureToken(match[1]) ? match[1] : null;
 }
 
+/** What the headers say about how a mail was sent. Their names are in lower case. */
+export function sentHow(
+  headers: Record<string, string>,
+): Pick<InboundMessage, "autoSubmitted" | "bulk" | "emptyReturnPath" | "ownNotification"> {
+  const auto = headers["auto-submitted"]?.trim().toLowerCase();
+  const precedence = headers["precedence"]?.trim().toLowerCase();
+  const returnPath = headers["return-path"]?.replace(/\s/g, "");
+  return {
+    autoSubmitted: auto !== undefined && auto !== "" && auto !== "no",
+    bulk: precedence === "bulk" || precedence === "list" || precedence === "junk",
+    emptyReturnPath: returnPath !== undefined && (returnPath === "" || returnPath === "<>"),
+    ownNotification: headers[NOTIFICATION_HEADER] !== undefined,
+  };
+}
+
+// Anyone can send us HTML (E11 S97), so the next three take time in proportion to
+// its length, also when it is made of tags that never close or of endless spaces.
+
+function withoutScripts(html: string): string {
+  const open = /<(script|style)\b/gi;
+  const neverClosed = new Set<string>();
+  let kept = "";
+  let from = 0;
+  for (let found = open.exec(html); found; found = open.exec(html)) {
+    const name = found[1].toLowerCase();
+    if (neverClosed.has(name)) continue;
+    const close = new RegExp(`</${name}\\s*>`, "gi");
+    close.lastIndex = open.lastIndex;
+    if (!close.test(html)) {
+      neverClosed.add(name);
+      continue;
+    }
+    kept += `${html.slice(from, found.index)} `;
+    from = open.lastIndex = close.lastIndex;
+  }
+  return kept + html.slice(from);
+}
+
+function withoutTags(html: string): string {
+  const end = html.lastIndexOf(">") + 1;
+  return html.slice(0, end).replace(/<[^>]*>/g, "") + html.slice(end);
+}
+
+function trimBlanks(line: string): string {
+  const blank = (at: number) => line[at] === " " || line[at] === "\t";
+  let start = 0;
+  let end = line.length;
+  while (start < end && blank(start)) start++;
+  while (end > start && blank(end - 1)) end--;
+  return line.slice(start, end);
+}
+
 /** Some text from HTML, with no markup: tags, scripts and styles gone, entities decoded. */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])\s*>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
+  return withoutTags(
+    withoutScripts(html).replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])\s*>/gi, "\n"),
+  )
     .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&amp;/gi, "&")
-    .replace(/[ \t]*\n[ \t]*/g, "\n")
+    .split("\n")
+    .map(trimBlanks)
+    .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

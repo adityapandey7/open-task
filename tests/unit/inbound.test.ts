@@ -79,6 +79,17 @@ describe("helpers", () => {
     expect(htmlToText("<p>Hi &amp; bye</p><script>alert(1)</script><a href='http://x'>go</a>")).toBe(
       "Hi & bye\ngo",
     );
+    expect(
+      htmlToText("<STYLE>p{}</style ><script>x</style>y</script>a \t<br/>\t b<div>c</div>\n \n\n\nd <script>1 < 2"),
+    ).toBe("a\nbc\n\nd 1 < 2");
+  });
+  it("is quick with HTML made to be slow (E11 S97)", () => {
+    const started = Date.now();
+    for (const part of ["<script", "<style><script", "<", "</p", " ", "\t \n", "<br ", "&nbsp;"]) {
+      htmlToText(`${part.repeat(300_000)}x`);
+    }
+    // It was minutes; a second or so on a slow machine now.
+    expect(Date.now() - started).toBeLessThan(10_000);
   });
   it("ignores automatic, bulk, bounce, own and empty mail", () => {
     expect(ignoreReason(message())).toBeNull();

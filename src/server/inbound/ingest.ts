@@ -85,6 +85,11 @@ export async function ingest(
   const senderHash = hashSender(from);
 
   const verdict = await decide();
+  // Before the insert: a message whose files could not be fetched is not taken as
+  // received, so that it is whole when it comes again (E11 S97).
+  if (verdict.read && message.fetchFiles) {
+    message = { ...message, attachments: await message.fetchFiles() };
+  }
   const row = await data.inboundMessages.record({
     channel: message.channel,
     externalId: message.externalId ?? message.messageIdHeader,
