@@ -745,6 +745,11 @@ Each story file has the full list under Notes. The choices most worth a look:
 - An old address that is somebody else's account or open invitation by now is left alone by an erasure.
 - Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
 
+## E11 S144 the notice in invitations (2026-12-24; the user chose the story, the details are by delegation and not reviewed)
+- The wording, as the last line of the email: "How your data is used:" and the address of the public notice.
+- The "already in use" email has no link: that person has an account and must accept the notice to use it.
+- The page where an invited person joins is unchanged. They must accept the notice right after joining (S92).
+
 ## E11 S143 the complete access copy (2026-12-24, by delegation, not reviewed by the user)
 - The story itself was my choice: every other open one waits for the user's accounts or a lawyer.
 - Personal links (approvals, invitations) are taken out of the messages in a copy. The copy goes to an Admin, who could otherwise approve work as the client.

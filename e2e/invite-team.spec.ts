@@ -247,6 +247,33 @@ test("an invited person joins with the invited role", async ({
   expect(errors).toEqual([]);
 });
 
+// S144: someone else entered the address, so the email says where the notice is.
+test("an invited person can read the privacy notice from the email, before joining", async ({
+  page,
+  browser,
+}) => {
+  const admin = await newAdmin();
+  await openPeople(page, admin);
+  const email = address("rohan");
+  await sendInvitation(page, email, "Member");
+  await readLink(email); // Waits for the email.
+  const [{ body }] = await query<{ body: string }>(
+    `SELECT body FROM outbound_emails WHERE "to" = $1`,
+    [email],
+  );
+  const link = body.match(/How your data is used: (\S+)$/)![1];
+  expect(link).not.toContain("token");
+
+  const invitee = await visitor(browser);
+  await invitee.goto(link);
+  await expect(heading(invitee, "Privacy notice")).toBeVisible();
+  await expect(invitee).toHaveURL(/\/privacy$/);
+  await expect(invitee.getByRole("button")).toHaveCount(0);
+  await expect(invitee.locator("main")).toContainText("If you use the client portal");
+  expect(await memberOf(email)).toEqual([]);
+  await invitee.context().close();
+});
+
 // Acceptance criterion 2.
 test("a non-Admin cannot invite or change roles", async ({ page, browser }) => {
   const admin = await newAdmin();

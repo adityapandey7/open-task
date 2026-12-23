@@ -195,6 +195,7 @@ describe("inviting a client user", () => {
       `${ORIGIN}/invite?token=${token}`,
       "The link works once and expires in 7 days.",
       "Not expecting this? You can ignore this email.",
+      `How your data is used: ${ORIGIN}/privacy`,
     ]);
     expect(mail.body).not.toContain(s.admin.email);
   });

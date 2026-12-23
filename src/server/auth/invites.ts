@@ -3,6 +3,7 @@
 // kind works as another.
 import { createHash, randomBytes } from "node:crypto";
 import { INVITE_LIFETIME_DAYS, withArticle } from "../../lib/invite";
+import { PRIVACY_NOTICE_PATH } from "../../lib/privacy-notice";
 import { checkPersonName } from "../../lib/sign-up";
 import { WORKSPACE_TZ } from "../../lib/work-day";
 import { forWorkspace, type Role } from "../data";
@@ -59,6 +60,10 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: WORKSPACE_TZ,
 });
 
+/** Someone else entered this address, so the email says where the notice is (S144). */
+const noticeLine = () =>
+  `How your data is used: ${new URL(PRIVACY_NOTICE_PATH, appOrigin())}`;
+
 function message(mail: InvitationMail, hasAccount: boolean) {
   const { inviter, businessName } = mail;
   const who = inviter.name ?? inviter.email;
@@ -92,6 +97,7 @@ function message(mail: InvitationMail, hasAccount: boolean) {
         url.toString(),
         `The link works once and expires ${expiry}.`,
         "Not expecting this? You can ignore this email.",
+        noticeLine(),
       ].join("\n\n"),
     };
   }
@@ -103,6 +109,7 @@ function message(mail: InvitationMail, hasAccount: boolean) {
       url.toString(),
       `The link works once and expires ${expiry}.`,
       "Not expecting this? You can ignore this email.",
+      noticeLine(),
     ].join("\n\n"),
   };
 }

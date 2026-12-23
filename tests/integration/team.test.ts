@@ -237,6 +237,7 @@ describe("inviting and accepting", () => {
       `${ORIGIN}/invite?token=${token}`,
       "The link works once and expires in 7 days.",
       "Not expecting this? You can ignore this email.",
+      `How your data is used: ${ORIGIN}/privacy`,
     ]);
   });
 
@@ -499,6 +500,8 @@ describe("resending, cancelling and asking to sign in", () => {
     const mail = (await emails(email)).at(-1)!;
     expect(mail.subject).toContain("invited you to Brightlane Studio");
     expect(mail.body).toMatch(/The link works once and expires on \d+ \w+\./);
+    // An invitation that is sent again has the notice too (S144).
+    expect(mail.body).toContain(`How your data is used: ${ORIGIN}/privacy`);
     const fresh = await newestToken(email);
     expect(fresh).not.toBe(token);
     expect((await invitationsFor(email))[0].expires).toEqual(before.expires);
