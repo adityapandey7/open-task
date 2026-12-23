@@ -460,9 +460,14 @@ test("markup and odd text are shown as typed, in every place", async ({
 
   const box = page.getByLabel("Add a comment");
   await box.pressSequentially("@<img");
+  // As on a slow computer: nothing may move the caret once typing goes on.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (callback) =>
+      window.setTimeout(() => callback(performance.now()), 150);
+  });
   await page.getByRole("option", { name: name }).click();
   await expect(box).toHaveValue(`@${name} `);
-  await box.pressSequentially("</p><b>bold</b> {{7*7}} 😀");
+  await box.pressSequentially("</p><b>bold</b> {{7*7}} 😀", { delay: 20 });
   await button(page, "Post comment").click();
   const posted = page.locator("main li.comment p");
   await expect(posted).toHaveText(`@${name} </p><b>bold</b> {{7*7}} 😀`);

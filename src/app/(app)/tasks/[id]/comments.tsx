@@ -3,6 +3,7 @@
 // The comment thread and composer (S19). Comment text is only ever rendered as
 // text. What the viewer may not read was never sent here.
 import { useId, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   checkComment,
   COMMENTS_SHOWN,
@@ -268,13 +269,15 @@ function Composer({
   function choose(person: MentionCandidate) {
     if (!typing) return;
     const before = `${body.slice(0, typing.start)}@${person.name} `;
-    setBody(before + body.slice(caret));
-    setPicked((all) => [...all.filter((p) => p.id !== person.id), person]);
-    setClosed(true);
-    requestAnimationFrame(() => {
-      textarea.current?.focus();
-      textarea.current?.setSelectionRange(before.length, before.length);
+    // Drawn at once, so that the caret is in place before the next key: moved a
+    // moment later, it would split what is typed on.
+    flushSync(() => {
+      setBody(before + body.slice(caret));
+      setPicked((all) => [...all.filter((p) => p.id !== person.id), person]);
+      setClosed(true);
     });
+    textarea.current?.focus();
+    textarea.current?.setSelectionRange(before.length, before.length);
   }
 
   const named = () =>

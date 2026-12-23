@@ -7339,6 +7339,17 @@ body[data-filtering] .mobilesort,
   font-size: var(--text-base);
 }
 
+/* In a wide font the list gives way, so that Apply still fits beside it. */
+.bulkbar .bval:not(:has(.dategroup)) {
+  flex: 1 1 120px;
+  max-width: max-content;
+}
+
+.bulkbar .bval:not(:has(.dategroup)) select {
+  width: 100%;
+  min-width: 0;
+}
+
 .blink {
   font: inherit;
   color: var(--color-accent-hover);
@@ -14691,6 +14702,11 @@ td.title .rcmarker,
   .ec-tbl td.r {
     text-align: left;
     padding-top: var(--space-2);
+  }
+
+  /* A long reason in a wide font does not fit on one line of a phone. */
+  .ec-tbl .ec-badge {
+    white-space: normal;
   }
 
   .ec-tbl td[data-l]::before {
