@@ -750,6 +750,9 @@ model OutboundEmail {
   status      EmailStatus @default(PENDING)
   attempts    Int         @default(0)
   lastError   String?     @map("last_error")
+  /// How often it was accepted by the provider but did not arrive (E11 S96). Part
+  /// of the key it is sent with.
+  bounces     Int         @default(0)
   /// Extra headers (E10 S85): X-OpenTask-Notification, Reply-To and Message-ID of a
   /// notification. Null for any other mail.
   headers     Json?

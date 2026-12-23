@@ -1,3 +1,5 @@
+import { ResendEmailProvider } from "./resend";
+
 export interface EmailMessage {
   to: string;
   subject: string;
@@ -8,7 +10,8 @@ export interface EmailMessage {
 
 /** Delivers one message, or rejects. */
 export interface EmailProvider {
-  send(message: EmailMessage): Promise<void>;
+  /** `key`: the same for every try of one email, so that a provider can send it once. */
+  send(message: EmailMessage, key?: string): Promise<void>;
 }
 
 /**
@@ -46,5 +49,12 @@ export function createEmailProvider(
   name: string = process.env.EMAIL_PROVIDER ?? "fake",
 ): EmailProvider {
   if (name === "fake") return new FakeEmailProvider();
+  if (name === "resend") {
+    const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = process.env;
+    if (!apiKey || !from) {
+      throw new Error('EMAIL_PROVIDER "resend" needs RESEND_API_KEY and EMAIL_FROM.');
+    }
+    return new ResendEmailProvider({ apiKey, from });
+  }
   throw new Error(`Unknown EMAIL_PROVIDER "${name}".`);
 }

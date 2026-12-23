@@ -5,7 +5,7 @@
 // person may still be told. Nothing else sends anything. Fake providers only.
 // Every assertion is about rows this test made, in its own workspaces.
 import { randomBytes } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { deliverJobKey, NOTIFY_DELIVER_JOB } from "../../src/lib/notification";
 import { forWorkspace } from "../../src/server/data";
 import { createDbClient } from "../../src/server/db";
@@ -243,6 +243,20 @@ describe("assigned", () => {
       for (const [i, name] of ["REPLY_TOKEN_SECRET", "AUTH_SECRET", "INBOUND_SECRET"].entries()) {
         if (saved[i] !== undefined) process.env[name] = saved[i];
       }
+    }
+  });
+
+  it("asks for no reply while email goes out for real and none can come in (E11 S96)", async () => {
+    vi.stubEnv("REPLY_TOKEN_SECRET", `s96-${hex()}${hex()}`);
+    vi.stubEnv("EMAIL_PROVIDER", "resend");
+    try {
+      const { a } = await world();
+      await make(a, { owner: a.neha });
+      const row = (await emailsTo(a.neha))[0];
+      expect(row.headers).not.toHaveProperty("Reply-To");
+      expect(row.body).toContain("Replies to this email are not read");
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 

@@ -708,5 +708,12 @@ Each story file has the full list under Notes. The choices most worth a look:
 - The user decided that hosting must be free. My choices within that: Oracle Cloud Always Free with Mumbai as first choice, everything on one server (app, database and files), and Caddy for HTTPS. Vercel was left out because it limits uploads to less than our 25 MB, AWS because it is free only for some months.
 - Known risks of the free server: Oracle may take back an idle one, there may be none available in the region on a given day, and one server means that the site is away while it restarts.
 
+## E11 S96 real email (2026-12-23)
+- Resend, on its free plan: 100 emails a day, 3,000 a month, nothing added to the email. Brevo allows more but adds its own sticker to free emails. For a decision before launch: Resend keeps its records of the emails in the United States, and the privacy notice (S135) must say so.
+- When a day's 100 emails are used, sign-in links fail as well until 00:00 UTC. Nothing in the app warns about this; the log has `daily_quota_exceeded`.
+- An email that bounced counts as failed. The team sees that only for approval requests, which already had "failed" and Retry; there is no screen for the others.
+- Sign-in and sign-up emails are deleted from the outbox after 7 days, like the links in them (S103). Emails of a workspace stay, with the links in them, because Retry sends the same text again.
+- While real email goes out and none can come in (until S97), notifications do not ask for a reply.
+
 ## E11 S92 close (2026-12-21, by delegation, not reviewed by the user)
 - Marked `done` on a second `npm run verify` exit 0 in the worktree. The first run had 12 load-related e2e failures that passed alone. Mockup deviations and unverified screenshots are listed in the story file.

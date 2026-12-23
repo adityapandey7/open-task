@@ -6,8 +6,8 @@ Docker, so moving to a paid host later means repeating part 3 there.
 
 **Before real people use it**, three things are still missing:
 
-- No email is sent until S96, so nobody can sign in by themselves. Part 5 shows
-  how you can sign in to try it.
+- No email is sent until you do part 6, so nobody can sign in by themselves. Part 5
+  shows how you can sign in to try it.
 - There is no backup until S95. Do not put in data you cannot lose.
 - The terms and the privacy notice are placeholders (S135).
 
@@ -38,8 +38,10 @@ Docker, so moving to a paid host later means repeating part 3 there.
 HTTPS needs a name. Point an `A` record at the server's address:
 
 - With your own domain: for example `tasks.example.com`, at your domain's provider.
-  S96 needs your own domain anyway, to send email that is not marked as spam.
+  Part 6 needs your own domain anyway: email can only be sent from a domain whose
+  DNS records you can change.
 - For free: <https://www.duckdns.org> gives a name such as `my-studio.duckdns.org`.
+  The site works with it, but email cannot be sent from it.
 
 People's links and sign-ins belong to the name. Changing it later signs everyone out
 and breaks links that were already sent.
@@ -110,6 +112,66 @@ docker compose -f deploy/compose.yml exec postgres psql -U opentask -d opentask 
 ```
 
 Later sign-ins work the same way, from `/sign-in`.
+
+## 6. Send real email (E11 S96)
+
+Through Resend. Its free plan allows 100 emails a day and 3,000 a month, received
+ones included (<https://resend.com/docs/knowledge-base/account-quotas-and-limits>).
+When a day's 100 are used, sign-in links fail too until 00:00 UTC, so watch
+its Usage page as the team grows. Resend keeps its records of your email in the
+United States, whichever region you choose; the privacy notice (S135) must say so.
+
+**Try it first, without a domain.** This works on your own computer too, with the
+same settings in `.env`:
+
+1. Sign up at <https://resend.com> yourself, and make an API key with **Sending
+   access** only. It is shown once: put it in your password manager.
+2. Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=<the key>` and
+   `EMAIL_FROM="Open Task <onboarding@resend.dev>"`, and start the app again.
+3. Ask for a sign-in link for **the address of your Resend account**. Resend sends
+   from that address to nobody else, and refuses every other email.
+
+**For everyone**, you need a domain you own:
+
+1. Resend > Domains > Add domain. Use a part of your domain only for this, for
+   example `mail.example.com`, and the region nearest to your team. Leave click and
+   open tracking off: click tracking would rewrite the sign-in links.
+2. Add the DNS records it shows at your domain's provider, exactly as shown, and wait
+   until the domain says "Verified". This often takes 15 minutes, at most 72 hours.
+3. Add one more TXT record, so that mail services trust the domain: name
+   `_dmarc.example.com`, value `v=DMARC1; p=none;`.
+4. Resend > Webhooks > Add: address `https://<domain>/api/email-events`, events
+   `email.bounced`, `email.failed` and `email.suppressed`. Copy its signing secret.
+5. On the server, `nano deploy/.env` and add these lines:
+
+   ```bash
+   EMAIL_PROVIDER=resend
+   RESEND_API_KEY=re_...
+   EMAIL_FROM="Open Task <tasks@mail.example.com>"
+   RESEND_WEBHOOK_SECRET=whsec_...
+   ```
+
+   Then `docker compose -f deploy/compose.yml up -d`, and copy the file into your
+   password manager again.
+
+**Check it:**
+
+1. Ask for a sign-in link for your own address. It arrives, not in the spam folder,
+   and the link signs you in.
+2. Send the sign-up form with the address `bounced@resend.dev`, which Resend keeps for
+   this. Within a minute this says `FAILED` and "Bounced":
+
+   ```bash
+   docker compose -f deploy/compose.yml exec postgres psql -U opentask -d opentask -c \
+     "SELECT created_at, status, attempts, last_error FROM outbound_emails ORDER BY created_at DESC LIMIT 5"
+   ```
+
+An email that was refused or did not arrive is `FAILED` there with the reason. The log
+has a line for each: `event=email-not-sent` (with Resend's code, such as
+`daily_quota_exceeded`) or `event=email-not-delivered`. For an approval request the
+team also sees it on the task, with Retry.
+
+Until S97 the app cannot receive email, so notifications do not ask for a reply.
 
 ## Looking after it
 

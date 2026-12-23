@@ -8,6 +8,8 @@ export default defineConfig({
   // tsconfig keeps JSX for Next; tests need it compiled.
   oxc: { jsx: { runtime: "automatic" } },
   test: {
+    // Over anything from .env: no test may send a real message (E11 S96).
+    env: { EMAIL_PROVIDER: "fake", WHATSAPP_PROVIDER: "fake", INBOUND_PROVIDER: "fake" },
     // The server timing file (S57) measures wall-clock time, so it must not share
     // the machine with the rest of the suite. A plain run leaves it out; the perf
     // step (`npm run test:perf`, part of `npm run verify`) sets VITEST_TIMING and

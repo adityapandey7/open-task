@@ -4,6 +4,7 @@ import {
   createEmailProvider,
   FakeEmailProvider,
 } from "../../src/server/email/provider";
+import { ResendEmailProvider } from "../../src/server/email/resend";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -42,8 +43,20 @@ describe("createEmailProvider", () => {
     expect(createEmailProvider()).toBeInstanceOf(FakeEmailProvider);
   });
 
-  it.each(["smtp", "Fake", "", "toString"])("throws for %j", (name) => {
+  it.each(["smtp", "Fake", "", "toString", "Resend"])("throws for %j", (name) => {
     vi.stubEnv("EMAIL_PROVIDER", name);
     expect(() => createEmailProvider()).toThrow("Unknown EMAIL_PROVIDER");
+  });
+
+  it("makes the Resend provider, and says which settings it needs", () => {
+    vi.stubEnv("EMAIL_PROVIDER", "resend");
+    for (const [key, from] of [["", "a@example.test"], ["re_test", ""], ["", ""]]) {
+      vi.stubEnv("RESEND_API_KEY", key);
+      vi.stubEnv("EMAIL_FROM", from);
+      expect(() => createEmailProvider()).toThrow("needs RESEND_API_KEY and EMAIL_FROM");
+    }
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("EMAIL_FROM", "Open Task <a@example.test>");
+    expect(createEmailProvider()).toBeInstanceOf(ResendEmailProvider);
   });
 });

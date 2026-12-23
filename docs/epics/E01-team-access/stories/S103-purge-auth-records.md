@@ -21,7 +21,7 @@ As someone who once asked to sign up, I want my details removed when they are no
 ## Notes
 - `auth.prune` (handler `src/server/auth/prune.ts`, seeded in `src/server/jobs/auth-prune.ts` by the scheduler call) is for the whole installation, not a workspace.
 - 7 days is an assumption, not a user decision (`LINK_KEEP_DAYS`).
-- Not covered: the email outbox still holds the text of sign-in and sign-up emails, with the address and a dead link (S96). Approval links stay: they are part of an approval's history.
+- Since S96 the same job also deletes sign-in and sign-up emails from the outbox after 7 days. Approval links stay: they are part of an approval's history.
 
 ## Test plan
 - Integration: each kind at its boundary, once a day, the test clock.

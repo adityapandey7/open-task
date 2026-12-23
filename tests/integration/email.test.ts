@@ -4,10 +4,12 @@ import { withTenantGuard } from "../../src/server/data/guard";
 import { createDbClient } from "../../src/server/db";
 import {
   FakeEmailProvider,
+  recordUndelivered,
   retryEmail,
   sendEmail,
   type EmailProvider,
 } from "../../src/server/email";
+import { ResendEmailProvider } from "../../src/server/email/resend";
 
 const db = createDbClient(inject("databaseUrl"));
 afterAll(() => db.$disconnect());
@@ -171,6 +173,97 @@ describe("retryEmail", () => {
         status: "FAILED",
         attempts: 1,
       });
+    },
+  );
+});
+
+describe("an email that did not arrive (E11 S96)", () => {
+  /** A provider that keeps the key of each send. */
+  const keeping = (keys: (string | undefined)[], during?: (key: string) => Promise<unknown>) =>
+    ({
+      async send(_message, key) {
+        keys.push(key);
+        await during?.(key!);
+      },
+    }) satisfies EmailProvider;
+
+  it("every try of one email has the same key, and a send after a bounce a new one", async () => {
+    const keys: (string | undefined)[] = [];
+    const failing: EmailProvider = {
+      async send(_message, key) {
+        keys.push(key);
+        throw new Error("down");
+      },
+    };
+    const { id } = await sendEmail(message, { db, provider: failing });
+    await retryEmail(id, { db, provider: keeping(keys) });
+    expect(keys).toEqual([`${id}_0`, `${id}_0`]);
+
+    expect(await recordUndelivered({ key: `${id}_0`, reason: "Bounced." }, { db })).toBe(true);
+    await retryEmail(id, { db, provider: keeping(keys) });
+    expect(keys[2]).toBe(`${id}_1`);
+    expect(await stored(id)).toMatchObject({ status: "SENT", lastError: null, bounces: 1, attempts: 3 });
+  });
+
+  it("a bounce is recorded once with its reason, and can be retried", async () => {
+    const { id } = await sendEmail(message, { db, provider: new FakeEmailProvider() });
+    const other = await sendEmail(message, { db, provider: new FakeEmailProvider() });
+    const notice = { key: `${id}_0`, reason: "Bounced. Permanent" };
+
+    expect(await recordUndelivered(notice, { db })).toBe(true);
+    expect(await recordUndelivered(notice, { db })).toBe(false);
+
+    expect(await stored(id)).toMatchObject({ status: "FAILED", lastError: "Bounced. Permanent", bounces: 1 });
+    expect(await stored(other.id)).toMatchObject({ status: "SENT", bounces: 0 });
+  });
+
+  it("a refusal by Resend is recorded with its reason and without the address", async () => {
+    const provider = new ResendEmailProvider({ apiKey: "re_test", from: "a@example.test", pauseMs: 0 });
+    const answer = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () =>
+        Response.json(
+          { name: "daily_quota_exceeded", message: `No more today for ${message.to}.` },
+          { status: 429 },
+        ),
+      );
+    try {
+      const email = await sendEmail(message, { db, provider });
+      expect(await stored(email.id)).toMatchObject({
+        status: "FAILED",
+        lastError: "Resend answered 429 daily_quota_exceeded: No more today for [address]",
+      });
+      answer.mockImplementation(async () => Response.json({ id: "x" }));
+      expect(await retryEmail(email.id, { db, provider })).toMatchObject({ status: "SENT", lastError: null });
+    } finally {
+      answer.mockRestore();
+    }
+  });
+
+  it("an old notice does not undo a later send", async () => {
+    const provider = new FakeEmailProvider();
+    const { id } = await sendEmail(message, { db, provider });
+    await recordUndelivered({ key: `${id}_0`, reason: "Bounced." }, { db });
+    await retryEmail(id, { db, provider });
+
+    expect(await recordUndelivered({ key: `${id}_0`, reason: "Bounced." }, { db })).toBe(false);
+    expect(await stored(id)).toMatchObject({ status: "SENT", bounces: 1 });
+  });
+
+  it("a bounce that is quicker than the end of the send is kept", async () => {
+    const provider = keeping([], (key) => recordUndelivered({ key, reason: "Bounced." }, { db }));
+    const email = await sendEmail(message, { db, provider });
+    expect(email).toMatchObject({ status: "FAILED", lastError: "Bounced.", bounces: 1 });
+  });
+
+  it.each(["", "x", "_0", "00000000-0000-4000-8000-000000000000_0", "a\u0000b_0"])(
+    "an unknown key %j changes nothing",
+    async (key) => {
+      const { id } = await sendEmail(message, { db, provider: new FakeEmailProvider() });
+      expect(await recordUndelivered({ key, reason: "Bounced." }, { db })).toBe(false);
+      expect(await recordUndelivered({ key: `${id}_99`, reason: "Bounced." }, { db })).toBe(false);
+      expect(await recordUndelivered({ key: `${id}_999999999999`, reason: "Bounced." }, { db })).toBe(false);
+      expect(await stored(id)).toMatchObject({ status: "SENT", bounces: 0 });
     },
   );
 });

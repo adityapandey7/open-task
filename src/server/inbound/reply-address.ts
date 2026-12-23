@@ -22,10 +22,19 @@ export const replySecret = (): string =>
 
 const domain = () => captureDomain(process.env.INBOUND_EMAIL_DOMAIN);
 
+const isReal = (provider: string | undefined) => (provider ?? "fake") !== "fake";
+
+/**
+ * Whether email really goes out while none can come in (E11 S96, until S97): a
+ * reply would be lost, so none is asked for.
+ */
+const repliesWouldBeLost = () =>
+  isReal(process.env.EMAIL_PROVIDER) && !isReal(process.env.INBOUND_PROVIDER);
+
 /** The Reply-To address for a task, or null when replies are not set up. */
 export function replyAddressFor(target: ReplyTarget): string | null {
   const secret = replySecret();
-  if (!secret || target.number > MAX_REPLY_NUMBER) return null;
+  if (!secret || target.number > MAX_REPLY_NUMBER || repliesWouldBeLost()) return null;
   return replyAddress(signReplyToken(secret, target), domain());
 }
 

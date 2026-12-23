@@ -43,6 +43,7 @@
 //      is a defect: fix the code, do not widen `allow` to make the test pass.
 //
 // No imports from src/ here beyond types, so that the unit test needs no database.
+import { createHmac, randomBytes } from "node:crypto";
 import type { Action } from "../../src/server/policy/permissions";
 
 /** Who calls. "admin" is the Admin of the target workspace; "adminB" is another workspace's. */
@@ -176,6 +177,9 @@ export interface PublicEnv {
   /** Runs `body` with these environment variables (undefined removes one). */
   withEnv: <T>(vars: Record<string, string | undefined>, body: () => Promise<T>) => Promise<T>;
   secrets: { cron: string; inbound: string };
+  /** A new email that the provider accepted, and where an email stands. */
+  sentEmail: () => Promise<{ id: string }>;
+  emailStatus: (id: string) => Promise<"PENDING" | "SENDING" | "SENT" | "FAILED" | "SKIPPED">;
   /** Approval links of the seeded requests, by state; and the ids they decide. */
   links: {
     valid: string;
@@ -1360,6 +1364,7 @@ export const ROUTES: Record<string, RouteEntry> = {
       },
     },
   },
+  "api/email-events/route.ts": { POST: emailEventsRoute("api/email-events/route.ts") },
   "api/inbound/email/route.ts": { POST: inboundRoute("api/inbound/email/route.ts", "email") },
   "api/inbound/whatsapp/route.ts": { POST: inboundRoute("api/inbound/whatsapp/route.ts", "whatsapp") },
   "api/jobs/run/route.ts": {
@@ -1585,6 +1590,85 @@ async function expectUnauthorized(response: Response) {
   if (response.headers.get("www-authenticate") !== "Bearer") throw new Error("no challenge");
   const text = await response.text();
   if (text !== JSON.stringify({ error: "Unauthorized" })) throw new Error(`body ${text}`);
+}
+
+/** Resend's webhook (E11 S96): signed, not a bearer secret. */
+function emailEventsRoute(file: string): PublicRoute {
+  const bytes = randomBytes(24);
+  const secret = `whsec_${bytes.toString("base64")}`;
+  const signed = (body: string, key: Buffer = bytes) => {
+    const at = Math.floor(Date.now() / 1000);
+    const signature = createHmac("sha256", key).update(`msg_1.${at}.${body}`).digest("base64");
+    return post(
+      "/api/email-events",
+      { "svix-id": "msg_1", "svix-timestamp": String(at), "svix-signature": `v1,${signature}` },
+      body,
+    );
+  };
+  const bounce = (key: string) =>
+    JSON.stringify({ type: "email.bounced", data: { tags: { outbox: key }, bounce: { type: "Permanent" } } });
+  return {
+    class: "public",
+    checks: [
+      {
+        name: "needs Resend's signature: none, a wrong one, another secret and an unset one all answer 401 and record nothing",
+        run: async (env) => {
+          const { id } = await env.sentEmail();
+          const body = bounce(`${id}_0`);
+          const refused = async (request: Request) => {
+            const response = await env.route(file, "POST", request);
+            if (response.status !== 401) throw new Error(`answered ${response.status}`);
+            const text = await response.text();
+            if (text !== JSON.stringify({ error: "Unauthorized" })) throw new Error(`body ${text}`);
+          };
+          await env.withEnv({ RESEND_WEBHOOK_SECRET: secret }, async () => {
+            await refused(post("/api/email-events", {}, body));
+            await refused(post("/api/email-events", { authorization: `Bearer ${env.secrets.inbound}` }, body));
+            await refused(signed(body, randomBytes(24)));
+          });
+          for (const unset of [undefined, "", "whsec_"]) {
+            await env.withEnv({ RESEND_WEBHOOK_SECRET: unset }, async () => {
+              await refused(signed(body));
+              await refused(signed(body, Buffer.alloc(0)));
+            });
+          }
+          if ((await env.emailStatus(id)) !== "SENT") throw new Error("A refused call was recorded.");
+        },
+      },
+      {
+        name: "signed, it records the bounce of its one email, and answers the same for an unknown one",
+        run: async (env) => {
+          const [email, other] = [await env.sentEmail(), await env.sentEmail()];
+          await env.withEnv({ RESEND_WEBHOOK_SECRET: secret }, async () => {
+            for (const key of [`${email.id}_0`, "00000000-0000-4000-8000-000000000000_0", "x"]) {
+              const response = await env.route(file, "POST", signed(bounce(key)));
+              if (response.status !== 200) throw new Error(`answered ${response.status}`);
+              if ((await response.text()) !== "") throw new Error("The webhook said something.");
+            }
+          });
+          if ((await env.emailStatus(email.id)) !== "FAILED") throw new Error("The bounce was not recorded.");
+          if ((await env.emailStatus(other.id)) !== "SENT") throw new Error("Another email was changed.");
+        },
+      },
+      {
+        name: "signed, a malformed or oversized body is a 400 and another event is a 200",
+        run: async (env) => {
+          await env.withEnv({ RESEND_WEBHOOK_SECRET: secret }, async () => {
+            for (const [body, status] of [
+              ["", 400],
+              ["{", 400],
+              ["x".repeat(300 * 1024), 400],
+              ["null", 200],
+              ['{"type":"email.delivered","data":{}}', 200],
+            ] as const) {
+              const response = await env.route(file, "POST", signed(body));
+              if (response.status !== status) throw new Error(`${body.slice(0, 40)} answered ${response.status}`);
+            }
+          });
+        },
+      },
+    ],
+  };
 }
 
 /** The two inbound webhooks: the same rules, a different body. */

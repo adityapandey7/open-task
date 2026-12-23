@@ -3,11 +3,13 @@
 // must decide for themselves who may send or retry.
 import type { OutboundEmail, PrismaClient } from "../../generated/prisma/client";
 import { defaultDbClient } from "../db";
+import { codedError, logFailure } from "../log";
 import {
   createEmailProvider,
   type EmailMessage,
   type EmailProvider,
 } from "./provider";
+import type { Undelivered } from "./resend";
 
 export * from "./provider";
 export type { OutboundEmail };
@@ -94,15 +96,61 @@ async function deliver(
   try {
     const { to, subject, body, headers } = claimed;
     const extra = stringHeaders(headers);
-    await provider.send(extra ? { to, subject, body, headers: extra } : { to, subject, body });
+    await provider.send(
+      extra ? { to, subject, body, headers: extra } : { to, subject, body },
+      sendKey(claimed),
+    );
   } catch (error) {
     failure = describeFailure(error);
+    logFailure("email-not-sent", error);
   }
   // Outside the try: if this write fails, the row stays SENDING rather than
   // being marked retryable after a message that may already have gone.
-  return db.outboundEmail.update({
-    where: { id },
+  await db.outboundEmail.updateMany({
+    // Unless a bounce was quicker than this.
+    where: { id, status: "SENDING", bounces: claimed.bounces },
     data: { status: failure === null ? "SENT" : "FAILED", lastError: failure },
+  });
+  return db.outboundEmail.findUniqueOrThrow({ where: { id } });
+}
+
+/** The key an email is sent with: a new one only after it bounced. */
+const sendKey = ({ id, bounces }: Pick<OutboundEmail, "id" | "bounces">) => `${id}_${bounces}`;
+
+/**
+ * Records that an email the provider had accepted did not arrive (E11 S96). It is
+ * then FAILED like one that was refused, so whoever may retry it still can. False
+ * when there is nothing to record: an unknown key, or a notice that came before.
+ */
+export async function recordUndelivered(
+  { key, reason }: Undelivered,
+  { db }: Pick<EmailDependencies, "db"> = {},
+): Promise<boolean> {
+  const [, id, bounces] = /^([0-9a-f-]{36})_(\d{1,9})$/.exec(key) ?? [];
+  if (!id) return false;
+  const { count } = await (db ?? defaultDbClient()).outboundEmail.updateMany({
+    where: { id, bounces: Number(bounces), status: { in: ["SENDING", "SENT"] } },
+    data: {
+      status: "FAILED",
+      lastError: describeFailure(reason),
+      bounces: { increment: 1 },
+    },
+  });
+  if (count > 0) logFailure("email-not-delivered", codedError("bounced", "Not delivered."));
+  return count > 0;
+}
+
+/**
+ * Deletes sign-in and sign-up emails recorded before `before`: an address, often
+ * of someone who never joined, and a dead link (E11 S96). They are the only
+ * emails without a workspace; the others are part of its history.
+ */
+export async function pruneAccountEmails(
+  before: Date,
+  { db }: Pick<EmailDependencies, "db"> = {},
+): Promise<void> {
+  await (db ?? defaultDbClient()).outboundEmail.deleteMany({
+    where: { workspaceId: null, createdAt: { lt: before } },
   });
 }
 

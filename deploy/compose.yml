@@ -60,8 +60,12 @@ services:
       TRUSTED_PROXY_HOPS: "1"
       FILE_STORAGE: local
       FILE_STORAGE_DIR: /data/files
-      # Nothing is sent or received until S96 to S98 add real providers.
-      EMAIL_PROVIDER: fake
+      # Email is sent once deploy/.env has these four (deploy/README.md, part 6).
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-fake}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+      # Nothing else is sent or received until S97 and S98 add real providers.
       WHATSAPP_PROVIDER: fake
     volumes:
       - files:/data/files

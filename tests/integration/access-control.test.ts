@@ -1314,6 +1314,12 @@ describe("public endpoints", () => {
       }
     },
     secrets: SECRETS,
+    sentEmail: () =>
+      db.outboundEmail.create({
+        data: { to: "bounce@example.test", subject: "s", body: "b", status: "SENT" },
+        select: { id: true },
+      }),
+    emailStatus: async (id) => (await db.outboundEmail.findUniqueOrThrow({ where: { id } })).status,
     links: world.link,
     markers: { all: M_SHR, internal: M_INT },
     snapshot: async () => {

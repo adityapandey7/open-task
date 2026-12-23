@@ -66,6 +66,31 @@ it("removes each kind after its own time, used or not, and never the person", as
   expect(await live()).toEqual({ signUp: 1, link: 1, session: 1, count: 1, user: 1 });
 });
 
+it("the job removes sign-in and sign-up emails after a week, and no email of a workspace (E11 S96)", async () => {
+  const email = async (days: number, workspaceId: string | null) => {
+    const { id } = await db.outboundEmail.create({
+      data: {
+        to: "a@example.test",
+        subject: "s",
+        body: "b",
+        status: "SENT",
+        workspaceId,
+        createdAt: new Date(Date.now() - days * DAY),
+      },
+    });
+    return () => db.outboundEmail.count({ where: { id } });
+  };
+  const old = await email(7.01, null);
+  const recent = await email(6.99, null);
+  const oldOfWorkspace = await email(400, randomUUID());
+
+  await seedAuthPrune(new Date("2031-04-01T03:00:00Z"), db);
+  await runDueJobs({ now: new Date("2031-04-01T03:00:00Z"), handlers: jobHandlers(), db });
+
+  expect([await old(), await recent(), await oldOfWorkspace()]).toEqual([0, 1, 1]);
+  await db.scheduledJob.deleteMany({ where: { kind: AUTH_PRUNE_JOB } });
+});
+
 it("runs once a day from the scheduler, and a clock set ahead removes nothing in use", async () => {
   const live = await rows(new Date(Date.now() + DAY));
   const old = await rows(new Date(Date.now() - 8 * DAY));

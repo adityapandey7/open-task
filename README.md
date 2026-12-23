@@ -18,8 +18,9 @@ Before signing in, set `AUTH_SECRET` in `.env` (the command to generate one is i
 
 ## Creating a workspace locally
 
-No email is really sent. Open http://localhost:3000/sign-up, submit the form,
-then print the confirmation link:
+No email is really sent, unless you set up Resend
+([deploy/README.md](deploy/README.md), part 6). Open http://localhost:3000/sign-up,
+submit the form, then print the confirmation link:
 
 ```bash
 npm run dev:link -- you@example.test
