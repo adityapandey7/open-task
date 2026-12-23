@@ -219,8 +219,10 @@ test("a portal Client sees the notice in the portal and lands on the portal afte
   await expect(page).toHaveURL(/\/privacy\/accept$/);
   await expect(heading(page, TITLE)).toBeVisible();
   await expect(page.getByText("Marcus, please read how Brightside Studio")).toBeVisible();
-  await expect(page.locator(".pnbar")).toContainText("Client portal - Brightside Studio");
-  await expect(page.locator(".pnbar .pnrole")).toHaveText("Client");
+  // Visible: while a page streams in, React keeps a hidden copy of it.
+  const portalBar = page.locator(".pnbar").filter({ visible: true });
+  await expect(portalBar).toContainText("Client portal - Brightside Studio");
+  await expect(portalBar.locator(".pnrole")).toHaveText("Client");
   // The portal text, not the staff text.
   const text = page.getByRole("region", { name: "Privacy notice text" });
   await expect(text).toContainText("approvals and comments you submit");

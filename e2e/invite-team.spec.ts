@@ -975,7 +975,7 @@ test("someone signed in as another must sign out first", async ({ page }) => {
   await expect(
     heading(page, "You are signed in as someone else"),
   ).toBeVisible();
-  await expect(page.locator(".card p")).toHaveText(
+  await expect(page.locator(".card p").filter({ visible: true })).toHaveText(
     `This invitation is for ${email}. You are signed in as ${admin.email}.`,
   );
   await expect(
@@ -1005,7 +1005,7 @@ test("an address that has since made its own account is refused", async ({
   await page.goto(link);
 
   await expect(heading(page, "You already have an account")).toBeVisible();
-  await expect(page.locator(".card p")).toHaveText(
+  await expect(page.locator(".card p").filter({ visible: true })).toHaveText(
     `${email} already belongs to a workspace. Ask to be invited with a different email address.`,
   );
   await shot(page, "has-account");

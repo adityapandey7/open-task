@@ -627,6 +627,11 @@ test("after an outage only the latest day is created and the history says so", a
 
 // ---- States 19 to 24: the filter ----
 
+// The chip by its button: a role query skips the hidden copy of the page that
+// React keeps while it streams in.
+const repeatsChip = (page: Page, value: "Recurring" | "One-time") =>
+  page.getByRole("button", { name: `Remove Repeats ${value}` });
+
 async function filterWorld() {
   const a = await agency();
   const { ruleId } = await seededRule(a, `Weekly report ${hex()}`);
@@ -674,16 +679,16 @@ test("Recurring and One-time each show their own tasks and add up to all of them
   expect(yes).toHaveLength(1);
   expect(yes[0]).toMatch(/^Weekly report/);
   await expect(page.getByRole("link", { name: "Repeats weekly" })).toBeVisible();
-  await expect(page.locator(".tf-chip").filter({ hasText: "Recurring" })).toBeVisible();
+  await expect(repeatsChip(page, "Recurring")).toBeVisible();
   await shot(page, "S66", "s20-recurring-applied");
 
   await page.goto("/tasks?recurring=no");
-  await expect(page.locator(".tf-chip").filter({ hasText: "One-time" })).toBeVisible();
+  await expect(repeatsChip(page, "One-time")).toBeVisible();
   await expect(page.getByRole("link", { name: /^One-time A/ })).toBeVisible();
   const no = await names(page);
   expect(no).toHaveLength(2);
   expect(no.every((name) => name.startsWith("One-time"))).toBe(true);
-  await expect(page.locator(".tf-chip").filter({ hasText: "One-time" })).toBeVisible();
+  await expect(repeatsChip(page, "One-time")).toBeVisible();
   await shot(page, "S66", "s21-one-time-applied");
 
   await page.goto("/tasks");
@@ -692,7 +697,7 @@ test("Recurring and One-time each show their own tasks and add up to all of them
 
   // Removing the chip returns to every task.
   await page.goto("/tasks?recurring=yes");
-  await page.getByRole("button", { name: "Remove Repeats Recurring" }).click();
+  await repeatsChip(page, "Recurring").click();
   await expect(page).not.toHaveURL(/recurring=/);
 });
 
@@ -721,14 +726,14 @@ test("a saved view can hold the Repeats filter and opens with it applied", async
   await views.click();
   await page.getByRole("menuitem", { name }).or(page.getByRole("link", { name })).first().click();
   await expect(page).toHaveURL(/recurring=yes/);
-  await expect(page.locator(".tf-chip").filter({ hasText: "Recurring" })).toBeVisible();
+  await expect(repeatsChip(page, "Recurring")).toBeVisible();
   await shot(page, "S66", "s23-saved-view");
 });
 
 test("the same filter works on the Dashboard and in My Work", async ({ page }) => {
   const a = await filterWorld();
   await openAs(page, a.admin, "/dashboard?recurring=yes");
-  await expect(page.locator(".tf-chip").filter({ hasText: "Recurring" })).toBeVisible();
+  await expect(repeatsChip(page, "Recurring")).toBeVisible();
   if (isNarrow(page)) {
     await expect(page.getByRole("button", { name: /^Filters/ })).toBeVisible();
     await expect(page.locator("[data-field=repeats]")).toBeHidden();
@@ -738,7 +743,7 @@ test("the same filter works on the Dashboard and in My Work", async ({ page }) =
   await shot(page, "S66", "s24-dashboard");
 
   await openAs(page, a.neha, "/home?recurring=yes");
-  await expect(page.locator(".tf-chip").filter({ hasText: "Recurring" })).toBeVisible();
+  await expect(repeatsChip(page, "Recurring")).toBeVisible();
   await expect(page.getByRole("link", { name: "Repeats weekly" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^One-time/ })).toHaveCount(0);
   await shot(page, "S66", "s24-my-work");
