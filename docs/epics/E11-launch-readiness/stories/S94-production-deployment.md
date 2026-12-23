@@ -43,8 +43,9 @@ Checked on this computer, with the production build (made from only the files th
 - The jobs runner works, and is refused with a wrong secret.
 - `check-deployment.mjs`: four of five checks passed. The fifth reported port 5432, which is a separate PostgreSQL installed on this computer.
 
+Checked on GitHub (Deployment workflow on `bc8362b`, arm64): the complete image build and `docker compose up`, all five checks of `check-deployment.mjs`, writing to the file volume, and a run of the jobs. It could not be run here, where Docker has too little memory.
+
 Not checked:
-- The complete image build and `docker compose up`. Docker here has about 2 GB of memory, mostly used by other containers; a first try starved it and was stopped. The first run of the Deployment workflow will show it.
 - Anything on Oracle itself. The guide's console steps come from its documentation and were not tried.
 
 Deviation: the redirect check is a script and not a Playwright test, so that it can be run against any domain without the test setup.

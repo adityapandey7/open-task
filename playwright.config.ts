@@ -55,7 +55,8 @@ export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: "list",
+  // On GitHub a failure is also shown on the page of the run.
+  reporter: process.env.GITHUB_ACTIONS ? [["github"], ["list"]] : "list",
   globalTeardown: "./e2e/global-teardown.ts",
   use: { baseURL, trace: "retain-on-failure" },
   // The performance budget (S57) needs 5,000 seeded tasks and an idle machine, so

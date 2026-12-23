@@ -34,6 +34,21 @@ describe("verify", () => {
     ]);
   });
 
+  it("has every step in the CI workflow, and every group of the e2e tests", () => {
+    const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    const runs = [...ci.matchAll(/run: (.+)/g)].map(([, command]) => command.trim());
+    for (const { command } of STEPS) {
+      expect(runs.some((run) => run === command || run.startsWith(`${command} --shard=`))).toBe(true);
+    }
+    // Playwright runs group n of the number of jobs: a gap would skip tests unseen.
+    expect(runs).toContain(
+      "npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}",
+    );
+    const groups = /shard: \[([\d, ]+)\]/.exec(ci)?.[1].split(",").map(Number) ?? [];
+    expect(groups.length).toBeGreaterThan(1);
+    expect(groups).toEqual(groups.map((_, index) => index + 1));
+  });
+
   it("exits 0 when every step passes", () => {
     expect(runSteps([step("a"), step("b")], silent)).toBe(0);
     expect(existsSync(marker("b"))).toBe(true);

@@ -1,3 +1,6 @@
+# The steps of `npm run verify` (scripts/verify.mjs), side by side: one after the
+# other they take over an hour here. tests/unit/verify.test.ts checks that none is
+# missing.
 name: CI
 
 on:
@@ -7,11 +10,14 @@ on:
 permissions:
   contents: read
 
+env:
+  DATABASE_URL: postgresql://opentask:opentask@127.0.0.1:5434/opentask
+
 jobs:
-  verify:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
+    services: &services
       postgres:
         image: postgres:18
         # Throwaway CI credentials, the same as local development.
@@ -26,22 +32,56 @@ jobs:
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
-    env:
-      DATABASE_URL: postgresql://opentask:opentask@127.0.0.1:5434/opentask
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - &checkout
+        uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run verify
+      - &install
+        run: npm ci
+      - run: npx tsc --noEmit
+      # Each step runs even when one before it failed, to show everything at once.
+      - if: ${{ !cancelled() }}
+        run: npm run lint
+      - if: ${{ !cancelled() }}
+        run: npx vitest run
+
+  e2e:
+    name: e2e ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Add numbers here when a group comes near the time limit.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    services: *services
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - &browser
+        run: npx playwright install --with-deps chromium
+      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-output
+          name: playwright-output-${{ matrix.shard }}
           path: |
             e2e/__screenshots__/
             test-results/
           if-no-files-found: ignore
+
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: *services
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - *browser
+      - run: npm run test:perf
