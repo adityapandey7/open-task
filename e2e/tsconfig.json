@@ -1,0 +1,11 @@
+{
+  // Playwright reads this for the files in this folder. The type check and the
+  // editor use the one in the main folder, where "@playwright/test" is the package.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../src/*"],
+      "@playwright/test": ["../tests/support/playwright-test.ts"]
+    }
+  }
+}
