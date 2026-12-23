@@ -4,19 +4,18 @@
 import type { ReactNode } from "react";
 import { RetryButton } from "@/app/(portal)/_components/retry-button";
 import { consentMoment } from "@/lib/profile";
+import { getOwnPendingEmail } from "@/server/auth/details";
 import { getOwnPrivacy } from "@/server/auth/privacy";
 import { getOwnProfile } from "@/server/auth/profile";
 import type { Actor } from "@/server/auth/session";
 import { logFailure } from "@/server/log";
+import { AccountPanel, type AccountRow } from "./account-panel";
 import { PrivacyPanel } from "./privacy-panel";
 import { ProfileForm } from "./profile-form";
-import { toView, type PrivacyView } from "./view";
+import { toPendingView, toView, type PrivacyView } from "./view";
 import { WhatsAppStateProvider } from "./whatsapp-state";
 
 export const PROFILE_TITLE = "My profile";
-
-/** One row of "Your account". */
-export type AccountRow = [label: string, value: string];
 
 function Lead({ children }: { children: string }) {
   return <p className="lead">{children}</p>;
@@ -60,6 +59,7 @@ export async function ProfilePage({
 }: {
   actor: Actor;
   lead: string;
+  /** Shown under the name and the email address. */
   account: AccountRow[];
   /** Set for the portal; staff pass null. */
   company: { workspace: string; name: string } | null;
@@ -68,7 +68,7 @@ export async function ProfilePage({
   /** Staff only: the notification choices, after the phone panel (S59). */
   notifications?: ReactNode;
 }) {
-  const [view, privacy] = await Promise.all([
+  const [view, privacy, pending] = await Promise.all([
     getOwnProfile(actor)
       .then((profile) => profile && toView(profile))
       .catch((error) => {
@@ -88,6 +88,12 @@ export async function ProfilePage({
         logFailure("privacy-load-failed", error);
         return null;
       }),
+    getOwnPendingEmail(actor)
+      .then((waiting) => waiting && toPendingView(waiting))
+      .catch((error) => {
+        logFailure("pending-email-load-failed", error);
+        return null;
+      }),
   ]);
   return (
     <div className={notifications ? "pf pf-wide" : "pf"}>
@@ -102,17 +108,13 @@ export async function ProfilePage({
         </div>
       ) : (
         <>
-          <section className="pfpanel" aria-labelledby="pf-account">
-            <h2 id="pf-account">Your account</h2>
-            <dl className="pfacct">
-              {account.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <AccountPanel
+            screen={actor.membershipId}
+            name={actor.name?.trim() || null}
+            email={actor.email}
+            rows={account}
+            pending={pending}
+          />
           <WhatsAppStateProvider initial={{ phone: view.phone, on: view.on }}>
             <ProfileForm
               screen={actor.membershipId}

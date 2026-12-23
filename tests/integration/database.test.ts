@@ -62,6 +62,8 @@ describe("migrations", () => {
       "custom_fields",
       "data_requests",
       "deliverables",
+      "email_changes",
+      "former_details",
       "import_batches",
       "import_rows",
       "inbound_messages",

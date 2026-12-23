@@ -56,6 +56,14 @@ describe("the People rows", () => {
       email: "n@example.test",
       name: null,
       erased: false,
+      pending: null,
+    };
+    // 04:42 UTC is 10:12 in India (S142).
+    const pending = {
+      membershipId: "1",
+      email: "new@example.test",
+      expires: new Date("2026-12-10T04:42:00Z"),
+      emailFailed: false,
     };
     const rows = toRows(
       {
@@ -65,7 +73,7 @@ describe("the People rows", () => {
           invitation(1, 8),
         ],
         people: [
-          { ...person, id: "1", deactivatedAt: null },
+          { ...person, id: "1", deactivatedAt: null, pending },
           { ...person, id: "2", name: "Vikram", deactivatedAt: at(2) },
           { ...person, id: "3", name: "Neha", deactivatedAt: at(9), erased: true },
         ],
@@ -78,9 +86,15 @@ describe("the People rows", () => {
       "Invited 8 Dec. Expires 15 Dec.",
       "Invited 1 Dec. Expired 8 Dec.",
     ]);
-    expect(rows.active).toMatchObject([{ id: "1", name: "n@example.test" }]);
+    expect(rows.active).toMatchObject([
+      {
+        id: "1",
+        name: "n@example.test",
+        pending: { email: "new@example.test", until: "Thu 10 Dec 2026, 10:12 am", failed: false },
+      },
+    ]);
     expect(rows.deactivated).toMatchObject([
-      { id: "2", name: "Vikram", deactivated: "2 Dec", erased: false },
+      { id: "2", name: "Vikram", deactivated: "2 Dec", erased: false, pending: null },
       { id: "3", deactivated: "today", erased: true },
     ]);
   });
@@ -88,7 +102,7 @@ describe("the People rows", () => {
   it("takes today, and every day, from the workspace's clock (S106)", () => {
     // 02:00 on 9 Dec in India; still 8 Dec in UTC.
     const late = new Date("2026-12-08T20:30:00Z");
-    const person = { id: "1", role: "MEMBER" as const, email: "n@example.test", name: "Neha", erased: false };
+    const person = { id: "1", role: "MEMBER" as const, email: "n@example.test", name: "Neha", erased: false, pending: null };
     const list = (deactivatedAt: Date) => ({
       invitations: [
         { ...invitation(1, 1), createdAt: late, expires: new Date("2026-12-15T20:30:00Z") },

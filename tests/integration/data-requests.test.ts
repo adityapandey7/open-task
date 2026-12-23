@@ -1080,6 +1080,94 @@ describe("the messages the app sent about a person (S141)", () => {
     expect(readSummary(request.summary).extra).toContainEqual(expect.objectContaining({ key: "sent-messages", count: 7 }));
   });
 
+  it("keep nothing of the name and address they had before, or of one they asked for (S142)", async () => {
+    const w = await world();
+    const { workspaceId } = w.a.admin;
+    const { subject, manager } = w;
+    const old = { name: `Priyanka ${hex()}`, email: `${hex()}@example.test` };
+    const asked = `${hex()}@example.test`;
+    // An old address that is a colleague's account today, and one that is invited.
+    const given = `${hex()}@example.test`;
+    const invited = `${hex()}@example.test`;
+    await db.user.update({ where: { id: manager.userId }, data: { email: given } });
+    await db.formerDetail.createMany({
+      data: [
+        { userId: subject.userId, name: old.name },
+        ...[old.email, given, invited].map((email) => ({ userId: subject.userId, email })),
+      ],
+    });
+    await db.emailChange.create({
+      data: { userId: subject.userId, email: asked, tokenHash: hex(), expires: new Date(Date.now() + 86_400_000) },
+    });
+    const mail = (to: string, subjectLine: string, inWorkspace: string | null = workspaceId) =>
+      db.outboundEmail.create({
+        data: { workspaceId: inWorkspace, to, subject: subjectLine, body: `Hello ${old.name}`, status: "SENT" },
+      });
+    await mail(old.email, "Reminder");
+    await mail(asked, "Confirm your new Open Task email address", null);
+    await mail(manager.email, `${old.name} assigned you a task`);
+    const notTheirs = await db.outboundEmail.create({
+      data: { workspaceId, to: given, subject: "Reminder", body: "Please look", status: "SENT" },
+    });
+    await db.verificationToken.create({
+      data: { identifier: old.email, token: hex(), expires: new Date(Date.now() + 86_400_000) },
+    });
+    const invite = (email: string, acceptedAt: Date | null) =>
+      db.invitation.create({
+        data: {
+          workspaceId,
+          email,
+          role: "MEMBER",
+          invitedById: w.secondAdmin.membershipId,
+          tokenHash: hex(),
+          expires: new Date(Date.now() + 86_400_000),
+          acceptedAt,
+        },
+      });
+    await invite(old.email, new Date());
+    const waiting = await invite(invited, null);
+    await db.importRow.update({ where: { id: w.mine.row.id }, data: { cells: ["Call", old.email, old.name, "unrelated"] } });
+    const message = await db.inboundMessage.create({
+      data: {
+        workspaceId,
+        channel: "EMAIL",
+        dedupeKey: hex(),
+        receivedAt: new Date(),
+        senderHash: hashSender(old.email),
+        outcome: "CREATED",
+        subject: "Hello",
+        body: "private",
+        sender: `Priyanka <${old.email}>`,
+        skippedFiles: [],
+      },
+    });
+
+    // The access copy has them all, and finds what is stored under the old address.
+    const tables = await gatherAccessTables(workspaceId, { kind: "member", id: subject.membershipId }, db);
+    const rows = (file: string) => tables!.find((t) => t.file === file)!.rows;
+    expect(rows("former-details").map((r) => r.name ?? r.email).sort()).toEqual(
+      [old.name, old.email, given, invited].sort(),
+    );
+    expect(rows("email-changes")).toMatchObject([{ email: asked, consumedAt: null }]);
+    expect(rows("messages").map((r) => r.id)).toEqual([message.id]);
+    expect(rows("invitations").map((r) => r.email)).toEqual(expect.arrayContaining([subject.email, old.email]));
+    expect(rows("invitations").map((r) => r.id)).not.toContain(waiting.id);
+
+    expect((await rowsWith([old.name, old.email, asked])).length).toBeGreaterThan(8);
+    const done = await erase(w.firstAdmin, subject);
+    if (done.status !== "ok") throw new Error(JSON.stringify(done));
+    expect(await rowsWith([old.name, old.email, asked])).toEqual([]);
+    expect(await db.formerDetail.count({ where: { userId: subject.userId } })).toBe(0);
+    expect(await db.inboundMessage.findUniqueOrThrow({ where: { id: message.id } })).toMatchObject({
+      body: null,
+      sender: null,
+    });
+    // What belongs to the two others is as it was.
+    expect(await db.outboundEmail.findUniqueOrThrow({ where: { id: notTheirs.id } })).toEqual(notTheirs);
+    expect(await db.invitation.findUniqueOrThrow({ where: { id: waiting.id } })).toEqual(waiting);
+    expect((await db.user.findUniqueOrThrow({ where: { id: manager.userId } })).email).toBe(given);
+  });
+
   it("are cleaned however many there are", async () => {
     const w = await world();
     const { workspaceId } = w.a.admin;
@@ -1274,7 +1362,7 @@ describe("an access copy", () => {
       [
         "README.txt",
         "data.json",
-        ...["messages", "profile", "comments", "tasks", "activity", "notifications", "consent-records", "deliverables", "approvals", "invitations"].map(
+        ...["messages", "profile", "former-details", "email-changes", "comments", "tasks", "activity", "notifications", "consent-records", "deliverables", "approvals", "invitations"].map(
           (name) => `csv/${name}.csv`,
         ),
       ].sort(),
@@ -1305,7 +1393,7 @@ describe("an access copy", () => {
       expect(all, foreign).not.toContain(foreign);
     }
     const row = await db.dataRequest.findUniqueOrThrow({ where: { id } });
-    expect(row).toMatchObject({ status: "READY", kind: "ACCESS", tableCount: 10, size });
+    expect(row).toMatchObject({ status: "READY", kind: "ACCESS", tableCount: 12, size });
     expect(row.expiresAt!.getTime() - row.finishedAt!.getTime()).toBe(DATA_LINK_MS);
     // Making a copy changes nothing about the person.
     expect((await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } })).email).toBe(w.subject.email);

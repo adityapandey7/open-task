@@ -93,8 +93,8 @@ async function cleanWhatsApp(tx: EraserTx, workspaceId: string, person: Named): 
 export const sentEraser: Eraser = {
   key: "sent-messages",
   label: "Their name and words in sent messages and repeating task records",
-  async erase({ tx, workspaceId, userId, name, email, phone }) {
-    const person: Named = { name, email, phone };
+  async erase({ tx, workspaceId, userId, name, email, phone, former }) {
+    const person: Named = { name, email, phone, former };
     // Theirs. A failed try may have left the number in the error text.
     const own = await tx.$executeRawUnsafe(
       `UPDATE outbound_whatsapp
@@ -109,7 +109,7 @@ export const sentEraser: Eraser = {
         WHERE workspace_id = $1 AND owner_name = ANY($3::text[])`,
       workspaceId,
       ERASED_NAME,
-      [name, email].filter((word) => word !== null),
+      [name, email, ...former.names, ...former.emails].filter((word) => word !== null),
     );
     return own + emails + chats + runs;
   },

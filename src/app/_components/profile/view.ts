@@ -2,6 +2,7 @@
 // already worded (S40 mockup). Plain strings and booleans, so it can cross to
 // the browser.
 import { consentMoment } from "@/lib/profile";
+import type { PendingEmail } from "@/server/auth/details";
 import type { OwnProfile } from "@/server/auth/profile";
 
 export interface ProfileView {
@@ -25,6 +26,21 @@ export interface PrivacyView {
   /** Queued WhatsApp messages a withdrawal would cancel, when the page loaded. */
   queued: number;
 }
+
+/** A new email address that waits to be confirmed (E11 S142). */
+export interface PendingView {
+  email: string;
+  /** "Thu 24 Dec 2026, 4:12 pm", when the link stops working. */
+  until: string;
+  /** The email with the link was not sent. */
+  failed: boolean;
+}
+
+export const toPendingView = (pending: PendingEmail): PendingView => ({
+  email: pending.email,
+  until: consentMoment(pending.expires),
+  failed: pending.emailFailed,
+});
 
 export function toView(profile: OwnProfile): ProfileView {
   return {

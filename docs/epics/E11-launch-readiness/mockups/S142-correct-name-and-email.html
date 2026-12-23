@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S142 Correct a name or email address - mockup</title>
+<style>
+/* Tokens and components as in src/app/globals.css (S08, S11 and S40 mockups). New: .pfacct .btn, .pfwait and a wider .pact. */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c;
+  --color-border: #dde2de; --color-border-input: #76837e; --color-accent: #1f6b58; --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed; --color-on-accent: #ffffff; --color-danger: #a52a1e; --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01; --color-warning-soft: #fdf3dc; --color-focus: #1a5fd0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 6px; --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px; --card-width: 400px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+a { color: var(--color-accent); font-weight: 600; }
+:focus-visible, .focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* The sheet itself, not the app. */
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > h2 { max-width: 1000px; margin: 0 auto var(--space-2); font-size: var(--text-lg); }
+.state > .note { max-width: 1000px; margin: 0 auto var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.screen { max-width: 1000px; margin: 0 auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg); }
+.scrim { background: rgba(28, 40, 38, 0.45); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--space-5); padding: var(--space-6) var(--space-4); }
+.cards { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--space-5); padding: var(--space-6) var(--space-4); }
+.mail { flex: 1 1 380px; max-width: 440px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-5); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.mail h3 { margin: 0 0 var(--space-3); font-size: var(--text-base); }
+.mail p { margin: 0 0 var(--space-3); }
+.mail .to { color: var(--color-text-muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-small { font-size: var(--text-sm); padding: 0 var(--space-3); white-space: nowrap; }
+.btn-block { width: 100%; }
+.btn:disabled { cursor: progress; }
+.btn-primary:disabled { background: var(--color-accent-hover); }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: var(--color-on-accent); border-radius: 50%; }
+label { display: block; font-weight: 600; font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); }
+input { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+input[aria-invalid="true"] { border: 2px solid var(--color-danger); }
+input[readonly] { background: var(--color-bg); color: var(--color-text-muted); }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); border: 1px solid; overflow-wrap: anywhere; }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.alert-info { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-hover); }
+
+.main { padding: var(--space-6) var(--space-5) var(--space-6); }
+.pf { max-width: 640px; }
+.pf .lead { margin: 0 0 var(--space-5); color: var(--color-text-muted); }
+.pf .alert { margin: 0 0 var(--space-4); }
+.pfpanel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-5); }
+.pfpanel h2 { margin: 0 0 var(--space-4); font-size: var(--text-lg); }
+.pfacct { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--text-sm); }
+.pfacct > div { display: contents; }
+.pfacct dt { grid-column: 1; color: var(--color-text-muted); }
+.pfacct dd { grid-column: 2; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pfacct dd.act { grid-column: 3; }
+.pfwait { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-warning); border-radius: var(--radius-sm); background: var(--color-warning-soft); color: var(--color-warning); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.pfwait p { margin: 0; color: inherit; }
+.pfwait p strong { color: inherit; }
+.pfwait .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+.dialog { width: 100%; max-width: 460px; padding: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.dialog h2 { margin: 0 0 var(--space-2); font-size: var(--text-xl); line-height: 1.25; overflow-wrap: anywhere; }
+.dialog p { margin: 0 0 var(--space-3); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.dialog p strong { color: var(--color-text); }
+.dialog .alert, .dialog .pfwait { margin: var(--space-3) 0 var(--space-4); }
+.dialog .pfwait p, .dialog .pfwait p strong { margin: 0; color: var(--color-warning); }
+.dialog p.hint { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.dialog p.error-text, .card p.error-text { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-danger); }
+.dfoot { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+
+.phead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.phead p { margin: 0; color: var(--color-text-muted); }
+.main > .alert { margin: 0 0 var(--space-5); }
+.plist { max-width: 880px; }
+.plist h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+.count { color: var(--color-text-muted); font-weight: 400; }
+.plist ul { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) 90px 350px; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
+.person + .person { border-top: 1px solid var(--color-border); }
+.pid { min-width: 0; display: flex; flex-direction: column; font-size: var(--text-sm); }
+.pid strong { font-size: var(--text-base); overflow-wrap: anywhere; }
+.pid span { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.pid .you { font-weight: 400; }
+.pid .waitline { color: var(--color-warning); font-weight: 600; }
+.badge { display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--color-accent-soft); color: var(--color-accent-hover); font-size: var(--text-sm); font-weight: 600; }
+.pact { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+.brand { width: 100%; text-align: center; font-weight: 650; font-size: var(--text-lg); }
+.card { width: 100%; max-width: var(--card-width); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-6); }
+.card p { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
+.card p strong { color: var(--color-text); overflow-wrap: anywhere; }
+.card .small { font-size: var(--text-sm); text-align: center; margin: var(--space-4) 0 0; }
+.card > .alert:first-child { margin: 0 0 var(--space-5); }
+.card > :last-child { margin-bottom: 0; }
+.icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-bottom: var(--space-4); background: var(--color-accent-soft); color: var(--color-accent); }
+.icon.warn { background: var(--color-warning-soft); color: var(--color-warning); }
+.icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 760px) {
+  .scrim, .cards { padding: var(--space-3); }
+  .main { padding: var(--space-5) var(--space-4) var(--space-5); }
+  .pfpanel { padding: var(--space-4); }
+  .pfacct { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); }
+  .pfacct > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; margin-bottom: var(--space-3); }
+  .pfacct dd { grid-column: 1; }
+  .pfacct dd.act { grid-column: 2; grid-row: 1 / span 2; }
+  .phead { flex-direction: column; }
+  .phead .btn { width: 100%; }
+  .person { grid-template-columns: minmax(0, 1fr) auto; }
+  .prole { align-self: start; }
+  .pact { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
+  .dialog { padding: var(--space-4); }
+  .dfoot { flex-direction: column-reverse; }
+  .mail { flex-basis: 100%; }
+  .card { padding: var(--space-5); }
+}
+</style>
+</head>
+<body>
+
+<section class="state" id="profile">
+  <h2>1. My profile: Your account</h2>
+  <p class="note">New: a Change button beside the name and the email address. Phone, notifications and privacy below stay as they are. Client users get the same two buttons in the portal, with Company in place of Workspace and Role. While the page loads it looks as it does today.</p>
+  <div class="screen"><div class="main"><div class="pf">
+    <h1>My profile</h1>
+    <p class="lead">Your own details at Brightside Studio. Only you can change your phone number, your WhatsApp choice and your notification choices. An Admin can also correct your name or email address.</p>
+    <div class="pfpanel">
+      <h2>Your account</h2>
+      <dl class="pfacct">
+        <div><dt>Name</dt><dd>Neha Iyer</dd><dd class="act"><button class="btn btn-secondary btn-small" type="button" aria-label="Change name">Change</button></dd></div>
+        <div><dt>Email</dt><dd>neha@brightside.example</dd><dd class="act"><button class="btn btn-secondary btn-small" type="button" aria-label="Change email address">Change</button></dd></div>
+        <div><dt>Workspace</dt><dd>Brightside Studio</dd></div>
+        <div><dt>Role</dt><dd>Member</dd></div>
+      </dl>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="state" id="name">
+  <h2>2. Change your name</h2>
+  <p class="note">Left: as it opens. Right: the name was left empty.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="n1">
+      <h2 id="n1">Change your name</h2>
+      <p>Everyone who works with you here sees this name.</p>
+      <label for="n1i">Your name</label>
+      <input class="focused" id="n1i" value="Neha Iyer">
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save name</button></div>
+    </div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="n2">
+      <h2 id="n2">Change your name</h2>
+      <p>Everyone who works with you here sees this name.</p>
+      <label for="n2i">Your name</label>
+      <input class="focused" id="n2i" value="" aria-invalid="true" aria-describedby="n2e">
+      <p class="error-text" id="n2e" role="alert">Enter your name.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save name</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="name-saving">
+  <h2>3. Name: saving, and it failed</h2>
+  <p class="note">What was typed stays. After it is saved the dialog closes and the panel says "Your name is saved."</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="n3">
+      <h2 id="n3">Change your name</h2>
+      <p>Everyone who works with you here sees this name.</p>
+      <label for="n3i">Your name</label>
+      <input id="n3i" value="Neha Iyer Rao" readonly>
+      <div class="dfoot"><button class="btn btn-secondary" type="button" disabled>Cancel</button><button class="btn btn-primary" type="button" disabled><span class="spinner" aria-hidden="true"></span>Saving...</button></div>
+    </div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="n4">
+      <h2 id="n4">Change your name</h2>
+      <div class="alert alert-danger" role="alert"><strong>We could not save your name.</strong> Nothing changed. Please try again.</div>
+      <p>Everyone who works with you here sees this name.</p>
+      <label for="n4i">Your name</label>
+      <input id="n4i" value="Neha Iyer Rao">
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary focused" type="button">Save name</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="email">
+  <h2>4. Change your email address</h2>
+  <p class="note">Left: as it opens. Right: the address is the one already stored. The other messages: "Enter a full email address, like you@company.com." and, over the limit, "You have asked for this several times. Please try again in an hour." While it works the button says "Sending the link...".</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="e1">
+      <h2 id="e1">Change your email address</h2>
+      <p>You sign in with <strong>neha@brightside.example</strong>.</p>
+      <label for="e1i">New email address</label>
+      <input class="focused" id="e1i" type="email" value="">
+      <p class="hint">We send a link to the new address. Nothing changes until you open it. After that you are signed out everywhere and sign in with the new address.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send the link</button></div>
+    </div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="e2">
+      <h2 id="e2">Change your email address</h2>
+      <p>You sign in with <strong>neha@brightside.example</strong>.</p>
+      <label for="e2i">New email address</label>
+      <input class="focused" id="e2i" type="email" value="neha@brightside.example" aria-invalid="true" aria-describedby="e2e">
+      <p class="error-text" id="e2e" role="alert">This is already your email address.</p>
+      <p class="hint">We send a link to the new address. Nothing changes until you open it. After that you are signed out everywhere and sign in with the new address.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Send the link</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="waiting">
+  <h2>5. My profile: a new address is waiting</h2>
+  <p class="note">The old address stays in use. "Send again" makes a new link and stops the earlier one. The box stays until the link is used, cancelled or 24 hours old. If the new address already has an account in another workspace, this looks exactly the same.</p>
+  <div class="screen"><div class="main"><div class="pf">
+    <h1>My profile</h1>
+    <div class="pfpanel">
+      <h2>Your account</h2>
+      <dl class="pfacct">
+        <div><dt>Name</dt><dd>Neha Iyer</dd><dd class="act"><button class="btn btn-secondary btn-small" type="button" aria-label="Change name">Change</button></dd></div>
+        <div><dt>Email</dt><dd>neha@brightside.example</dd><dd class="act"><button class="btn btn-secondary btn-small" type="button" aria-label="Change email address">Change</button></dd></div>
+        <div><dt>Workspace</dt><dd>Brightside Studio</dd></div>
+        <div><dt>Role</dt><dd>Member</dd></div>
+      </dl>
+      <div class="pfwait" role="status">
+        <p><strong>Open the link we sent to neha.iyer@brightside.example.</strong> It works until Thu 24 Dec 2026, 4:12 pm. Until you open it, you sign in with your old address.</p>
+        <div class="acts"><button class="btn btn-secondary btn-small" type="button">Send again</button><button class="btn btn-secondary btn-small" type="button">Keep my old address</button></div>
+      </div>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="state" id="not-sent">
+  <h2>6. My profile: the email did not go, and other results</h2>
+  <p class="note">A message stands at the top of the panel until the next action. The other ones: "Your name is saved." and "Your email address stays neha@brightside.example. The link no longer works."</p>
+  <div class="screen"><div class="main"><div class="pf">
+    <div class="pfpanel">
+      <h2>Your account</h2>
+      <div class="alert alert-danger" role="alert"><strong>The email to neha.iyer@brightside.example was not sent.</strong> Use Send again to try once more.</div>
+      <dl class="pfacct">
+        <div><dt>Name</dt><dd>Neha Iyer</dd><dd class="act"><button class="btn btn-secondary btn-small" type="button" aria-label="Change name">Change</button></dd></div>
+        <div><dt>Email</dt><dd>neha@brightside.example</dd><dd class="act"><button class="btn btn-secondary btn-small" type="button" aria-label="Change email address">Change</button></dd></div>
+        <div><dt>Workspace</dt><dd>Brightside Studio</dd></div>
+        <div><dt>Role</dt><dd>Member</dd></div>
+      </dl>
+      <div class="pfwait" role="status">
+        <p><strong>neha.iyer@brightside.example is waiting to be confirmed.</strong> The email with the link was not sent.</p>
+        <div class="acts"><button class="btn btn-secondary btn-small" type="button">Send again</button><button class="btn btn-secondary btn-small" type="button">Keep my old address</button></div>
+      </div>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="state" id="emails">
+  <h2>7. The emails</h2>
+  <p class="note">Plain text, like the sign-in email. The warning does not name the new address, because the old mailbox may belong to somebody else. When an Admin asked, both say "An Admin of Brightside Studio" in place of "Someone, probably you,". The third one goes out in place of the first when the address already has an account.</p>
+  <div class="screen"><div class="cards">
+    <div class="mail">
+      <h3>Confirm your new Open Task email address</h3>
+      <p class="to">To: neha.iyer@brightside.example</p>
+      <p>Someone, probably you, wants to sign in to Brightside Studio on Open Task with this email address. Open this link to confirm it:</p>
+      <p><a href="#emails">https://app.example/confirm-email?token=...</a></p>
+      <p>The link works once and expires in 24 hours. Until then nothing changes.</p>
+      <p>Did not ask for this? You can ignore this email.</p>
+    </div>
+    <div class="mail">
+      <h3>Your Open Task email address is about to change</h3>
+      <p class="to">To: neha@brightside.example</p>
+      <p>Someone, probably you, asked to change the email address you use for Brightside Studio on Open Task. When the new address is confirmed, you can no longer sign in with this one.</p>
+      <p>Was this not you? Sign in, open My profile and choose Keep my old address, and tell the Admin of your workspace.</p>
+      <p><a href="#emails">https://app.example/sign-in</a></p>
+    </div>
+    <div class="mail">
+      <h3>This address already has an Open Task account</h3>
+      <p class="to">To: an address that has an account</p>
+      <p>Someone, probably you, wants to use this email address for another Open Task account. This address already has an account, and each address can have only one, so nothing was changed.</p>
+      <p>Did not ask for this? You can ignore this email.</p>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="confirm">
+  <h2>8. The page behind the link</h2>
+  <p class="note">Opens on any device, signed in or not. Opening it changes nothing; the button does. Left to right: ready, it failed, done.</p>
+  <div class="screen"><div class="cards">
+    <div class="brand">Open Task</div>
+    <div class="card">
+      <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <h1>Confirm your new address</h1>
+      <p>From now on you sign in to Brightside Studio with <strong>neha.iyer@brightside.example</strong>. Your old address stops working, and you are signed out everywhere.</p>
+      <button class="btn btn-primary btn-block" type="button">Use this address</button>
+      <p class="small">Did not ask for this? Close this page and nothing changes.</p>
+    </div>
+    <div class="card">
+      <div class="alert alert-danger" role="alert"><strong>We could not change the address.</strong> Nothing changed. Please try again.</div>
+      <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <h1>Confirm your new address</h1>
+      <p>From now on you sign in to Brightside Studio with <strong>neha.iyer@brightside.example</strong>. Your old address stops working, and you are signed out everywhere.</p>
+      <button class="btn btn-primary btn-block" type="button">Try again</button>
+    </div>
+    <div class="card">
+      <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h1>Your address is changed</h1>
+      <p>Sign in with <strong>neha.iyer@brightside.example</strong> from now on. You have been signed out everywhere.</p>
+      <a class="btn btn-primary btn-block" href="#confirm">Sign in</a>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="refused">
+  <h2>9. A link that cannot be used</h2>
+  <p class="note">Too old, already used, replaced or cancelled, and an address that got an account in the meantime. Nothing changes in any of them.</p>
+  <div class="screen"><div class="cards">
+    <div class="card">
+      <div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <h1>This link has expired</h1>
+      <p>Links to a new address work for 24 hours. Your address is not changed. Sign in with your old one and ask for a new link in My profile.</p>
+      <a class="btn btn-primary btn-block" href="#refused">Go to sign in</a>
+    </div>
+    <div class="card">
+      <div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.6-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.6 5.7l1.5-1.5"/></svg></div>
+      <h1>This link was already used</h1>
+      <p>Your address is changed. Sign in with the new one.</p>
+      <a class="btn btn-primary btn-block" href="#refused">Go to sign in</a>
+    </div>
+    <div class="card">
+      <div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.6-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.6 5.7l1.5-1.5"/></svg></div>
+      <h1>This link no longer works</h1>
+      <p>The change was cancelled, or a newer link was sent. If you still want to change your address, use the newest email.</p>
+      <a class="btn btn-primary btn-block" href="#refused">Go to sign in</a>
+    </div>
+    <div class="card">
+      <div class="icon warn" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+      <h1>This address cannot be used</h1>
+      <p><strong>neha.iyer@brightside.example</strong> has its own Open Task account now. Each address can have only one, so nothing was changed. Sign in with your old address and choose another one.</p>
+      <a class="btn btn-primary btn-block" href="#refused">Go to sign in</a>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="people">
+  <h2>10. People: Edit details</h2>
+  <p class="note">New: the Edit details button for every active person, also for yourself, and one line while a new address waits. Deactivated people have no such button.</p>
+  <div class="screen"><div class="main">
+    <div class="alert alert-info" role="status"><strong>We sent a link to neha.iyer@brightside.example.</strong> Neha Iyer signs in with the old address until they open it.</div>
+    <div class="phead"><div><h1>People</h1><p>Who can work in Brightside Studio.</p></div><button class="btn btn-primary" type="button">Invite someone</button></div>
+    <div class="plist">
+      <h2>Active <span class="count">3</span></h2>
+      <ul>
+        <li class="person"><div class="pid"><strong>Asha Rao<span class="you"> (you)</span></strong><span>asha@brightside.example</span></div><div class="prole"><span class="badge">Admin</span></div><div class="pact"><button class="btn btn-secondary btn-small" type="button">Edit details</button><button class="btn btn-secondary btn-small" type="button">Change role</button><button class="btn btn-secondary btn-small" type="button">Deactivate</button></div></li>
+        <li class="person"><div class="pid"><strong>Kabir Mehta</strong><span>kabir@brightside.example</span></div><div class="prole"><span class="badge">Admin</span></div><div class="pact"><button class="btn btn-secondary btn-small" type="button">Edit details</button><button class="btn btn-secondary btn-small" type="button">Change role</button><button class="btn btn-secondary btn-small" type="button">Deactivate</button></div></li>
+        <li class="person"><div class="pid"><strong>Neha Iyer</strong><span>neha@brightside.example</span><span class="waitline">Waiting for neha.iyer@brightside.example to be confirmed</span></div><div class="prole"><span class="badge">Member</span></div><div class="pact"><button class="btn btn-secondary btn-small" type="button">Edit details</button><button class="btn btn-secondary btn-small" type="button">Change role</button><button class="btn btn-secondary btn-small" type="button">Deactivate</button></div></li>
+      </ul>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="people-dialog">
+  <h2>11. People: the dialog</h2>
+  <p class="note">Left: as it opens. Right: the address belongs to somebody in this workspace; only an Admin is told so. A new name is saved at once; a new address goes through the link.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="p1">
+      <h2 id="p1">Edit details of Neha Iyer</h2>
+      <label for="p1n">Name</label>
+      <input class="focused" id="p1n" value="Neha Iyer">
+      <label for="p1e">Email address</label>
+      <input id="p1e" type="email" value="neha@brightside.example">
+      <p class="hint">A new address works only after they open the link we send to it. We also tell the old address.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save</button></div>
+    </div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="p2">
+      <h2 id="p2">Edit details of Neha Iyer</h2>
+      <label for="p2n">Name</label>
+      <input id="p2n" value="Neha Iyer">
+      <label for="p2e">Email address</label>
+      <input class="focused" id="p2e" type="email" value="kabir@brightside.example" aria-invalid="true" aria-describedby="p2x">
+      <p class="error-text" id="p2x" role="alert">Kabir Mehta already uses this address.</p>
+      <p class="hint">A new address works only after they open the link we send to it. We also tell the old address.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="people-waiting">
+  <h2>12. People: the dialog while a new address waits, and a person who is gone</h2>
+  <p class="note">Left: the change can be sent again or cancelled here too. Right: they were deactivated while the dialog was open. For erased people it says "Neha Iyer is no longer in this workspace."</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="p3">
+      <h2 id="p3">Edit details of Neha Iyer</h2>
+      <div class="pfwait">
+        <p><strong>neha.iyer@brightside.example is waiting to be confirmed.</strong> The link works until Thu 24 Dec 2026, 4:12 pm.</p>
+        <div class="acts"><button class="btn btn-secondary btn-small" type="button">Send again</button><button class="btn btn-secondary btn-small" type="button">Keep the old address</button></div>
+      </div>
+      <label for="p3n">Name</label>
+      <input class="focused" id="p3n" value="Neha Iyer">
+      <label for="p3e">Email address</label>
+      <input id="p3e" type="email" value="neha@brightside.example">
+      <p class="hint">A new address works only after they open the link we send to it. We also tell the old address.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-primary" type="button">Save</button></div>
+    </div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="p4">
+      <h2 id="p4">Edit details of Neha Iyer</h2>
+      <div class="alert alert-danger" role="alert"><strong>Nothing changed.</strong> Neha Iyer was deactivated while this was open. Reactivate them first, then change their details.</div>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Close</button></div>
+    </div>
+  </div></div>
+</section>
+
+</body>
+</html>

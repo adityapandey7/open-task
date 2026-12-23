@@ -22,6 +22,9 @@ export const LIMITS = {
   /** Invitations: per address from every workspace together, and per workspace. */
   inviteAddress: { max: 10, windowMs: HOUR },
   inviteWorkspace: { max: 100, windowMs: HOUR },
+  /** Links to a new address of an account (E11 S142): per person, and per address. */
+  emailChangePerson: { max: 5, windowMs: HOUR },
+  emailChangeAddress: { max: 5, windowMs: HOUR },
 } as const satisfies Record<string, Limit>;
 
 export type LimitName = keyof typeof LIMITS;

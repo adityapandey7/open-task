@@ -407,6 +407,25 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
       gate: "users.manage",
       calls: (a) => [[a.s, a.t.memberMembershipId]],
     },
+    saveDetails: {
+      class: "role-gated",
+      gate: "users.manage",
+      calls: (a) => [
+        [a.s, a.t.memberMembershipId, "Hostile", `hostile-${a.uid}@example.test`, ""],
+        [a.s, a.t.memberMembershipId, "Hostile", "same@example.test", "same@example.test"],
+      ],
+    },
+    // For a Member these name their own membership: that is for My profile, not here.
+    resendAddressLink: {
+      class: "role-gated",
+      gate: "users.manage",
+      calls: (a) => [[a.s, a.t.memberMembershipId]],
+    },
+    keepAddress: {
+      class: "role-gated",
+      gate: "users.manage",
+      calls: (a) => [[a.s, a.t.memberMembershipId]],
+    },
   },
   "(app)/profile/actions.ts": {
     saveNotificationChoices: {
@@ -976,6 +995,27 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
       allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
       calls: (a) => [[a.s, "", false]],
     },
+    // The four of S142 act on the session's own membership: no call names a person.
+    saveOwnName: {
+      class: "any",
+      allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
+      calls: (a) => [[a.s, "New Name"]],
+    },
+    changeOwnEmail: {
+      class: "any",
+      allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
+      calls: (a) => [[a.s, `new-${a.uid}@example.test`]],
+    },
+    resendOwnEmail: {
+      class: "any",
+      allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
+      calls: (a) => [[a.s]],
+    },
+    keepOwnEmail: {
+      class: "any",
+      allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
+      calls: (a) => [[a.s]],
+    },
     setWhatsAppConsent: {
       class: "any",
       allow: ["admin", "adminB", "manager", "member", "guest", "clientX", "clientY"],
@@ -1151,6 +1191,29 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
               };
               // Not "joined": a dead invitation reads invalid, expired or used.
               if (!["invalid", "expired", "used"].includes(answer.status)) {
+                throw new Error(`${String(token)} answered ${JSON.stringify(answer)}`);
+              }
+            }
+            expectSame(await env.snapshot(), before);
+            if (env.cookiesSet().length > 0) throw new Error("A cookie was set.");
+          },
+        },
+      ],
+    },
+  },
+  "confirm-email/actions.ts": {
+    confirmEmail: {
+      class: "public",
+      checks: [
+        {
+          name: "a dead link changes no address and sets no cookie",
+          run: async (env) => {
+            const before = await env.snapshot();
+            for (const token of [...env.deadTokens, "", undefined, null, 4, {}]) {
+              const answer = (await env.action("confirm-email/actions.ts", "confirmEmail", token)) as {
+                status: string;
+              };
+              if (answer.status !== "expired") {
                 throw new Error(`${String(token)} answered ${JSON.stringify(answer)}`);
               }
             }
@@ -1889,6 +1952,7 @@ export const PAGES: Record<string, PageEntry> = {
   "sign-in/confirm/page.tsx": { class: "public", note: "Reads only whether the link works (it uses nothing up)." },
   "sign-up/page.tsx": { class: "public", note: signedOutPage },
   "sign-up/confirm/page.tsx": { class: "public", note: "Reads only whether the link works (it uses nothing up)." },
+  "confirm-email/page.tsx": { class: "public", note: "Reads only whether the link works; names the workspace to the holder of the link only." },
   "invite/page.tsx": { class: "public", note: "Reads only whether the invitation works; names the workspace to its invitee only." },
   "approve/[token]/page.tsx": { class: "public", note: "A working approval link shows its one request; any other link is one neutral page." },
   "privacy/page.tsx": { class: "public", note: "The privacy notice text; no data is read." },

@@ -161,6 +161,15 @@ describe("what is not them", () => {
     );
   });
 
+  it("loses a former name and address too, the longest first (S142)", () => {
+    const now = { name: "Priya Rao", email: "rao@example.test", phone: null };
+    const former = { names: ["Priya", "Priya Rao Nair"], emails: ["priya@example.test"] };
+    expect(
+      withoutPerson("Priya Rao Nair, Priya Rao, Priya; priya@example.test, rao@example.test", { ...now, former }),
+    ).toBe(`${ERASED_NAME}, ${ERASED_NAME}, ${ERASED_NAME}; ${ERASED_NAME}, ${ERASED_NAME}`);
+    expect(withoutPerson("Priya Rao Nair", now)).toBe(`${ERASED_NAME} Nair`);
+  });
+
   it("treats the signs in a name as signs, and spaces as the messages do", () => {
     expect(withoutPerson("From J. (Jo) $& Rao", { name: "J.  (Jo) $& Rao", email: "j@example.test", phone: null })).toBe(
       `From ${ERASED_NAME}`,

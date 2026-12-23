@@ -97,6 +97,10 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   Session: { kind: "system" },
   VerificationToken: { kind: "system" },
   SignUpRequest: { kind: "system" },
+  // A new address waiting to be confirmed, and former names and addresses (E11
+  // S142); reached only through src/server/identity.
+  EmailChange: { kind: "system" },
+  FormerDetail: { kind: "system" },
   OutboundEmail: outbox,
   OutboundWhatsApp: outbox,
   ScheduledJob: outbox,

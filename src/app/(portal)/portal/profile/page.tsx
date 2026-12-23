@@ -18,11 +18,7 @@ export default function PortalProfile() {
         <ProfilePage
           actor={actor}
           lead={`Your own details for the ${workspaceName} portal. Only you can change your phone number and WhatsApp choice. Your number is not shown to your colleagues at ${companyName}.`}
-          account={[
-            ["Name", actor.name?.trim() || "Not set"],
-            ["Email", actor.email],
-            ["Company", companyName],
-          ]}
+          account={[["Company", companyName]]}
           company={{ workspace: workspaceName, name: companyName }}
           workspace={workspaceName}
         />

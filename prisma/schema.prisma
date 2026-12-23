@@ -98,6 +98,8 @@ model User {
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   membership    Membership?
   sessions      Session[]
+  emailChanges  EmailChange[]
+  formerDetails FormerDetail[]
 
   @@map("users")
 }
@@ -148,6 +150,44 @@ model SignUpRequest {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("sign_up_requests")
+}
+
+/// A new email address of a person, waiting for them to open the link sent to it
+/// (E11 S142). At most one is open for each person (a partial unique index, see
+/// the migration). Used, replaced and cancelled rows are kept a week, so that the
+/// link can say what happened. Reached only through src/server/identity.
+model EmailChange {
+  /// SHA-256 of the link token and AUTH_SECRET; the token itself is not stored here.
+  tokenHash   String    @id @map("token_hash")
+  userId      String    @map("user_id")
+  /// Normalized like User.email.
+  email       String
+  /// The email with the link did not go.
+  emailFailed Boolean   @default(false) @map("email_failed")
+  expires     DateTime  @db.Timestamptz(3)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(3)
+  /// Cancelled, or replaced by a newer one.
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_changes")
+}
+
+/// A name or an email address a person had before (E11 S142): one of the two is
+/// set. Old messages and invitations still hold it, so an erasure needs it to
+/// find them, and deletes it. Shown nowhere but in the person's access copy.
+model FormerDetail {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  name       String?
+  email      String?
+  replacedAt DateTime @default(now()) @map("replaced_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("former_details")
 }
 
 model Membership {

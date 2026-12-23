@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ROLE_LABELS } from "@/server/policy/areas";
 import { useLostFocus } from "../_components/use-lost-focus";
 import { resend } from "./actions";
+import { DetailsDialog } from "./details-dialog";
 import {
   alreadyJoined,
   CancelDialog,
@@ -21,7 +22,7 @@ import { useAction } from "./use-action";
 type Open =
   | { kind: "invite" }
   | { kind: "cancel"; invitation: InvitationRow }
-  | { kind: "role" | "deactivate" | "reactivate"; person: PersonRow };
+  | { kind: "details" | "role" | "deactivate" | "reactivate"; person: PersonRow };
 
 const SOLE_ADMIN =
   "You are the only Admin. Make someone else an Admin before changing your role or deactivating your account.";
@@ -224,11 +225,21 @@ export function PeopleView({
                   {self && <span className="you"> (you)</span>}
                 </strong>
                 <span>{person.email}</span>
+                {person.pending && (
+                  <span className="warnline">
+                    Waiting for {person.pending.email} to be confirmed
+                  </span>
+                )}
               </div>
               <div className="prole">
                 <span className="badge">{ROLE_LABELS[person.role]}</span>
               </div>
               <div className="pact">
+                <RowButton
+                  label="Edit details"
+                  who={person.name}
+                  onClick={() => show({ kind: "details", person })}
+                />
                 <RowButton
                   label="Change role"
                   who={person.name}
@@ -286,6 +297,9 @@ export function PeopleView({
       {open?.kind === "invite" && <InviteDialog {...dialog} />}
       {open?.kind === "cancel" && (
         <CancelDialog {...dialog} invitation={open.invitation} />
+      )}
+      {open?.kind === "details" && (
+        <DetailsDialog {...dialog} person={open.person} />
       )}
       {open?.kind === "role" && <RoleDialog {...dialog} person={open.person} />}
       {open?.kind === "deactivate" && (

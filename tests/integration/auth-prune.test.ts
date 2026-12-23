@@ -37,7 +37,11 @@ async function rows(expires: Date, consumedAt: Date | null = null) {
   await db.verificationToken.create({ data: { identifier: email, token: id, expires, consumedAt } });
   await db.session.create({ data: { userId: user.id, sessionToken: id, expires } });
   await db.rateLimit.create({ data: { key: id, hits: 1, resetsAt: expires } });
+  await db.emailChange.create({
+    data: { userId: user.id, email: `new-${email}`, tokenHash: id, expires, consumedAt },
+  });
   return async () => ({
+    change: await db.emailChange.count({ where: { tokenHash: id } }),
     signUp: await db.signUpRequest.count({ where: { tokenHash: id } }),
     link: await db.verificationToken.count({ where: { token: id } }),
     session: await db.session.count({ where: { sessionToken: id } }),
@@ -58,12 +62,12 @@ it("removes each kind after its own time, used or not, and never the person", as
   await pruneAuthRecords(now, db);
   await pruneAuthRecords(now, db);
 
-  const gone = { signUp: 0, link: 0, session: 0, count: 0, user: 1 };
+  const gone = { signUp: 0, link: 0, change: 0, session: 0, count: 0, user: 1 };
   expect(await old()).toEqual(gone);
   expect(await oldUsed()).toEqual(gone);
-  expect(await recent()).toEqual({ ...gone, signUp: 1, link: 1 });
-  expect(await justEnded()).toEqual({ ...gone, signUp: 1, link: 1, count: 1 });
-  expect(await live()).toEqual({ signUp: 1, link: 1, session: 1, count: 1, user: 1 });
+  expect(await recent()).toEqual({ ...gone, signUp: 1, link: 1, change: 1 });
+  expect(await justEnded()).toEqual({ ...gone, signUp: 1, link: 1, change: 1, count: 1 });
+  expect(await live()).toEqual({ signUp: 1, link: 1, change: 1, session: 1, count: 1, user: 1 });
 });
 
 it("the job removes sign-in and sign-up emails after a week, and no email of a workspace (E11 S96)", async () => {
@@ -99,7 +103,7 @@ it("runs once a day from the scheduler, and a clock set ahead removes nothing in
   expect(await seedAuthPrune(new Date("2031-05-01T21:00:00Z"), db)).toBe(0);
   expect(await runDueJobs({ now: ahead, handlers: jobHandlers(), db })).toMatchObject({ done: 1, failed: 0 });
   expect((await old()).signUp).toBe(0);
-  expect(await live()).toEqual({ signUp: 1, link: 1, session: 1, count: 1, user: 1 });
+  expect(await live()).toEqual({ signUp: 1, link: 1, change: 1, session: 1, count: 1, user: 1 });
   expect((await db.scheduledJob.findFirstOrThrow({ where: { kind: AUTH_PRUNE_JOB } })).status).toBe("DONE");
   expect(await seedAuthPrune(new Date("2031-05-02T03:00:00Z"), db)).toBe(1);
 });

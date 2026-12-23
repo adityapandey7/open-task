@@ -223,11 +223,24 @@ export async function changeMembership(
       await tx.verificationToken.deleteMany({
         where: { identifier: target.user.email },
       });
+      await cancelEmailChanges(tx, target.userId);
     }
     return done;
   };
 
   return serializable(db, apply);
+}
+
+/** Stops the link to a new address that this person has not used yet (E11 S142). */
+export async function cancelEmailChanges(
+  tx: Pick<Prisma.TransactionClient, "emailChange">,
+  userId: string,
+): Promise<void> {
+  if (!isUsable(userId)) return;
+  await tx.emailChange.updateMany({
+    where: { userId, consumedAt: null, cancelledAt: null },
+    data: { cancelledAt: new Date() },
+  });
 }
 
 /** Runs `apply` in a serializable transaction, again if it loses a race. */
@@ -324,6 +337,7 @@ export async function changeClientUser(
     await tx.verificationToken.deleteMany({
       where: { identifier: target.user.email },
     });
+    await cancelEmailChanges(tx, target.userId);
     return done;
   });
 }

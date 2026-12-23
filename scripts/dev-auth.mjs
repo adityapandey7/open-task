@@ -78,13 +78,14 @@ async function printLink() {
      WHERE "to" = $1
        AND (body LIKE '%/sign-in/confirm?token=%'
          OR body LIKE '%/sign-up/confirm?token=%'
+         OR body LIKE '%/confirm-email?token=%'
          OR body LIKE '%/invite?token=%')
      ORDER BY created_at DESC LIMIT 1`,
     [email],
   );
   // Not simply the first address: an invitation also quotes typed names.
   const link = rows[0]?.body.match(
-    /^https?:\/\/\S+\/(?:sign-(?:in|up)\/confirm|invite)\?token=[0-9a-f]+$/m,
+    /^https?:\/\/\S+\/(?:sign-(?:in|up)\/confirm|confirm-email|invite)\?token=[0-9a-f]+$/m,
   )?.[0];
   if (!link) {
     console.error(

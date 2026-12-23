@@ -8,6 +8,8 @@ export interface Named {
   name: string | null;
   email: string;
   phone: string | null;
+  /** Names and addresses they had before (S142): older messages still say those. */
+  former?: { names: string[]; emails: string[] };
 }
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
@@ -19,9 +21,15 @@ const whole = (text: string) =>
     "gu",
   );
 
-/** How messages word this person: as their name, email or phone, on one line. */
-export const wordsFor = ({ name, email, phone }: Named): string[] =>
-  [email, name, phone].map((word) => oneLine(word ?? "")).filter((word) => word !== "");
+/**
+ * How messages word this person: as their name, email or phone, on one line. The
+ * longest first, so that "Neha Iyer" does not take half of "Neha Iyer Rao".
+ */
+export const wordsFor = ({ name, email, phone, former }: Named): string[] =>
+  [...new Set([email, name, phone, ...(former?.emails ?? []), ...(former?.names ?? [])]
+    .map((word) => oneLine(word ?? "")))]
+    .filter((word) => word !== "")
+    .sort((a, b) => b.length - a.length);
 
 /**
  * The text with this person's name, email and phone replaced, and without what

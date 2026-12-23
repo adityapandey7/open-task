@@ -30,10 +30,8 @@ async function Profile() {
     <SameViewer identity={actor.membershipId}>
       <ProfilePage
         actor={actor}
-        lead={`Your own details at ${workspaceName}. Only you can change your phone number, your WhatsApp choice and your notification choices. Admins and Managers cannot change them for you.`}
+        lead={`Your own details at ${workspaceName}. Only you can change your phone number, your WhatsApp choice and your notification choices. An Admin can also correct your name or email address.`}
         account={[
-          ["Name", actor.name?.trim() || "Not set"],
-          ["Email", actor.email],
           ["Workspace", workspaceName],
           ["Role", ROLE_LABELS[actor.role]],
         ]}

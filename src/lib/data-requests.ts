@@ -94,6 +94,8 @@ export interface EraserContext {
   name: string | null;
   /** Their phone number as it was, if they had one. */
   phone: string | null;
+  /** Names and addresses they had before (S142), without what is somebody else's now. */
+  former: { names: string[]; emails: string[] };
   now: Date;
 }
 

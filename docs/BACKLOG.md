@@ -143,3 +143,4 @@
 | E11 | S138 | Close small mockup gaps in E11 screens (S91-S93 visual QA nits) and capture a seeded multi-row S93 history list | true | S | done |
 | E11 | S139 | Fill the backup retention number into the erasure wording (needs S95) (retro E11 #8; the E10 message eraser was built with the E11 merge) | false | S | done |
 | E11 | S141 | Take an erased person out of the messages that were sent to others (found while writing the facts for S135) | false | S | done |
+| E11 | S142 | Correct a person's name or email address after they joined (found while writing the facts for S135) | true | M | done |

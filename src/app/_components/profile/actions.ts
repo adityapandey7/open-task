@@ -5,7 +5,9 @@
 // there is no way to save for someone else. `screen` is the membership the page
 // was rendered for: if the browser has since signed in as someone else, nothing
 // is saved in their name.
-import { requireActor } from "@/server/auth/session";
+import { refresh } from "next/cache";
+import { changeEmail, correctName, keepEmail, resendEmailChange } from "@/server/auth/details";
+import { requireActor, type Actor } from "@/server/auth/session";
 import {
   saveOwnProfile,
   setOwnWhatsApp,
@@ -50,6 +52,41 @@ export async function saveProfile(
     };
   }
   return outcome;
+}
+
+// The person's own name and email address (E11 S142). The membership is the
+// session's own, so these can never reach somebody else's.
+async function ownDetails<Result extends { status: string }>(
+  screen: unknown,
+  work: (actor: Actor) => Promise<Result>,
+): Promise<Result | { status: "stale" } | { status: "failed" }> {
+  const actor = await requireActor();
+  if (screen !== actor.membershipId) return { status: "stale" };
+  try {
+    const result = await work(actor);
+    // The page shows the new name, or the address that waits.
+    if (result.status !== "invalid") refresh();
+    return result;
+  } catch (error) {
+    logFailure("details-save-failed", error);
+    return { status: "failed" };
+  }
+}
+
+export async function saveOwnName(screen: unknown, name: unknown) {
+  return ownDetails(screen, (actor) => correctName(actor, actor.membershipId, name));
+}
+
+export async function changeOwnEmail(screen: unknown, email: unknown) {
+  return ownDetails(screen, (actor) => changeEmail(actor, actor.membershipId, email));
+}
+
+export async function resendOwnEmail(screen: unknown) {
+  return ownDetails(screen, (actor) => resendEmailChange(actor, actor.membershipId));
+}
+
+export async function keepOwnEmail(screen: unknown) {
+  return ownDetails(screen, (actor) => keepEmail(actor, actor.membershipId));
 }
 
 /**

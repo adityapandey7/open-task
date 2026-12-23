@@ -9,10 +9,10 @@ import { hashSender } from "../../lib/inbound";
 export const messageEraser: Eraser = {
   key: "inbound-messages",
   label: "Stored email and WhatsApp messages and sender rules",
-  async erase({ tx, workspaceId, membershipId, userId, email, phone }) {
+  async erase({ tx, workspaceId, membershipId, userId, email, phone, former }) {
     // Also set for an invited person, whose erasure otherwise touches no history.
     await tx.$queryRawUnsafe("SELECT set_config('opentask.erasure', 'on', true)");
-    const hashes = [email, phone].flatMap((from) => (from ? [hashSender(from)] : []));
+    const hashes = [email, phone, ...former.emails].flatMap((from) => (from ? [hashSender(from)] : []));
     // By who sent it, or by a change it made in their name (a number they had before).
     const found = await tx.$queryRawUnsafe<{ id: string; task_id: string | null; outcome: string }[]>(
       `SELECT m.id, m.task_id, m.outcome::text AS outcome FROM inbound_messages m
@@ -66,10 +66,10 @@ export const messageEraser: Eraser = {
     const rules = await tx.$executeRawUnsafe(
       `DELETE FROM allowed_senders
         WHERE workspace_id = $1
-          AND (membership_id = $2 OR (kind = 'EMAIL' AND value = $3) OR (kind = 'PHONE' AND value = $4))`,
+          AND (membership_id = $2 OR (kind = 'EMAIL' AND value = ANY($3::text[])) OR (kind = 'PHONE' AND value = $4))`,
       workspaceId,
       membershipId,
-      email.toLowerCase(),
+      [email, ...former.emails].map((address) => address.toLowerCase()),
       phone,
     );
     return found.length + rules;

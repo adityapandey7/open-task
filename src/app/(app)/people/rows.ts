@@ -1,6 +1,7 @@
 // The list as the browser gets it: dates already worded, nothing more than shown.
 import { isSameLocalDay, localDay } from "@/lib/dates";
 import type { TeamList } from "@/server/auth/team";
+import { toPendingView, type PendingView } from "../../_components/profile/view";
 
 export interface InvitationRow {
   id: string;
@@ -20,6 +21,8 @@ export interface PersonRow {
   deactivated: string | null;
   /** Their personal data was erased: they cannot be reactivated. */
   erased: boolean;
+  /** A new address that waits for them to confirm it. */
+  pending: PendingView | null;
 }
 
 export function toRows({ invitations, people }: TeamList, now: Date) {
@@ -31,6 +34,7 @@ export function toRows({ invitations, people }: TeamList, now: Date) {
     role: person.role,
     deactivated: person.deactivatedAt && when(person.deactivatedAt),
     erased: person.erased,
+    pending: person.pending && toPendingView(person.pending),
   }));
   return {
     invitations: invitations.map((invitation): InvitationRow => {

@@ -13,10 +13,12 @@ import {
 import {
   changeMembership,
   identityDb,
+  listPendingEmails,
   type Actor,
   type IdentityDb,
   type MembershipChange,
   type MembershipOutcome,
+  type PendingEmail,
 } from "../identity";
 import { can } from "../policy/permissions";
 import { inviteExpiry, newInviteToken, sendInvitation } from "./invites";
@@ -33,8 +35,11 @@ export interface TeamList {
     Invitation,
     "id" | "email" | "role" | "createdAt" | "expires" | "emailFailed"
   >[];
-  /** `erased`: their personal data is gone, and they cannot come back. */
-  people: (Person & { erased: boolean })[];
+  /**
+   * `erased`: their personal data is gone, and they cannot come back. `pending`: a
+   * new address that waits for them to confirm it (E11 S142).
+   */
+  people: (Person & { erased: boolean; pending: PendingEmail | null })[];
 }
 
 /** Null for anyone who may not manage people. Client users are left out (S30). */
@@ -44,11 +49,13 @@ export async function listTeam(
 ): Promise<TeamList | null> {
   if (!mayManage(actor)) return null;
   const data = forWorkspace(actor, identityDb(client));
-  const [invitations, people, erased] = await Promise.all([
+  const [invitations, people, erased, waiting] = await Promise.all([
     data.invitations.list(),
     data.members.people(),
     data.members.erasedIds(),
+    listPendingEmails(actor.workspaceId, null, identityDb(client)),
   ]);
+  const pending = new Map(waiting.map((row) => [row.membershipId, row]));
   return {
     invitations: invitations
       // Client invitations are listed under their company instead.
@@ -67,7 +74,11 @@ export async function listTeam(
       })),
     people: people
       .filter((person) => person.role !== "CLIENT")
-      .map((person) => ({ ...person, erased: erased.has(person.id) })),
+      .map((person) => ({
+        ...person,
+        erased: erased.has(person.id),
+        pending: pending.get(person.id) ?? null,
+      })),
   };
 }
 

@@ -17,6 +17,7 @@ export {
   type RecordOutcome,
 } from "./consent-store";
 export * from "./auth-prune-store";
+export * from "./details-store";
 export * from "./data-request-store";
 export * from "./rate-limit-store";
 export * from "./sign-up-store";

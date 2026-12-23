@@ -5,9 +5,11 @@
 // do. `screen` is the membership the page was rendered for: if the browser has
 // since signed in as someone else, nothing is done in their name.
 import { refresh } from "next/cache";
+import * as details from "@/server/auth/details";
 import { requireActor, type Actor } from "@/server/auth/session";
 import * as team from "@/server/auth/team";
 import { logFailure } from "@/server/log";
+import { can } from "@/server/policy/permissions";
 
 type Stopped = { status: "stale" } | { status: "failed" };
 
@@ -71,6 +73,37 @@ export async function deactivate(screen: unknown, membershipId: unknown) {
     screen,
     (actor) => team.deactivateMember(actor, membershipId),
     unlessSelf(membershipId),
+  );
+}
+
+// A person's name and email address (E11 S142). A new address waits for its link.
+export async function saveDetails(
+  screen: unknown,
+  membershipId: unknown,
+  name: unknown,
+  email: unknown,
+  shownEmail: unknown,
+) {
+  return run(
+    screen,
+    (actor) => details.correctDetails(actor, membershipId, { name, email, shownEmail }),
+    (result) => result.status !== "invalid",
+  );
+}
+
+/** People may do the next two for themselves, but in My profile: this page is the Admin's. */
+const asAdmin = async <Result>(actor: Actor, work: () => Promise<Result>) =>
+  can(actor, "users.manage") ? work() : ({ status: "forbidden" } as const);
+
+export async function resendAddressLink(screen: unknown, membershipId: unknown) {
+  return run(screen, (actor) =>
+    asAdmin(actor, () => details.resendEmailChange(actor, membershipId)),
+  );
+}
+
+export async function keepAddress(screen: unknown, membershipId: unknown) {
+  return run(screen, (actor) =>
+    asAdmin(actor, () => details.keepEmail(actor, membershipId)),
   );
 }
 

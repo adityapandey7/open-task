@@ -51,6 +51,20 @@ export async function checkLinkRequest(
   return "send";
 }
 
+/** Whether a link may go to a new address for this person (E11 S142). */
+export async function mayChangeEmail(
+  membershipId: string,
+  address: string,
+  client?: IdentityDb,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const db = identityDb(client);
+  return (
+    (await within("emailChangePerson", membershipId, db, now)) &&
+    (await within("emailChangeAddress", normalizeEmail(address), db, now))
+  );
+}
+
 /**
  * Whether an invitation email may go out. Over a limit it is treated like an
  * email that could not be sent: the People page says so and offers Resend.

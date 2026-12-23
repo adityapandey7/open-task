@@ -22,8 +22,10 @@ import {
   type Eraser,
   type ErasureSummary,
 } from "../../lib/data-requests";
+import { EMAIL_CHANGE_SUBJECTS } from "../../lib/email-change";
 import { hashSender } from "../../lib/inbound";
 import { defaultDbClient } from "../db";
+import { findFormerDetails } from "./details-store";
 import { serializable } from "./team-store";
 import { isUsable } from "./usable";
 
@@ -230,6 +232,8 @@ export async function eraseMember(
 
       const summary = emptySummary();
       const { user } = member;
+      const former = await findFormerDetails(user.id, tx);
+      const addresses = [user.email, ...former.emails];
       const step = async <T>(name: ErasureStep, run: () => Promise<T>): Promise<T> => {
         try {
           await input.hooks?.beforeStep?.(name);
@@ -240,9 +244,16 @@ export async function eraseMember(
       };
 
       await step("account", async () => {
-        const oldEmail = user.email;
         summary.removed.sessions = (await tx.session.deleteMany({ where: { userId: user.id } })).count;
-        await tx.verificationToken.deleteMany({ where: { identifier: oldEmail } });
+        await tx.verificationToken.deleteMany({ where: { identifier: { in: addresses } } });
+        // New addresses they asked for (S142), with the emails sent there; then those
+        // and the former names and addresses themselves.
+        await tx.$executeRaw`
+          DELETE FROM outbound_emails m USING email_changes c
+           WHERE c.user_id = ${user.id} AND m."to" = c.email AND m.workspace_id IS NULL
+             AND m.subject = ANY(${EMAIL_CHANGE_SUBJECTS}::text[])`;
+        await tx.emailChange.deleteMany({ where: { userId: user.id } });
+        await tx.formerDetail.deleteMany({ where: { userId: user.id } });
         await tx.user.update({
           where: { id: user.id },
           data: {
@@ -319,7 +330,7 @@ export async function eraseMember(
       await step("records", async () => {
         // Accepted invitations carry the address they were sent to.
         const invitations = await tx.invitation.findMany({
-          where: { workspaceId, email: user.email },
+          where: { workspaceId, email: { in: addresses } },
           select: { id: true },
         });
         for (const invitation of invitations) {
@@ -329,10 +340,11 @@ export async function eraseMember(
           });
         }
         summary.removed.invitations += invitations.length;
-        summary.removed.emails = await clearOutboundEmail(tx, user.email, erasedEmail(user.id));
+        summary.removed.emails = await clearOutboundEmail(tx, addresses, erasedEmail(user.id));
         summary.removed.cells = await clearImportCells(tx, workspaceId, [
-          user.email,
+          ...addresses,
           user.name,
+          ...former.names,
           user.phone,
         ]);
         for (const eraser of input.erasers ?? []) {
@@ -344,6 +356,7 @@ export async function eraseMember(
             email: user.email,
             name: user.name,
             phone: user.phone,
+            former,
             now,
           });
           summary.extra.push({ key: eraser.key, label: eraser.label, count });
@@ -384,16 +397,16 @@ export async function eraseMember(
 }
 
 /**
- * Takes the address out of the sent-email records, also out of what the mail
+ * Takes the addresses out of the sent-email records, also out of what the mail
  * provider answered; whatever was still queued is skipped.
  */
-async function clearOutboundEmail(tx: Tx, email: string, replacement: string): Promise<number> {
+async function clearOutboundEmail(tx: Tx, emails: string[], replacement: string): Promise<number> {
   return tx.$executeRaw`
     UPDATE outbound_emails
        SET "to" = ${replacement}, subject = ${REDACTED_TEXT}, body = ${REDACTED_TEXT},
            last_error = NULL,
            status = CASE WHEN status IN ('PENDING', 'FAILED') THEN 'SKIPPED'::"EmailStatus" ELSE status END
-     WHERE "to" = ${email}`;
+     WHERE "to" = ANY(${emails}::text[])`;
 }
 
 /** Empties the cells of imported rows that are exactly the person's email, name or phone. */
@@ -460,7 +473,7 @@ export async function eraseInvited(
           ).count;
           summary.removed.emails = await clearOutboundEmail(
             tx,
-            invitation.email,
+            [invitation.email],
             erasedEmail(invitation.id),
           );
           await tx.verificationToken.deleteMany({ where: { identifier: invitation.email } });
@@ -475,6 +488,7 @@ export async function eraseInvited(
             email: invitation.email,
             name: null,
             phone: null,
+            former: { names: [], emails: [] },
             now,
           });
           summary.extra.push({ key: eraser.key, label: eraser.label, count });
@@ -551,8 +565,22 @@ export async function gatherAccessTables(
   if (!member) return null;
   const { user, ...membership } = member;
   const take = 20_000;
-  const [comments, owned, activity, notifications, consent, files, approvals, invitations] =
+  const former = await findFormerDetails(user.id, db);
+  const [
+    formerDetails, emailChanges,
+    comments, owned, activity, notifications, consent, files, approvals, invitations,
+  ] =
     await Promise.all([
+      db.formerDetail.findMany({
+        where: { userId: user.id },
+        select: { name: true, email: true, replacedAt: true },
+        orderBy: [{ replacedAt: "asc" }, { id: "asc" }],
+      }),
+      db.emailChange.findMany({
+        where: { userId: user.id },
+        select: { email: true, createdAt: true, expires: true, consumedAt: true, cancelledAt: true },
+        orderBy: { createdAt: "asc" },
+      }),
       db.comment.findMany({
         where: { workspaceId, authorId: member.id },
         select: { id: true, taskId: true, body: true, visibility: true, createdAt: true },
@@ -614,7 +642,7 @@ export async function gatherAccessTables(
         take,
       }),
       db.invitation.findMany({
-        where: { workspaceId, email: user.email },
+        where: { workspaceId, email: { in: [user.email, ...former.emails] } },
         select: { id: true, email: true, role: true, createdAt: true, expires: true, acceptedAt: true },
       }),
     ]);
@@ -623,7 +651,7 @@ export async function gatherAccessTables(
     where: {
       workspaceId,
       OR: [
-        { senderHash: { in: [user.email, user.phone].flatMap((from) => (from ? [hashSender(from)] : [])) } },
+        { senderHash: { in: [user.email, ...former.emails, user.phone].flatMap((from) => (from ? [hashSender(from)] : [])) } },
         { activity: { some: { actorId: member.id } } },
       ],
     },
@@ -664,6 +692,18 @@ export async function gatherAccessTables(
           joinedAt: membership.createdAt,
         },
       ],
+    },
+    {
+      file: "former-details",
+      label: "Names and email addresses they had before",
+      columns: ["name", "email", "replacedAt"],
+      rows: formerDetails,
+    },
+    {
+      file: "email-changes",
+      label: "New email addresses that were asked for (kept for about a week)",
+      columns: ["email", "createdAt", "expires", "consumedAt", "cancelledAt"],
+      rows: emailChanges,
     },
     {
       file: "comments",

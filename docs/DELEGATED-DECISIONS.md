@@ -736,6 +736,15 @@ Each story file has the full list under Notes. The choices most worth a look:
 - Somebody with exactly the same name is also taken out of old stored messages. Nobody sees those in the app.
 - One line of the erasure dialog is new: "stored copies of sent emails and WhatsApp messages". No new mockup.
 
+## E11 S142 correcting a name or email address (2026-12-24, by delegation, not reviewed by the user)
+- The mockup was shown to the user, who asked to build without waiting for an OK.
+- An Admin can change the address of a team member. An Admin could so take over a colleague's sign-in. The old address is told each time, and the person or another Admin can stop it before the link is used.
+- The link works for 24 hours and signs nobody in: the person signs in with the new address after it. All their sessions end.
+- Client users correct their own details only. An Admin cannot do it for them.
+- Old names and addresses are kept until the person is erased, because an erasure finds old messages by them. Nobody sees them in the app; they are in the person's access copy. The privacy notice (S135) must say so.
+- An old address that is somebody else's account or open invitation by now is left alone by an erasure.
+- Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
+
 ## E11 S139 backup days (2026-12-23, by delegation, not reviewed by the user)
 - The wording: "Backups are not rewritten. Each one is deleted after about 30 days, and the old data with it." No new mockup, because only this sentence changed.
 
