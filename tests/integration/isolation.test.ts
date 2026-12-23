@@ -25,6 +25,15 @@ const newUser = async () =>
   db.user.create({ data: { email: `${randomUUID()}@example.test` } });
 const membershipsIn = (workspaceId: string) =>
   db.membership.findMany({ where: { workspaceId }, orderBy: { id: "asc" } });
+/**
+ * The memberships of both workspaces, where every write tried here would land.
+ * Never the whole table: other test files add rows to the same database meanwhile.
+ */
+const ourMemberships = () =>
+  db.membership.findMany({
+    where: { workspaceId: { in: [a.workspaceId, b.workspaceId] } },
+    orderBy: { id: "asc" },
+  });
 
 describe("workspace isolation", () => {
   it("lists, reads, updates and deletes nothing from another workspace", async () => {
@@ -266,7 +275,7 @@ describe("tenant guard on a real client", () => {
   });
 
   it("rejects upsert and relation writes before they reach the database", async () => {
-    const before = await db.membership.findMany({ orderBy: { id: "asc" } });
+    const before = await ourMemberships();
     const where = { id: a.membershipId, workspaceId: a.workspaceId };
 
     await expect(
@@ -299,9 +308,7 @@ describe("tenant guard on a real client", () => {
       }),
     ).rejects.toThrow(TenantGuardError);
 
-    expect(await db.membership.findMany({ orderBy: { id: "asc" } })).toEqual(
-      before,
-    );
+    expect(await ourMemberships()).toEqual(before);
   });
 
   it("lets a scoped query through unchanged", async () => {
@@ -329,9 +336,6 @@ describe("users", () => {
 });
 
 describe("hostile use across workspaces", () => {
-  const everyMembership = () =>
-    db.membership.findMany({ orderBy: { id: "asc" } });
-
   // Prisma batches findUnique calls made in the same tick; the batch must not
   // hand one workspace the row that another workspace asked for.
   it("keeps concurrent reads of the same ids apart", async () => {
@@ -383,7 +387,7 @@ describe("hostile use across workspaces", () => {
 
   it("writes nothing when a batch includes another workspace's user", async () => {
     const user = await newUser();
-    const before = await everyMembership();
+    const before = await ourMemberships();
 
     await expect(
       forWorkspace(a.ctx, db).members.createMany([
@@ -392,11 +396,11 @@ describe("hostile use across workspaces", () => {
       ]),
     ).rejects.toThrow();
 
-    expect(await everyMembership()).toEqual(before);
+    expect(await ourMemberships()).toEqual(before);
   });
 
   it("cannot update or delete a foreign record inside a transaction", async () => {
-    const before = await everyMembership();
+    const before = await ourMemberships();
     const data = forWorkspace(a.ctx, db);
 
     for (const attempt of [
@@ -408,13 +412,11 @@ describe("hostile use across workspaces", () => {
     ]) {
       await expect(attempt()).rejects.toThrow(NotFoundError);
     }
-    expect(await everyMembership()).toEqual(before);
+    expect(await ourMemberships()).toEqual(before);
   });
 });
 
 describe("what failures reveal and accept", () => {
-  const everyMembership = () =>
-    db.membership.findMany({ orderBy: { id: "asc" } });
   const failure = (call: Promise<unknown>) =>
     call.then(
       () => expect.fail("expected a rejection"),
@@ -444,7 +446,7 @@ describe("what failures reveal and accept", () => {
 
   it("refuses a createMany argument that only imitates an array", async () => {
     const user = await newUser();
-    const before = await everyMembership();
+    const before = await ourMemberships();
     const forged = () => [
       { userId: user.id, role: "ADMIN", workspaceId: b.workspaceId },
     ];
@@ -453,7 +455,7 @@ describe("what failures reveal and accept", () => {
       forWorkspace(a.ctx, db).members.createMany({ map: forged } as never),
     ).rejects.toThrow(TypeError);
 
-    expect(await everyMembership()).toEqual(before);
+    expect(await ourMemberships()).toEqual(before);
   });
 
   it("ignores an array's own map", async () => {
