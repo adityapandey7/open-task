@@ -15,6 +15,7 @@ import {
   DATA_EXPIRE_JOB,
   DATA_LINK_MS,
   ERASED_NAME,
+  LINK_REMOVED,
   REDACTED_TEXT,
   accessJobPrefix,
   readSummary,
@@ -1328,6 +1329,57 @@ describe("a client user and an invited person", () => {
   });
 });
 
+/**
+ * Every column that says who somebody is, and the file of the access copy that
+ * holds its rows (S143). `null`: left out, for the reason beside it. A new column
+ * fails the test below until it is here.
+ */
+const COPY_OF: Record<string, string | null> = {
+  "activity_entries.actor_id": "activity",
+  "allowed_senders.membership_id": "sender-rules",
+  "approval_link_tokens.membership_id": "approval-links",
+  "approval_messages.membership_id": null, // How a message went; the message itself is in.
+  "approvals.decided_by_id": "approvals",
+  "approvals.requested_by_id": "approval-requests",
+  "client_managers.membership_id": "assigned-clients",
+  "comment_mentions.membership_id": "mentions",
+  "comments.author_id": "comments",
+  "consent_records.user_id": "consent-records",
+  "custom_fields.archived_by_id": null, // A setting of the workspace.
+  "data_requests.requested_by_id": "data-requests",
+  "data_requests.subject_membership_id": "data-requests",
+  "deliverables.added_by_id": "deliverables",
+  "email_changes.user_id": "email-changes",
+  "former_details.user_id": "former-details",
+  "import_batches.created_by_id": "imports",
+  "import_batches.mapped_by_id": "imports",
+  "import_batches.started_by_id": "imports",
+  "invitations.invited_by_id": "invitations-they-sent",
+  "memberships.user_id": "profile",
+  "mode_notices.membership_id": "setup-notices",
+  "notification_preferences.membership_id": "notification-settings",
+  "notifications.actor_id": null, // Other people's notifications; the change is in activity.
+  "notifications.recipient_id": "notifications",
+  "outbound_whatsapp.user_id": "whatsapp-sent-to-them",
+  "recurrence_rules.created_by_id": "repeating-tasks",
+  "recurrence_rules.owner_id": "repeating-tasks",
+  "recurrence_rules.stopped_by_id": "repeating-tasks",
+  "saved_views.owner_id": "saved-views",
+  "sessions.user_id": "sessions",
+  "task_watchers.membership_id": "watched-tasks",
+  "tasks.assigned_by_id": "tasks",
+  "tasks.owner_id": "tasks",
+  "tasks.reported_done_by_id": "tasks",
+  "workspace_exports.requested_by_id": "workspace-exports",
+};
+/** With the three that are found by an address or a number, not by such a column. */
+const COPY_FILES = [
+  ...new Set(Object.values(COPY_OF).filter((file) => file !== null)),
+  "messages",
+  "invitations",
+  "emails-sent-to-them",
+];
+
 describe("an access copy", () => {
   async function ask(w: World, asker: WorkActor, subject: Person, now = new Date()) {
     const started = await startAccessRequest(asker, { kind: "member", id: subject.membershipId }, db, now);
@@ -1362,9 +1414,7 @@ describe("an access copy", () => {
       [
         "README.txt",
         "data.json",
-        ...["messages", "profile", "former-details", "email-changes", "comments", "tasks", "activity", "notifications", "consent-records", "deliverables", "approvals", "invitations"].map(
-          (name) => `csv/${name}.csv`,
-        ),
+        ...COPY_FILES.map((name) => `csv/${name}.csv`),
       ].sort(),
     );
     expect(entries["csv/profile.csv"]).toContain(w.subject.name);
@@ -1393,11 +1443,151 @@ describe("an access copy", () => {
       expect(all, foreign).not.toContain(foreign);
     }
     const row = await db.dataRequest.findUniqueOrThrow({ where: { id } });
-    expect(row).toMatchObject({ status: "READY", kind: "ACCESS", tableCount: 12, size });
+    expect(row).toMatchObject({ status: "READY", kind: "ACCESS", tableCount: COPY_FILES.length, size });
     expect(row.expiresAt!.getTime() - row.finishedAt!.getTime()).toBe(DATA_LINK_MS);
     // Making a copy changes nothing about the person.
     expect((await db.user.findUniqueOrThrow({ where: { id: w.subject.userId } })).email).toBe(w.subject.email);
     expect(JSON.stringify(row)).not.toContain(w.subject.email);
+  });
+
+  it("knows every column of the database that says who somebody is (S143)", async () => {
+    const columns = await db.$queryRaw<{ name: string }[]>`
+      SELECT table_name || '.' || column_name AS name FROM information_schema.columns
+       WHERE table_schema = 'public'
+         AND column_name ~ '(^|_)(user|membership|by|owner|author|recipient|actor)_id$'
+       ORDER BY 1`;
+    expect(columns.map(({ name }) => name).sort()).toEqual(Object.keys(COPY_OF).sort());
+  });
+
+  it("holds what was sent to them, their settings and the rest, without their personal links (S143)", async () => {
+    const w = await world();
+    const { workspaceId } = w.a.admin;
+    const { subject, manager } = w;
+    const theirs = { workspaceId, membershipId: subject.membershipId };
+    const link = `https://tasks.example.test/approve/${hex()}`;
+    const taskUrl = "https://tasks.example.test/tasks/T-1";
+    const mail = (to: string, body: string, inWorkspace: string | null = workspaceId) =>
+      db.outboundEmail.create({ data: { workspaceId: inWorkspace, to, subject: "Please approve", body, status: "SENT" } });
+    const email = await mail(subject.email, `Hello\n\n${link}\n\n${taskUrl}`);
+    const others = `not theirs ${hex()}`;
+    await mail(manager.email, others);
+    await mail(subject.email, others, w.b.admin.workspaceId);
+    await mail(subject.email, `sign in: ${others}`, null);
+    const chat = (userId: string, inWorkspace: string, params: Record<string, string>) =>
+      db.outboundWhatsApp.create({ data: { workspaceId: inWorkspace, userId, template: "approval_request", params, status: "SENT" } });
+    const whatsapp = await chat(subject.userId, workspaceId, { task: "Homepage", link });
+    await chat(manager.userId, workspaceId, { task: others });
+    await db.notificationPreference.create({ data: { ...theirs, event: "MENTIONED", channel: "EMAIL", enabled: false } });
+    await db.notificationPreference.create({
+      data: { workspaceId, membershipId: manager.membershipId, event: "ASSIGNED", channel: "EMAIL", enabled: false },
+    });
+    const view = (ownerId: string, name: string) =>
+      db.savedView.create({ data: { workspaceId, ownerId, surface: "TASKS", name, nameKey: name.toLowerCase(), query: "status=1" } });
+    await view(subject.membershipId, "My late tasks");
+    await view(manager.membershipId, others);
+    await db.taskWatcher.create({ data: { ...theirs, taskId: w.a.task.id } });
+    await db.clientManager.create({ data: { ...theirs, clientId: w.a.client.id } });
+    await db.allowedSender.create({ data: { workspaceId, kind: "EMAIL", value: subject.email, membershipId: subject.membershipId } });
+    await db.recurrenceRule.create({
+      data: {
+        workspaceId,
+        title: "Weekly report",
+        clientId: w.a.client.id,
+        ownerId: manager.membershipId,
+        createdById: subject.membershipId,
+        freq: "WEEKLY",
+        weekdays: [1],
+        checklist: [],
+        startDate: new Date("2026-12-07T00:00:00Z"),
+      },
+    });
+    const deliverable = await db.deliverable.findFirstOrThrow({ where: { workspaceId, addedById: subject.membershipId } });
+    const approval = await db.approval.create({
+      data: { workspaceId, taskId: w.a.task.id, deliverableId: deliverable.id, requestedById: subject.membershipId },
+    });
+    const secret = randomBytes(32).toString("hex");
+    await db.approvalLinkToken.create({
+      data: { ...theirs, approvalId: approval.id, tokenHash: secret, expiresAt: new Date(Date.now() + MINUTE) },
+    });
+    const guestEmail = `${hex()}@example.test`;
+    const invitation = await db.invitation.create({
+      data: {
+        workspaceId,
+        email: guestEmail,
+        role: "GUEST",
+        invitedById: subject.membershipId,
+        tokenHash: secret,
+        expires: new Date(Date.now() + MINUTE),
+      },
+    });
+    await db.importBatch.updateMany({ where: { workspaceId }, data: { startedById: subject.membershipId } });
+    await db.workspaceExport.create({ data: { workspaceId, requestedById: subject.membershipId, status: "FAILED", failure: "other" } });
+    await db.modeNotice.create({ data: { ...theirs, templateId: "agency", templateName: "Agency", fieldCount: 2 } });
+    await db.task.update({
+      where: { id: w.a.task.id },
+      data: { reportedDoneAt: new Date(), reportedDoneById: subject.membershipId },
+    });
+
+    const id = await ask(w, w.firstAdmin, subject);
+    const entries = unzipText((await zipOf(w.firstAdmin, id)).zip);
+    const { tables } = JSON.parse(entries["data.json"]) as { tables: Record<string, Record<string, unknown>[]> };
+    expect(tables["emails-sent-to-them"].map((row) => row.id)).toEqual(
+      expect.arrayContaining([email.id, w.mine.email.id, w.mine.pendingEmail.id]),
+    );
+    expect(tables["emails-sent-to-them"]).toHaveLength(3);
+    expect(tables["emails-sent-to-them"].find((row) => row.id === email.id)!.body).toBe(
+      `Hello\n\n${LINK_REMOVED}\n\n${taskUrl}`,
+    );
+    expect(tables["whatsapp-sent-to-them"]).toHaveLength(3);
+    expect(tables["whatsapp-sent-to-them"].find((row) => row.id === whatsapp.id)!.params).toEqual({
+      task: "Homepage",
+      link: LINK_REMOVED,
+    });
+    expect(tables["notification-settings"]).toEqual([{ event: "MENTIONED", channel: "EMAIL", enabled: false }]);
+    expect(tables["saved-views"]).toMatchObject([{ name: "My late tasks", query: "status=1" }]);
+    expect(tables["watched-tasks"]).toMatchObject([{ taskId: w.a.task.id }]);
+    expect(tables.mentions).toMatchObject([{ commentId: w.mine.mention.id, taskId: w.a.task.id }]);
+    expect(tables["assigned-clients"]).toMatchObject([{ clientId: w.a.client.id, name: w.a.client.name }]);
+    expect(tables["sender-rules"]).toMatchObject([{ value: subject.email }]);
+    expect(tables["repeating-tasks"]).toMatchObject([{ title: "Weekly report" }]);
+    expect(tables["approval-requests"]).toMatchObject([{ id: approval.id, status: "PENDING" }]);
+    expect(tables["approval-links"]).toMatchObject([{ approvalId: approval.id }]);
+    expect(tables["invitations-they-sent"]).toMatchObject([{ id: invitation.id, role: "GUEST" }]);
+    expect(tables.imports).toMatchObject([{ fileName: "people.csv" }]);
+    expect(tables["workspace-exports"]).toHaveLength(1);
+    expect(tables["setup-notices"]).toMatchObject([{ templateName: "Agency" }]);
+    expect(tables["data-requests"]).toMatchObject([{ id, kind: "ACCESS" }]);
+    expect(tables.sessions).toHaveLength(1);
+    expect(tables.tasks.map((row) => row.id)).toContain(w.a.task.id);
+    // Every column with a file has something in it, so none is only promised.
+    const seeded = [...COPY_FILES].filter((file) => !["former-details", "email-changes", "messages", "approvals"].includes(file));
+    expect(seeded.filter((file) => tables[file].length === 0)).toEqual([]);
+    // No key to anything, and nobody else's.
+    const all = Object.values(entries).join("\n");
+    for (const absent of [link, secret, w.mine.session.sessionToken, others, guestEmail, w.mine.mention.body]) {
+      expect(all, absent).not.toContain(absent);
+    }
+  });
+
+  it("of an invited person holds the emails that were sent to them, without the link to join (S143)", async () => {
+    const w = await world();
+    const { workspaceId } = w.a.admin;
+    const email = `${hex()}@example.test`;
+    const invitation = await db.invitation.create({
+      data: {
+        workspaceId,
+        email,
+        role: "GUEST",
+        invitedById: w.firstAdmin.membershipId,
+        tokenHash: hex(),
+        expires: new Date(Date.now() + MINUTE),
+      },
+    });
+    const link = `https://tasks.example.test/invite?token=${hex()}`;
+    await db.outboundEmail.create({ data: { workspaceId, to: email, subject: "Join us", body: `Join: ${link}`, status: "SENT" } });
+    const tables = await gatherAccessTables(workspaceId, { kind: "invited", id: invitation.id }, db);
+    expect(tables!.map((t) => [t.file, t.rows.length])).toEqual([["invitations", 1], ["emails-sent-to-them", 1]]);
+    expect(tables![1].rows[0]).toMatchObject({ subject: "Join us", body: `Join: ${LINK_REMOVED}` });
   });
 
   it("is for an Admin of this workspace only, and for 24 hours", async () => {

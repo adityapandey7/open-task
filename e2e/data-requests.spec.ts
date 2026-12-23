@@ -199,6 +199,10 @@ test("an Admin asks for an access copy and downloads a zip of that person's data
   expect(entries["csv/comments.csv"]).toContain(world.comment);
   expect(entries["csv/notifications.csv"]).toContain("ASSIGNED");
   expect(entries["csv/activity.csv"]).toContain("In progress");
+  // S143: what was sent to her and where she is signed in, and the README says so.
+  expect(entries["csv/sessions.csv"].trim().split("\n")).toHaveLength(2);
+  expect(entries["csv/emails-sent-to-them.csv"]).toContain("subject");
+  expect(entries["README.txt"]).toContain("csv/emails-sent-to-them.csv   Emails the app sent to them");
   // What someone else wrote about her, even naming her, is not hers.
   expect(entries["csv/activity.csv"]).not.toContain("Ring ");
   const everything = Object.values(entries).join("\n");

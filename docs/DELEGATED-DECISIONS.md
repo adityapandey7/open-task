@@ -745,6 +745,12 @@ Each story file has the full list under Notes. The choices most worth a look:
 - An old address that is somebody else's account or open invitation by now is left alone by an erasure.
 - Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
 
+## E11 S143 the complete access copy (2026-12-24, by delegation, not reviewed by the user)
+- The story itself was my choice: every other open one waits for the user's accounts or a lawyer.
+- Personal links (approvals, invitations) are taken out of the messages in a copy. The copy goes to an Admin, who could otherwise approve work as the client.
+- Left out, and said in the README of the copy: uploaded files, the text of comments by others that mention the person, the addresses of people they invited, and sign-in emails.
+- No mockup: no screen changes. The page already said "everything the workspace holds about them", which was not true before.
+
 ## E11 S139 backup days (2026-12-23, by delegation, not reviewed by the user)
 - The wording: "Backups are not rewritten. Each one is deleted after about 30 days, and the old data with it." No new mockup, because only this sentence changed.
 

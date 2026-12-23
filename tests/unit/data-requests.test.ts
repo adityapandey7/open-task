@@ -18,6 +18,7 @@ import {
   emptySummary,
   erasedEmail,
   keptLines,
+  LINK_REMOVED,
   readChoice,
   readPayload,
   readSummary,
@@ -25,6 +26,7 @@ import {
   removedLines,
   roleText,
   summaryText,
+  withoutPersonalLinks,
 } from "../../src/lib/data-requests";
 
 describe("what an erasure writes in place of a person", () => {
@@ -168,6 +170,41 @@ describe("words and file names", () => {
     expect(text).toContain("Times are in UTC (ISO 8601).");
     expect(text).toContain("csv/comments.csv   Comments they wrote (2 records)");
     expect(text).toContain("Nothing from any other workspace");
+  });
+});
+
+describe("personal links in a copy (S143)", () => {
+  it("are taken out of a text, and other links stay", () => {
+    expect(
+      withoutPersonalLinks(
+        [
+          "Decide here:",
+          "https://tasks.example.test/approve/9f3a5c0e7b21",
+          "or join: http://localhost:3000/invite?token=abc&x=1 today.",
+          "https://tasks.example.test/confirm-email?x=1&token=abc",
+          "Task: https://tasks.example.test/tasks/T-1",
+          "Improve the token=5 text and /approve/ it",
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "Decide here:",
+        LINK_REMOVED,
+        `or join: ${LINK_REMOVED} today.`,
+        LINK_REMOVED,
+        "Task: https://tasks.example.test/tasks/T-1",
+        "Improve the token=5 text and /approve/ it",
+      ].join("\n"),
+    );
+  });
+
+  it("are taken out of the values of a WhatsApp message, however deep", () => {
+    const link = "https://tasks.example.test/approve/9f3a";
+    expect(withoutPersonalLinks({ name: "Anita", link, more: [link, 3, null, { link }] })).toEqual({
+      name: "Anita",
+      link: LINK_REMOVED,
+      more: [LINK_REMOVED, 3, null, { link: LINK_REMOVED }],
+    });
   });
 });
 

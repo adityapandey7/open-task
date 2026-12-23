@@ -314,6 +314,26 @@ export interface AccessReadme {
   tables: { file: string; label: string; count: number }[];
 }
 
+/** What stands in a copy where a message had a personal link. */
+export const LINK_REMOVED = "[personal link taken out]";
+/** Approval links, and invitation, sign-in and address links. */
+const PERSONAL_LINK = /https?:\/\/[^\s"<>]*(?:\/approve\/|[?&]token=)[^\s"<>]*/gi;
+
+/**
+ * A stored message without its personal links: whoever has one can act as the
+ * person, and the copy goes to an Admin. Texts inside lists and objects too.
+ */
+export function withoutPersonalLinks(value: unknown): unknown {
+  if (typeof value === "string") return value.replace(PERSONAL_LINK, LINK_REMOVED);
+  if (Array.isArray(value)) return value.map(withoutPersonalLinks);
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, part]) => [key, withoutPersonalLinks(part)]),
+    );
+  }
+  return value;
+}
+
 /** The README of an access copy. Plain text. */
 export function accessReadme(input: AccessReadme): string {
   return [
@@ -331,7 +351,9 @@ export function accessReadme(input: AccessReadme): string {
     "",
     "Notes",
     "-----",
-    "- Only records about this person are here: their profile, what they wrote, tasks assigned to them, their notifications and their consent records.",
+    "- Only records about this person are here: their profile, what they wrote, their tasks, what was sent to them, their settings and their consent records.",
+    "- Not here: the files they uploaded, the text of comments in which others mention them, the addresses of people they invited, and sign-in emails (deleted after about a week).",
+    "- Personal links in messages, such as approval links, are taken out: whoever has one can act as the person.",
     "- Other people's names appear only where they are part of these records, such as the author of a comment on their task.",
     "- Times are in UTC (ISO 8601).",
     "- A cell that would run as a formula when opened in a spreadsheet starts with an apostrophe.",

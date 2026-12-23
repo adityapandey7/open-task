@@ -25,6 +25,7 @@ import {
 import { EMAIL_CHANGE_SUBJECTS } from "../../lib/email-change";
 import { hashSender } from "../../lib/inbound";
 import { defaultDbClient } from "../db";
+import { gatherAboutMember, gatherSentEmails } from "./access-copy-store";
 import { findFormerDetails } from "./details-store";
 import { serializable } from "./team-store";
 import { isUsable } from "./usable";
@@ -537,6 +538,7 @@ export async function gatherAccessTables(
         columns: ["id", "email", "role", "clientId", "createdAt", "expires", "acceptedAt"],
         rows: [invitation],
       },
+      await gatherSentEmails(workspaceId, [invitation.email], db),
     ];
   }
   const member = await db.membership.findFirst({
@@ -588,7 +590,10 @@ export async function gatherAccessTables(
         take,
       }),
       db.task.findMany({
-        where: { workspaceId, OR: [{ ownerId: member.id }, { assignedById: member.id }] },
+        where: {
+          workspaceId,
+          OR: [{ ownerId: member.id }, { assignedById: member.id }, { reportedDoneById: member.id }],
+        },
         select: {
           id: true,
           number: true,
@@ -596,6 +601,7 @@ export async function gatherAccessTables(
           description: true,
           ownerId: true,
           assignedById: true,
+          reportedDoneById: true,
           priority: true,
           dueDate: true,
           createdAt: true,
@@ -713,9 +719,10 @@ export async function gatherAccessTables(
     },
     {
       file: "tasks",
-      label: "Tasks they own or assigned",
+      label: "Tasks they own, assigned or reported as done",
       columns: [
-        "id", "number", "title", "description", "ownerId", "assignedById", "priority", "dueDate", "createdAt",
+        "id", "number", "title", "description", "ownerId", "assignedById", "reportedDoneById", "priority",
+        "dueDate", "createdAt",
       ],
       rows: owned,
     },
@@ -755,5 +762,11 @@ export async function gatherAccessTables(
       columns: ["id", "email", "role", "createdAt", "expires", "acceptedAt"],
       rows: invitations,
     },
+    ...(await gatherAboutMember(
+      workspaceId,
+      { id: member.id, userId: user.id },
+      [user.email, ...former.emails],
+      db,
+    )),
   ];
 }
