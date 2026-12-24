@@ -745,6 +745,12 @@ Each story file has the full list under Notes. The choices most worth a look:
 - An old address that is somebody else's account or open invitation by now is left alone by an erasure.
 - Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
 
+## E11 S148 one start command (2026-12-24, by delegation, not reviewed by the user)
+- The story itself was my choice, after Docker and the app had stopped and had to be started by hand.
+- `npm run local` listens on this computer only. `npm run dev` is unchanged and also answers on the local network.
+- The timed jobs run every minute with it, so reminders appear in the app. Emails are still not sent.
+- It does not start by itself with Windows.
+
 ## E11 S145 and S146 deleting a workspace (2026-12-24; the user approved the mockup and its choices, the rest is by delegation and not reviewed)
 - Approved by the user with the mockup: 14 days; any one Admin asks, any Admin cancels; the workspace stays usable; client users are not told by the app, and the page asks the Admin to do it.
 - One reminder, a day before. If the app was down and the reminder is late, the deletion waits a full day after it: nothing is deleted without a warning.

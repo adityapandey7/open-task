@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "local": "node scripts/start-local.mjs",
     "build": "next build",
     "start": "next start",
     "postinstall": "prisma generate && next typegen",

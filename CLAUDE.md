@@ -10,6 +10,7 @@ Scaffolded by epic `E00-foundation`.
 - Setup: `npm ci`, copy `.env.example` to `.env`, `npm run db:up`, `npm run db:migrate`, `npx playwright install chromium`
 - Database: `npm run db:up` / `npm run db:down` (Docker Postgres on `127.0.0.1:5434`)
 - Dev: `npm run dev`
+- Use the app on this computer only (starts Docker, the database, migrations, the app and its timed jobs): `npm run local`
 - Typecheck: `npx tsc --noEmit`
 - Lint: `npm run lint`
 - Unit + integration: `npx vitest run` (one project: `--project unit` or `--project integration`; integration needs the database)

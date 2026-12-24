@@ -16,6 +16,10 @@ npm run dev
 Before signing in, set `AUTH_SECRET` in `.env` (the command to generate one is in
 `.env.example`). Keep `AUTH_URL` equal to the address you open the app on.
 
+After that, `npm run local` starts everything on this computer: Docker, the database,
+its newest migrations and the app with its timed jobs, on http://localhost:3000.
+Other computers cannot reach it. Use `npm run dev` while you change code.
+
 ## Creating a workspace locally
 
 No email is really sent, unless you set up Resend
