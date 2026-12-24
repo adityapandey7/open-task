@@ -11,6 +11,7 @@ import {
 } from "../../src/lib/perf-budget";
 import { createDbClient } from "../../src/server/db";
 import { csvStream, xlsxBuffer } from "../../src/server/export/write-file";
+import { pdfBuffer } from "../../src/server/export/write-pdf";
 import { openExport } from "../../src/server/work/export";
 import type { WorkActor } from "../../src/server/work/actor";
 import {
@@ -259,6 +260,46 @@ describe("dashboard server work at 5,000 tasks", () => {
       for (const task of page) numbers.add(task.number);
     }
     expect(numbers.size).toBe(PERF_SEED.main.tasks);
+  });
+
+  // E09 S147: the largest PDF there can be (EXPORT_CAP). Building it is work for the
+  // processor, and the server answers nobody while it does it, so the longest wait
+  // counts too.
+  it("a PDF of 5,000 tasks in time, without holding up the server", async () => {
+    const waits: number[] = [];
+    let rows = 0;
+    const pdf = async () => {
+      let longest = 0;
+      let last = performance.now();
+      const timer = setInterval(() => {
+        const now = performance.now();
+        longest = Math.max(longest, now - last);
+        last = now;
+      }, 5);
+      try {
+        const opened = await openExport(admin, new URLSearchParams(""), NOW, db);
+        if (opened.status !== "ok") throw new Error("denied");
+        const made = await pdfBuffer(opened.pages(), {
+          exportedAt: "24 Dec 2026, 10:30",
+          count: opened.count,
+          notice: null,
+        });
+        rows = made.rows;
+        // So that a wait that lasted until the end is seen too.
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      } finally {
+        clearInterval(timer);
+      }
+      waits.push(longest);
+    };
+    const ms = await timed(pdf);
+    report("export pdf", ms, SERVER_BUDGET_MS.exportPdf);
+    // Without the warm-up call, as in `timed`.
+    const wait = median(waits.slice(1));
+    report("export pdf, longest wait", wait, SERVER_BUDGET_MS.exportPdfWait);
+    expect(rows).toBe(PERF_SEED.main.tasks);
+    expect(ms).toBeLessThan(SERVER_BUDGET_MS.exportPdf);
+    expect(wait).toBeLessThan(SERVER_BUDGET_MS.exportPdfWait);
   });
 
   // E08 S64: subtasks are rows of their own, and a list line carries its parent's

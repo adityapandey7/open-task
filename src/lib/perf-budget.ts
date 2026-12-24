@@ -82,6 +82,13 @@ export const SERVER_BUDGET_MS = {
    * 400 to 433 ms on a quiet machine, 520 to 585 ms under moderate load. Bound set with that margin.
    */
   exportXlsx: 800,
+  /** The same export to PDF (S147). Measured 2.1 to 2.5 s; bound about twice that. */
+  exportPdf: 5000,
+  /**
+   * The longest time the server answers nobody while it makes that PDF. Measured 122 to
+   * 124 ms, which is pdfkit closing all pages at once; bound about twice that.
+   */
+  exportPdfWait: 250,
 } as const;
 /** The rows of the import the budget above is measured at. */
 export const IMPORT_PERF_ROWS = 5000;

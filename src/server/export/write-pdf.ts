@@ -4,6 +4,7 @@
 // out whole (a row that does not fit moves to the next page), so none is lost
 // or cut. Text is drawn as text: a title starting with "=" is just text here.
 import path from "node:path";
+import { setImmediate } from "node:timers/promises";
 import PDFDocument from "pdfkit";
 import {
   EXPORT_COLUMNS,
@@ -28,6 +29,9 @@ const SIZE = 7.5;
 const PAD = 3;
 // Relative widths of the columns, in the order of EXPORT_COLUMNS.
 const WEIGHTS = [44, 170, 100, 90, 55, 70, 48, 56, 56, 58, 62, 50];
+
+/** Drawing holds up the whole server, so after so many rows others get a turn (S147). */
+const ROWS_AT_ONCE = 50;
 
 /** Characters a PDF text run cannot show; lone surrogates are made safe. */
 const NOT_TEXT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -145,7 +149,10 @@ export async function pdfBuffer(
   };
 
   for await (const page of pages) {
-    for (const task of page) drawRow(exportRecord(task).map(clean));
+    for (const task of page) {
+      drawRow(exportRecord(task).map(clean));
+      if (rowNo % ROWS_AT_ONCE === 0) await setImmediate();
+    }
   }
   if (pageNo === 0) startPage();
   // The end of the list, and the notice of a capped file, on the last page.
@@ -164,7 +171,8 @@ export async function pdfBuffer(
 
   // Footers, once the number of pages is known.
   const pageTotal = ranges.length;
-  ranges.forEach((range, index) => {
+  for (const [index, range] of ranges.entries()) {
+    if (index % ROWS_AT_ONCE === 0) await setImmediate();
     doc.switchToPage(index);
     doc.font("body").fontSize(8).fillColor("#52605c");
     const rows =
@@ -177,8 +185,9 @@ export async function pdfBuffer(
     doc.text(label, PAGE.width - MARGIN - doc.widthOfString(label), footTop, {
       lineBreak: false,
     });
-  });
+  }
 
+  await setImmediate();
   doc.end();
   await done;
   return { file: Buffer.concat(chunks), rows: rowNo, ranges };

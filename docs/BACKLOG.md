@@ -148,3 +148,4 @@
 | E11 | S144 | Link the privacy notice in invitation emails (found while writing the facts for S135) | false | S | done |
 | E11 | S145 | Delete a workspace and everything in it when its waiting time is over (found while writing the facts for S135) | false | M | done |
 | E11 | S146 | Ask for the deletion of a workspace, wait 14 days, and cancel it (needs S145) | true | M | done |
+| E09 | S147 | A speed test for a PDF of 5,000 tasks, which must not hold up the server (retro E09 #4) | false | S | done |
