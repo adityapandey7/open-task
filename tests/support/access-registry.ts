@@ -650,6 +650,24 @@ export const ACTIONS: Record<string, Record<string, ActionRegistryEntry>> = {
       calls: (a) => [[a.s]],
     },
   },
+  "(app)/settings/delete-workspace/actions.ts": {
+    // It names no workspace: another workspace's Admin reaches their own, whose name
+    // was not typed and whose deletion was not planned.
+    planDeletionAction: {
+      class: "role-gated",
+      gate: "workspace.delete",
+      auth: "get",
+      allow: OTHER_ADMIN,
+      calls: (a) => [[a.s, "Not the name of it"]],
+    },
+    cancelDeletionAction: {
+      class: "role-gated",
+      gate: "workspace.delete",
+      auth: "get",
+      allow: OTHER_ADMIN,
+      calls: (a) => [[a.s]],
+    },
+  },
   "(app)/settings/data-requests/actions.ts": {
     previewErasureAction: {
       class: "role-gated",
@@ -1989,6 +2007,7 @@ export const PAGES: Record<string, PageEntry> = {
   "(app)/settings/custom-fields/[id]/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/email-capture/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/export/page.tsx": { class: "area", area: "settings", roles: ADMIN },
+  "(app)/settings/delete-workspace/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/data-requests/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/data-requests/new/page.tsx": { class: "area", area: "settings", roles: ADMIN },
   "(app)/settings/data-requests/[id]/page.tsx": { class: "area", area: "settings", roles: ADMIN },
@@ -2029,6 +2048,9 @@ export const JOBS: JobEntry[] = [
   { name: "dataRequest.expire", class: "internal", coveredBy: "tests/integration/data-requests.test.ts" },
   // Names no workspace: it deletes stored files that no row of any workspace holds (S108).
   { name: "storage.sweep", class: "internal", coveredBy: "tests/integration/storage-sweep.test.ts" },
+  // The workspace is in the payload: the job outlives it (S145).
+  { name: "workspace.delete", class: "internal", coveredBy: "tests/integration/workspace-deletion.test.ts" },
+  { name: "workspace.deletion-mail", class: "internal", coveredBy: "tests/integration/workspace-deletion.test.ts" },
   // Only registered under the e2e test-clock flag (src/server/jobs/test-clock.ts).
   { name: "e2e.record", class: "internal", coveredBy: "tests/integration/jobs.test.ts" },
   { name: "e2e.flaky", class: "internal", coveredBy: "tests/integration/jobs.test.ts" },

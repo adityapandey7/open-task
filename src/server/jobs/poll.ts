@@ -3,6 +3,7 @@ import { runDueJobs } from "./index";
 import { jobHandlers } from "./handlers";
 import { seedNotifyTicks } from "./notify-tick";
 import { seedStorageSweep } from "./storage-sweep";
+import { seedWorkspaceDeletions } from "./workspace-deletion";
 
 const shared = globalThis as { openTaskJobTimer?: ReturnType<typeof setInterval> };
 
@@ -24,6 +25,7 @@ export function startJobPolling(ms: number) {
       await seedNotifyTicks(new Date()).catch(() => undefined);
       await seedAuthPrune(new Date()).catch(() => undefined);
       await seedStorageSweep(new Date()).catch(() => undefined);
+      await seedWorkspaceDeletions(new Date()).catch(() => undefined);
       await runDueJobs({ handlers: jobHandlers() });
     } finally {
       running = false;

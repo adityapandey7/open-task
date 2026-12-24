@@ -1580,6 +1580,25 @@ model RateLimit {
   @@map("rate_limits")
 }
 
+/// A workspace that will be deleted, and afterwards the only trace of it: its
+/// number and the date (E11 S145). Cancelling removes the row. Changed only by
+/// src/server/identity/workspace-deletion-store.ts.
+model WorkspaceDeletion {
+  id          String    @id @default(uuid())
+  /// Deliberately not a relation: the row outlives the workspace.
+  workspaceId String    @unique @map("workspace_id")
+  /// The Admin who asked (Membership.id); null once it is deleted.
+  plannedById String?   @map("planned_by_id")
+  plannedAt   DateTime  @map("planned_at") @db.Timestamptz(3)
+  dueAt       DateTime  @map("due_at") @db.Timestamptz(3)
+  remindedAt  DateTime? @map("reminded_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Stored files of the deleted workspace that are still to be deleted.
+  filesLeft   String[]  @default([]) @map("files_left")
+
+  @@map("workspace_deletions")
+}
+
 /// Infrastructure key/value table. Holds no product data.
 model AppMeta {
   key       String   @id

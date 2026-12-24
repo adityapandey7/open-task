@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { localFullWeekdayDay } from "@/lib/dates";
+import { DELETE_WORKSPACE_PATH, DELETION_WAIT_DAYS } from "@/lib/workspace-deletion";
+import { readPlannedDeletion } from "@/server/auth/workspace-deletion";
 import { logFailure } from "@/server/log";
 import { canOpen } from "@/server/policy/areas";
 import { can } from "@/server/policy/permissions";
@@ -79,10 +82,31 @@ export default function SettingsPage() {
                 </span>
               </li>
             )}
+            {/* Deleting everything (E11 S146): Admin only, and last. */}
+            {can(viewer.actor, "workspace.delete") && <DeletionRow viewer={viewer} />}
           </ul>
         </>
       )}
     </AreaPage>
+  );
+}
+
+/** "Delete workspace", with the date once there is one. */
+async function DeletionRow({ viewer: { actor } }: { viewer: Viewer }) {
+  // The row still opens the page if the date cannot be read.
+  const planned = await readPlannedDeletion(actor).catch((error) => {
+    logFailure("workspace-deletion-date-failed", error);
+    return null;
+  });
+  return (
+    <li className="row">
+      <Link href={DELETE_WORKSPACE_PATH}>Delete workspace</Link>
+      <span className="meta">
+        {planned
+          ? `Will be deleted on ${localFullWeekdayDay(planned.dueAt)}.`
+          : `Remove everything, for everyone, after ${DELETION_WAIT_DAYS} days.`}
+      </span>
+    </li>
   );
 }
 

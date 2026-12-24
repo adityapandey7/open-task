@@ -146,3 +146,5 @@
 | E11 | S142 | Correct a person's name or email address after they joined (found while writing the facts for S135) | true | M | done |
 | E11 | S143 | Put everything about a person in their access copy: messages sent to them, their settings and the rest (found while writing the facts for S135) | false | S | done |
 | E11 | S144 | Link the privacy notice in invitation emails (found while writing the facts for S135) | false | S | done |
+| E11 | S145 | Delete a workspace and everything in it when its waiting time is over (found while writing the facts for S135) | false | M | done |
+| E11 | S146 | Ask for the deletion of a workspace, wait 14 days, and cancel it (needs S145) | true | M | done |

@@ -156,6 +156,7 @@ export function AppShell({
   items,
   quickAdd,
   unread,
+  notice,
   children,
 }: {
   identity: string;
@@ -168,6 +169,8 @@ export function AppShell({
   quickAdd: boolean;
   /** The bell's count when the page was drawn; null if it could not be read. */
   unread: number | null;
+  /** Between the header and every page. */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const { busy, failed, signOut } = useSignOut();
@@ -231,6 +234,7 @@ export function AppShell({
           <SignOutForm busy={busy} onSubmit={signOut} />
         </div>
       </header>
+      {notice}
       <div className="shellbody">
         <nav className="sidenav" aria-label="Main">
           <NavList items={items} />

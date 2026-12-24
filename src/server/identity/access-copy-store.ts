@@ -38,7 +38,7 @@ export async function gatherAboutMember(
   const oldest = [{ createdAt: "asc" as const }, { id: "asc" as const }];
   const [
     emails, whatsapp, settings, views, watched, mentions, clients, senders, rules, asked, links,
-    invited, imports, exports, requests, notices, sessions,
+    invited, imports, exports, deletions, requests, notices, sessions,
   ] = await Promise.all([
     gatherSentEmails(workspaceId, addresses, db),
     db.outboundWhatsApp.findMany({
@@ -126,6 +126,10 @@ export async function gatherAboutMember(
       select: { id: true, status: true, createdAt: true },
       orderBy: oldest,
       take: TAKE,
+    }),
+    db.workspaceDeletion.findMany({
+      where: { workspaceId, plannedById: member.id },
+      select: { plannedAt: true, dueAt: true },
     }),
     db.dataRequest.findMany({
       where: { workspaceId, OR: [{ subjectMembershipId: member.id }, { requestedById: member.id }] },
@@ -225,6 +229,12 @@ export async function gatherAboutMember(
       label: "Workspace exports they asked for",
       columns: ["id", "status", "createdAt"],
       rows: exports,
+    },
+    {
+      file: "workspace-deletion",
+      label: "The deletion of the workspace, if they asked for it",
+      columns: ["plannedAt", "dueAt"],
+      rows: deletions,
     },
     {
       file: "data-requests",

@@ -72,6 +72,8 @@ const EXPECTED: [Action, string][] = [
   // Access copy and erasure of one person's data (E11 S93): Admin only
   ["dataRequest.access", "A - - - -"],
   ["dataRequest.erase", "A - - - -"],
+  // Asking for the deletion of the workspace and cancelling it (E11 S146): Admin only
+  ["workspace.delete", "A - - - -"],
   // Invite client users
   ["clientUser.invite", "A C - K -"],
   // Deactivate and reactivate them, resend and cancel their invitations (S30)
@@ -114,7 +116,7 @@ describe("permission matrix", () => {
   it("covers every role and action", () => {
     expect([...ROLES]).toEqual(COLUMNS);
     expect(EXPECTED.map(([action]) => action)).toEqual([...ACTIONS]);
-    expect(cases).toHaveLength(170);
+    expect(cases).toHaveLength(175);
   });
 
   it("uses the same roles as the database", () => {

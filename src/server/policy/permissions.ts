@@ -63,6 +63,8 @@ export const ACTIONS = [
   "dataRequest.access",
   /** Erasing one person's personal data (E11 S93): Admin only. */
   "dataRequest.erase",
+  /** Asking for the deletion of the whole workspace, and cancelling it (E11 S146): Admin only. */
+  "workspace.delete",
   "clientUser.invite",
   /** Deactivating and reactivating client users, and resending or cancelling their invitations. */
   "clientUser.manage",
@@ -134,6 +136,7 @@ const MATRIX: Record<Role, Partial<Record<Action, Scope>>> = {
     "workspaceExport.manage": "all",
     "dataRequest.access": "all",
     "dataRequest.erase": "all",
+    "workspace.delete": "all",
     "clientUser.invite": "all",
     "clientUser.manage": "all",
     "dashboard.view": "all",

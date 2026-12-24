@@ -22,6 +22,7 @@ export * from "./data-request-store";
 export * from "./rate-limit-store";
 export * from "./sign-up-store";
 export * from "./team-store";
+export * from "./workspace-deletion-store";
 
 export type IdentityDb = PrismaClient;
 

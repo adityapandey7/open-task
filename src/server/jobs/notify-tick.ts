@@ -41,6 +41,8 @@ export const notifyTickHandler: JobHandler = async (job, { now, db }) => {
   // A job without a workspace can never succeed: finish it rather than retry it.
   const workspaceId = job.workspaceId;
   if (!workspaceId) return;
+  // A deleted workspace (E11 S145): the chain ends here.
+  if ((await db.workspace.count({ where: { id: workspaceId } })) === 0) return;
 
   const next = nextTickAt(now);
   const due: EnqueueJob[] = [

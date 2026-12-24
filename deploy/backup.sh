@@ -141,6 +141,26 @@ load_dump() {
   pg_restore --no-owner --exit-on-error --single-transaction --dbname "$PGDATABASE" "$1/database.dump"
 }
 
+readonly DELETIONS=workspace_deletions
+# What the newest backup knows about deleted workspaces (E11 S145), in folder $1.
+# An older one would bring them back; with this the app deletes them again.
+fetch_deletions() {
+  mkdir "$1/newest"
+  fetch_dump latest "$1/newest"
+  pg_restore --data-only --table "$DELETIONS" --file "$1/deletions.sql" "$1/newest/database.dump"
+}
+load_deletions() {
+  # A backup from before there were deletions has no place for the list.
+  if [ "$(sql -c "SELECT to_regclass('public.$DELETIONS') IS NOT NULL")" != t ]; then
+    [ "$(sed -n '/^COPY /,/^\\\.$/p' "$1/deletions.sql" | wc -l)" -gt 2 ] || return 0
+    say "This backup is too old for the list of deleted workspaces. Delete them by hand:" >&2
+    cat "$1/deletions.sql" >&2
+    return 0
+  fi
+  # All of it, so that a deletion that was cancelled since then is not carried out.
+  { echo "DELETE FROM public.$DELETIONS;"; cat "$1/deletions.sql"; } | sql --single-transaction >/dev/null
+}
+
 # Compares every file that the database names with the files in folder $1. Any
 # table with a storage_key counts, so a new one is not forgotten.
 check_restored() {
@@ -193,9 +213,11 @@ restore() {
   [ "$(sql -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")" = 0 ] ||
     fail "the database is not empty. Nothing was changed (deploy/README.md, part 7)."
   fetch_dump "$id" "$folder"
+  fetch_deletions "$folder"
   # The database last and all at once: until then this can simply be run again.
   fetch_files "$id" "$FILES"
   load_dump "$folder"
+  load_deletions "$folder"
   check_restored "$FILES"
   say "The restore is complete."
 }

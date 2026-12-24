@@ -1370,6 +1370,7 @@ const COPY_OF: Record<string, string | null> = {
   "tasks.assigned_by_id": "tasks",
   "tasks.owner_id": "tasks",
   "tasks.reported_done_by_id": "tasks",
+  "workspace_deletions.planned_by_id": "workspace-deletion",
   "workspace_exports.requested_by_id": "workspace-exports",
 };
 /** With the three that are found by an address or a number, not by such a column. */
@@ -1522,6 +1523,9 @@ describe("an access copy", () => {
     });
     await db.importBatch.updateMany({ where: { workspaceId }, data: { startedById: subject.membershipId } });
     await db.workspaceExport.create({ data: { workspaceId, requestedById: subject.membershipId, status: "FAILED", failure: "other" } });
+    await db.workspaceDeletion.create({
+      data: { workspaceId, plannedById: subject.membershipId, plannedAt: new Date(), dueAt: new Date() },
+    });
     await db.modeNotice.create({ data: { ...theirs, templateId: "agency", templateName: "Agency", fieldCount: 2 } });
     await db.task.update({
       where: { id: w.a.task.id },

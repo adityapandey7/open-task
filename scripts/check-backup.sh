@@ -120,13 +120,23 @@ ok "a restore over existing data is refused"
 
 # The steps of deploy/README.md for going back to an earlier day.
 dc stop backup
+db -c "INSERT INTO workspace_deletions (id, workspace_id, planned_by_id, planned_at, due_at) VALUES ('d2', 'w1', 'm1', now(), now())"
+once run >/dev/null
 before=$(once list | grep -oE '^[0-9a-f]{8}' | tail -1)
-db -c "UPDATE workspaces SET name = 'A big mistake'"
+db <<EOF
+UPDATE workspaces SET name = 'A big mistake';
+DELETE FROM workspace_deletions;
+INSERT INTO workspace_deletions (id, workspace_id, planned_at, due_at, reminded_at, deleted_at) VALUES ('d9', 'w9', now(), now(), now(), now());
+EOF
 once run >/dev/null
 dc exec -T postgres dropdb -U opentask --force opentask
 dc exec -T postgres createdb -U opentask opentask
 once restore "$before" >/dev/null
 [ "$(db -c 'SELECT name FROM workspaces')" = "Readable Studio" ] || wrong "the earlier state is not back"
+# A deletion since then is known, and one that was cancelled is not planned again.
+[ "$(db -c 'SELECT workspace_id FROM workspace_deletions WHERE deleted_at IS NOT NULL')" = w9 ] &&
+  [ "$(db -c 'SELECT count(*) FROM workspace_deletions')" = 1 ] ||
+  wrong "the list of deleted workspaces is not the newest one"
 # The newest backup must be the good one again for what follows.
 once run >/dev/null
 ok "going back to an earlier backup works"

@@ -256,7 +256,9 @@ Do not go on to `dropdb` unless the second line said "Backup made and checked".
 
 **After any restore**, personal data that was erased since that backup is back. Do those
 erasures again (Settings > Data requests); note them before you go back, because the list
-goes back too.
+goes back too. Whole workspaces that were deleted since then come back as well, but the
+app deletes them again by itself within minutes: `restore` takes that list from the newest
+backup.
 
 ## 8. Receive real email (E11 S97)
 

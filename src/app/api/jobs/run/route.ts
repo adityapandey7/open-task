@@ -7,6 +7,8 @@ import { runDueJobs } from "@/server/jobs";
 import { seedNotifyTicks } from "@/server/jobs/notify-tick";
 import { seedStorageSweep } from "@/server/jobs/storage-sweep";
 import { requestNow, requestScope } from "@/server/jobs/test-clock";
+import { seedWorkspaceDeletions } from "@/server/jobs/workspace-deletion";
+import { logFailure } from "@/server/log";
 
 export async function POST(request: Request) {
   if (!isCronAuthorized(request.headers.get("authorization"))) {
@@ -21,6 +23,9 @@ export async function POST(request: Request) {
   // A failure here must not stop the due jobs from running.
   await seedNotifyTicks(now).catch(() => undefined);
   await seedAuthPrune(now).catch(() => undefined);
+  await seedWorkspaceDeletions(now).catch((error) =>
+    logFailure("workspace-deletions-not-seeded", error),
+  );
   const summary = await runDueJobs({
     now,
     handlers: jobHandlers(),

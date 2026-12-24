@@ -29,6 +29,8 @@ import { NOTIFY_REMINDER_JOB, NOTIFY_REMINDER_SEND_JOB } from "../../lib/reminde
 import { notifyReminderHandler, notifyReminderSendHandler } from "../notify/reminder";
 import { AUTH_PRUNE_JOB } from "../../lib/auth-prune";
 import { authPruneHandler } from "../auth/prune";
+import { DELETE_WORKSPACE_JOB, DELETION_MAIL_JOB } from "../../lib/workspace-deletion";
+import { createDeletionHandler, createDeletionMailHandler } from "../auth/workspace-deletion";
 import { notifyTickHandler } from "./notify-tick";
 import {
   approvalReminderHandler,
@@ -81,6 +83,8 @@ export function jobHandlers(
     [DATA_ACCESS_JOB]: dataRequestAccessHandler,
     [DATA_EXPIRE_JOB]: dataRequestExpireHandler,
     [STORAGE_SWEEP_JOB]: storageSweepHandler,
+    [DELETE_WORKSPACE_JOB]: createDeletionHandler(),
+    [DELETION_MAIL_JOB]: createDeletionMailHandler(),
   };
   if (testClockEnabled(env)) {
     handlers["e2e.record"] = e2eRecord;

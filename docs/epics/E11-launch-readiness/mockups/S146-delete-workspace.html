@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S146 Delete a workspace - mockup</title>
+<style>
+/* Tokens and components as in src/app/globals.css (S08, S91, S93 and S142 mockups). New: .dwbar, .dwlist and .dwdate. */
+:root {
+  --color-bg: #f6f7f5; --color-surface: #ffffff; --color-text: #1c2826; --color-text-muted: #52605c;
+  --color-border: #dde2de; --color-border-input: #76837e; --color-accent: #1f6b58; --color-accent-hover: #175344;
+  --color-accent-soft: #e6f1ed; --color-on-accent: #ffffff; --color-danger: #a52a1e; --color-danger-soft: #fcedeb;
+  --color-warning: #7a4f01; --color-warning-soft: #fdf3dc; --color-focus: #1a5fd0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.5rem;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 6px; --radius-md: 12px;
+  --shadow-card: 0 1px 2px rgba(28, 40, 38, 0.06), 0 4px 16px rgba(28, 40, 38, 0.05);
+  --control-height: 44px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1 { font-size: var(--text-xl); line-height: 1.25; margin: 0 0 var(--space-2); }
+a { color: var(--color-accent); font-weight: 600; }
+:focus-visible, .focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* The sheet itself, not the app. */
+.state { border-top: 1px dashed var(--color-border-input); padding: var(--space-5) var(--space-4) var(--space-7); }
+.state > h2 { max-width: 1000px; margin: 0 auto var(--space-2); font-size: var(--text-lg); }
+.state > .note { max-width: 1000px; margin: 0 auto var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+.screen { max-width: 1000px; margin: 0 auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg); }
+.screen + .screen { margin-top: var(--space-4); }
+.scrim { background: rgba(28, 40, 38, 0.45); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--space-5); padding: var(--space-6) var(--space-4); }
+.cards { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--space-5); padding: var(--space-6) var(--space-4); }
+.mail { flex: 1 1 380px; max-width: 460px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-5); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.mail h3 { margin: 0 0 var(--space-3); font-size: var(--text-base); }
+.mail p { margin: 0 0 var(--space-3); }
+.mail p:last-child { margin-bottom: 0; }
+.mail .to { color: var(--color-text-muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-input); }
+.btn-danger { background: var(--color-danger); color: #ffffff; }
+.btn[aria-disabled="true"] { background: var(--color-bg); border-color: var(--color-border); color: var(--color-text-muted); cursor: not-allowed; }
+.btn[aria-busy="true"] { cursor: progress; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #ffffff; border-radius: 50%; }
+label { display: block; font-weight: 600; font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); }
+input { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font: inherit; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+input[aria-invalid="true"] { border: 2px solid var(--color-danger); }
+input:disabled { background: var(--color-bg); color: var(--color-text-muted); }
+.alert { border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); border: 1px solid; overflow-wrap: anywhere; margin: 0 0 var(--space-4); }
+.alert-danger { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); }
+.alert-info { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-hover); }
+
+.main { padding: var(--space-5); }
+.crumb { font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+.crumb a { display: inline-flex; align-items: center; min-height: var(--control-height); }
+.pg { max-width: 760px; }
+.pg .lead { margin: 0 0 var(--space-5); color: var(--color-text-muted); }
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); padding: var(--space-5); }
+.panel + .panel { margin-top: var(--space-4); }
+.panel h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+.panel p { margin: 0 0 var(--space-4); }
+.panel > :last-child { margin-bottom: 0; }
+.mut { color: var(--color-text-muted); }
+.acts { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* What goes, and what stays. */
+.dwlist { margin: 0 0 var(--space-4); padding-left: var(--space-5); font-size: var(--text-sm); }
+.dwlist li { margin-bottom: var(--space-1); }
+.panel h3, .dialog h3 { margin: 0 0 var(--space-1); font-size: var(--text-sm); }
+
+/* The date, large: the one thing to read on the waiting page. */
+.dwdate { border-color: var(--color-danger); }
+.dwdate .when { margin: 0 0 var(--space-1); font-size: var(--text-xl); line-height: 1.25; font-weight: 700; }
+
+/* The notice above every staff page. */
+.dwbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-5); background: var(--color-danger-soft); border-bottom: 1px solid var(--color-danger); color: var(--color-danger); font-size: var(--text-sm); }
+.dwbar p { margin: 0; flex: 1 1 260px; }
+.dwbar a { display: inline-flex; align-items: center; min-height: var(--control-height); color: var(--color-danger); }
+
+.rows { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card); max-width: 760px; }
+.rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--space-4); min-height: 56px; }
+.rows li + li { border-top: 1px solid var(--color-border); }
+.rows .meta { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.dialog { width: 100%; max-width: 460px; padding: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
+.dialog h2 { margin: 0 0 var(--space-3); font-size: var(--text-xl); line-height: 1.25; overflow-wrap: anywhere; }
+.dialog p { margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
+.dialog p.hint { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.dialog p.error-text { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-danger); }
+.dialog .alert { margin: var(--space-4) 0 0; }
+.dfoot { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+
+.denied { max-width: 520px; margin: var(--space-5) auto; text-align: center; }
+.denied p { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
+.bone { background: var(--color-border); border-radius: var(--radius-sm); height: 16px; margin: 0 0 var(--space-3); }
+
+@media (max-width: 760px) {
+  .scrim, .cards { padding: var(--space-3); }
+  .main { padding: var(--space-4); }
+  .panel, .dialog { padding: var(--space-4); }
+  .acts .btn { width: 100%; }
+  .dfoot { flex-direction: column-reverse; }
+  .mail { flex-basis: 100%; }
+  .dwbar { padding: var(--space-2) var(--space-4); }
+}
+</style>
+</head>
+<body>
+
+<section class="state" id="settings">
+  <h2>1. Settings: a new last row</h2>
+  <p class="note">Admins only, at the very end of the list. While a deletion is planned, the text beside it is the date.</p>
+  <div class="screen"><div class="main">
+    <h1>Settings</h1>
+    <ul class="rows">
+      <li><a href="#page">Export workspace data</a><span class="meta">Download a copy of all records and files.</span></li>
+      <li><a href="#page">Personal data requests</a><span class="meta">Give a person a copy of their data, or erase it.</span></li>
+      <li><a class="focused" href="#page">Delete workspace</a><span class="meta">Remove everything, for everyone, after 14 days.</span></li>
+    </ul>
+  </div></div>
+</section>
+
+<section class="state" id="page">
+  <h2>2. The page</h2>
+  <p class="note">What happens, in the order it happens. The export comes first, because it is the only way to keep anything. The red button opens the dialog; it does nothing by itself.</p>
+  <div class="screen"><div class="main"><div class="pg">
+    <p class="crumb"><a href="#settings">Back to Settings</a></p>
+    <h1>Delete workspace</h1>
+    <p class="lead">This removes Brightside Studio and everything in it, for everyone. You have 14 days to change your mind.</p>
+    <div class="panel">
+      <h2>Keep a copy first</h2>
+      <p class="mut">After the deletion the workspace cannot be brought back. The export has all records and files.</p>
+      <div class="acts"><a class="btn btn-secondary" href="#page">Export workspace data</a></div>
+    </div>
+    <div class="panel">
+      <h2>What happens</h2>
+      <h3>For 14 days</h3>
+      <ul class="dwlist">
+        <li>Everything works as before. Your team sees the date at the top of every page.</li>
+        <li>Any Admin can cancel. All Admins get an email now, and one more the day before.</li>
+        <li>Client users are not told by the app. Please tell them yourself.</li>
+      </ul>
+      <h3>Then it is deleted</h3>
+      <ul class="dwlist">
+        <li>All tasks, comments, files, approvals, clients, projects, settings and history.</li>
+        <li>The accounts of your 6 team members and 4 client users. They are signed out, and links in emails they received stop working.</li>
+      </ul>
+      <h3>What stays</h3>
+      <ul class="dwlist">
+        <li>Backups are not rewritten. Each one is deleted after about 30 days, and the old data with it.</li>
+        <li>The date of the deletion, and when someone accepted the privacy notice or allowed WhatsApp. Both without names.</li>
+        <li>Emails and WhatsApp messages that people already received.</li>
+      </ul>
+      <div class="acts"><button class="btn btn-danger" type="button">Delete this workspace</button></div>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="state" id="dialog">
+  <h2>3. The dialog</h2>
+  <p class="note">Left: as it opens, with the focus on the safe button. Right: the name is typed, so the red button works. Capitals and spaces must match. Escape cancels. The button says what it does: it plans the deletion, it does not delete.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d1">
+      <h2 id="d1">Delete Brightside Studio in 14 days?</h2>
+      <p>Everything in it is deleted on <strong>Thu 7 Jan 2027</strong>, for all 10 people. Until then any Admin can cancel. After that it cannot be undone.</p>
+      <label for="d1n">Type <strong>Brightside Studio</strong> to confirm</label>
+      <input id="d1n" autocomplete="off">
+      <p class="hint">Must match the name exactly.</p>
+      <div class="dfoot"><button class="btn btn-secondary focused" type="button">Keep the workspace</button><button class="btn btn-danger" type="button" aria-disabled="true">Plan the deletion</button></div>
+    </div>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d2">
+      <h2 id="d2">Delete Brightside Studio in 14 days?</h2>
+      <p>Everything in it is deleted on <strong>Thu 7 Jan 2027</strong>, for all 10 people. Until then any Admin can cancel. After that it cannot be undone.</p>
+      <label for="d2n">Type <strong>Brightside Studio</strong> to confirm</label>
+      <input class="focused" id="d2n" value="Brightside Studio" autocomplete="off">
+      <p class="hint">Must match the name exactly.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Keep the workspace</button><button class="btn btn-danger" type="button">Plan the deletion</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="dialog-problems">
+  <h2>4. The dialog: wrong name, saving, and not saved</h2>
+  <p class="note">While it saves nothing can be pressed twice. If it fails, nothing is planned and the typed name stays.</p>
+  <div class="screen"><div class="scrim">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d3">
+      <h2 id="d3">Delete Brightside Studio in 14 days?</h2>
+      <p>Everything in it is deleted on <strong>Thu 7 Jan 2027</strong>, for all 10 people. Until then any Admin can cancel. After that it cannot be undone.</p>
+      <label for="d3n">Type <strong>Brightside Studio</strong> to confirm</label>
+      <input id="d3n" value="brightside" aria-invalid="true" aria-describedby="d3x" autocomplete="off">
+      <p class="error-text" id="d3x">That is not the name of this workspace.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Keep the workspace</button><button class="btn btn-danger" type="button" aria-disabled="true">Plan the deletion</button></div>
+    </div>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d4">
+      <h2 id="d4">Delete Brightside Studio in 14 days?</h2>
+      <p>Everything in it is deleted on <strong>Thu 7 Jan 2027</strong>, for all 10 people. Until then any Admin can cancel. After that it cannot be undone.</p>
+      <label for="d4n">Type <strong>Brightside Studio</strong> to confirm</label>
+      <input id="d4n" value="Brightside Studio" disabled>
+      <p class="hint">Must match the name exactly.</p>
+      <div class="dfoot"><button class="btn btn-secondary" type="button" aria-disabled="true">Keep the workspace</button><button class="btn btn-danger" type="button" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Saving...</button></div>
+    </div>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d5">
+      <h2 id="d5">Delete Brightside Studio in 14 days?</h2>
+      <p>Everything in it is deleted on <strong>Thu 7 Jan 2027</strong>, for all 10 people. Until then any Admin can cancel. After that it cannot be undone.</p>
+      <label for="d5n">Type <strong>Brightside Studio</strong> to confirm</label>
+      <input id="d5n" value="Brightside Studio" autocomplete="off">
+      <p class="hint">Must match the name exactly.</p>
+      <div class="alert alert-danger" role="alert"><strong>Nothing was planned.</strong> It could not be saved. Please try again.</div>
+      <div class="dfoot"><button class="btn btn-secondary" type="button">Keep the workspace</button><button class="btn btn-danger focused" type="button">Plan the deletion</button></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="state" id="waiting">
+  <h2>5. The page while the deletion waits</h2>
+  <p class="note">The date, who asked, and one way out. Cancelling needs no second question, because it only keeps things. If a second Admin asked at the same time, they land here too.</p>
+  <div class="screen">
+    <div class="dwbar" role="note"><p><strong>This workspace will be deleted on Thu 7 Jan 2027.</strong> Asha Rao asked for it.</p><a href="#waiting">See or cancel</a></div>
+    <div class="main"><div class="pg">
+    <p class="crumb"><a href="#settings">Back to Settings</a></p>
+    <h1>Delete workspace</h1>
+    <div class="alert alert-info" role="status"><strong>The deletion is planned.</strong> Every Admin gets an email about it.</div>
+    <div class="panel dwdate">
+      <p class="when">Thu 7 Jan 2027, about 10:30 am</p>
+      <p class="mut">In 14 days. Asha Rao asked for it on Thu 24 Dec 2026, 10:30 am. Until then everything works as before.</p>
+      <div class="acts"><button class="btn btn-primary" type="button">Cancel the deletion</button><a class="btn btn-secondary" href="#page">Export workspace data</a></div>
+    </div>
+    <div class="panel">
+      <h2>Before that day</h2>
+      <ul class="dwlist">
+        <li>Export what you want to keep, and open the file to check it.</li>
+        <li>Tell your clients. The app does not tell them, and their approval links stop working.</li>
+      </ul>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="state" id="cancel">
+  <h2>6. Cancelling: done, and not done</h2>
+  <p class="note">Top: the notice is gone and the page is as in state 2 again. Below: it could not be saved, so the date still stands and the page says so. The button shows "Cancelling..." while it saves.</p>
+  <div class="screen"><div class="main"><div class="pg">
+    <h1>Delete workspace</h1>
+    <div class="alert alert-info" role="status" style="margin:0"><strong>The deletion is cancelled.</strong> Nothing was deleted. Every Admin gets an email about it.</div>
+  </div></div></div>
+  <div class="screen">
+    <div class="dwbar" role="note"><p><strong>This workspace will be deleted on Thu 7 Jan 2027.</strong> Asha Rao asked for it.</p><a href="#waiting">See or cancel</a></div>
+    <div class="main"><div class="pg">
+    <h1>Delete workspace</h1>
+    <div class="alert alert-danger" role="alert"><strong>The deletion is still planned.</strong> Cancelling could not be saved. Please try again.</div>
+    <div class="panel dwdate">
+      <p class="when">Thu 7 Jan 2027, about 10:30 am</p>
+      <p class="mut">In 14 days. Asha Rao asked for it on Thu 24 Dec 2026, 10:30 am. Until then everything works as before.</p>
+      <div class="acts"><button class="btn btn-primary focused" type="button">Cancel the deletion</button><a class="btn btn-secondary" href="#page">Export workspace data</a></div>
+    </div>
+  </div></div></div>
+</section>
+
+<section class="state" id="notice">
+  <h2>7. The notice for the team</h2>
+  <p class="note">Above every page for all staff, and it cannot be closed. Admins get a link; the others are told whom to ask. Guests see it too. Client users in the portal do not see it.</p>
+  <div class="screen">
+    <div class="dwbar" role="note"><p><strong>This workspace will be deleted on Thu 7 Jan 2027.</strong> Asha Rao asked for it.</p><a href="#waiting">See or cancel</a></div>
+    <div class="main"><h1>My Work</h1><p class="mut" style="margin:0">As an Admin sees it.</p></div>
+  </div>
+  <div class="screen">
+    <div class="dwbar" role="note"><p><strong>This workspace will be deleted on Thu 7 Jan 2027.</strong> Save what you need. Questions? Ask an Admin of Brightside Studio.</p></div>
+    <div class="main"><h1>My Work</h1><p class="mut" style="margin:0">As a Manager, Member or Guest sees it.</p></div>
+  </div>
+</section>
+
+<section class="state" id="others">
+  <h2>8. Not an Admin, loading, and the page cannot load</h2>
+  <p class="note">The same patterns as Export workspace data.</p>
+  <div class="screen"><div class="main"><div class="denied">
+    <h1>Only Admins can delete the workspace</h1>
+    <p>Your role is Manager. Ask an Admin of Brightside Studio if you have a question about this.</p>
+    <a class="btn btn-primary" href="#others">Back to My Work</a>
+  </div></div></div>
+  <div class="screen"><div class="main"><div class="pg" aria-busy="true">
+    <h1>Delete workspace</h1>
+    <div class="panel"><div class="bone" style="width:40%"></div><div class="bone" style="width:90%"></div><div class="bone" style="width:75%"></div><div class="bone" style="width:30%;height:44px"></div></div>
+  </div></div></div>
+  <div class="screen"><div class="main"><div class="pg">
+    <h1>Delete workspace</h1>
+    <div class="alert alert-danger" role="alert"><strong>This page could not load.</strong> Nothing was changed. If a deletion is planned, its date still stands.</div>
+    <div class="acts"><button class="btn btn-secondary" type="button">Try again</button></div>
+  </div></div></div>
+</section>
+
+<section class="state" id="emails">
+  <h2>9. The emails, to every Admin</h2>
+  <p class="note">Plain text, like the other emails. In order: when it is planned, one day before, when it is cancelled, and after the deletion. The link opens the page after signing in; no email can cancel or delete anything by itself. From the day of the deletion, an old page or link leads to the sign-in page.</p>
+  <div class="screen"><div class="cards">
+    <div class="mail">
+      <h3>Brightside Studio will be deleted on 7 January 2027</h3>
+      <p class="to">To: every Admin</p>
+      <p>Asha Rao asked to delete the workspace Brightside Studio on Open Task. On 7 January 2027, at about 10:30 am, everything in it is deleted for everyone: tasks, files, clients and all accounts. That cannot be undone.</p>
+      <p>Until then everything works as before, and any Admin can cancel or export the data here:</p>
+      <p><a href="#waiting">https://app.example/settings/delete-workspace</a></p>
+    </div>
+    <div class="mail">
+      <h3>Tomorrow: Brightside Studio will be deleted</h3>
+      <p class="to">To: every Admin</p>
+      <p>The workspace Brightside Studio is deleted tomorrow, 7 January 2027, at about 10:30 am, with everything in it. That cannot be undone.</p>
+      <p>This is the last reminder. To cancel, or to export the data first:</p>
+      <p><a href="#waiting">https://app.example/settings/delete-workspace</a></p>
+    </div>
+    <div class="mail">
+      <h3>Brightside Studio will not be deleted</h3>
+      <p class="to">To: every Admin</p>
+      <p>Kabir Mehta cancelled the deletion of the workspace Brightside Studio. Nothing was deleted, and everything works as before.</p>
+    </div>
+    <div class="mail">
+      <h3>Brightside Studio was deleted</h3>
+      <p class="to">To: every Admin</p>
+      <p>The workspace Brightside Studio and everything in it were deleted on 7 January 2027, as Asha Rao asked on 24 December 2026. Your account was deleted too.</p>
+      <p>Backups still hold the old data. Each one is deleted after about 30 days. You can use this email address to start a new workspace at any time.</p>
+    </div>
+  </div></div>
+</section>
+
+</body>
+</html>

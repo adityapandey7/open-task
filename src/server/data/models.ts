@@ -101,6 +101,9 @@ export const MODEL_SCOPES: Record<Prisma.ModelName, ModelScope> = {
   // S142); reached only through src/server/identity.
   EmailChange: { kind: "system" },
   FormerDetail: { kind: "system" },
+  // A planned deletion of a workspace, which outlives it (E11 S145); changed only
+  // through src/server/identity.
+  WorkspaceDeletion: { kind: "system" },
   OutboundEmail: outbox,
   OutboundWhatsApp: outbox,
   ScheduledJob: outbox,

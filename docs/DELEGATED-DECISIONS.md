@@ -745,6 +745,14 @@ Each story file has the full list under Notes. The choices most worth a look:
 - An old address that is somebody else's account or open invitation by now is left alone by an erasure.
 - Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
 
+## E11 S145 and S146 deleting a workspace (2026-12-24; the user approved the mockup and its choices, the rest is by delegation and not reviewed)
+- Approved by the user with the mockup: 14 days; any one Admin asks, any Admin cancels; the workspace stays usable; client users are not told by the app, and the page asks the Admin to do it.
+- One reminder, a day before. If the app was down and the reminder is late, the deletion waits a full day after it: nothing is deleted without a warning.
+- After the deletion these stay: the workspace's number and dates (needed after a restore), the consent records (no names), and the last email to the Admins, which is deleted after a week.
+- A restored backup that brings a deleted workspace back: it is deleted again, without another email. A restore takes the list of deletions from the newest backup, so a deletion made after the restored backup still counts.
+- A cancelled deletion leaves no record in the app, only the emails.
+- Different from the mockup: times are written "10:30", as everywhere in the app, not "10:30 am"; the link back says "← Settings", as on the other pages; the messages have an icon; "Try again" is inside the message. Added: messages for when another Admin was quicker, a changed role and a lost session.
+
 ## E11 S144 the notice in invitations (2026-12-24; the user chose the story, the details are by delegation and not reviewed)
 - The wording, as the last line of the email: "How your data is used:" and the address of the public notice.
 - The "already in use" email has no link: that person has an account and must accept the notice to use it.

@@ -89,6 +89,7 @@ describe("migrations", () => {
       "tasks",
       "users",
       "verification_tokens",
+      "workspace_deletions",
       "workspace_exports",
       "workspaces",
     ]);
