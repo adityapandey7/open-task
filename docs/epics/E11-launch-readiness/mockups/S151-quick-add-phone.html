@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S151 Quick add on a phone</title>
+<style>
+:root{--bg:#f6f7f5;--surface:#fff;--text:#1c2826;--muted:#52605c;--border:#dde2de;--input:#76837e;--accent:#1f6b58;--soft:#e6f1ed;--danger:#a52a1e;--danger-soft:#fcedeb;--ph:#66736f;--card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05)}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ebe8;color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:1.25rem;margin:0 0 4px}
+.lead{margin:0 0 16px;color:var(--muted);font-size:.9rem;max-width:70ch}
+.sheet{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.state{width:358px;max-width:100%}
+.state>h2{font-size:.875rem;margin:0 0 6px}
+.phone{background:var(--bg);border:1px solid #b9c0bb;border-radius:16px;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface);border-bottom:1px solid var(--border);font-size:.875rem;font-weight:600;color:var(--muted)}
+.icon{width:36px;height:36px;border:1px solid var(--input);border-radius:6px;display:grid;place-items:center;color:var(--text);font-weight:400}
+.top .bell{margin-left:auto}
+.main{padding:14px 13px 18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--card);padding:16px;margin-bottom:20px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:6px;border:1px solid var(--input);background:var(--surface);color:var(--text);padding:0 16px;cursor:pointer}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.wide{width:100%}
+:focus-visible,.focus{outline:3px solid #1a5fd0;outline-offset:2px}
+.qaopen{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--accent);margin-bottom:20px}
+.plus{font-size:1.3rem;line-height:1}
+.head{display:flex;align-items:center;justify-content:space-between}
+h3{margin:0;font-size:1.125rem}
+.close{border-color:transparent;padding:0;width:44px;font-size:1.4rem;font-weight:400;margin:-8px -10px -8px 0}
+label{display:block;font-weight:600;font-size:.875rem;margin:12px 0 6px}
+input,select{font:inherit;width:100%;min-height:44px;border:1px solid var(--input);border-radius:6px;padding:0 12px;background:var(--surface);color:var(--text);margin-bottom:8px}
+input::placeholder{color:var(--ph)}
+.bad{border:2px solid var(--danger)}
+.hint{font-size:.875rem;color:var(--muted);margin:8px 0 0}
+.err{color:var(--danger);margin:0 0 8px;font-size:.9rem}
+.note{background:var(--soft);border:1px solid var(--accent);border-radius:6px;padding:12px;margin-bottom:12px}
+.note a{color:var(--accent);font-weight:600}
+.alert{background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);border-radius:6px;padding:12px;margin:12px 0 0}
+.page h4{font-size:1.5rem;margin:0 0 6px}
+.page p{margin:0 0 14px;color:var(--muted)}
+.task{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:.875rem}
+.task b{display:block;font-size:1rem}
+.over{color:var(--danger);font-weight:600}
+.preview{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+button[disabled]{opacity:.6}
+</style>
+</head>
+<body>
+<h1>S151 Quick add folds away on a phone</h1>
+<p class="lead">Below 761px wide, Quick add is one button. It opens into the same box as today. Wider screens do not change.</p>
+<div class="sheet">
+
+<section class="state"><h2>Today (for comparison)</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="card"><h3>Quick add</h3><label>Type what needs doing</label><input placeholder="Acme homepage review Friday high"><button class="primary wide">Preview</button><p class="hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></div>
+<div class="page"><h4>My Work</h4><p>Your tasks due today, overdue, and in the next 7 days.</p></div>
+</div></div></section>
+
+<section class="state"><h2>1. New, closed (default)</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<button class="qaopen" aria-expanded="false"><span class="plus" aria-hidden="true">+</span> Quick add</button>
+<div class="page"><h4>My Work</h4><p>Your tasks due today, overdue, and in the next 7 days.</p></div>
+<div class="task">T-1<b>Send the January retainer invoices</b>Acme Retail · <span class="over">Tue 22 Dec, 3 days overdue</span></div>
+<div class="task">T-2<b>Approve the New Year sale plan</b>Acme Retail / New Year sale · <span class="over">1 day overdue</span></div>
+<div class="task">T-3<b>Call Tidal Fitness about the launch date</b>Tidal Fitness · Fri 25 Dec</div>
+</div></div></section>
+
+<section class="state"><h2>2. Opened: cursor is in the box</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="card"><div class="head"><h3>Quick add</h3><button class="close" aria-label="Close Quick add">×</button></div><label>Type what needs doing</label><input class="focus" placeholder="Acme homepage review Friday high"><button class="primary wide">Preview</button><p class="hint">Add a client, a due date or a priority if you like, for example <em>Acme homepage review Friday high</em>. You check everything before it is saved.</p></div>
+<div class="page"><h4>My Work</h4><p>Your tasks due today, overdue, and in the next 7 days.</p></div>
+</div></div></section>
+
+<section class="state"><h2>3. Reading the text (loading)</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="card"><div class="head"><h3>Quick add</h3><button class="close" aria-label="Close Quick add">×</button></div><label>Type what needs doing</label><input value="Acme homepage review Friday high"><button class="primary wide" disabled>Reading...</button></div>
+</div></div></section>
+
+<section class="state"><h2>4. Preview, checked before saving</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="card"><div class="head"><h3>Quick add</h3><button class="close" aria-label="Close Quick add">×</button></div><label>Type what needs doing</label><input value="Acme homepage review Friday high"><button class="wide">Preview</button>
+<div class="preview"><label>Title</label><input value="homepage review"><label>Client</label><select><option>Acme Retail</option></select><label>Due date</label><input value="Fri 25 Dec 2026"><label>Priority</label><select><option>High</option></select><button class="primary wide">Create task</button></div></div>
+</div></div></section>
+
+<section class="state"><h2>5. Nothing typed (error)</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="card"><div class="head"><h3>Quick add</h3><button class="close" aria-label="Close Quick add">×</button></div><label>Type what needs doing</label><input class="bad focus"><p class="err">⚠ Type what needs doing.</p><button class="primary wide">Preview</button></div>
+</div></div></section>
+
+<section class="state"><h2>6. Saving failed (error)</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="card"><div class="head"><h3>Quick add</h3><button class="close" aria-label="Close Quick add">×</button></div><label>Title</label><input value="homepage review"><div class="alert"><b>We could not create the task.</b> Nothing was saved. Your details are still here, so you can try again.</div><button class="primary wide" style="margin-top:16px">Create task</button></div>
+</div></div></section>
+
+<section class="state"><h2>7. Created: closes again (success)</h2><div class="phone">
+<div class="top"><span class="icon">☰</span>My Agency<span class="icon bell">🔔</span></div>
+<div class="main">
+<div class="note" role="status"><b>T-29 created and assigned to you.</b> <a href="#">View T-29</a></div>
+<button class="qaopen focus" aria-expanded="false"><span class="plus" aria-hidden="true">+</span> Quick add</button>
+<div class="page"><h4>My Work</h4><p>Your tasks due today, overdue, and in the next 7 days.</p></div>
+</div></div></section>
+
+</div>
+</body>
+</html>

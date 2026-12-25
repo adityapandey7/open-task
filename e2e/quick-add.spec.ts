@@ -11,7 +11,7 @@ import {
   studio,
   type Member,
 } from "./client-work-db";
-import { button } from "./helpers";
+import { button, isNarrow } from "./helpers";
 
 const box = (page: Page) => page.getByLabel("Type what needs doing");
 const preview = (page: Page) =>
@@ -26,7 +26,21 @@ const priorityField = (page: Page) =>
 const ownerField = (page: Page) =>
   preview(page).getByRole("combobox", { name: /^Owner/ });
 
+const opener = (page: Page) => page.getByRole("button", { name: "Quick add", exact: true });
+const closer = (page: Page) => page.getByRole("button", { name: "Close Quick add" });
+
+/** On a narrow screen the box is folded away (S151): this opens it. */
+async function openBox(page: Page) {
+  if (!isNarrow(page)) return;
+  // Again if the press came before the page was ready to answer it.
+  await expect(async () => {
+    if (await opener(page).isVisible()) await opener(page).click();
+    await expect(box(page)).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+}
+
 async function ask(page: Page, text: string) {
+  await openBox(page);
   await box(page).fill(text);
   await button(page, "Preview").click();
   await expect(preview(page)).toBeVisible();
@@ -59,6 +73,7 @@ test("typed text becomes a preview with editable fields, and saving creates the 
 }) => {
   const { admin, acme } = await studio();
   await openAs(page, admin, "/home");
+  await openBox(page);
   await expect(box(page)).toBeVisible();
   await shot(page, "S29", "default");
 
@@ -86,7 +101,15 @@ test("typed text becomes a preview with editable fields, and saving creates the 
   await expect(page.locator("main .qsuccess")).toContainText(
     /^T-\d+ created and assigned to you\.View T-\d+$/,
   );
-  await expect(box(page)).toBeFocused();
+  // On a narrow screen the box folds away again.
+  if (isNarrow(page)) {
+    await expect(opener(page)).toBeFocused();
+    await expect(box(page)).toBeHidden();
+    await shot(page, "S151", "created");
+    await openBox(page);
+  } else {
+    await expect(box(page)).toBeFocused();
+  }
   await expect(box(page)).toHaveValue("");
   await expect(preview(page)).toHaveCount(0);
   // The list under the box has refreshed too.
@@ -113,6 +136,7 @@ test("nothing typed is refused in the box, with focus kept there", async ({
 }) => {
   const { admin } = await studio();
   await openAs(page, admin, "/home");
+  await openBox(page);
   await button(page, "Preview").click();
   await expect(box(page)).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("main")).toContainText("Type what needs doing.");
@@ -133,7 +157,7 @@ test("an Admin can give the task to someone else, and the banner says who", asyn
   await expect(page.locator("main .qsuccess")).toContainText(
     /^T-\d+ created and assigned to Neha Iyer\./,
   );
-  await expect(box(page)).toBeFocused();
+  await expect(isNarrow(page) ? opener(page) : box(page)).toBeFocused();
   const [task] = await stored(admin, "Send proofs");
   expect(task.owner).toBe(neha.membershipId);
   expect(task.assigned_by).toBe(admin.membershipId);
@@ -247,7 +271,7 @@ test("the box is on every page for Admin, Manager and Member", async ({
       await page.goto(path);
       // People is not on offer to every role: only pages that open count.
       if (await page.locator("main h1").count()) {
-        await expect(box(page)).toBeVisible();
+        await expect(isNarrow(page) ? opener(page) : box(page)).toBeVisible();
       }
     }
   }
@@ -268,6 +292,7 @@ test("a Guest and a Client see no quick add on any page", async ({ page }) => {
       page.getByRole("heading", { name: "Quick add" }),
     ).toHaveCount(0);
     await expect(button(page, "Preview")).toHaveCount(0);
+    await expect(opener(page)).toHaveCount(0);
   }
   await page.goto("/home");
   await expect(page.locator("main h1")).toBeVisible();
@@ -279,4 +304,51 @@ test("a Guest and a Client see no quick add on any page", async ({ page }) => {
     await page.waitForLoadState("networkidle");
     await expect(box(page)).toHaveCount(0);
   }
+});
+
+// E11 S151: folded away on a narrow screen, unchanged on a wider one.
+test("on a narrow screen the box opens from one button and folds away again", async ({ page }) => {
+  const { admin } = await studio();
+  await openAs(page, admin, "/home");
+
+  if (!isNarrow(page)) {
+    await expect(box(page)).toBeVisible();
+    await expect(opener(page)).toBeHidden();
+    await expect(closer(page)).toBeHidden();
+    await box(page).press("Escape");
+    await expect(box(page)).toBeVisible();
+    return;
+  }
+
+  await expect(opener(page)).toBeVisible();
+  await expect(box(page)).toBeHidden();
+  await shot(page, "S151", "closed");
+
+  await openBox(page);
+  await expect(box(page)).toBeFocused();
+  await expect(opener(page)).toBeHidden();
+  await shot(page, "S151", "open");
+
+  // Closing keeps what was typed and gives the focus back to the button.
+  await box(page).fill("Half a thought");
+  await closer(page).click();
+  await expect(box(page)).toBeHidden();
+  await expect(opener(page)).toBeFocused();
+  await openBox(page);
+  await expect(box(page)).toHaveValue("Half a thought");
+  await box(page).press("Escape");
+  await expect(box(page)).toBeHidden();
+  await expect(opener(page)).toBeFocused();
+
+  // An error leaves it open; another page folds it.
+  await openBox(page);
+  await box(page).fill("");
+  await button(page, "Preview").click();
+  await expect(box(page)).toHaveAttribute("aria-invalid", "true");
+  await shot(page, "S151", "nothing-typed");
+  await button(page, "Open menu").click();
+  await page.getByRole("link", { name: "Tasks", exact: true }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(box(page)).toBeHidden();
+  await expect(opener(page)).toBeVisible();
 });

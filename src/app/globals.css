@@ -3182,6 +3182,18 @@ input[type="file"] {
   font-size: var(--text-lg);
 }
 
+/* Folding away on a phone (S151 mockup). */
+.qa-open,
+.qa-close {
+  display: none;
+}
+
+.qa-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .qa label {
   margin: var(--space-3) 0 var(--space-2);
 }
@@ -3359,6 +3371,31 @@ input[type="file"] {
 @media (max-width: 760px) {
   .qa {
     padding: var(--space-4);
+  }
+
+  .qa-open {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0 0 var(--space-5);
+    color: var(--color-accent);
+  }
+
+  .qa-folded {
+    display: none;
+  }
+
+  .qa-close {
+    display: block;
+    width: var(--control-height);
+    height: var(--control-height);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    cursor: pointer;
   }
 
   .qa-row {

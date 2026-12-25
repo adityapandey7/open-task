@@ -152,3 +152,4 @@
 | E11 | S148 | One command that starts the app on this computer (`npm run local`) | false | S | done |
 | E11 | S149 | Tests that pass on any day of the year (retro E09 #2) | false | S | done |
 | E11 | S150 | Tests that hit their time limit when the computer is busy | false | S | done |
+| E11 | S151 | Quick add folds away on a phone | true | S | done |

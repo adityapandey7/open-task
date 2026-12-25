@@ -745,6 +745,10 @@ Each story file has the full list under Notes. The choices most worth a look:
 - An old address that is somebody else's account or open invitation by now is left alone by an erasure.
 - Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
 
+## E11 S151 Quick add on a phone (2026-12-25; the user approved the mockup, the rest is by delegation and not reviewed)
+- Escape closes the box; closing gives the focus back to the button; moving to another page folds the box again.
+- What was typed is kept in all three cases.
+
 ## E11 S149 tests that pass on any day (2026-12-25, by delegation, not reviewed by the user)
 - The story was my choice (retro E09 #2). Only tests changed; the app showed no date fault.
 - Retro E09 #2 is taken as adopted: its two named specs pass on a Sunday at a month end, and the date faults found now are repaired.

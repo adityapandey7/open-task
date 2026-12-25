@@ -611,7 +611,12 @@ test("a failed step gives the focus back to the button, and Enter tries again", 
   await expect(content(page)).toBeFocused();
   // From there Tab goes on to the first control of the page.
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Type what needs doing")).toBeFocused();
+  // On a narrow screen Quick add is folded behind its button (S151).
+  await expect(
+    isNarrow(page)
+      ? page.getByRole("button", { name: "Quick add", exact: true })
+      : page.getByLabel("Type what needs doing"),
+  ).toBeFocused();
 });
 
 test("changing the role of someone deactivated meanwhile says so", async ({ page }) => {

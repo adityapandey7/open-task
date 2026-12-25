@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   blockingProblems,
   FLAG_MESSAGES,
@@ -130,6 +131,11 @@ export function QuickAdd({ identity }: { identity: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLDivElement>(null);
   const count = useRef(0);
+  // On a narrow screen the box is folded behind one button (S151). It is open on
+  // the page it was opened on, so moving to another page folds it again. The
+  // button and the close control exist on narrow screens only, in the styles.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const [text, setText] = useState("");
   const [textError, setTextError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -195,6 +201,22 @@ export function QuickAdd({ identity }: { identity: string }) {
     setPreview({ id: count.current, options, read: readOf, flags });
   }
 
+  const narrow = () => opener.current !== null && getComputedStyle(opener.current).display !== "none";
+
+  // Both change the screen before moving the focus: a hidden control cannot take
+  // it, and a phone opens its keyboard only while the press is being handled.
+  function unfold() {
+    flushSync(() => setOpenedOn(pathname));
+    input.current?.focus();
+  }
+
+  function fold() {
+    flushSync(() => setOpenedOn(null));
+    opener.current?.focus();
+  }
+
+  const opened = openedOn === pathname;
+
   function previewText(event: FormEvent) {
     event.preventDefault();
     if (reading || saving) return;
@@ -244,13 +266,29 @@ export function QuickAdd({ identity }: { identity: string }) {
           <Link href={`/tasks/${created.key}`}>View {created.key}</Link>
         </div>
       )}
+      {!opened && (
+        <button type="button" className="btn btn-secondary qa-open" ref={opener} aria-expanded="false" onClick={unfold}>
+          <span aria-hidden="true">+</span> Quick add
+        </button>
+      )}
       <section
-        className={`qa${saving ? " busy" : ""}`}
+        className={`qa${saving ? " busy" : ""}${opened ? "" : " qa-folded"}`}
         aria-labelledby="qa-h"
+        onKeyDown={(event) => {
+          // Escape in a list or a date picker closes that first.
+          if (event.key === "Escape" && opened && !event.defaultPrevented) fold();
+        }}
       >
-        <h4 className="qa-h" id="qa-h">
-          Quick add
-        </h4>
+        <div className="qa-top">
+          <h4 className="qa-h" id="qa-h">
+            Quick add
+          </h4>
+          {opened && (
+            <button type="button" className="qa-close" aria-label="Close Quick add" onClick={fold}>
+              <span aria-hidden="true">&times;</span>
+            </button>
+          )}
+        </div>
         <form noValidate onSubmit={previewText}>
           <label htmlFor="qa-text">Type what needs doing</label>
           <div className="qa-row">
@@ -359,7 +397,10 @@ export function QuickAdd({ identity }: { identity: string }) {
                   setValues(null);
                   setText("");
                   setErrors({});
-                  input.current?.focus();
+                  // The opener is only in the page while the box is closed.
+                  flushSync(() => setOpenedOn(null));
+                  if (narrow()) opener.current?.focus();
+                  else input.current?.focus();
                 },
                 () => {
                   setProblem("failed");
