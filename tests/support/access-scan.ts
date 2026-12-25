@@ -2,7 +2,7 @@
 // (tests/support/access-registry.ts) can be compared with what is really there.
 // Pure file reading: no database, no Next.js.
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const root = join(__dirname, "..", "..");
 const src = join(root, "src");
@@ -10,14 +10,31 @@ const app = join(src, "app");
 
 const slash = (path: string) => path.split("\\").join("/");
 
+// Each folder is listed and each file read once: every check goes over src again,
+// and the sources do not change while the tests run.
+const listings = new Map<string, string[]>();
+const texts = new Map<string, string>();
+
 /** Every file under `dir`, as a path relative to it, with forward slashes. */
 export function filesUnder(dir: string): string[] {
-  return (readdirSync(dir, { recursive: true }) as string[])
-    .map(slash)
-    .filter((path) => statSync(join(dir, path)).isFile());
+  let found = listings.get(dir);
+  if (!found) {
+    found = readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => slash(relative(dir, join(entry.parentPath, entry.name))));
+    listings.set(dir, found);
+  }
+  return [...found];
 }
 
-const read = (path: string) => readFileSync(path, "utf8");
+function read(path: string): string {
+  let text = texts.get(path);
+  if (text === undefined) {
+    text = readFileSync(path, "utf8");
+    texts.set(path, text);
+  }
+  return text;
+}
 
 /** Route handlers, relative to src/app. */
 export function routeFiles(): string[] {

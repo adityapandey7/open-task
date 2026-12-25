@@ -3,6 +3,7 @@
 // the files that show how settings look.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 /** Formats that are only ever a real key. */
@@ -47,12 +48,28 @@ const read = (file: string) => {
 };
 
 describe("secrets in the repository", () => {
-  it("has no key of a known provider in any file", () => {
+  it("has no key of a known provider in any file", async () => {
     expect(files.length).toBeGreaterThan(500);
-    const found = files
-      .filter((file) => !BINARY.test(file))
-      .flatMap((file) => keysIn(read(file)).map((name) => `${file}: ${name}`));
-    expect(found).toEqual([]);
+    // Several files at a time: one by one this is most of the test's time limit.
+    const texts = files.filter((file) => !BINARY.test(file));
+    const found: string[] = [];
+    let next = 0;
+    let scanned = 0;
+    const scan = async () => {
+      while (next < texts.length) {
+        const file = texts[next++];
+        const text = await readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => {
+          // Deleted here but not yet in a commit. Anything else must not pass as clean.
+          if (error.code === "ENOENT") return "";
+          throw error;
+        });
+        found.push(...keysIn(text).map((name) => `${file}: ${name}`));
+        scanned += 1;
+      }
+    };
+    await Promise.all(Array.from({ length: 32 }, scan));
+    expect(scanned).toBe(texts.length);
+    expect(found.sort()).toEqual([]);
   });
 
   it("has no settings file but the example", () => {

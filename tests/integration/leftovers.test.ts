@@ -35,7 +35,10 @@ function only(names: string[]) {
 const sweep = (
   names: string[],
   options: Omit<SweepOptions, "databases" | "directory"> = {},
-) => sweepLeftovers(configured, { ...options, ...only(names) });
+  // The sweep's own limit is short so that it never holds up a test run. These
+  // tests are about what it removes, and a busy disk can take longer than that
+  // to delete a database.
+) => sweepLeftovers(configured, { timeLimitMs: 40_000, ...options, ...only(names) });
 
 /** A database made the way a test run makes it. */
 async function newDatabase() {

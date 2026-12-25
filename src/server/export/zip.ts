@@ -8,7 +8,7 @@ import { makeZip } from "client-zip";
  * More entries need the 64-bit form of the directory, which client-zip writes
  * for large archives only: it would store a wrong count without a word.
  */
-const MAX_ENTRIES = 0xffff;
+export const MAX_ENTRIES = 0xffff;
 
 export class ZipLimitError extends Error {
   constructor() {
@@ -28,16 +28,17 @@ async function* bytes(data: ZipEntry["data"]): AsyncGenerator<Uint8Array> {
   yield* data;
 }
 
-/** The bytes of a zip holding the entries, never a whole entry at a time. */
+/** The bytes of a zip holding the entries, never a whole entry at a time. `maxEntries` is for tests. */
 export async function* zipStream(
   entries: AsyncIterable<ZipEntry> | Iterable<ZipEntry>,
+  maxEntries = MAX_ENTRIES,
 ): AsyncGenerator<Uint8Array> {
   let reading: AsyncGenerator<Uint8Array> | undefined;
   async function* inputs() {
     let count = 0;
     for await (const { name, data, modified } of entries) {
       count += 1;
-      if (count > MAX_ENTRIES) throw new ZipLimitError();
+      if (count > maxEntries) throw new ZipLimitError();
       reading = bytes(data);
       yield { name, input: reading, lastModified: modified };
     }

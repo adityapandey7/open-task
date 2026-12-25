@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { Prisma } from "../../src/generated/prisma/client";
 import { EXPORT_READERS } from "../../src/server/data";
 import { MODEL_SCOPES } from "../../src/server/data/models";
-import { zipStream, ZipLimitError } from "../../src/server/export/zip";
+import { MAX_ENTRIES, zipStream, ZipLimitError } from "../../src/server/export/zip";
 import {
   EXPORT_LEFT_OUT,
   EXPORT_TABLES,
@@ -290,11 +290,12 @@ describe("zipStream", () => {
   });
 
   it("refuses more entries than the end of the zip can count", async () => {
-    function* many() {
-      for (let i = 0; i <= 0xffff; i += 1) {
-        yield { name: `e${i}`, data: [], modified: new Date() };
-      }
-    }
-    await expect(collect(zipStream(many()))).rejects.toThrow(ZipLimitError);
+    // The real limit is checked by its value: writing that many entries takes
+    // most of a test's time limit.
+    expect(MAX_ENTRIES).toBe(0xffff);
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ name: `e${i}`, data: [], modified: new Date() }));
+    expect(readZip(await collect(zipStream(many(3), 3)))).toHaveLength(3);
+    await expect(collect(zipStream(many(4), 3))).rejects.toThrow(ZipLimitError);
   });
 });
