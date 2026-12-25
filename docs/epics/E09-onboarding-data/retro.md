@@ -23,7 +23,7 @@ Each item is concrete and actionable. Target = where the change goes.
 | # | Improvement | Target (CLAUDE.md / skill / agent / template / code / tests) | Status (open / adopted / dropped) |
 |---|-------------|------|--------|
 | 1 | Before any Playwright or `npm run verify` run, list node processes and port 3100/5434 users; if another runner is live, wait for it (or ask) instead of starting a second one. (Repeat of E08 #7.) | template (verify-checklist) | adopted |
-| 2 | Make the date-dependent E08 specs (calendar grid focus, recurring weekdays) independent of the weekday of the real clock, or run them under the test clock. | tests (e2e/calendar.spec.ts, e2e/recurring-setup.spec.ts) | open |
+| 2 | Make the date-dependent E08 specs (calendar grid focus, recurring weekdays) independent of the weekday of the real clock, or run them under the test clock. | tests (e2e/calendar.spec.ts, e2e/recurring-setup.spec.ts) (S149) | adopted |
 | 3 | Commit each story as it is done (the workflow already says to offer a commit); do not let a whole epic pile up uncommitted. | skill (my-ship-epic) | adopted |
 | 4 | Add a timing test for a 5,000-row PDF in `dashboard-perf.test.ts` and set `SERVER_BUDGET_MS.exportPdf` after measuring. | tests, code (src/lib/perf-budget.ts) (S147) | adopted |
 | 5 | Give visual QA a way to render a PDF page (a dev dependency or a script) and compare it with the mockup, or record in the story that it could not be rendered. | agent (visual-qa), tests | open |

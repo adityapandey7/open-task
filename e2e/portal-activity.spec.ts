@@ -43,7 +43,13 @@ function ist(ago: number, clock: string): string {
   ).toISOString();
 }
 
-const label = (ago: number) => weekdayDay(addDays(localToday(new Date()), -ago));
+// A day of an earlier year is written with its year.
+const label = (ago: number) => {
+  const today = localToday(new Date());
+  const day = addDays(today, -ago);
+  const year = day.getUTCFullYear();
+  return year === today.getUTCFullYear() ? weekdayDay(day) : `${weekdayDay(day)} ${year}`;
+};
 const head = (ago: number) =>
   ago === 0 ? `${label(0)} Today` : ago === 1 ? `${label(1)} Yesterday` : label(ago);
 

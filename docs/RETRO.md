@@ -60,7 +60,7 @@ Running list of open improvements gathered from epic retros. Reviewed at the sta
 | E08 | 6 | Error alerts use the shared pattern: warning icon, red text, message under the field replacing the hint. | agent (implementer) | adopted |
 | E08 | 7 | Before an epic-closing verify, check no other Playwright or Next process is running (one runner shares the database and `test-results`); and find the cause of the two focus-return flakes (S58 bell, S64 complete dialog) instead of re-running. | template (verify-checklist), tests | open |
 | E09 | 1 | Before any Playwright or `npm run verify` run, list node processes and port 3100/5434 users; if another runner is live, wait for it instead of starting a second one. (Repeat of E08 #7.) | template (verify-checklist) | adopted |
-| E09 | 2 | Make the date-dependent E08 specs (calendar grid focus, recurring weekdays) independent of the weekday of the real clock. | tests (e2e/calendar.spec.ts, e2e/recurring-setup.spec.ts) | open |
+| E09 | 2 | Make the date-dependent E08 specs (calendar grid focus, recurring weekdays) independent of the weekday of the real clock. | tests (e2e/calendar.spec.ts, e2e/recurring-setup.spec.ts) (S149) | adopted |
 | E09 | 3 | Offer a commit as each story is done; do not let a whole epic pile up uncommitted. | skill (my-ship-epic) | adopted |
 | E09 | 4 | Add a timing test for a 5,000-row PDF and set its budget after measuring. | tests, code (src/lib/perf-budget.ts) (S147) | adopted |
 | E09 | 5 | Give visual QA a way to render a PDF page, or record in the story that it could not be rendered. | agent (visual-qa), tests | open |

@@ -28,7 +28,7 @@ const mobile = () => `+9190${String(Math.floor(Math.random() * 1e8)).padStart(8,
 /** A small JPEG: the right first bytes, then filler. */
 const jpeg = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(48)]).toString("base64");
 const photo = () => ({ mimeType: "image/jpeg", contentBase64: jpeg() });
-const PHOTO_NAME = /^WhatsApp photo 2026-\d{2}-\d{2} \d{4}\.jpg$/;
+const PHOTO_NAME = /^WhatsApp photo 20\d{2}-\d{2}-\d{2} \d{4}\.jpg$/;
 
 async function agency() {
   const all = await studio();
@@ -267,7 +267,7 @@ test("History shows the photo and the caption's words, each with the WhatsApp ma
   await expect(photos.first().locator(".emailmark")).toContainText("WhatsApp");
   await expect(photos.first().getByRole("button", { name: "View message" })).toBeVisible();
   await expect(photos.first().locator(".badge")).toHaveText("Internal only");
-  await expect(photos.first()).toContainText("version 3 · WhatsApp photo 2026-");
+  await expect(photos.first()).toContainText(/version 3 · WhatsApp photo 20\d{2}-/);
   await expect(photos.first().locator(".dot.accent svg")).toBeVisible();
   await expect(history(page).locator("li").filter({ hasText: "reported this done" }).locator(".emailmark")).toContainText("WhatsApp");
   const comment = history(page).locator("li").filter({ hasText: "added an internal comment" });
@@ -286,7 +286,7 @@ test("a task ID in the caption names the task, and each image is its own version
   const rows = await versions(t);
   expect(rows.map((r) => r.version)).toEqual([1, 2]);
   expect(rows[0].file_name).toMatch(PHOTO_NAME);
-  expect(rows[1].file_name).toMatch(/^WhatsApp photo 2026-\d{2}-\d{2} \d{4} \(2\)\.jpg$/);
+  expect(rows[1].file_name).toMatch(/^WhatsApp photo 20\d{2}-\d{2}-\d{2} \d{4} \(2\)\.jpg$/);
   expect(await repliesTo(neha)).toEqual([]);
 });
 

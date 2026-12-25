@@ -508,7 +508,7 @@ test("approving: the dialog, the confirmation, a read-only page afterwards, and 
   await expect(banner).toContainText("The team will see this in their task.");
   await expect(banner).toBeFocused();
   await expect(main(page)).toContainText("Version 1 was approved");
-  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Anita Rao \(Acme Retail\) by link, \d+ \w+ 2026, \d\d:\d\d IST$/);
+  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Anita Rao \(Acme Retail\) by link, \d+ \w+ 20\d\d, \d\d:\d\d IST$/);
   await expect(main(page).locator(".decision blockquote")).toHaveText(NOTE);
   await expect(main(page)).toContainText("Nothing more is needed from you. You can close this page.");
   await expect(page.locator("footer.lfoot")).toContainText("This link no longer allows any decision.");
@@ -720,7 +720,7 @@ test("a request a colleague decided first is read-only, names them and never sho
   await inDialog(page, "Approve").click();
   await expect(main(page).getByRole("heading", { name: "Already decided" })).toBeVisible();
   await expect(main(page)).toContainText("Someone at Acme Retail already decided this request. Your decision was not saved and nothing was changed.");
-  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Rohan Kulkarni \(Acme Retail\), \d+ \w+ 2026, \d\d:\d\d IST$/);
+  await expect(main(page).locator(".decision .tag")).toHaveText(/^Approved by Rohan Kulkarni \(Acme Retail\), \d+ \w+ 20\d\d, \d\d:\d\d IST$/);
   await expect(page.locator("html")).not.toContainText("COLLEAGUE-PRIVATE-NOTE");
   await expect(main(page).getByRole("button")).toHaveCount(0);
   await shot(page, "S44", "decided-by-colleague");

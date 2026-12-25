@@ -178,7 +178,8 @@ test("this week, overdue and a custom range each show the matching tasks", async
 
   // This week: Monday to Sunday, the dates are spelled out.
   await dueChoice(page, "This week");
-  await expect(page.getByText(/Monday \d+ to Sunday/)).toBeVisible();
+  // The month is named twice in a week that runs into the next one.
+  await expect(page.getByText(/Monday \d+ (\w+ )?to Sunday \d+ \w+/)).toBeVisible();
   await apply(page, thisWeek.length);
   await expect(page).toHaveURL(/[?&]due=this-week$/);
   await expect(titles(page)).toHaveText(names(thisWeek));

@@ -150,3 +150,4 @@
 | E11 | S146 | Ask for the deletion of a workspace, wait 14 days, and cancel it (needs S145) | true | M | done |
 | E09 | S147 | A speed test for a PDF of 5,000 tasks, which must not hold up the server (retro E09 #4) | false | S | done |
 | E11 | S148 | One command that starts the app on this computer (`npm run local`) | false | S | done |
+| E11 | S149 | Tests that pass on any day of the year (retro E09 #2) | false | S | done |

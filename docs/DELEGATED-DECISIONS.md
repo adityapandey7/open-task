@@ -745,6 +745,11 @@ Each story file has the full list under Notes. The choices most worth a look:
 - An old address that is somebody else's account or open invitation by now is left alone by an erasure.
 - Only an Admin is told that a colleague has an address. Everybody else gets the same answer for a used address as for a free one.
 
+## E11 S149 tests that pass on any day (2026-12-25, by delegation, not reviewed by the user)
+- The story was my choice (retro E09 #2). Only tests changed; the app showed no date fault.
+- Retro E09 #2 is taken as adopted: its two named specs pass on a Sunday at a month end, and the date faults found now are repaired.
+- The helper that moves "now" is not kept in the repository, so nothing stops a new date fault from being written.
+
 ## E11 S148 one start command (2026-12-24, by delegation, not reviewed by the user)
 - The story itself was my choice, after Docker and the app had stopped and had to be started by hand.
 - `npm run local` listens on this computer only. `npm run dev` is unchanged and also answers on the local network.
