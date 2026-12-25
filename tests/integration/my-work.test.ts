@@ -104,7 +104,7 @@ async function world() {
 }
 
 describe("getMyWork", () => {
-  it("puts overdue and due-today in Today (oldest first) and the next 7 days in Upcoming", async () => {
+  it("puts overdue (oldest first), due today and the next 7 days apart", async () => {
     const { a } = await world();
     const mine = a.admin;
     await task(a, mine, "today", "2026-12-09");
@@ -115,8 +115,9 @@ describe("getMyWork", () => {
     await task(a, mine, "beyond", "2026-12-17");
     await task(a, mine, "undated", null);
     const work = (await getMyWork(mine, NOW, db))!;
-    expect(titles(work.today)).toEqual(["old", "yesterday", "today"]);
-    expect(work.today.map((r) => r.overdueDays)).toEqual([8, 1, 0]);
+    expect(titles(work.overdue)).toEqual(["old", "yesterday"]);
+    expect(titles(work.today)).toEqual(["today"]);
+    expect([...work.overdue, ...work.today].map((r) => r.overdueDays)).toEqual([8, 1, 0]);
     expect(work.upcoming.map((d) => [d.label, titles(d.rows)])).toEqual([
       ["Thu 10 Dec", ["tomorrow"]],
       ["Wed 16 Dec", ["edge"]],
@@ -139,7 +140,8 @@ describe("getMyWork", () => {
       new Date("2026-12-09T18:30:00Z"),
       db,
     ))!;
-    expect(titles(after.today)).toEqual(["the 9th", "the 10th"]);
+    expect(titles(after.overdue)).toEqual(["the 9th"]);
+    expect(titles(after.today)).toEqual(["the 10th"]);
   });
 
   it("buckets by status category, so a renamed status still counts", async () => {
@@ -224,10 +226,10 @@ describe("getMyWork", () => {
 
     await task(a, a.farah, "guest's", "2026-12-08", { clientId: a.acme.id });
     const guest = (await getMyWork(a.farah, NOW, db))!;
-    expect(titles(guest.today)).toEqual(["guest's"]);
+    expect(titles(guest.overdue)).toEqual(["guest's"]);
     expect(guest.showClient).toBe(false);
-    expect(guest.today[0].client).toBeNull();
-    expect(guest.today[0].project).toBeNull();
+    expect(guest.overdue[0].client).toBeNull();
+    expect(guest.overdue[0].project).toBeNull();
   });
 
   it("an Admin sees their own tasks of any client or none", async () => {
@@ -259,9 +261,10 @@ describe("getMyWork", () => {
     await many(SECTION_LIMIT, "2026-12-11", "LOW");
 
     const work = (await getMyWork(a.neha, NOW, db, {}))!;
-    expect(work.today).toHaveLength(SECTION_LIMIT);
-    expect(new Set(titles(work.today))).toEqual(new Set(["due 2026-12-01"]));
-    expect(work.todayTotal).toBe(SECTION_LIMIT + 3);
+    expect(work.overdue).toHaveLength(SECTION_LIMIT);
+    expect(new Set(titles(work.overdue))).toEqual(new Set(["due 2026-12-01"]));
+    expect(work.overdueTotal).toBe(SECTION_LIMIT);
+    expect(work.todayTotal).toBe(3);
     // Exactly full is not cut.
     expect(work.upcoming[0].rows).toHaveLength(SECTION_LIMIT);
     expect(work.upcomingTotal).toBe(SECTION_LIMIT);

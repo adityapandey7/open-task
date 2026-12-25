@@ -2635,6 +2635,11 @@ input[type="file"] {
   gap: var(--space-2);
 }
 
+/* Overdue has its own section (S152 mockup). */
+.mw .wsec.late-work > h2 {
+  color: var(--color-danger);
+}
+
 /* Under a section that holds more than it shows (S110 mockup). */
 .main p.mw-cut {
   margin: var(--space-3) 0 0;

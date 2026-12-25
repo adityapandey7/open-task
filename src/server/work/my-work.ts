@@ -104,8 +104,13 @@ export interface MyWorkAsk {
 export interface MyWork extends MyWorkAsk {
   /** False for a Guest. */
   showClient: boolean;
+  /** Due before today, the longest overdue first (S152). */
+  overdue: WorkRow[];
+  /** How many there are; more than `overdue` holds when it was cut. */
+  overdueTotal: number;
+  /** Due today. */
   today: WorkRow[];
-  /** How many there are; more than `today` holds when it was cut. */
+  /** How many there are, likewise. */
   todayTotal: number;
   /** Days that have tasks, soonest first. */
   upcoming: WorkDay[];
@@ -234,25 +239,28 @@ export async function getMyWork(
     notCategories: ["DONE", "PARKED"],
   };
   const windows = [
-    { to: today },
+    { to: addDays(today, -1) },
+    { from: today, to: today },
     { from: addDays(today, 1), to: horizon },
   ] as const;
   const options = { latestFirst: false, skip: 0, take: SECTION_LIMIT };
   const filtered = hasFilters(query);
-  const [dueFilter, comingFilter] = windows.map((window) =>
+  const [lateFilter, dueFilter, comingFilter] = windows.map((window) =>
     narrowed(user, { ...mine, due: window }),
   );
-  const [choices, due, coming, everything] = await Promise.all([
+  const [choices, late, due, coming, everything] = await Promise.all([
     statusChoices(data),
+    data.tasks.page(lateFilter, options),
     data.tasks.page(dueFilter, options),
     data.tasks.page(comingFilter, options),
     filtered
       ? Promise.all(
           windows.map((window) => data.tasks.count({ ...mine, due: window })),
-        ).then(([a, b]) => a + b)
+        ).then((counts) => counts.reduce((sum, count) => sum + count, 0))
       : null,
   ]);
-  const [todayTotal, upcomingTotal] = await Promise.all([
+  const [overdueTotal, todayTotal, upcomingTotal] = await Promise.all([
+    totalOf(data, late, lateFilter),
     totalOf(data, due, dueFilter),
     totalOf(data, coming, comingFilter),
   ]);
@@ -295,9 +303,12 @@ export async function getMyWork(
     if (group?.label === label) group.rows.push(row(line));
     else days.push({ label, rows: [row(line)] });
   }
+  const overdueRows = late.map(row);
   const todayRows = due.map(row);
   return {
     showClient,
+    overdue: overdueRows,
+    overdueTotal,
     today: todayRows,
     todayTotal,
     upcoming: days,
@@ -314,8 +325,8 @@ export async function getMyWork(
           ? ignoredWithCustom(raw, query, filterChoices)
           : ignoredFilters(raw),
     asOf: now.toISOString(),
-    everything: everything ?? todayTotal + upcomingTotal,
-    groups: grouped(query, [...todayRows, ...days.flatMap((d) => d.rows)], choices),
+    everything: everything ?? overdueTotal + todayTotal + upcomingTotal,
+    groups: grouped(query, [...overdueRows, ...todayRows, ...days.flatMap((d) => d.rows)], choices),
   };
 }
 

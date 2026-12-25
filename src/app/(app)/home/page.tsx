@@ -86,11 +86,11 @@ async function MyWork({
   );
   const work = await getMyWork(actor, new Date(), undefined, raw);
   if (!work) return <Denied />;
-  const { showClient, today, upcoming, horizon, choices, options, groups } =
+  const { showClient, overdue, today, upcoming, horizon, choices, options, groups } =
     work;
   const query = withMarker(work.query, view);
   const own = actor.role === "MEMBER" || actor.role === "GUEST";
-  const nothing = today.length === 0 && upcoming.length === 0;
+  const nothing = overdue.length === 0 && today.length === 0 && upcoming.length === 0;
   const filtered = hasFilters(query) || query.group !== null;
   // Mockup 13 of E09 S71: an Admin with no client yet is pointed at Templates.
   // The line is extra: if it cannot be decided, the usual empty state shows.
@@ -103,7 +103,7 @@ async function MyWork({
     }
   }
   const upcomingShown = upcoming.reduce((sum, day) => sum + day.rows.length, 0);
-  const total = work.todayTotal + work.upcomingTotal;
+  const total = work.overdueTotal + work.todayTotal + work.upcomingTotal;
   const screen = actor.membershipId;
   return (
     <PageNoticeProvider>
@@ -208,10 +208,26 @@ async function MyWork({
               />
             </div>
           ))}
-          <CutNote shown={today.length + upcomingShown} total={total} grouped />
+          <CutNote shown={overdue.length + today.length + upcomingShown} total={total} grouped />
         </section>
       ) : (
         <>
+          {overdue.length > 0 && (
+            <section className="wsec late-work" aria-labelledby="overdue">
+              <h2 id="overdue">
+                Overdue
+                <span className="count"> ({work.overdueTotal})</span>
+              </h2>
+              <WorkTable
+                rows={overdue}
+                showClient={showClient}
+                caption="Overdue tasks"
+                screen={screen}
+                choices={choices}
+              />
+              <CutNote shown={overdue.length} total={work.overdueTotal} />
+            </section>
+          )}
           <section className="wsec" aria-labelledby="today">
             <h2 id="today">
               Today
@@ -223,7 +239,7 @@ async function MyWork({
               <WorkTable
                 rows={today}
                 showClient={showClient}
-                caption="Tasks due today and overdue"
+                caption="Tasks due today"
                 screen={screen}
                 choices={choices}
               />

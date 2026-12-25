@@ -64,23 +64,19 @@ export async function digestLines(
     ? await getWorkSection(actor, "review", now, db)
     : null;
   return {
-    due: work.today
-      .filter((row) => row.overdueDays === 0)
-      .map((row) => ({
-        key: row.key,
-        title: row.title,
-        client: row.client,
-        priority: row.priority,
-      })),
-    overdue: work.today
-      .filter((row) => row.overdueDays > 0)
-      .map((row) => ({
-        key: row.key,
-        title: row.title,
-        client: row.client,
-        due: row.due,
-        daysLate: row.overdueDays,
-      })),
+    due: work.today.map((row) => ({
+      key: row.key,
+      title: row.title,
+      client: row.client,
+      priority: row.priority,
+    })),
+    overdue: work.overdue.map((row) => ({
+      key: row.key,
+      title: row.title,
+      client: row.client,
+      due: row.due,
+      daysLate: row.overdueDays,
+    })),
     waiting: (review?.rows ?? []).map((row) => ({
       key: row.key,
       title: row.title,

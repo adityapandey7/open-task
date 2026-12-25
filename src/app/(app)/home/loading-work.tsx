@@ -35,6 +35,7 @@ export function MyWorkLoading() {
       <p role="status" className="sr">
         Loading your work...
       </p>
+      <Section title="Overdue" />
       <Section title="Today" />
       <Section title="Upcoming" />
     </div>

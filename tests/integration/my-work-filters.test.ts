@@ -110,6 +110,7 @@ async function world() {
 const q = (search: string) => new URLSearchParams(search);
 const titles = (rows: { title: string }[]) => rows.map((r) => r.title);
 const all = (work: NonNullable<Awaited<ReturnType<typeof getMyWork>>>) => [
+  ...titles(work.overdue),
   ...titles(work.today),
   ...work.upcoming.flatMap((day) => titles(day.rows)),
 ];
@@ -118,7 +119,8 @@ describe("My Work with filters", () => {
   it("without a query is the unchanged 7-day list", async () => {
     const { a } = await world();
     const work = (await getMyWork(a.neha, NOW, db))!;
-    expect(titles(work.today)).toEqual(["Overdue high", "Today medium"]);
+    expect(titles(work.overdue)).toEqual(["Overdue high"]);
+    expect(titles(work.today)).toEqual(["Today medium"]);
     expect(all(work)).toEqual([
       "Overdue high",
       "Today medium",
@@ -147,7 +149,8 @@ describe("My Work with filters", () => {
   it("intersects a due filter with the window of each section", async () => {
     const { a } = await world();
     const overdue = (await getMyWork(a.neha, NOW, db, q("due=overdue")))!;
-    expect(titles(overdue.today)).toEqual(["Overdue high"]);
+    expect(titles(overdue.overdue)).toEqual(["Overdue high"]);
+    expect(overdue.today).toEqual([]);
     expect(overdue.upcoming).toEqual([]);
     const week = (await getMyWork(a.neha, NOW, db, q("due=this-week")))!;
     // Monday to Sunday is the 7th to the 13th: Next Tuesday is out.

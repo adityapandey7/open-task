@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S152 Overdue on My Work</title>
+<style>
+:root{--bg:#f6f7f5;--surface:#fff;--text:#1c2826;--muted:#52605c;--border:#dde2de;--input:#76837e;--accent:#1f6b58;--soft:#e6f1ed;--danger:#a52a1e;--danger-soft:#fcedeb;--card:0 1px 2px rgba(28,40,38,.06),0 4px 16px rgba(28,40,38,.05)}
+*{box-sizing:border-box}
+body{margin:0;background:#e9ebe8;color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:1.25rem;margin:0 0 4px}
+.lead{margin:0 0 20px;color:var(--muted);font-size:.9rem;max-width:80ch}
+.state{margin:0 0 24px;max-width:920px}
+.state>h2{font-size:.9rem;margin:0 0 6px}
+.screen{background:var(--bg);border:1px solid #b9c0bb;border-radius:14px;padding:20px}
+h3{font-size:1.125rem;margin:0 0 8px}
+h3+*{margin-top:0}
+.sec+.sec{margin-top:24px}
+.count{color:var(--muted);font-weight:400;font-size:.875rem}
+.late{color:var(--danger);font-weight:600}
+.over>h3{color:var(--danger)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:.875rem;box-shadow:var(--card)}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.id{width:64px}.cl{width:190px}.st{width:130px}.pr{width:90px}.du{width:150px}
+.pill{display:inline-block;border:1px solid var(--input);border-radius:999px;padding:2px 12px;white-space:nowrap}
+.urgent{color:var(--danger);font-weight:600}
+.empty{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;font-weight:600}
+.cut{font-size:.875rem;color:var(--muted);margin:8px 0 0}
+.cut a{color:var(--accent);font-weight:600}
+.ph{height:14px;border-radius:4px;background:#e1e5e1;margin:12px 0}
+.alert{background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);border-radius:6px;padding:14px}
+.btn{font:inherit;font-weight:600;min-height:44px;border-radius:6px;border:1px solid var(--input);background:var(--surface);padding:0 16px;margin-top:12px}
+@media (max-width:760px){
+  body{padding:10px}
+  .screen{padding:14px 12px}
+  table,tbody,tr,td{display:block;width:auto}
+  table{background:none;border:0;box-shadow:none}
+  thead{display:none}
+  tr{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+  td{border:0;padding:2px 0}
+  td[data-l]::before{content:attr(data-l);display:inline-block;width:76px;color:var(--muted)}
+  td.title{font-weight:600;font-size:1rem}
+}
+</style>
+</head>
+<body>
+<h1>S152 Overdue tasks get their own group on My Work</h1>
+<p class="lead">Overdue tasks move out of "Today" into "Overdue", above it, the longest overdue first. Upcoming, grouping by client or status, filters and the sections below stay as they are. The page header and Quick add are left out here.</p>
+
+<section class="state"><h2>Today, for comparison</h2><div class="screen">
+<div class="sec"><h3>Today <span class="count">(3)</span></h3>
+<table><thead><tr><th class="id">ID</th><th>Title</th><th class="cl">Client / project</th><th class="st">Status</th><th class="pr">Priority</th><th class="du">Due</th></tr></thead><tbody>
+<tr><td>T-1</td><td class="title">Send the January retainer invoices</td><td data-l="Client">Acme Retail</td><td data-l="Status"><span class="pill">Not started</span></td><td data-l="Priority">High</td><td data-l="Due">Tue 22 Dec <span class="late">3 days overdue</span></td></tr>
+<tr><td>T-2</td><td class="title">Approve the New Year sale plan</td><td data-l="Client">Acme Retail / New Year sale</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Priority"><span class="urgent">Urgent</span></td><td data-l="Due">Thu 24 Dec <span class="late">1 day overdue</span></td></tr>
+<tr><td>T-3</td><td class="title">Call Tidal Fitness about the launch date</td><td data-l="Client">Tidal Fitness / App launch</td><td data-l="Status"><span class="pill">Not started</span></td><td data-l="Priority">Medium</td><td data-l="Due">Fri 25 Dec</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="state"><h2>1. New (default)</h2><div class="screen">
+<div class="sec over"><h3>Overdue <span class="count">(2)</span></h3>
+<table><thead><tr><th class="id">ID</th><th>Title</th><th class="cl">Client / project</th><th class="st">Status</th><th class="pr">Priority</th><th class="du">Due</th></tr></thead><tbody>
+<tr><td>T-1</td><td class="title">Send the January retainer invoices</td><td data-l="Client">Acme Retail</td><td data-l="Status"><span class="pill">Not started</span></td><td data-l="Priority">High</td><td data-l="Due">Tue 22 Dec <span class="late">3 days overdue</span></td></tr>
+<tr><td>T-2</td><td class="title">Approve the New Year sale plan</td><td data-l="Client">Acme Retail / New Year sale</td><td data-l="Status"><span class="pill">In progress</span></td><td data-l="Priority"><span class="urgent">Urgent</span></td><td data-l="Due">Thu 24 Dec <span class="late">1 day overdue</span></td></tr>
+</tbody></table></div>
+<div class="sec"><h3>Today <span class="count">(1)</span></h3>
+<table><thead><tr><th class="id">ID</th><th>Title</th><th class="cl">Client / project</th><th class="st">Status</th><th class="pr">Priority</th><th class="du">Due</th></tr></thead><tbody>
+<tr><td>T-3</td><td class="title">Call Tidal Fitness about the launch date</td><td data-l="Client">Tidal Fitness / App launch</td><td data-l="Status"><span class="pill">Not started</span></td><td data-l="Priority">Medium</td><td data-l="Due">Fri 25 Dec</td></tr>
+</tbody></table></div>
+<div class="sec"><h3>Upcoming</h3><div class="empty">Unchanged: one group for each day.</div></div>
+</div></section>
+
+<section class="state"><h2>2. Nothing overdue: the group is not shown</h2><div class="screen">
+<div class="sec"><h3>Today <span class="count">(1)</span></h3>
+<table><tbody><tr><td class="id">T-3</td><td class="title">Call Tidal Fitness about the launch date</td><td class="du" data-l="Due">Fri 25 Dec</td></tr></tbody></table></div>
+</div></section>
+
+<section class="state"><h2>3. Overdue work, nothing due today</h2><div class="screen">
+<div class="sec over"><h3>Overdue <span class="count">(1)</span></h3>
+<table><tbody><tr><td class="id">T-1</td><td class="title">Send the January retainer invoices</td><td class="du" data-l="Due">Tue 22 Dec <span class="late">3 days overdue</span></td></tr></tbody></table></div>
+<div class="sec"><h3>Today</h3><div class="empty">Nothing due today</div></div>
+</div></section>
+
+<section class="state"><h2>4. More overdue tasks than the group shows</h2><div class="screen">
+<div class="sec over"><h3>Overdue <span class="count">(263)</span></h3>
+<table><tbody><tr><td class="id">T-1</td><td class="title">Send the January retainer invoices</td><td class="du" data-l="Due">Tue 22 Dec <span class="late">3 days overdue</span></td></tr></tbody></table>
+<p class="cut">Showing the 200 tasks due first, out of 263. Filter this page to narrow the list, or see them all in <a href="#">Tasks</a>.</p></div>
+</div></section>
+
+<section class="state"><h2>5. Loading</h2><div class="screen">
+<div class="sec"><h3>Overdue</h3><div class="empty"><div class="ph"></div><div class="ph" style="width:70%"></div></div></div>
+<div class="sec"><h3>Today</h3><div class="empty"><div class="ph"></div><div class="ph" style="width:60%"></div></div></div>
+</div></section>
+
+<section class="state"><h2>6. Error: the page's existing message, unchanged</h2><div class="screen">
+<div class="alert" role="alert"><b>We could not load your work.</b> Something went wrong on our side.</div><button class="btn">Try again</button>
+</div></section>
+</body>
+</html>

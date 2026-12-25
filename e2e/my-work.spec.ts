@@ -132,27 +132,30 @@ test("an internal user lands on My Work", async ({ page }) => {
 });
 
 // Acceptance criterion 2.
-test("Today lists due-today and overdue incomplete tasks, overdue first", async ({
+test("overdue tasks are apart from the ones due today, longest overdue first", async ({
   page,
 }) => {
   const { arjun } = await agency();
   await openAs(page, arjun, "/home");
-  await expect(titles(page, "Today")).toHaveText([
+  await expect(titles(page, "Overdue")).toHaveText([
     "Retouch hamper product photos",
     "Fix price errors on the flyer",
-    "Send content calendar",
   ]);
+  await expect(titles(page, "Today")).toHaveText(["Send content calendar"]);
+  await expect(
+    section(page, "Overdue").getByRole("heading", { level: 2 }),
+  ).toHaveText("Overdue (2)");
   await expect(
     section(page, "Today").getByRole("heading", { level: 2 }),
-  ).toHaveText("Today (3)");
-  const first = section(page, "Today").locator("tbody tr").first();
+  ).toHaveText("Today (1)");
+  const first = section(page, "Overdue").locator("tbody tr").first();
   await expect(first.locator("td[data-l='Due']")).toContainText(label(-2));
   await expect(first.locator(".late")).toHaveText("2 days overdue");
   await expect(
-    section(page, "Today").locator("tbody tr").nth(1).locator(".late"),
+    section(page, "Overdue").locator("tbody tr").nth(1).locator(".late"),
   ).toHaveText("1 day overdue");
   await expect(
-    section(page, "Today").locator("tbody tr").nth(2).locator(".late"),
+    section(page, "Today").locator("tbody tr").first().locator(".late"),
   ).toHaveCount(0);
   await expect(first.locator("td[data-l='Client']")).toContainText(
     "GreenLeaf Foods",
@@ -220,7 +223,7 @@ test("tasks of others and of other workspaces do not appear", async ({
   await shot(page, "S25", "member");
 
   await openAs(page, farah, "/home");
-  await expect(titles(page, "Today")).toHaveText(["Farah's task"]);
+  await expect(titles(page, "Overdue")).toHaveText(["Farah's task"]);
   // A Guest sees no client column.
   await expect(page.locator("main table.tasks th.c-client")).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText("Acme Retail");
@@ -263,6 +266,8 @@ test("an empty Today still shows Upcoming", async ({ page }) => {
   ]);
   await openAs(page, admin, "/home");
   await expect(section(page, "Today")).toContainText("Nothing due today");
+  // With nothing overdue there is no Overdue group.
+  await expect(section(page, "Overdue")).toHaveCount(0);
   await expect(titles(page, "Upcoming")).toHaveText(["Later this week"]);
   await shot(page, "S25", "empty-today");
 });
@@ -286,11 +291,11 @@ test("a section with more tasks than it shows gives the real number and the way 
   );
   await openAs(page, arjun, "/home");
 
-  await expect(heading2(page, /^Today/)).toHaveText("Today (243)");
-  await expect(titles(page, "Today")).toHaveCount(200);
+  await expect(heading2(page, /^Overdue/)).toHaveText("Overdue (243)");
+  await expect(titles(page, "Overdue")).toHaveCount(200);
   const said =
     "Showing the 200 tasks due first, out of 243. Filter this page to narrow the list, or see them all in Tasks.";
-  const note = section(page, "Today").locator(".mw-cut");
+  const note = section(page, "Overdue").locator(".mw-cut");
   await expect(note).toHaveText(said);
   await expect(note).toHaveCSS("margin-top", "12px");
   await expect(note.getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");
